@@ -327,8 +327,8 @@ export function InvestmentReportForm({
           label={t('investmentReportForm.labelInvestmentAccounts')}
           optionLabel={(account) =>
             account.isClosed
-              ? tSecurity('accounts.closedSuffix', { name: mainAccountName(account.name) })
-              : mainAccountName(account.name)
+              ? tSecurity('accounts.closedSuffix', { name: mainAccountName(account.name, account.accountSubType) })
+              : mainAccountName(account.name, account.accountSubType)
           }
           placeholder={t('investmentReportForm.accountsPlaceholder')}
         />

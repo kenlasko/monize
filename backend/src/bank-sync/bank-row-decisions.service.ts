@@ -11,7 +11,6 @@ import { DataSource, EntityManager } from "typeorm";
 import { AccountsService } from "../accounts/accounts.service";
 import type { DecideBankRowDescriptor } from "../ai/actions/ai-action.types";
 import { AiReviewRequestsService } from "../ai-review/ai-review-requests.service";
-import { todayYMD } from "../common/date-utils";
 import {
   lockAccountsForBalanceWrite,
   lockTransactionRows,
@@ -52,7 +51,6 @@ import {
   removeWaitingRows,
   upsertWaitingRows,
 } from "./bank-sync-waiting-rows";
-import { oldestRereadDate } from "./bank-sync-window";
 
 interface DecisionLogRow {
   id: string;
@@ -560,21 +558,17 @@ export class BankRowDecisionsService {
 
   /**
    * Store the bank row as waiting again, in the bank account linked to this
-   * Monize account now, which is what makes the next read go back to it
-   * (`windowIncluding`): how far the history was read does not change, so once
-   * the row is decided the account syncs as before. False when no read would
-   * offer the row: no bank account is linked, or another bank's (when both
-   * banks gave an identity to compare), the row is before its cut-off, or
-   * it is older than a read goes back to. The last is stored too, without
-   * holding the account: a bank that lists it after all does not get it
-   * imported unasked (INV-BANKSYNC-005).
+   * Monize account now. A review reads back to it however old it is
+   * (`bankReadFor`), and the account keeps syncing its other rows meanwhile
+   * (INV-BANKSYNC-005). False when no read would offer the row: no bank account
+   * is linked, or another bank's (when both banks gave an identity to compare),
+   * or the row is before its cut-off.
    */
   private async waitAgain(
     m: EntityManager,
     userId: string,
     entry: DecisionLogRow,
   ): Promise<boolean> {
-    const waits = entry.bank_date >= oldestRereadDate(todayYMD());
     const [linked] = returnedRows<{ id: string }>(
       await m.query(
         `SELECT id FROM bank_sync_accounts
@@ -603,10 +597,9 @@ export class BankRowDecisionsService {
           referenceNumber: entry.bank_reference,
         },
       ],
-      waits,
     );
     await this.recount(m, userId, linked.id, entry.account_id);
-    return waits;
+    return true;
   }
 
   /** Both counts of the bank account, from the rows that wait now. */

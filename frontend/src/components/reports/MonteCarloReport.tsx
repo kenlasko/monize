@@ -711,7 +711,7 @@ export function MonteCarloReport() {
               className="w-full"
               label={t('monteCarlo.investmentAccounts')}
               optionLabel={(account) => {
-                const name = foreignCurrencyLabel(mainAccountName(account.name), account.currencyCode);
+                const name = foreignCurrencyLabel(mainAccountName(account.name, account.accountSubType), account.currencyCode);
                 return account.isClosed ? tSecurity('accounts.closedSuffix', { name }) : name;
               }}
               placeholder={t('monteCarlo.selectAccountsPlaceholder')}

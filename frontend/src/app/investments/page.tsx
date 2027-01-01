@@ -249,7 +249,7 @@ function InvestmentsContent() {
   const getAccountDisplayName = useCallback(
     (account: Account) =>
       account.accountSubType === 'INVESTMENT_BROKERAGE'
-        ? mainAccountName(account.name)
+        ? mainAccountName(account.name, account.accountSubType)
         : account.name,
     [mainAccountName],
   );

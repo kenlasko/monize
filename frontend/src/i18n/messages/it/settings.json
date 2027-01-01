@@ -2122,7 +2122,7 @@
         "confirm": "Annulla la decisione"
       },
       "undone": "La decisione è stata annullata. La transazione della banca attende di nuovo una decisione.",
-      "undoneNotOffered": "La decisione è stata annullata. La transazione della banca non verrà più proposta: è troppo vecchia, precede la data di inizio, o il suo conto bancario non è più collegato.",
+      "undoneNotOffered": "La decisione è stata annullata. La transazione della banca non verrà più proposta: precede la data di inizio, o il suo conto bancario non è più collegato.",
       "undoFailed": "Impossibile annullare la decisione"
     }
   },

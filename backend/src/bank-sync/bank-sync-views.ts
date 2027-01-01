@@ -28,41 +28,50 @@ const iso = (value: Date | null): string | null =>
   value === null ? null : value.toISOString();
 
 /**
- * Whether a bank account still needs its preview confirmed (spec section 7a):
- * it is linked and its link has no successful sync yet. Linking, or changing
- * the account or the cut-off, clears `last_success_at`
- * (`BankSyncService.linkAccount`), so "no success yet" is "not confirmed". The
- * one definition: the view, the daily sync and "sync every account" all ask it,
- * so neither of those syncs imports an account the user has not confirmed
- * (INV-BANKSYNC-004, which also says what a direct single-account sync does).
+ * Whether a bank account is blocked (spec section 7a): it is linked, and either
+ * its link has no successful sync yet or a SimpleFIN history batch is still to
+ * confirm. Linking, or changing the account or the cut-off, clears
+ * `last_success_at` (`BankSyncService.linkAccount`), so "no success yet" is "not
+ * confirmed". The one definition: the view, `syncConnection`, `syncAll`, the
+ * daily sync and the SimpleFIN check of a direct sync all ask it, so no sync
+ * imports an account the user has not confirmed (INV-BANKSYNC-004).
  *
- * It also needs it while the last write held possible duplicates back for the
- * person to decide (docs/specs/import-duplicate-review.md section 4), and while
- * any row waits for a decision: one left with "Skip now" is not imported until
- * the person says so (spec section 7b, INV-BANKSYNC-005).
+ * A row waiting for a decision does not block: see `bankAccountRowsToReview`.
  */
 export function bankAccountNeedsPreview(
-  row: Pick<
-    BankSyncAccount,
-    | "accountId"
-    | "lastSuccessAt"
-    | "backfillThrough"
-    | "heldDuplicateCount"
-    | "waitingRowCount"
-  >,
+  row: Pick<BankSyncAccount, "accountId" | "lastSuccessAt" | "backfillThrough">,
 ): boolean {
   return (
     row.accountId !== null &&
-    (row.lastSuccessAt === null ||
-      !!row.backfillThrough ||
-      row.heldDuplicateCount > 0 ||
-      row.waitingRowCount > 0)
+    (row.lastSuccessAt === null || !!row.backfillThrough)
   );
+}
+
+/**
+ * How many rows of a linked bank account wait for the person's decision (spec
+ * section 7b), and so whether it has any to review: left with "Skip now", or
+ * held as possible duplicates. The account keeps syncing: the writer imports the
+ * other rows and leaves these alone (INV-BANKSYNC-005).
+ *
+ * `held_duplicate_count` is above `waiting_row_count` only until the first
+ * write after an upgrade from a release that counted held rows and did not
+ * store them; every write since then stores each row it holds.
+ */
+export function bankAccountRowsToReview(
+  row: Pick<
+    BankSyncAccount,
+    "accountId" | "heldDuplicateCount" | "waitingRowCount"
+  >,
+): number {
+  return row.accountId === null
+    ? 0
+    : Math.max(row.waitingRowCount, row.heldDuplicateCount);
 }
 
 export function toBankSyncAccountView(
   row: BankSyncAccount,
 ): BankSyncAccountView {
+  const rowsToReview = bankAccountRowsToReview(row);
   return {
     id: row.id,
     connectionId: row.connectionId,
@@ -87,6 +96,8 @@ export function toBankSyncAccountView(
       ? { bankBalanceAt: row.bankBalanceAt?.toISOString() ?? null }
       : {}),
     needsPreview: bankAccountNeedsPreview(row),
+    needsReview: rowsToReview > 0,
+    waitingRowCount: rowsToReview,
   };
 }
 

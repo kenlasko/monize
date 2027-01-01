@@ -2122,7 +2122,7 @@
         "confirm": "Batalkan keputusan"
       },
       "undone": "Keputusan dibatalkan. Transaksi bank kembali menunggu keputusan.",
-      "undoneNotOffered": "Keputusan dibatalkan. Transaksi bank tidak akan ditawarkan lagi: terlalu lama, bertanggal sebelum tanggal mulai, atau rekening banknya tidak lagi ditautkan.",
+      "undoneNotOffered": "Keputusan dibatalkan. Transaksi bank tidak akan ditawarkan lagi: bertanggal sebelum tanggal mulai, atau rekening banknya tidak lagi ditautkan.",
       "undoFailed": "Keputusan tidak dapat dibatalkan"
     }
   },

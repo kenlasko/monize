@@ -294,6 +294,15 @@ describe("AllocationBreakdownService", () => {
     ]);
   });
 
+  it("names an account without a suffix stored in another language", async () => {
+    const { slices } = await read("security", [
+      { symbol: "XEQ", worth: 600, account: "TFSA - Corretagem" },
+    ]);
+    expect(slices[0].items).toEqual([
+      expect.objectContaining({ kind: "account", name: "TFSA" }),
+    ]);
+  });
+
   it("makes one row of a security held twice, with its whole value", async () => {
     const { slices } = await read("assetClass", [
       { ...BAL, account: "TFSA" },

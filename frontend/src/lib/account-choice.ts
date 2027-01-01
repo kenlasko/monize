@@ -5,6 +5,7 @@ import {
   NO_ACCOUNT_ID,
   type AccountFacets,
 } from '@/lib/account-scope';
+import type { StripAccountName } from '@/lib/account-utils';
 import { isRecord } from '@/lib/helpers/is-record';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import {
@@ -94,7 +95,7 @@ export function offerAccounts(
   accounts: readonly Account[],
   mode: AccountPickMode,
   offer: ((account: Account) => boolean) | undefined,
-  stripName: (name: string) => string,
+  stripName: StripAccountName,
 ): OfferedAccount[] {
   const passing = offer && new Set(accounts.filter(offer).map((account) => account.id));
   const byId = new Map(accounts.map((account) => [account.id, account]));

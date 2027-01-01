@@ -473,7 +473,7 @@ export function InvestmentTransactionList({
   // account the user knows rather than "TFSA - Brokerage".
   const mainAccountName = useMainAccountName();
   const accountMap = useMemo(
-    () => new Map(accounts.map(a => [a.id, mainAccountName(a.name)])),
+    () => new Map(accounts.map(a => [a.id, mainAccountName(a.name, a.accountSubType)])),
     [accounts, mainAccountName],
   );
 

@@ -2122,7 +2122,7 @@
         "confirm": "Entscheidung rückgängig machen"
       },
       "undone": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wartet wieder auf eine Entscheidung.",
-      "undoneNotOffered": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wird nicht wieder angeboten: Sie ist zu alt, liegt vor dem Startdatum, oder ihr Bankkonto ist nicht mehr verknüpft.",
+      "undoneNotOffered": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wird nicht wieder angeboten: Sie liegt vor dem Startdatum, oder ihr Bankkonto ist nicht mehr verknüpft.",
       "undoFailed": "Die Entscheidung konnte nicht rückgängig gemacht werden"
     }
   },

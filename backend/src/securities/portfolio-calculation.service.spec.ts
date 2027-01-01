@@ -4291,6 +4291,33 @@ describe("PortfolioCalculationService.buildHoldingsByAccount", () => {
     expect(result.totalMarketValue).toBe(900);
   });
 
+  it("names a pair without its stored suffix, and a standalone account in full", async () => {
+    const pair = {
+      ...account("brok-1", AccountSubType.INVESTMENT_BROKERAGE),
+      name: "TFSA - Corretagem",
+    } as Account;
+    const standalone = {
+      ...account("solo-1", null),
+      name: "Comdirect - Depot",
+    } as Account;
+
+    const results = await service.buildHoldingsByAccount(
+      categorised({
+        brokerageAccounts: [pair],
+        standaloneAccounts: [standalone],
+      }),
+      [holding("h1", "brok-1", 900), holding("h2", "solo-1", 100)],
+      new Map<string, number>(),
+      new Map(),
+      new Map<string, number>(),
+    );
+
+    expect(results.map((r) => r.accountName).sort()).toEqual([
+      "Comdirect - Depot",
+      "TFSA",
+    ]);
+  });
+
   it("reads each account's totals at its currency's places, a coin's eight (issues #2410, #2917)", async () => {
     // A BTC account's row says eight places; a CAD account's market value
     // keeps a fiat code's four (the Accounts page and the dashboard add it

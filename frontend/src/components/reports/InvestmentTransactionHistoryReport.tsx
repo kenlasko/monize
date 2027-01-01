@@ -375,7 +375,7 @@ export function InvestmentTransactionHistoryReport() {
 
   const accountNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name, a.accountSubType)));
     return map;
   }, [accounts, mainAccountName]);
 
@@ -648,7 +648,7 @@ export function InvestmentTransactionHistoryReport() {
     const { exportToPdf } = await import('@/lib/pdf-export');
     const { headers, rows } = getExportData(true);
     const accountLabel = selectedAccount
-      ? mainAccountName(selectedAccount.name)
+      ? mainAccountName(selectedAccount.name, selectedAccount.accountSubType)
       : t('investmentTransactions.allAccounts');
     // Every figure here is the server's, over the whole filtered set. A partial
     // one is marked and captioned as a subtotal rather than printed as a total.

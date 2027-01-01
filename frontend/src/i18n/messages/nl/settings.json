@@ -2122,7 +2122,7 @@
         "confirm": "Beslissing ongedaan maken"
       },
       "undone": "De beslissing is ongedaan gemaakt. De banktransactie wacht weer op een beslissing.",
-      "undoneNotOffered": "De beslissing is ongedaan gemaakt. De banktransactie wordt niet opnieuw aangeboden: hij is te oud, ligt voor de startdatum, of de bankrekening is niet meer gekoppeld.",
+      "undoneNotOffered": "De beslissing is ongedaan gemaakt. De banktransactie wordt niet opnieuw aangeboden: hij ligt voor de startdatum, of de bankrekening is niet meer gekoppeld.",
       "undoFailed": "Kan de beslissing niet ongedaan maken"
     }
   },

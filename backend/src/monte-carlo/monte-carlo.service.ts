@@ -23,7 +23,7 @@ import { SecurityPriceService } from "../securities/security-price.service";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { Holding } from "../securities/entities/holding.entity";
 import { Security } from "../securities/entities/security.entity";
-import { Account } from "../accounts/entities/account.entity";
+import { Account, AccountSubType } from "../accounts/entities/account.entity";
 import { todayYMD } from "../common/date-utils";
 import { roundMoney } from "../common/round.util";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
@@ -109,7 +109,9 @@ export interface HoldingStat {
 
 export interface AccountHoldingStats {
   accountId: string;
+  /** As stored; the client strips the pair suffix, which needs the sub-type. */
   accountName: string;
+  accountSubType: AccountSubType | null;
   currencyCode: string;
   holdings: HoldingStat[];
 }
@@ -872,6 +874,7 @@ export class MonteCarloService {
       return accounts.map((a) => ({
         accountId: a.id,
         accountName: a.name,
+        accountSubType: a.accountSubType ?? null,
         currencyCode: a.currencyCode,
         holdings: [],
       }));
@@ -909,6 +912,7 @@ export class MonteCarloService {
     return accounts.map((a) => ({
       accountId: a.id,
       accountName: a.name,
+      accountSubType: a.accountSubType ?? null,
       currencyCode: a.currencyCode,
       holdings: (grouped.get(a.id) ?? []).sort(
         // Unpriced holdings sort last: an unknown value cannot be compared with a

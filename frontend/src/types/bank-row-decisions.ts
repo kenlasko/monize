@@ -77,6 +77,6 @@ export interface BankRowDecisionEntry extends BankRowAssistant {
 /** `POST /bank-sync/decisions/:id/undo`. */
 export interface BankRowUndoResult {
   entry: BankRowDecisionEntry;
-  /** False when the bank row is too old, before the start date, or its account is no longer linked. */
+  /** False when the bank row is dated before the start date, or its account is no longer linked. */
   waitsAgain: boolean;
 }

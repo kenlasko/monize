@@ -3780,12 +3780,11 @@ CREATE TABLE bank_sync_accounts (
     last_skipped_count INTEGER NOT NULL DEFAULT 0,
     last_refused_count INTEGER NOT NULL DEFAULT 0,
     -- Possible duplicates the last write held back for the person to decide
-    -- (docs/specs/import-duplicate-review.md section 4); above zero, the
-    -- account needs its preview.
+    -- (docs/specs/import-duplicate-review.md section 4).
     held_duplicate_count INTEGER NOT NULL DEFAULT 0,
     -- The account's rows in bank_sync_waiting_rows with unlisted_at NULL, set in
-    -- the transaction that writes them; above zero, the account needs its preview
-    -- (docs/specs/bank-sync.md section 7b).
+    -- the transaction that writes them; above zero, the account has rows to
+    -- review, and keeps syncing the others (docs/specs/bank-sync.md section 7b).
     waiting_row_count INTEGER NOT NULL DEFAULT 0,
     bank_balance NUMERIC(24,8),
     bank_balance_currency VARCHAR(3),
@@ -3852,9 +3851,10 @@ CREATE TABLE bank_sync_waiting_rows (
     bank_account_id UUID NOT NULL REFERENCES bank_sync_accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
     booking_date DATE NOT NULL,
+    -- When its wait began; it begins anew when the bank lists an unlisted row again.
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    -- Set when a confirmed preview no longer listed the row: it stops holding the
-    -- account, and is still not imported unasked if the bank lists it again.
+    -- Set when a confirmed preview no longer listed the row: it no longer counts as
+    -- waiting, and is still not imported unasked if the bank lists it again.
     unlisted_at TIMESTAMPTZ,
     -- What the bank said about the row, which an AI assistant may propose about
     -- (docs/specs/bank-sync-assistant-matches.md). NULL on a row stored before

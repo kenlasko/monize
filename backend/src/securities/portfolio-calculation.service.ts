@@ -3180,7 +3180,10 @@ export class PortfolioCalculationService {
       );
 
       // Get display name (remove the localized " - Brokerage" suffix if present)
-      const accountName = stripBrokerageSuffix(brokerageAccount.name);
+      const accountName = stripBrokerageSuffix(
+        brokerageAccount.name,
+        brokerageAccount.accountSubType,
+      );
 
       const cashBalance = linkedCashAccount
         ? (effectiveBalances.get(linkedCashAccount.id) ??

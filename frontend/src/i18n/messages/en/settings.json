@@ -2122,7 +2122,7 @@
         "confirm": "Undo decision"
       },
       "undone": "The decision was undone. The bank transaction waits for a decision again.",
-      "undoneNotOffered": "The decision was undone. The bank transaction will not be offered again: it is too old, dated before the start date, or its bank account is no longer linked.",
+      "undoneNotOffered": "The decision was undone. The bank transaction will not be offered again: it is dated before the start date, or its bank account is no longer linked.",
       "undoFailed": "Could not undo the decision"
     }
   },

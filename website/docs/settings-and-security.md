@@ -555,7 +555,7 @@ A proposal changes nothing. It waits in the [AI review inbox](email-receipts.md#
 
 An assistant cannot delete a transaction, choose **Delete mine and import** or **Import anyway**, change your bank connections or start a sync.
 
-**Decisions an assistant proposed**, at the bottom of **Settings > Bank Sync**, lists the newest 50 you approved: the bank transaction, which assistant proposed the decision, when you approved it, and the date, reference and status your transaction had before. **Undo** gives your transaction those back, and the bank transaction waits for a decision again. A merge cannot be undone once the transaction was reconciled, deleted, or edited in one of those fields. Only you can undo; an assistant cannot. An undone bank transaction is not offered again when it is older than about 89 days (or gets that old before you decide), dated before the account's start date, or its bank account is no longer linked; Monize tells you when that is the case.
+**Decisions an assistant proposed**, at the bottom of **Settings > Bank Sync**, lists the newest 50 you approved: the bank transaction, which assistant proposed the decision, when you approved it, and the date, reference and status your transaction had before. **Undo** gives your transaction those back, and the bank transaction waits for a decision again. A merge cannot be undone once the transaction was reconciled, deleted, or edited in one of those fields. Only you can undo; an assistant cannot. An undone bank transaction is not offered again when it is dated before the account's start date or its bank account is no longer linked; Monize tells you when that is the case.
 
 ![The decisions an assistant proposed, with Undo](images/bank-sync-decision-log.png)
 

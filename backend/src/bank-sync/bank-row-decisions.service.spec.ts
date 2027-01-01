@@ -363,22 +363,15 @@ describe("BankRowDecisionsService", () => {
       });
     });
 
-    it.each([
-      [89, true],
-      [90, false],
-    ])(
-      "a row %i days old is kept, and holds the account: %s",
-      async (days, waits) => {
-        answer("FROM bank_sync_decision_log l", [
-          logRow({ bank_date: addDaysYMD(todayYMD(), -days) }),
-        ]);
-        expect((await service.undo(USER, LOG)).waitsAgain).toBe(waits);
-        const [, stored] = manager.query.mock.calls.find(([sql]) =>
-          String(sql).includes("INTO bank_sync_waiting_rows"),
-        )!;
-        expect([stored![1], stored![9]]).toEqual([BANK, waits]);
-      },
-    );
+    it("lets a row wait again however old it is: a review reads back to it", async () => {
+      const bank_date = addDaysYMD(todayYMD(), -400);
+      answer("FROM bank_sync_decision_log l", [logRow({ bank_date })]);
+      expect((await service.undo(USER, LOG)).waitsAgain).toBe(true);
+      const [, stored] = manager.query.mock.calls.find(([sql]) =>
+        String(sql).includes("INTO bank_sync_waiting_rows"),
+      )!;
+      expect([stored![1], stored![4]]).toEqual([BANK, [bank_date]]);
+    });
 
     it("does not make a row wait when no bank account would read it", async () => {
       answer("AND COALESCE(identification_hash", []);

@@ -2122,7 +2122,7 @@
         "confirm": "Hoàn tác quyết định"
       },
       "undone": "Đã hoàn tác quyết định. Giao dịch của ngân hàng lại chờ quyết định.",
-      "undoneNotOffered": "Đã hoàn tác quyết định. Giao dịch của ngân hàng sẽ không được đưa ra lại: nó quá cũ, có ngày trước ngày bắt đầu, hoặc tài khoản ngân hàng của nó không còn được liên kết.",
+      "undoneNotOffered": "Đã hoàn tác quyết định. Giao dịch của ngân hàng sẽ không được đưa ra lại: nó có ngày trước ngày bắt đầu, hoặc tài khoản ngân hàng của nó không còn được liên kết.",
       "undoFailed": "Không thể hoàn tác quyết định"
     }
   },

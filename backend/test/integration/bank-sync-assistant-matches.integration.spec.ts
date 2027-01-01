@@ -344,7 +344,7 @@ describe("Bank sync assistant matches (integration)", () => {
       expect(await ledger()).toEqual([]);
     });
 
-    it("a preview of an account that needs none stores nothing: looking does not stop the daily sync", async () => {
+    it("a preview of an account that syncs stores nothing: looking changes nothing a sync imports", async () => {
       bankReturns([]);
       await sync();
       bankReturns([bankRow()]);
@@ -409,6 +409,21 @@ describe("Bank sync assistant matches (integration)", () => {
         rows: [],
         openPreviewFor: ["Checking"],
       });
+    });
+
+    it("held rows counted before they were stored: a preview stores them with the rows skipped beside them", async () => {
+      bankReturns([
+        bankRow(),
+        bankRow({ entryReference: "skipped", amount: "9.00" }),
+      ]);
+      await confirm();
+      // What a release before issue #3488 left: a count, and no row.
+      await query(`DELETE FROM bank_sync_waiting_rows`);
+      await query(`UPDATE bank_sync_accounts SET waiting_row_count = 0`);
+      await preview();
+      expect(await waiting()).toHaveLength(2);
+      expect((await list()).openPreviewFor).toEqual([]);
+      expect(await sync()).toMatchObject({ imported: 0, heldDuplicates: 1 });
     });
 
     it("removing the connection clears them and closes the proposals", async () => {
@@ -647,17 +662,15 @@ describe("Bank sync assistant matches (integration)", () => {
         registerEntry: { transactionId: entryId },
         proposal: "none",
       });
-      const read = jest
-        .spyOn(provider, "fetchTransactions")
-        .mockResolvedValue([bankRow()]);
-      expect((await sync()).heldDuplicates).toBe(1);
-      const [, dateFrom] = /"dateFrom":"([\d-]+)"/.exec(
-        JSON.stringify(read.mock.calls[0]),
-      )!;
-      expect(dateFrom <= daysAgo(3)).toBe(true);
+      // The daily sync leaves it alone, and the next preview offers it.
+      bankReturns([bankRow()]);
+      expect(await sync()).toMatchObject({ imported: 0, heldDuplicates: 1 });
+      expect((await preview()).rows.map((row) => row.outcome)).toEqual([
+        "possible_duplicate",
+      ]);
     });
 
-    it("reaches a row older than the overlap of the last sync", async () => {
+    it("is found again by a review, while the other rows keep syncing from their own dates", async () => {
       await query(`DELETE FROM transactions`);
       entryId = await enter({ date: daysAgo(21) });
       bankReturns([bankRow({ bookingDate: daysAgo(20) })]);
@@ -665,21 +678,25 @@ describe("Bank sync assistant matches (integration)", () => {
       const log = await approved("merge");
       bankReturns([]);
       await sync();
-      const success = (await bankAccount()).last_success_at;
       expect((await undo(log.id)).waitsAgain).toBe(true);
       const read = jest
         .spyOn(provider, "fetchTransactions")
-        .mockResolvedValue([bankRow({ bookingDate: daysAgo(20) })]);
+        .mockResolvedValue([
+          bankRow({ bookingDate: daysAgo(20) }),
+          bankRow({ entryReference: "clear", amount: "3.00" }),
+        ]);
       const readFrom = () =>
         /"dateFrom":"([\d-]+)"/.exec(JSON.stringify(read.mock.lastCall))![1];
+      expect((await sync()).imported).toBe(1);
+      expect(readFrom() > daysAgo(20)).toBe(true);
+      expect(await waiting()).toHaveLength(1);
       await preview();
-      expect(readFrom()).toBe(daysAgo(21));
+      expect(readFrom() < daysAgo(20)).toBe(true);
 
-      // Decided again, the account is where it was: no wider read is left over.
-      expect((await bankAccount()).last_success_at).toEqual(success);
+      // Decided again, no wider read is left over.
       await approved("merge");
       expect((await bankAccount()).held).toBe(0);
-      await sync();
+      await preview();
       expect(readFrom() > daysAgo(20)).toBe(true);
     });
 
@@ -703,53 +720,17 @@ describe("Bank sync assistant matches (integration)", () => {
       expect((await bankAccount()).held).toBe(0);
     });
 
-    it("keeps what else the wider read found within reach, once the row is decided", async () => {
-      await query(`DELETE FROM transactions`);
-      entryId = await enter({ date: daysAgo(31) });
-      bankReturns([bankRow({ bookingDate: daysAgo(30) })]);
-      await sync();
-      const log = await approved("merge");
-      await sync();
-      expect((await undo(log.id)).waitsAgain).toBe(true);
-      const late = bankRow({
-        entryReference: "late",
-        amount: "7.00",
-        bookingDate: daysAgo(25),
-      });
-      bankReturns([bankRow({ bookingDate: daysAgo(30) }), late]);
-      const outcomes = async () =>
-        (await preview()).rows.map((row) => row.outcome).sort();
-      expect(await outcomes()).toEqual(["new", "possible_duplicate"]);
-
-      await confirm((view) => ({
-        mergeKeys: [
-          view.rows.find((r) => r.outcome === "possible_duplicate")!
-            .externalKey!,
-        ],
-      }));
-      const read = jest.spyOn(provider, "fetchTransactions");
-      expect(await outcomes()).toContain("new");
-      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(26));
-    });
-
-    it("leaves no row behind that became too old to read again", async () => {
+    it("ends with a confirmed preview when the bank no longer lists the row", async () => {
       await sync();
       const log = await approved("merge");
       expect((await undo(log.id)).waitsAgain).toBe(true);
-      await query(`UPDATE bank_sync_waiting_rows SET booking_date = $1`, [
-        daysAgo(95),
-      ]);
-      const read = jest
-        .spyOn(provider, "fetchTransactions")
-        .mockResolvedValue([]);
-      await sync();
-      expect(JSON.stringify(read.mock.lastCall)).not.toContain(daysAgo(95));
+      bankReturns([]);
       await confirm();
       expect(await waiting()).toEqual([]);
       expect((await bankAccount()).held).toBe(0);
     });
 
-    it("of a row older than banks serve is undone, and does not wait", async () => {
+    it("of a row older than banks serve can be decided again from what was stored", async () => {
       await query(`DELETE FROM transactions`);
       await asAlice(() =>
         bankSync.linkAccount(aliceId, bankAccountId, {
@@ -761,15 +742,11 @@ describe("Bank sync assistant matches (integration)", () => {
       bankReturns([bankRow({ bookingDate: daysAgo(100) })]);
       await sync();
       const log = await approved("merge");
-      expect((await undo(log.id)).waitsAgain).toBe(false);
-      expect(await waiting()).toEqual([]);
+      expect((await undo(log.id)).waitsAgain).toBe(true);
       expect(await entry()).toMatchObject({ status: "UNRECONCILED" });
-
-      // A bank that lists it after all does not get it imported unasked.
-      await query(`DELETE FROM transactions`);
-      await query(`UPDATE bank_sync_accounts SET last_success_at = NULL`);
-      expect((await sync()).imported).toBe(0);
-      expect(await waiting()).toHaveLength(1);
+      await approved("merge");
+      expect(await entry()).toMatchObject({ status: "CLEARED" });
+      expect(await waiting()).toEqual([]);
     });
 
     it.each([
@@ -906,9 +883,8 @@ describe("Bank sync assistant matches (integration)", () => {
       await sync();
       expect(await waiting()).toHaveLength(1);
       expect((await bankAccount()).held).toBe(1);
-      const read = jest.spyOn(provider, "fetchTransactions");
       await sync();
-      expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(21));
+      expect(await waiting()).toHaveLength(1);
     });
 
     it("made while a preview is built is not dropped by what the preview stores", async () => {

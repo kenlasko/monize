@@ -169,6 +169,6 @@ export interface BankRowEntryState {
 
 export interface BankRowUndoView {
   entry: BankRowDecisionView;
-  /** Whether the bank row will be offered again; false when it is too old, before the cut-off, or unlinked. */
+  /** Whether the bank row will be offered again; false when it is before the cut-off, or its bank is not linked any more. */
   waitsAgain: boolean;
 }

@@ -2122,7 +2122,7 @@
         "confirm": "Cofnij decyzję"
       },
       "undone": "Cofnięto decyzję. Transakcja z banku znów czeka na decyzję.",
-      "undoneNotOffered": "Cofnięto decyzję. Transakcja z banku nie pojawi się ponownie: jest zbyt stara, sprzed daty początkowej albo jej konto bankowe nie jest już powiązane.",
+      "undoneNotOffered": "Cofnięto decyzję. Transakcja z banku nie pojawi się ponownie: jest sprzed daty początkowej albo jej konto bankowe nie jest już powiązane.",
       "undoFailed": "Nie udało się cofnąć decyzji"
     }
   },

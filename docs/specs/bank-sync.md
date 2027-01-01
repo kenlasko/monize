@@ -55,6 +55,7 @@ in [`bank-sync-notifications.md`](./bank-sync-notifications.md).
 INV-BANKSYNC-001  A bank transaction is imported into a Monize account at most once.
 INV-BANKSYNC-002  A provider private key never leaves the server.
 INV-BANKSYNC-003  A synced row is written in the Monize account's currency or not at all.
+INV-BANKSYNC-004  No sync of several accounts imports a bank account that is blocked.
 INV-BANKSYNC-005  A bank row left undecided is imported only by a decision that names it.
 ```
 
@@ -82,6 +83,7 @@ Full entries are in `docs/system-invariants.md`. The mechanisms:
   differs from the account's is refused and counted (`currency_mismatch`), never
   converted and never written in the account's currency with the foreign
   amount.
+- **004**: section 7a, "When the preview is shown".
 - **005**: section 7b, "Rows waiting for a decision".
 
 ## 4. Data model
@@ -106,7 +108,9 @@ back. This is the intended behaviour, and the UI says so.
 fiat accounts only, so every figure is written at four places
 (`BANK_SYNC_MONEY_DECIMALS`, `backend/src/bank-sync/bank-sync.constants.ts`). It is what the bank
 reported, shown beside the Monize balance for reconciliation. It never writes
-`current_balance`.
+`current_balance`. A review confirmed from a stored download does not replace a
+newer one: the time the bank gives each balance decides, and where that is the same
+or unknown, whether the account was synced since the download.
 
 **Backup.** All five tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
 credentials and connections are secrets and sessions under this instance's
@@ -305,11 +309,13 @@ For a planned row:
 Window: `date_from = max(sync_from_date, last_success_at::date - 7 days)`
 (`sync_from_date` alone before the first success), `date_to = today`. The
 overlap re-reads a week so a row the bank booked late is not missed; the
-ledger makes the re-read free. When the oldest row that waits for a decision is
-not inside that window after its first day, the read starts a day before the row
-instead, as far as 89 days back and never before the cut-off date
-(`windowIncluding`; `docs/specs/bank-sync-assistant-matches.md` section 7).
-`date_from` is sent as at most today in UTC: the provider reads dates in UTC and refuses a later `date_from` with
+ledger makes the re-read free. `last_success_at` moves with every write whose
+window reached today, whether or not rows still wait for a decision, so the
+window stays about a week long for an account that syncs every day. A preview,
+and the sync that confirms it, can read further back (section 7b, "The window of
+a review"); `bankReadFor` (`backend/src/bank-sync/bank-sync-window.ts`) decides
+both. `date_from` is sent as at most today in UTC:
+the provider reads dates in UTC and refuses a later `date_from` with
 `DATE_FROM_IN_FUTURE`.
 
 Default cut-off when a bank account is linked (`readLinkDefaults`, also
@@ -390,7 +396,8 @@ Steps:
    credentials refusal and leaves the connection alone.
 
 The result: `{ imported, skipped, refused: { reason: count }, pending,
-beforeCutoff, bankBalance }`. `imported > 0` is what makes the client
+beforeCutoff, bankBalance }`, and what section 4 of
+[`import-duplicate-review.md`](./import-duplicate-review.md) adds. `imported > 0` is what makes the client
 invalidate its balance caches. A sync whose outcome the client could not
 learn (a timeout, a network error, a 5xx) invalidates them too and says the
 result is not known yet: the server may have committed.
@@ -423,25 +430,28 @@ With it, the write transaction recomputes the plan under the row lock and
 refuses with 409 when the fingerprint differs ("the bank's data changed since
 the preview; preview again"), so what is written is exactly what was shown.
 
-**When the preview is shown.** A bank account needs its preview while it is
-linked and `last_success_at` is NULL: after it is linked, or after its Monize
-account or cut-off date changed (the link clears `last_success_at`); while
-`held_duplicate_count` is above zero: the last write held possible duplicates
-back for a decision ([`import-duplicate-review.md`](./import-duplicate-review.md)
-section 4); and while `waiting_row_count` is above zero: a row waits for a
-decision (section 7b). The view carries this as `needsPreview`. Then "Sync now"
-on the page opens the preview, and the import runs when the user confirms it.
-**No sync of several accounts imports one that needs its preview
-(INV-BANKSYNC-004):** the daily sync skips it, and
+**When the preview is shown.** Two questions, each with one definition in
+`backend/src/bank-sync/bank-sync-views.ts`:
+
+| Question | True while the account is linked and | View | What it stops |
+|---|---|---|---|
+| Is it **blocked**? `bankAccountNeedsPreview` | `last_success_at` is NULL (it was linked, or its Monize account or cut-off date changed, and the link cleared it), or a SimpleFIN history batch is still to confirm (`backfill_through`) | `needsPreview` | Every sync but the one that confirms a preview |
+| Has it **rows to review**? `bankAccountRowsToReview` | a row waits for a decision (`waiting_row_count`, section 7b) | `needsReview`, `waitingRowCount` | Nothing: the other rows sync |
+
+While the account is blocked, "Sync now" on the page opens the preview, and the
+import runs when the user confirms it. **No sync of several accounts imports one
+that is blocked (INV-BANKSYNC-004):** the daily sync skips it, and
 `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it and
-report it as `needs_preview`. Later, "Sync now" imports directly and offers the
-preview as a second button; the daily sync never previews.
+report it as `needs_preview`. Otherwise "Sync now" imports directly and offers
+the preview as a second button, also while rows wait; the daily sync never
+previews.
 
 A direct `POST /bank-sync/accounts/:id/sync` without a `planFingerprint` (an API
-client, or a page loaded before a row was skipped) is refused with 409 for a
-SimpleFIN account that needs its preview. For Enable Banking it imports the clear
-rows, which before the first confirmed import is every new row, and never a
-waiting row or a possible duplicate (INV-BANKSYNC-005, INV-IMPORT-004).
+client) is refused with 409 for a SimpleFIN account that is blocked. For Enable
+Banking it imports the clear rows, which before the first confirmed import is
+every new row, and never a waiting row or a possible duplicate (INV-BANKSYNC-005,
+INV-IMPORT-004). When such a first import leaves a row waiting, the account stays
+blocked until a preview is confirmed.
 
 The fingerprint is the SHA-256 of `JSON([[key, amount to 4 decimals], ...])`
 over the planned rows the ledger does not hold yet, sorted by key. A preview
@@ -557,25 +567,68 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
 
 - **Nothing imports it unasked.** A sync without a selection imports every
   other new row and leaves the waiting ones, a sync that carries only the
-  fingerprint included. The writer checks this under the bank account's row
-  lock, because the daily sync chooses its accounts before it reads the banks
-  and a row can be skipped in between.
+  fingerprint included. So the daily sync, "Sync all" and "Sync now" run while
+  rows wait. The writer checks this under the bank account's row lock, because a
+  row can be skipped between the read of the bank and the write.
+- **It waits on its own key, not on what it looks like.** A held row whose
+  register entry is edited or deleted still waits, and a skipped row that later
+  looks like a duplicate is the same waiting row, offered as
+  `possible_duplicate`.
 - **It stops waiting** when it is imported, merged, kept, replaced or added to
   the exceptions, in the preview or by approving an assistant's proposal
-  (INV-BANKSYNC-006). An undo of such an approval makes it wait again. A new link or cut-off date forgets every waiting row with
+  (INV-BANKSYNC-006). An undo of such an approval makes it wait again. A new link
+  or cut-off date, and unlinking, forgets every waiting row with
   `last_success_at`.
-- **A row the bank no longer lists** stops holding the account when the person
-  confirms a preview without it (`unlisted_at` is set), if the read covered its
-  date or no read goes back that far any more; otherwise it would hold the
-  account for ever with nothing to decide. The row is kept: if the bank
-  lists it again, it is not imported but waits once more. A sync nobody
-  confirmed changes nothing about a row it was not given.
+- **A row the bank no longer lists** stops counting as waiting when the person
+  confirms a preview that covered its booking date and did not list it
+  (`unlisted_at` is set); otherwise it would wait for ever with nothing to
+  decide. The row is kept: if the bank lists it again, it is not imported but
+  waits once more, and its wait begins anew. A row dated outside the confirmed
+  window was not asked about and waits on, as does one that began to wait after the
+  preview's stored download was fetched, and a sync nobody confirmed changes nothing
+  about a row it was not given.
 - `waiting_row_count`, the rows with `unlisted_at` NULL, is set with the rows in
-  the same transaction. The daily sync reads it again just before each account.
+  the same transaction.
+- **Rows held by a release before issue #3488** were counted
+  (`held_duplicate_count`) but not stored. The first write after the upgrade that
+  carries no selection cannot tell them from clear rows, so it leaves every new
+  row dated up to the day of that earlier sync waiting, stores them, and imports
+  the later ones (`unrecordedRowsThrough`). A failed sync in between does not move
+  that day. A preview opened first stores the same rows.
 
-**The window after a partial import.** While any row waits, `last_success_at`
-does not move and the account still needs its preview, so the waiting rows stay
-inside the window and the next preview shows them again.
+**The window of a review.** A sync that decides nothing reads its own window
+(section 7) however long a row has waited: the row is known by its key, so it
+need not be read to be left alone. A preview, and a sync that carries a
+fingerprint or a selection, reads the same window while every waiting row is
+inside it. For an older one it reads back to seven days before the oldest waiting
+`booking_date`, never before the cut-off date, so a row that left the sync's
+window can still be decided.
+
+- **Enable Banking.** Many banks serve about 90 days and refuse an older
+  `date_from` (`period_unavailable`). The review then asks from the waiting rows'
+  own dates, and last for the sync's window, and keeps the widest range the bank
+  serves; it finds that by halving, so many waiting rows cost few requests. The
+  plan still answers for the whole range that was asked for: a row older than the
+  one served is one whose own date the bank refused, so confirming ends its wait,
+  as for any row the bank no longer lists.
+- **SimpleFIN.** An account with rows to review is read up to today, at most 88
+  days (`SIMPLEFIN_REVIEW_DAYS`: two of the 45-day requests), and not as a history
+  batch. The newest waiting rows come first, so a row skipped long ago cannot keep
+  what the daily sync has just held out of the review. Rows older than those 88
+  days wait until none is left inside them; a review then covers up to 88 days
+  that end a week after the newest of the older ones, says that more remains, and
+  moves neither `last_success_at` nor the cursor. Meanwhile the daily sync imports
+  the new rows from its own window. An account last synced longer ago than the 88
+  days reach goes on in history batches, as one without waiting rows does.
+
+A history batch of a first SimpleFIN import moves its cursor when it is confirmed
+even if a row was left waiting: the next batch goes on, and the row stays in
+reach of a review.
+
+Example. A made-up "Cafe Example, -12.50" of 2 March is left with "Skip now". On
+1 May the daily sync reads 23 April to 1 May, imports the two new rows in it and
+moves `last_success_at` to 1 May; one row waits. A preview that day reads 23
+February to 1 May and lists the cafe row as its only `new` row.
 
 **Source-neutral parts.** The payee-resolution report, the rule-trace mapping
 and the selection state live in `backend/src/import-preview/` and
@@ -604,10 +657,10 @@ Per look, the fan-out lists the users with at least one `active`, `auto_sync`
 connection that has a linked bank account (`withSystemContext`). Per user,
 under `withUserContext`:
 
-1. The accounts owed are the linked ones that do not need their preview and
+1. The accounts owed are the linked ones that are not blocked (section 7a) and
    whose `last_success_at` is before the occurrence. An account synced since,
-   by hand or by its confirmed first import, is not read again. With none owed
-   nothing is claimed.
+   by hand or by its confirmed first import, is not read again, whether or not
+   rows of it wait. With none owed nothing is claimed.
 2. `claimOnce(JobClaimType.BankSyncDaily, userId, <occurrence key>)`: the UTC
    date for the built-in time, `<local date>T<HH:MM>` for a chosen one. Two
    replicas therefore sync each user once per occurrence. The claim is not
@@ -639,8 +692,8 @@ changing the time and back while a sync is owed loses that sync in one case:
 the time chosen in between was the schedule before, and its newest occurrence
 already ran then. "Sync all banks" covers it.
 
-It skips a bank account that needs its preview (section 7a) and, after each
-user's run, writes the outcome notifications of
+It skips a bank account that is blocked (section 7a), syncs one with rows to
+review and leaves those rows (section 7b), and, after each user's run, writes the outcome notifications of
 [`bank-sync-notifications.md`](./bank-sync-notifications.md) section 5.
 
 ## 9. API
@@ -708,7 +761,11 @@ currency.
 | Key never in a response (INV-BANKSYNC-002) | unit, response type and serializer spec |
 | Balance moved once by the created sum (INV-BALANCE-001) | integration |
 | Matcher: IBAN vs NRB, separators, several matches, currency, closed and linked accounts | unit, `bank-account-matcher.spec.ts` |
-| A skipped row is imported by neither the daily sync, Sync all nor Sync now; deciding the last one lets the daily sync run; a new link leaves none (INV-BANKSYNC-005) | integration, real PostgreSQL, `bank-sync-waiting-rows.integration.spec.ts`; unit, writer, views, cron and service specs |
+| A waiting row, held or skipped, is imported by neither the daily sync, Sync all nor Sync now, and each of them imports the clear rows beside it; a new link leaves none (INV-BANKSYNC-005) | integration, real PostgreSQL, `bank-sync-waiting-rows.integration.spec.ts`; unit, writer, views, cron and service specs |
+| An unconfirmed first import, a re-link, a new cut-off and an unfinished SimpleFIN history are skipped by the daily sync and Sync all, and refused or previewed by Sync now (INV-BANKSYNC-004) | integration, same file and `simplefin-import.integration.spec.ts`; unit, views, cron and service specs |
+| A row waiting 60 days stops no new row, on Enable Banking and SimpleFIN, and a preview still offers it | integration, same files; unit, `bank-sync-window.spec.ts` |
+| The range of each read: sync, review, period refused, history batch, a review of rows more than 88 days old | unit, `bank-sync-window.spec.ts` and `bank-sync.service.spec.ts` |
+| A review does not reuse a download older than the daily sync's | integration, `simplefin-read-store.integration.spec.ts` and `simplefin-import.integration.spec.ts` |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |

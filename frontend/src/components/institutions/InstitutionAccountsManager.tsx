@@ -114,7 +114,7 @@ export function InstitutionAccountsManager({
         .filter((a) => !assignedIds.has(a.id) && !isInvestmentCashHalf(a))
         .map((a) => ({
           value: a.id,
-          label: mainAccountName(a.name),
+          label: mainAccountName(a.name, a.accountSubType),
         })),
     [allAccounts, assignedIds, mainAccountName],
   );
@@ -243,7 +243,7 @@ export function InstitutionAccountsManager({
                     title={t('accountsManager.viewTransactions')}
                     className="text-sm text-left text-blue-600 dark:text-blue-400 hover:underline truncate"
                   >
-                    {mainAccountName(account.name)}
+                    {mainAccountName(account.name, account.accountSubType)}
                   </button>
                   <Button
                     variant="outline"

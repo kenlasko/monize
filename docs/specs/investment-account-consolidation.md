@@ -262,10 +262,13 @@ edited account resolves to a pair via `getInvestmentPair`:
 
 Backend: in `update()` (`accounts.service.ts`), `name` joins `currencyCode` + `institutionId` as
 pair-propagated fields. When the target is half of a linked pair and `name` changes, the server
-derives the base by stripping its own known suffixes (the request locale's and English, same set
-`getMainAccountName` strips), then re-suffixes **both** halves inside the same transaction. The
-server stays the sole owner of suffix generation, and a name stored under a stale locale's
-suffix self-heals on rename. No `UpdateAccountDto` change.
+derives the base (`stripPairSuffix`), then re-suffixes **both** halves inside the same
+transaction. The pair's stored names decide the base first: a submitted name that is already
+their base is kept whole, and a full stored name sent back loses its suffix in any language or
+wording ever shipped (`backend/src/accounts/pair-suffix-words.ts`, append-only). Any other name
+is new, and loses only a trailing English or request-locale suffix. The server stays the sole
+owner of suffix generation, and a name stored under a stale locale's suffix self-heals on
+rename. No `UpdateAccountDto` change.
 
 ### Money pickers
 
@@ -277,8 +280,9 @@ through `useAccountOptionLabel`, so a linked cash half reads as "TFSA (CAD)" ins
 `SplitTransactionFields.tsx`, `SplitEditor.tsx`, `ScheduledTransactionForm.tsx`, the account
 filter in `useTransactionFilters.ts` (its brokerage exclusion stays), and the transfer
 other-side labels in `TransactionRow.tsx`. Stripping is safe to apply to every account name:
-`getMainAccountName` strips only an exact trailing localized suffix, a behavior already accepted
-across `/investments` and the reports.
+`getMainAccountName` strips one exact trailing suffix, matched against every word ever shipped
+(the client's copy of `backend/src/accounts/pair-suffix-words.ts`) only when the account's
+sub-type says it is half of a pair, and against English and the reader's locale otherwise.
 
 A source-scan guard in `frontend/src/test/ui-conventions.test.ts` fails any file under the
 transaction/scheduled-transaction component trees that builds an account option label from raw

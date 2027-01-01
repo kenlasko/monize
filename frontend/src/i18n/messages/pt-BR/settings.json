@@ -2122,7 +2122,7 @@
         "confirm": "Desfazer a decisão"
       },
       "undone": "A decisão foi desfeita. A transação do banco volta a aguardar uma decisão.",
-      "undoneNotOffered": "A decisão foi desfeita. A transação do banco não será oferecida novamente: é antiga demais, é anterior à data de início ou a conta bancária não está mais vinculada.",
+      "undoneNotOffered": "A decisão foi desfeita. A transação do banco não será oferecida novamente: é anterior à data de início ou a conta bancária não está mais vinculada.",
       "undoFailed": "Não foi possível desfazer a decisão"
     }
   },

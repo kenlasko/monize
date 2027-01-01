@@ -2122,7 +2122,7 @@
         "confirm": "Kararı geri al"
       },
       "undone": "Karar geri alındı. Banka işlemi yeniden karar bekliyor.",
-      "undoneNotOffered": "Karar geri alındı. Banka işlemi yeniden sunulmayacak: çok eski, başlangıç tarihinden önce veya banka hesabı artık bağlı değil.",
+      "undoneNotOffered": "Karar geri alındı. Banka işlemi yeniden sunulmayacak: başlangıç tarihinden önce veya banka hesabı artık bağlı değil.",
       "undoFailed": "Karar geri alınamadı"
     }
   },

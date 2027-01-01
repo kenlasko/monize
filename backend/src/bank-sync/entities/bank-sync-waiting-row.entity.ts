@@ -77,13 +77,17 @@ export class BankSyncWaitingRow {
   })
   referenceNumber: string | null;
 
+  /**
+   * When its wait began. It begins anew when the bank lists an unlisted row
+   * again (`updateWaitingRows`).
+   */
   @CreateDateColumn({ type: "timestamptz", name: "created_at" })
   createdAt: Date;
 
   /**
    * Set when the person confirmed a preview the bank did not list the row in:
-   * it stops holding the account, and is still not imported unasked if the bank
-   * lists it again (which clears this).
+   * it no longer counts as waiting, and is still not imported unasked if the
+   * bank lists it again (which clears this).
    */
   @Column({ type: "timestamptz", name: "unlisted_at", nullable: true })
   unlistedAt: Date | null;

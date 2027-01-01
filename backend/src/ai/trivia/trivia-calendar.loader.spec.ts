@@ -43,8 +43,16 @@ describe("TriviaCalendarLoader", () => {
       Promise.resolve(
         sql.includes("first_date")
           ? [
-              { name: "TFSA - Brokerage", first_date: "2022-11-16" },
-              { name: "Chequing", first_date: "2021-11-15" },
+              {
+                name: "TFSA - Corretagem",
+                account_sub_type: "INVESTMENT_BROKERAGE",
+                first_date: "2022-11-16",
+              },
+              {
+                name: "Chequing",
+                account_sub_type: null,
+                first_date: "2021-11-15",
+              },
             ]
           : [{ recorded_before: "990" }],
       ),

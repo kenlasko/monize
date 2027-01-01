@@ -2122,7 +2122,7 @@
         "confirm": "Deshacer la decisión"
       },
       "undone": "Se deshizo la decisión. La transacción del banco vuelve a esperar una decisión.",
-      "undoneNotOffered": "Se deshizo la decisión. La transacción del banco no se volverá a ofrecer: es demasiado antigua, es anterior a la fecha de inicio o su cuenta bancaria ya no está vinculada.",
+      "undoneNotOffered": "Se deshizo la decisión. La transacción del banco no se volverá a ofrecer: es anterior a la fecha de inicio o su cuenta bancaria ya no está vinculada.",
       "undoFailed": "No se pudo deshacer la decisión"
     }
   },

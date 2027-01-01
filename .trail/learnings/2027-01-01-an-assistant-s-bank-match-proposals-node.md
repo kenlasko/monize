@@ -3,7 +3,7 @@ title: "An assistant's bank match proposals use main's waiting rows; looking at 
 author: Node
 date: 2027-01-01
 branch: claude/issue-3486
-cost: { minutes: 79, tokens: 582800 }
+cost: { minutes: 104, tokens: 764160 }
 id: l-8f94c47d
 scope: repo
 status: active
@@ -32,6 +32,10 @@ In the code: `backend/src/bank-sync/bank-sync-waiting-rows.ts`, `windowIncluding
 - A proposal and the log store the source (monize or mcp) beside the name. A name lookup can fail without refusing the call, and a missing name alone read as the assistant inside Monize. Anything not explicitly "monize" is shown as an unnamed connection.
 
 In the code: `ledger_row_id` and `assistant_source` in `bank_sync_decision_log`, `releaseKey` in `backend/src/bank-sync/bank-row-decisions.service.ts`, `bankRowAssistant` in `bank-row-decisions.types.ts`.
+- When issue #3489 landed, its window design replaced this branch's. The widening of every read to the oldest waiting row and the 89-day limit are gone. An undone row waits like any other: the syncs leave it alone by its key, a review reads back to its date, and it can be decided again from its stored content.
+- The count of held duplicates is taken from the waiting rows and the register when a row waits that the write was not given. That covers rows older than the window, rows held after an older download, and rows an undo released meanwhile.
+
+In the code: `storePreviewedRows` and `updateWaitingRows` in `backend/src/bank-sync/bank-sync-waiting-rows.ts`, `keepPreviewedRows` in `bank-sync.service.ts`.
 
 ## Tried and ruled out
 - Moving the last success date back on an undo: the account then read far back for ever, and a SimpleFIN cursor repeated history. The read is widened to the oldest waiting row instead.
@@ -43,3 +47,4 @@ In the code: `ledger_row_id` and `assistant_source` in `bank_sync_decision_log`,
 - Closing a proposal because the bank left a row out must also clear its link to the row, or the assistant is told the person dismissed it.
 - Issue #3489 reworks the same window, count and waiting-row code. Whichever lands second has to merge the designs, not only the lines.
 - The ledger row id is deliberately not a foreign key: the log outlives the row, and an id that is gone is what refuses the undo.
+- An account upgraded from before #3488 counts held rows it never stored, and that gap is what protects the skipped rows beside them. A preview that stored only the duplicates would close the gap, and the next sync would import the skipped rows unasked. It stores everything the next write would hold.

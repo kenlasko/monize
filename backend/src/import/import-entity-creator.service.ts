@@ -17,6 +17,7 @@ import {
   SecurityMappingDto,
 } from "./dto/import.dto";
 import { splitCategoryPath } from "./category-path.util";
+import { findPairCashHalf } from "./find-pair-cash-half";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
 import { assertSecurityCurrencyIsFiatIn } from "../securities/security-currency-kind.util";
 import {
@@ -236,9 +237,7 @@ export class ImportEntityCreatorService {
         where: { userId, name: accountName },
       });
       if (!existingAccount && accountType === AccountType.INVESTMENT) {
-        existingAccount = await manager.findOne(Account, {
-          where: { userId, name: `${accountName} - Cash` },
-        });
+        existingAccount = await findPairCashHalf(manager, userId, accountName);
       }
       if (existingAccount) {
         const targetId =
