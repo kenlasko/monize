@@ -422,13 +422,19 @@ account or cut-off date changed (the link clears `last_success_at`); while
 `held_duplicate_count` is above zero: the last write held possible duplicates
 back for a decision ([`import-duplicate-review.md`](./import-duplicate-review.md)
 section 4); and while `waiting_row_count` is above zero: a row waits for a
-decision (section 7b). The view
-carries this as `needsPreview`. Then "Sync now" opens the preview, and the
-import runs only when the user confirms it. **Nothing imports a bank account
-that needs its preview without that confirmation:** the daily sync skips it,
-and `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it
-and report it as `needs_preview`. Later, "Sync now" imports directly and offers the preview as
-a second button; the daily sync never previews.
+decision (section 7b). The view carries this as `needsPreview`. Then "Sync now"
+on the page opens the preview, and the import runs when the user confirms it.
+**No sync of several accounts imports one that needs its preview
+(INV-BANKSYNC-004):** the daily sync skips it, and
+`POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it and
+report it as `needs_preview`. Later, "Sync now" imports directly and offers the
+preview as a second button; the daily sync never previews.
+
+A direct `POST /bank-sync/accounts/:id/sync` without a `planFingerprint` (an API
+client, or a page loaded before a row was skipped) is refused with 409 for a
+SimpleFIN account that needs its preview. For Enable Banking it imports the clear
+rows, which before the first confirmed import is every new row, and never a
+waiting row or a possible duplicate (INV-BANKSYNC-005, INV-IMPORT-004).
 
 The fingerprint is the SHA-256 of `JSON([[key, amount to 4 decimals], ...])`
 over the planned rows the ledger does not hold yet, sorted by key. A preview
