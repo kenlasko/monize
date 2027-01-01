@@ -13,11 +13,17 @@ const EDGE_GAP = 8;
  *
  * The place is written to the element, before it is painted: it depends on the
  * menu's own height, and nothing else on the screen depends on it.
+ *
+ * The menu closes on a scroll that moves its button away from it, and only on
+ * one: the browser delivers a scroll event a frame after the scroll, so a click
+ * just after one opens the menu in the right place and then hears of the scroll
+ * that came before it.
  */
 export function useRowMenuPlacement(
   buttonRef: RefObject<HTMLElement | null>,
   menuRef: RefObject<HTMLElement | null>,
   open: boolean,
+  setOpen: (open: boolean) => void,
 ): void {
   useLayoutEffect(() => {
     const button = buttonRef.current?.getBoundingClientRect();
@@ -29,5 +35,12 @@ export function useRowMenuPlacement(
     const fitsBelow = below + height <= window.innerHeight - EDGE_GAP;
     menu.style.top = `${fitsBelow || above < EDGE_GAP ? below : above}px`;
     menu.style.left = `${clamp(button.right - width, EDGE_GAP, Math.max(EDGE_GAP, window.innerWidth - width - EDGE_GAP))}px`;
-  }, [open, buttonRef, menuRef]);
+
+    const closeIfMoved = () => {
+      const now = buttonRef.current?.getBoundingClientRect();
+      if (now?.top !== button.top || now.left !== button.left) setOpen(false);
+    };
+    window.addEventListener('scroll', closeIfMoved, true);
+    return () => window.removeEventListener('scroll', closeIfMoved, true);
+  }, [open, setOpen, buttonRef, menuRef]);
 }

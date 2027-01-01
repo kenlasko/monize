@@ -933,7 +933,12 @@ describe('TransactionRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(screen.getByText('Duplicate')).toBeInTheDocument();
 
+    // jsdom lays nothing out, so the scroll moves the button by hand.
+    const moved = vi
+      .spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, -40, 24, 24));
     fireEvent.scroll(window);
+    moved.mockRestore();
     expect(screen.queryByText('Duplicate')).not.toBeInTheDocument();
   });
 

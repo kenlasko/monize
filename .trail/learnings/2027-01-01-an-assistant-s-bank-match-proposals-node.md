@@ -3,7 +3,7 @@ title: "An assistant's bank match proposals use main's waiting rows; looking at 
 author: Node
 date: 2027-01-01
 branch: claude/issue-3486
-cost: { minutes: 104, tokens: 764160 }
+cost: { minutes: 121, tokens: 903310 }
 id: l-8f94c47d
 scope: repo
 status: active
@@ -36,15 +36,23 @@ In the code: `ledger_row_id` and `assistant_source` in `bank_sync_decision_log`,
 - The count of held duplicates is taken from the waiting rows and the register when a row waits that the write was not given. That covers rows older than the window, rows held after an older download, and rows an undo released meanwhile.
 
 In the code: `storePreviewedRows` and `updateWaitingRows` in `backend/src/bank-sync/bank-sync-waiting-rows.ts`, `keepPreviewedRows` in `bank-sync.service.ts`.
+- The register's Copy menu and the shared "More actions" menu close only on a scroll that moved their button. They used to close on any scroll event.
+- The cause: a browser delivers the scroll event a frame after the scroll itself. Playwright scrolls a control into view and clicks at once, so on a slow runner the click came first, the menu opened in the right place, and the event of the earlier scroll closed it. It looked like a flaky test, failing all three attempts on one CI shard.
 
 ## Tried and ruled out
 - Moving the last success date back on an undo: the account then read far back for ever, and a SimpleFIN cursor repeated history. The read is widened to the oldest waiting row instead.
 - Moving the count of held duplicates by one per decision: a skipped row can come to look like an entry later, so the count hid a duplicate that still waited. It is counted from the pairs.
 - Counting every waiting row against the SimpleFIN cursor: a row dated after the batch being read stopped it, and the same batch was offered for ever.
 - Comparing the exception's timestamp with the log's: both are the transaction start time, but a JavaScript Date loses the microseconds, and a keep or a merge has no such timestamp.
+- Blaming the two-replica stack or a register reload: the log of page events shows the row never remounts. Load only changes the order of the two events.
+- Retrying the click in the spec: it would hide a menu that closes itself for a person too.
 
 ## Watch out
 - Closing a proposal because the bank left a row out must also clear its link to the row, or the assistant is told the person dismissed it.
 - Issue #3489 reworks the same window, count and waiting-row code. Whichever lands second has to merge the designs, not only the lines.
 - The ledger row id is deliberately not a foreign key: the log outlives the row, and an id that is gone is what refuses the undo.
 - An account upgraded from before #3488 counts held rows it never stored, and that gap is what protects the skipped rows beside them. A preview that stored only the duplicates would close the gap, and the next sync would import the skipped rows unasked. It stores everything the next write would hold.
+- Ten runs at one CPU did not reproduce it; the two-replica stack with two workers and 1.5 CPUs failed 2 of 10. Logging click, scroll and menu changes from an init script named the cause in one run.
+- jsdom lays nothing out, so a test that a scroll closes the menu must move the button by hand.
+
+In the code: useRowMenuPlacement (frontend/src/components/ui/row-actions/), RowActionsOverflow.test.tsx, e2e/tests/shared-expenses-from-transaction.spec.ts.
