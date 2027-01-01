@@ -50,6 +50,20 @@ export async function loadWaitingPairs(
 }
 
 /**
+ * How many possible duplicates wait in an account now: what
+ * `held_duplicate_count` says after a write that did not read them all. A row
+ * skipped as new can have come to look like an entry since, and a held one not
+ * to, so the count is never moved by one.
+ */
+export async function countWaitingPairs(
+  m: EntityManager,
+  userId: string,
+  accountId: string,
+): Promise<number> {
+  return (await loadWaitingPairs(m, userId, accountId)).length;
+}
+
+/**
  * The pair a proposal named, if the two still fit: the row waits, and the
  * transaction has its amount, is dated within the window and is not linked to
  * a bank row. It does not ask the matcher to choose again: with two identical

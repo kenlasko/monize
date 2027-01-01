@@ -34,6 +34,7 @@ import {
 } from "./bank-row-decisions.types";
 import {
   allowedBankRowDecisions,
+  countWaitingPairs,
   loadProposedPair,
   meetsExpectation,
   type WaitingPair,
@@ -55,6 +56,7 @@ interface DecisionLogRow {
   account_id: string;
   account_name: string;
   external_key: string;
+  bank_identification_hash: string | null;
   decision: BankRowDecision;
   assistant_name: string | null;
   transaction_id: string | null;
@@ -76,7 +78,7 @@ interface DecisionLogRow {
 
 const LOG_COLUMNS = `
   l.id, l.account_id, a.name AS account_name,
-  l.external_key, l.decision, l.assistant_name, l.transaction_id,
+  l.external_key, l.bank_identification_hash, l.decision, l.assistant_name, l.transaction_id,
   TO_CHAR(l.bank_date, 'YYYY-MM-DD') AS bank_date,
   l.bank_amount::text AS bank_amount, l.currency_code, l.bank_payee_text,
   l.bank_description, l.bank_reference,
@@ -203,16 +205,7 @@ export class BankRowDecisionsService {
         typeof name === "string" ? name : null,
       );
       await removeWaitingRows(m, userId, [waitingRowId]);
-      await recountWaitingRows(m, userId, pair.row.bankAccountId);
-      // Skipped rows wait beside the held ones, so the held count goes down by
-      // the one that was decided, and to 0 with the last row that waits.
-      await m.query(
-        `UPDATE bank_sync_accounts
-            SET held_duplicate_count =
-                  GREATEST(LEAST(held_duplicate_count - 1, waiting_row_count), 0)
-          WHERE id = $1 AND user_id = $2`,
-        [pair.row.bankAccountId, userId],
-      );
+      await this.recount(m, userId, pair.row.bankAccountId, accountId);
       if (decision === "merge") {
         await this.accounts.recalculateCurrentBalance(userId, accountId);
       }
@@ -390,9 +383,11 @@ export class BankRowDecisionsService {
           assistant_name, transaction_id, bank_date, bank_amount, currency_code,
           bank_payee_text, bank_description, bank_reference,
           before_date, before_reference, before_status,
-          after_date, after_reference, after_status)
+          after_date, after_reference, after_status, bank_identification_hash)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-               $15, $16, $17, $18)`,
+               $15, $16, $17, $18,
+               (SELECT identification_hash FROM bank_sync_accounts
+                 WHERE id = $19))`,
       [
         userId,
         row.accountId,
@@ -412,6 +407,7 @@ export class BankRowDecisionsService {
         after.date,
         after.reference,
         after.status,
+        row.bankAccountId,
       ],
     );
     return after;
@@ -569,7 +565,8 @@ export class BankRowDecisionsService {
    * Monize account now, which is what makes the next read go back to it
    * (`windowIncluding`): how far the history was read does not change, so once
    * the row is decided the account syncs as before. False when no read would
-   * offer the row: no bank account is linked, the row is before its cut-off, or
+   * offer the row: no bank account is linked, or another bank's (when both
+   * banks gave an identity to compare), the row is before its cut-off, or
    * it is older than a read goes back to. The last is stored too, without
    * holding the account: a bank that lists it after all does not get it
    * imported unasked (INV-BANKSYNC-005).
@@ -582,12 +579,16 @@ export class BankRowDecisionsService {
     const waits = entry.bank_date >= oldestRereadDate(todayYMD());
     const [linked] = returnedRows<{ id: string }>(
       await m.query(
-        `UPDATE bank_sync_accounts
-            SET held_duplicate_count = held_duplicate_count + $4::int
+        `SELECT id FROM bank_sync_accounts
           WHERE account_id = $1 AND user_id = $2
             AND sync_from_date <= $3::date
-      RETURNING id`,
-        [entry.account_id, userId, entry.bank_date, waits ? 1 : 0],
+            AND COALESCE(identification_hash = $4, true)`,
+        [
+          entry.account_id,
+          userId,
+          entry.bank_date,
+          entry.bank_identification_hash,
+        ],
       ),
     );
     if (linked === undefined) return false;
@@ -606,8 +607,23 @@ export class BankRowDecisionsService {
       ],
       waits,
     );
-    await recountWaitingRows(m, userId, linked.id);
+    await this.recount(m, userId, linked.id, entry.account_id);
     return waits;
+  }
+
+  /** Both counts of the bank account, from the rows that wait now. */
+  private async recount(
+    m: EntityManager,
+    userId: string,
+    bankAccountId: string,
+    accountId: string,
+  ): Promise<void> {
+    await recountWaitingRows(m, userId, bankAccountId);
+    await m.query(
+      `UPDATE bank_sync_accounts SET held_duplicate_count = $3
+        WHERE id = $1 AND user_id = $2`,
+      [bankAccountId, userId, await countWaitingPairs(m, userId, accountId)],
+    );
   }
 
   /** After the commit: what depends on the date or the status of the transaction (INV-CACHE-001). */

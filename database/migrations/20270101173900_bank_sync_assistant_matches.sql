@@ -10,7 +10,8 @@
 -- bank_sync_decision_log: one row per decision a person approved from an
 -- assistant's proposal, with the transaction's date, reference and status
 -- before and after, so the person can put it back. transaction_id is SET NULL
--- on delete: the log outlives the transaction, and the bank connection.
+-- on delete: the log outlives the transaction, and the bank connection, whose
+-- account it names by the identity the bank gives it (bank_identification_hash).
 --
 -- ai_review_requests: kind bank_sync_match, a proposal about one waiting row.
 -- bank_sync_waiting_row_id is SET NULL when the row stops waiting; at most one
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS bank_sync_decision_log (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
+    bank_identification_hash VARCHAR(255),
     decision VARCHAR(10) NOT NULL DEFAULT 'keep',
     assistant_name VARCHAR(255),
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,

@@ -271,17 +271,30 @@ export async function updateWaitingRows(
  * only a confirmed preview or a decision ends a wait. A row whose key the
  * ledger holds by now is skipped, so a preview that raced a sync or an approval
  * cannot bring a decided row back.
+ *
+ * Nor is anything stored that would change which dates the next read covers
+ * (`widens`): the confirmation of this preview has to read what it read. Such a
+ * row is stored by that confirmation, if it is left undecided.
  */
 export async function storePreviewedRows(
   m: EntityManager,
   owner: WaitingRowsOwner & { accountId: string },
   rows: readonly (WaitingBankRow & { possibleDuplicate: boolean })[],
+  widens: (date: string) => boolean,
 ): Promise<void> {
   const { userId, bankAccountId, accountId } = owner;
   const before = await loadWaitingRows(m, userId, bankAccountId);
-  const found = rows.filter(
-    (row) => row.possibleDuplicate || before.has(row.externalKey),
-  );
+  const found = rows.filter((row) => {
+    const stored = before.get(row.externalKey);
+    if (stored?.listed && stored.bookingDate === row.transactionDate) {
+      return true;
+    }
+    return (
+      (stored !== undefined || row.possibleDuplicate) &&
+      !widens(row.transactionDate) &&
+      !(stored?.listed && widens(stored.bookingDate))
+    );
+  });
   if (found.length === 0) return;
   const claimed = new Set(
     returnedRows<{ external_key: string }>(

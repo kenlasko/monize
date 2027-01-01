@@ -507,7 +507,7 @@ describe("Bank sync assistant matches (integration)", () => {
       expect(await sync()).toMatchObject({ imported: 0, heldDuplicates: 0 });
     });
 
-    it("leaves a skipped row waiting beside it, and takes only its own off the held count", async () => {
+    it("counts the possible duplicates that still wait, beside a row that was skipped", async () => {
       bankReturns([
         bankRow(),
         bankRow({ entryReference: "skipped", amount: "9.00" }),
@@ -515,8 +515,17 @@ describe("Bank sync assistant matches (integration)", () => {
       await confirm();
       expect(await waiting()).toHaveLength(2);
       expect((await bankAccount()).held).toBe(1);
-      await approved("keep");
+      // The skipped row comes to look like an entry, and is decided first.
+      await enter({ amount: -9 });
+      const skipped = (await list()).rows.find(
+        (row) => row.bankRow.amount === "-9.0000",
+      )!;
+      await propose(skipped.rowId, "keep");
+      await approve(await cardOf((await openRequest()).id));
       expect(await waiting()).toHaveLength(1);
+      expect((await bankAccount()).held).toBe(1);
+      await approved("keep");
+      expect(await waiting()).toEqual([]);
       expect((await bankAccount()).held).toBe(0);
     });
 
@@ -758,7 +767,10 @@ describe("Bank sync assistant matches (integration)", () => {
       expect(await waiting()).toHaveLength(1);
     });
 
-    it("after the bank was connected again makes the row wait in the bank account linked now", async () => {
+    it.each([
+      ["the same bank", "hash-1", true],
+      ["another bank", "hash-other", false],
+    ])("after %s was connected to the account", async (_bank, hash, waits) => {
       await sync();
       const log = await approved("except");
       await query(`DELETE FROM bank_sync_connections`);
@@ -777,13 +789,13 @@ describe("Bank sync assistant matches (integration)", () => {
            (user_id, connection_id, external_account_id, identification_hash,
             display_name, currency_code, account_id, sync_from_date,
             last_success_at)
-         VALUES ($1, $2, 'ext-2', 'hash-1', 'Main account', 'PLN', $3, $4, now())
+         VALUES ($1, $2, 'ext-2', $5, 'Main account', 'PLN', $3, $4, now())
          RETURNING id`,
-        [aliceId, connectionId, accountId, daysAgo(30)],
+        [aliceId, connectionId, accountId, daysAgo(30), hash],
       );
-      expect((await undo(log.id)).waitsAgain).toBe(true);
-      expect(await waiting()).toHaveLength(1);
-      expect((await sync()).imported).toBe(0);
+      expect((await undo(log.id)).waitsAgain).toBe(waits);
+      expect(await waiting()).toHaveLength(waits ? 1 : 0);
+      if (waits) expect((await sync()).imported).toBe(0);
     });
 
     it("of keep and except releases the bank row and leaves the entry", async () => {
@@ -841,6 +853,7 @@ describe("Bank sync assistant matches (integration)", () => {
         });
       await sync();
       expect(await waiting()).toHaveLength(1);
+      expect((await bankAccount()).held).toBe(1);
       const read = jest.spyOn(provider, "fetchTransactions");
       await sync();
       expect(JSON.stringify(read.mock.lastCall)).toContain(daysAgo(21));

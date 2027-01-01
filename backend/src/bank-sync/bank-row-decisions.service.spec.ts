@@ -130,7 +130,7 @@ describe("BankRowDecisionsService", () => {
       ["AS date", entryNow()],
       ["FROM bank_sync_decision_log l", [logRow()]],
       ["DELETE FROM bank_sync_imported_transactions", [{ id: "ledger" }]],
-      ["held_duplicate_count + $4", [{ id: BANK }]],
+      ["AND COALESCE(identification_hash", [{ id: BANK }]],
     ];
     manager.query.mockImplementation(
       async (sql: string) =>
@@ -175,6 +175,7 @@ describe("BankRowDecisionsService", () => {
         "2026-12-10",
         "BANK-1",
         "CLEARED",
+        BANK,
       ]);
       expect(accounts.recalculateCurrentBalance).toHaveBeenCalledWith(
         USER,
@@ -357,7 +358,7 @@ describe("BankRowDecisionsService", () => {
     );
 
     it("does not make a row wait when no bank account would read it", async () => {
-      answer("held_duplicate_count + $4", []);
+      answer("AND COALESCE(identification_hash", []);
       expect((await service.undo(USER, LOG)).waitsAgain).toBe(false);
       expect(
         writes().some((sql) => sql.includes("INTO bank_sync_waiting_rows")),

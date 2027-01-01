@@ -305,12 +305,11 @@ For a planned row:
 Window: `date_from = max(sync_from_date, last_success_at::date - 7 days)`
 (`sync_from_date` alone before the first success), `date_to = today`. The
 overlap re-reads a week so a row the bank booked late is not missed; the
-ledger makes the re-read free. While a row waits for a decision,
-`date_from` is never after it: a read whose window starts later starts a day
-before the oldest such row, as far as 89 days back and never before the cut-off
-date (`windowIncluding`; `docs/specs/bank-sync-assistant-matches.md` section 7). `date_from` is sent as
-at most today in UTC:
-the provider reads dates in UTC and refuses a later `date_from` with
+ledger makes the re-read free. When the oldest row that waits for a decision is
+not inside that window after its first day, the read starts a day before the row
+instead, as far as 89 days back and never before the cut-off date
+(`windowIncluding`; `docs/specs/bank-sync-assistant-matches.md` section 7).
+`date_from` is sent as at most today in UTC: the provider reads dates in UTC and refuses a later `date_from` with
 `DATE_FROM_IN_FUTURE`.
 
 Default cut-off when a bank account is linked (`readLinkDefaults`, also

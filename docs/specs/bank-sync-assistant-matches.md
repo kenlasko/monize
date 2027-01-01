@@ -131,7 +131,8 @@ changed.
    is a 409 and nothing is written), then merge through `mergeIntoExisting`.
    These are the functions a sync's write uses (`bank-row-claims.ts`);
 5. write the log entry, delete the waiting row, count again what waits
-   (`waiting_row_count`) and take the row off `held_duplicate_count`;
+   (`waiting_row_count`) and how much of it looks like an entry now
+   (`held_duplicate_count`, `countWaitingPairs`);
 6. recalculate the balance when it merged.
 
 After the commit: the net worth recompute and the delivery rematch, for a
@@ -145,7 +146,8 @@ sync reads the same window.
 
 `bank_sync_decision_log`, one row per approved decision: when, the decision,
 which assistant, the bank row (date, amount, currency, payee text,
-description, reference), and the register entry's date, reference and status
+description, reference), the bank's identity of its account (never shown), and
+the register entry's date, reference and status
 before and after.
 
 The assistant's name is the name of the personal access token or the connected
@@ -174,23 +176,26 @@ or when it was undone already.
 
 **The bank row waits again**, in the bank account linked to that Monize account
 now: the ledger key that was released belongs to the Monize account, so a bank
-connected again since would find it free. Since the row was decided,
-`last_success_at` may have moved past it, so a read whose usual window starts
-after the oldest waiting row starts a day before that row instead
+connected again since would find it free. Another bank linked there since would
+never list the row, so the log keeps the bank's own identity of the account
+(`bank_identification_hash`), and a different one makes nothing wait. Since the row was decided,
+`last_success_at` may have moved past it, so a read whose usual window does not
+start before the oldest waiting row starts a day before that row instead
 (`windowIncluding`; the day is for a reader in another time zone, who dates the
 row a day earlier), never before the cut-off date, and the next preview offers
 it. `last_success_at` and the SimpleFIN cursor `backfill_through` do not move for
 it: once the row is decided, the account reads as it did before. The bounds a
 SimpleFIN preview states and its fingerprint covers stay the batch's own, and a
-preview stores no new row from the extra day, so its confirmation reads the
-dates it read.
+preview stores nothing that would change which dates are read (a new row, or a
+new date of a waiting one, before the usual window), so its confirmation reads
+what it read; the confirmation stores such a row itself.
 
 Banks commonly serve about 90 days and refuse more, so no read goes back further
 than 89 days for a waiting row. One that gets older while it waits is let go
 with the next confirmed preview. One already older when it is undone is stored
 without holding the account (`unlisted_at` set), so a bank that lists it after
 all does not get it imported unasked. For that row, for one before the cut-off
-date and for an account no bank account is linked to, the decision is undone all
+date and for an account its bank is no longer linked to, the decision is undone all
 the same, and the answer says the bank row will not be offered again
 (`waitsAgain: false`).
 
@@ -232,7 +237,7 @@ same log and undo.
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
 | After an undo the next read starts at the row, and after a new decision at the usual day again; too old does not wait | unit, integration |
 | The SimpleFIN review bounds do not include the widening; a row after the batch does not stop the cursor | unit |
-| An undo after the bank was connected again: the row waits in the new bank account | integration |
+| An undo after the same bank was connected again makes the row wait there; after another bank was, not | integration |
 | Another user sees and decides nothing | integration |
 | The tool on both surfaces, scopes, schema, byte budget | unit |
 | Inbox card, log card, undo and its refusal | frontend unit |

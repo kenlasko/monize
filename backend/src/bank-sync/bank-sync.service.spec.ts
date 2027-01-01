@@ -95,6 +95,8 @@ describe("windowIncluding", () => {
       dateFrom: "2026-09-19",
       dateTo: "2026-11-14",
     });
+    // On the first day too: a reader further west dates it a day earlier.
+    expect(including("2026-10-01").dateFrom).toBe("2026-09-30");
   });
 
   it("goes back neither past the cut-off nor further than banks serve", () => {
@@ -102,7 +104,7 @@ describe("windowIncluding", () => {
     expect(including("2026-09-02").dateFrom).toBe("2026-09-02");
   });
 
-  it.each([null, "2026-10-01", "2026-12-01"])(
+  it.each([null, "2026-10-02", "2026-12-01"])(
     "leaves the window alone when the oldest waiting row is %s",
     (waitingFrom) => {
       expect(including(waitingFrom)).toEqual(batch);
@@ -1359,23 +1361,31 @@ describe("BankSyncService", () => {
         expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
       });
 
-      it("are not kept from the margin day of a widened read, so the confirmation reads the same dates", async () => {
+      it("are not kept when their date would make the confirmation read other dates", async () => {
         linkRepo.findOne.mockResolvedValue(
           bankAccountRow({
             lastSuccessAt: new Date("2026-09-25T12:00:00.000Z"),
             waitingRowCount: 1,
           }),
         );
-        manager.query.mockImplementation(async (sql: unknown) =>
-          String(sql).includes("MIN(booking_date)")
-            ? [{ oldest: "2026-09-11" }]
-            : [],
-        );
+        const waitingSince = (booking_date: string) =>
+          manager.query.mockImplementation(async (sql: unknown) => {
+            const text = String(sql);
+            if (text.includes("MIN(booking_date)"))
+              return [{ oldest: "2026-09-08" }];
+            return text.includes("SELECT w.external_key")
+              ? [{ external_key: "ref:new", listed: true, booking_date }]
+              : [];
+          });
+        // Both rows of the view are dated before the usual window. The pair is
+        // new, and the bank moved the other one.
+        waitingSince("2026-09-08");
         await preview();
-        expect(provider.fetchTransactions.mock.lastCall?.[2]).toMatchObject({
-          dateFrom: "2026-09-10",
-        });
         expect(stored()).toHaveLength(0);
+        // Where it did not move, what the bank says now is stored.
+        waitingSince("2026-09-11");
+        await preview();
+        expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
       });
 
       it("are not kept for an account that does not need its preview: looking stops no daily sync", async () => {

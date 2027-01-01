@@ -1,0 +1,39 @@
+---
+title: "An assistant's bank match proposals use main's waiting rows; looking at a preview or undoing a decision never changes what a sync may import"
+author: Node
+date: 2027-01-01
+branch: claude/issue-3486
+cost: { minutes: 63, tokens: 383376 }
+id: l-8f94c47d
+scope: repo
+status: active
+src: agent
+touches:
+  - backend/src/ai-review/bank-match-requests.ts
+  - backend/src/bank-sync/bank-row-decisions.service.spec.ts
+  - backend/src/bank-sync/bank-row-decisions.service.ts
+  - backend/src/bank-sync/bank-row-proposals.service.spec.ts
+  - backend/src/bank-sync/bank-sync-waiting-rows.ts
+  - backend/src/bank-sync/bank-sync-window.ts
+  - backend/src/bank-sync/bank-sync-writer.service.spec.ts
+  - backend/src/bank-sync/bank-sync-writer.service.ts
+  - backend/src/bank-sync/bank-sync.service.spec.ts
+  - backend/src/bank-sync/bank-sync.service.ts
+---
+
+## Decided
+- There is one table of undecided bank rows. The assistant work (issue #3486) only adds what the bank said about a row, because Enable Banking stores no download to read it from again. The rule that an assistant never decides is its own invariant, INV-BANKSYNC-006.
+- A preview stores its possible duplicates only for an account that needs its preview anyway. Otherwise just looking at a preview would stop the daily sync.
+- A preview stores nothing that would change the dates its confirmation reads, or the confirmation is refused because "the bank's data changed".
+- An undo makes the row wait in the bank account linked now, if the bank gives it the same identity. The imported-rows ledger belongs to the Monize account, so a bank connected again finds the released key free.
+
+In the code: `backend/src/bank-sync/bank-sync-waiting-rows.ts`, `windowIncluding` in `bank-sync-window.ts`, `waitAgain` in `bank-row-decisions.service.ts`.
+
+## Tried and ruled out
+- Moving the last success date back on an undo: the account then read far back for ever, and a SimpleFIN cursor repeated history. The read is widened to the oldest waiting row instead.
+- Moving the count of held duplicates by one per decision: a skipped row can come to look like an entry later, so the count hid a duplicate that still waited. It is counted from the pairs.
+- Counting every waiting row against the SimpleFIN cursor: a row dated after the batch being read stopped it, and the same batch was offered for ever.
+
+## Watch out
+- Closing a proposal because the bank left a row out must also clear its link to the row, or the assistant is told the person dismissed it.
+- Issue #3489 reworks the same window, count and waiting-row code. Whichever lands second has to merge the designs, not only the lines.

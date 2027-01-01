@@ -43,6 +43,19 @@ export class BankSyncDecisionLog {
   @Column({ type: "varchar", name: "external_key", length: 255 })
   externalKey: string;
 
+  /**
+   * The bank's own identity of the account the row came from
+   * (`bank_sync_accounts.identification_hash`), which survives a new
+   * connection. Never sent to a client.
+   */
+  @Column({
+    type: "varchar",
+    name: "bank_identification_hash",
+    length: 255,
+    nullable: true,
+  })
+  bankIdentificationHash: string | null;
+
   @Column({ type: "varchar", length: 10, default: "keep" })
   decision: BankRowDecision;
 

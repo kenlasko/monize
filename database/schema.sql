@@ -3883,6 +3883,7 @@ CREATE TABLE bank_sync_decision_log (
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     external_key VARCHAR(255) NOT NULL,
+    bank_identification_hash VARCHAR(255),
     decision VARCHAR(10) NOT NULL DEFAULT 'keep',
     assistant_name VARCHAR(255),
     transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,

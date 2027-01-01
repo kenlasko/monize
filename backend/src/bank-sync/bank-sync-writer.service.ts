@@ -76,6 +76,7 @@ import {
   type BankSyncSelection,
 } from "./bank-sync-selection";
 import { claimException, claimForExisting } from "./bank-row-claims";
+import { countWaitingPairs } from "./bank-row-pairs";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
 import {
   loadWaitingRows,
@@ -700,13 +701,17 @@ export class BankSyncWriterService {
         window: input.window,
         confirmed: input.expectedFingerprint !== undefined,
       });
+      // A row that waits although this read did not find it may be a possible
+      // duplicate too: an undo released it meanwhile.
       await this.recordOutcome(
         m,
         input,
         created.length,
         skipped,
         left,
-        heldDuplicates,
+        left.count > undecided.length
+          ? await countWaitingPairs(m, userId, accountId)
+          : heldDuplicates,
       );
 
       return {

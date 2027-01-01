@@ -457,7 +457,7 @@ export class BankSyncService {
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
-          await this.keepPreviewedRows(ctx, view, fetched.widened);
+          await this.keepPreviewedRows(ctx, view, fetched.widens);
           return view;
         },
       );
@@ -479,14 +479,9 @@ export class BankSyncService {
   private async keepPreviewedRows(
     ctx: SyncContext,
     view: BankSyncPreviewView,
-    widened: boolean,
+    widens: (date: string) => boolean,
   ): Promise<void> {
-    const { link, account, waitingFrom } = ctx;
-    // The margin day of a widened read is left to the confirmation: a row
-    // stored from it would be the oldest that waits, and the confirmation would
-    // read other dates than this preview did.
-    const inMargin = (date: string) =>
-      widened && waitingFrom !== null && date < waitingFrom;
+    const { link, account } = ctx;
     try {
       await withScopedDb(this.dataSource, async (m) => {
         const current = await m.getRepository(BankSyncAccount).findOne({
@@ -511,7 +506,6 @@ export class BankSyncService {
           view.rows.flatMap((row) =>
             row.externalKey !== null &&
             row.transactionDate !== null &&
-            !inMargin(row.transactionDate) &&
             row.amount !== null &&
             (row.outcome === "possible_duplicate" || row.outcome === "new")
               ? [
@@ -527,6 +521,7 @@ export class BankSyncService {
                 ]
               : [],
           ),
+          widens,
         );
       });
     } catch (error) {
@@ -786,8 +781,8 @@ export class BankSyncService {
     explained: ExplainedBankImport;
     balance: NormalizedBankBalance | null;
     window: WaitingRowsWindow;
-    /** Whether the read starts before its usual window, for a row that waits. */
-    widened: boolean;
+    /** Whether a row of this date, waiting, makes a read start before its usual window. */
+    widens: (date: string) => boolean;
     download: { fetchedAt: string; reused: boolean } | null;
   }> {
     const { link, connection, account } = ctx;
@@ -854,7 +849,8 @@ export class BankSyncService {
         ...window,
         ...(download?.reused && { fetchedAt: download.fetchedAt }),
       },
-      widened: window.dateFrom < usual.dateFrom,
+      widens: (date) =>
+        windowIncluding(usual, date, cutoff, today).dateFrom < usual.dateFrom,
       download,
     };
   }
