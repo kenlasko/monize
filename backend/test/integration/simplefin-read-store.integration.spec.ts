@@ -122,7 +122,7 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
       );
   });
 
-  it("does not answer for days a newer, shorter read downloaded again", async () => {
+  it("does not answer a preview for days a newer, shorter read downloaded again", async () => {
     await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
     const lastWeek = {
       dateFrom: "2026-10-24",
@@ -137,6 +137,10 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     await expect(
       scoped(alice, () => store.find(key, lastWeek)),
     ).resolves.not.toBeNull();
+    // A confirmation reads what its preview read.
+    await expect(
+      scoped(alice, () => store.find(key, OCTOBER, "confirmation")),
+    ).resolves.not.toBeNull();
     // The days before it have no newer answer than the older read's.
     await expect(
       scoped(alice, () =>
@@ -146,6 +150,21 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
           padded: true,
         }),
       ),
+    ).resolves.not.toBeNull();
+  });
+
+  it("answers a preview beside a newer batch of another account's history", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
+    await scoped(alice, () =>
+      store.save(
+        key,
+        { dateFrom: "2026-09-01", dateTo: "2026-10-15", padded: true },
+        false,
+        [PAYLOAD],
+      ),
+    );
+    await expect(
+      scoped(alice, () => store.find(key, OCTOBER)),
     ).resolves.not.toBeNull();
   });
 

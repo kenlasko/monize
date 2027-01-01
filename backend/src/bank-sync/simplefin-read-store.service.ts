@@ -37,6 +37,9 @@ export interface SimplefinReadRange {
   padded: boolean;
 }
 
+/** What a stored read is looked up for (`SimplefinReadStoreService.find`). */
+export type StoredReadUse = "preview" | "confirmation";
+
 /** A complete read: SimpleFIN's raw Account Set responses, one per window, in order. */
 export interface SimplefinStoredRead {
   /** When SimpleFIN sent it (ISO 8601). */
@@ -84,14 +87,16 @@ export class SimplefinReadStoreService {
 
   /**
    * The newest unexpired read of this credential and access URL covering the
-   * range, or null. One beside a newer read this reader could use of some of
-   * those days does not answer: a daily sync reads a few days and a review many
-   * more, and the older, wider read lacks what the sync found since. A read that cannot be looked up or decrypted is null too:
+   * range, or null. It does not answer a preview when a newer read that runs up
+   * to the present covers part of the range: a daily sync reads a few days and a
+   * review many more, and the older, wider read lacks what the sync found since.
+   * A confirmation reads what its preview read, so it takes that one. A read that cannot be looked up or decrypted is null too:
    * the caller downloads instead.
    */
   async find(
     key: SimplefinReadKey,
     range: SimplefinReadRange,
+    use: StoredReadUse = "preview",
   ): Promise<SimplefinStoredRead | null> {
     this.assertOutsideTransaction();
     let rows: StoredRow[];
@@ -107,15 +112,15 @@ export class SimplefinReadStoreService {
                 AND r.date_from <= $4::date
                 AND (r.date_to >= $5::date OR r.reaches_present)
                 AND (r.padded OR NOT $7::boolean)
-                AND NOT EXISTS (
+                AND ($8::boolean OR NOT EXISTS (
                   SELECT 1 FROM bank_sync_simplefin_reads n
                    WHERE n.user_id = r.user_id
                      AND n.credential_id = r.credential_id
                      AND n.access_url_hash = r.access_url_hash
                      AND n.fetched_at > r.fetched_at
                      AND (n.padded OR NOT $7::boolean)
-                     AND n.date_from <= $5::date
-                     AND (n.date_to >= $4::date OR n.reaches_present))
+                     AND n.reaches_present
+                     AND n.date_from <= $5::date))
               ORDER BY r.fetched_at DESC
               LIMIT 1`,
             [
@@ -126,6 +131,7 @@ export class SimplefinReadStoreService {
               range.dateTo,
               SIMPLEFIN_READ_REUSE_HOURS,
               range.padded,
+              use === "confirmation",
             ],
           ) as Promise<StoredRow[]>,
       );

@@ -1,4 +1,5 @@
 import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
+import type { StoredReadUse } from "./simplefin-read-store.service";
 import { bankReadFor } from "./bank-sync-window";
 import type { BankRead, DateWindow } from "./bank-sync-window";
 import {
@@ -203,8 +204,11 @@ export class BankSyncService {
    * 24 hours (issue #3134): only a preview and the confirmation of its plan.
    * A manual sync and the daily sync always download.
    */
-  private withStoredReads<T>(run: () => Promise<T>): Promise<T> {
-    return this.simplefin ? this.simplefin.withStoredReads(run) : run();
+  private withStoredReads<T>(
+    use: StoredReadUse,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    return this.simplefin ? this.simplefin.withStoredReads(run, use) : run();
   }
 
   /** Operation-scoped sharing of one read across the accounts a sync reads. */
@@ -444,7 +448,7 @@ export class BankSyncService {
           // to download again. It shows the rows that wait, however old.
           const fetched = refresh
             ? await this.fetchAndPlan(ctx, credentials, psu, true)
-            : await this.withStoredReads(() =>
+            : await this.withStoredReads("preview", () =>
                 this.fetchAndPlan(ctx, credentials, psu, true),
               );
           return this.previewer.build({
@@ -547,7 +551,7 @@ export class BankSyncService {
         const decides =
           expectedFingerprint !== undefined || selection !== undefined;
         const fetched = expectedFingerprint
-          ? await this.withStoredReads(() =>
+          ? await this.withStoredReads("confirmation", () =>
               this.fetchAndPlan(ctx, credentials, psu, decides),
             )
           : await this.fetchAndPlan(ctx, credentials, psu, decides);

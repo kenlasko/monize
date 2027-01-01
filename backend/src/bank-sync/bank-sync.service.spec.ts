@@ -1447,6 +1447,7 @@ describe("BankSyncService", () => {
     it("lets a preview reuse one, and hands the previewer when the data was downloaded", async () => {
       await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
       expect(readReuse).toEqual([true]);
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("preview");
       expect(previewer.build.mock.calls[0][0].download).toBeNull();
     });
 
@@ -1459,6 +1460,7 @@ describe("BankSyncService", () => {
     it("lets the confirmation of a preview's plan read what the preview read", async () => {
       await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
       expect(readReuse).toEqual([true]);
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("confirmation");
     });
 
     it("always downloads for a manual or scheduled sync", async () => {

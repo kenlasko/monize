@@ -413,7 +413,9 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       bankHolds(posted("old", 20, "-30.00"));
       await confirmOnly();
       // Opening the review stores a download that reaches back to the old row.
-      await scope(() => sync.previewAccount(userId, bankId, null));
+      const before = await scope(() =>
+        sync.previewAccount(userId, bankId, null),
+      );
 
       await dayPasses();
       await harness.owner.query(
@@ -425,6 +427,14 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       );
       bankHolds(posted("old", 20, "-30.00"), posted("held", 0, "-3.00"));
       await daily();
+      expect((await state()).waiting_row_count).toBe(2);
+
+      // The review still open confirms what it showed, and ends no other wait.
+      jest.mocked(client.accounts).mockClear();
+      await scope(() =>
+        sync.syncAccount(userId, bankId, null, before.planFingerprint),
+      );
+      expect(client.accounts).not.toHaveBeenCalled();
       expect((await state()).waiting_row_count).toBe(2);
 
       const preview = await scope(() =>

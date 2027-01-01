@@ -81,9 +81,9 @@ Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b)
    decide a row the bank no longer serves.
 8. The held-duplicates notification counts only the rows newly held, so the daily
    sync does not repeat it for the same rows.
-9. A stored SimpleFIN download does not answer for days a newer one covers, because
-   the daily sync's is now shorter than the review's. 4/10 keeps this when it
-   stores downloads for longer.
+9. A stored SimpleFIN download does not answer a preview for days a newer one that
+   runs up to the present covers, because the daily sync's is now shorter than the
+   review's. 4/10 keeps this when it stores downloads for longer.
 
 ## 4. What the later tasks must keep
 
