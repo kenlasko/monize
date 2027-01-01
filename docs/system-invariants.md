@@ -70,6 +70,7 @@ implied.
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
 | INV-BANKSYNC-004 | Nothing imports a bank account awaiting its first preview except the confirmed single-account sync | enforced |
+| INV-BANKSYNC-005 | A bank row the person left undecided is imported only by a decision that names it | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
@@ -874,13 +875,14 @@ Status              enforced
 
 ```text
 Statement           A bank account that needs its preview (linked, and
-                    last_success_at NULL after a link or cut-off change, or
-                    possible duplicates held back by the last write) is
-                    imported only by the single-account sync the user confirms
+                    last_success_at NULL after a link or cut-off change,
+                    possible duplicates held back by the last write, or a row
+                    waiting for a decision) is imported only by the single-account sync the user confirms
                     from the preview; the daily sync and the sync-all routes skip
                     it.
 Source of truth     bank_sync_accounts.account_id, sync_from_date,
-                    last_success_at, held_duplicate_count
+                    last_success_at, held_duplicate_count,
+                    waiting_row_count
 Enforcement         One predicate, bankAccountNeedsPreview, read by the account
                     view, BankSyncService.syncConnection and syncAll, and
                     the daily cron;
@@ -893,6 +895,38 @@ Failure response    needs_preview entry in the sync-all answers; the cron
                     leaves the account out
 Required tests      Unit (predicate, sync-all) and integration (the cron does not
                     import a needs-preview account).
+Status              enforced
+```
+
+### INV-BANKSYNC-005 -- a bank row left undecided is imported only by a decision that names it
+
+```text
+Statement           A bank row a sync left undecided (left with "Skip now", or a
+                    possible duplicate left for later) is written by no later
+                    sync, attended or not, until the person names it in a
+                    selection. A row skipped before issue #3488 was not
+                    recorded, so this does not cover it.
+Source of truth     bank_sync_waiting_rows(bank_account_id, external_key)
+Enforcement         BankSyncWriterService.write reads the waiting keys
+                    (loadWaitingKeys, bank-sync-waiting-rows.ts) under the
+                    bank_sync_accounts row lock and, without a selection, never
+                    imports one; updateWaitingRows stores what is left undecided
+                    and deletes what was decided in the same transaction, which
+                    also sets waiting_row_count. While a row waits
+                    last_success_at does not move, so the row stays in the
+                    window, and bankAccountNeedsPreview keeps the daily sync and
+                    the sync-all routes away. A row here claims no ledger key
+                    (INV-BANKSYNC-001). linkAccount deletes the rows with the
+                    last success. A row missing from the bank's answer stops
+                    waiting only when the person confirms that preview.
+Concurrency scope   bank account
+Retry semantics     A retried sync leaves the row waiting again.
+Crash semantics     The waiting rows commit with the rest of the write or not at
+                    all.
+Failure response    --
+Required tests      Integration: bank-sync-waiting-rows.integration.spec.ts
+                    (daily sync, sync all, sync now, every decision, re-link).
+                    Unit: bank-sync-writer.service.spec.ts, views and cron.
 Status              enforced
 ```
 

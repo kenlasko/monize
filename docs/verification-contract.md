@@ -87,6 +87,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BANKSYNC-002 key never leaves the server | **required** | supporting | -- | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-003 account currency or nothing | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-004 no import before the preview | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BANKSYNC-005 an undecided row is not imported | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-API-001 an externalId makes at most one row | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-BALANCE-001 balance equals ledger | supporting | -- | required | **required** | optional | required | -- | required |
 | INV-HOLDING-001 holding replay | supporting | -- | required | **required** | optional | required | -- | optional |
