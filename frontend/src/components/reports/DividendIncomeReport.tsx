@@ -813,7 +813,7 @@ export function DividendIncomeReport() {
 
   const handleExportCsv = () => {
     const accountLabel = selectedAccount
-      ? mainAccountName(selectedAccount.name)
+      ? mainAccountName(selectedAccount.name, selectedAccount.accountSubType)
       : 'all-accounts';
     const filenameBase = 'gains-dividends-interest';
     const scope = accountLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -892,7 +892,7 @@ export function DividendIncomeReport() {
   const handleExportPdf = async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     const accountLabel = selectedAccount
-      ? mainAccountName(selectedAccount.name)
+      ? mainAccountName(selectedAccount.name, selectedAccount.accountSubType)
       : 'All Accounts';
 
     // Build a PDF table that mirrors what's on screen when the user is in a

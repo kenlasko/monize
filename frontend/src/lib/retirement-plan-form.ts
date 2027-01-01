@@ -1,3 +1,4 @@
+import type { StripAccountName } from '@/lib/account-utils';
 import { textOrNull } from '@/lib/form-text';
 import { buildLogicalAccounts, type LogicalAccount } from '@/lib/logical-accounts';
 import {
@@ -67,7 +68,7 @@ export interface RetirementPlanFormValues {
 /** Account id -> the account the user knows, both halves of a pair naming one. */
 export type AccountEntities = ReadonlyMap<string, LogicalAccount>;
 
-export function accountEntities(accounts: Account[], stripName: (name: string) => string): AccountEntities {
+export function accountEntities(accounts: Account[], stripName: StripAccountName): AccountEntities {
   return new Map(
     buildLogicalAccounts(accounts, stripName).flatMap((entity) =>
       entity.memberIds.map((id) => [id, entity] as const),

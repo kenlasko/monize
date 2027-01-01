@@ -731,7 +731,7 @@ export function AccountForm({
         setCashHalf(pair.cashAccount);
         // Both halves are stored under the same base name with different
         // suffixes, so the field edits the base. The server re-suffixes both.
-        setValue('name', stripAccountName(pair.brokerageAccount.name));
+        setValue('name', stripAccountName(pair.brokerageAccount.name, pair.brokerageAccount.accountSubType));
         setValue('cashAccountId', pair.cashAccount.id);
         const loaded = cashFieldsFromRow(pair.cashAccount);
         setValue('cashOpeningBalance', loaded.cashOpeningBalance);

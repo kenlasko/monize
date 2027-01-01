@@ -358,7 +358,7 @@ export function InvestmentPerformanceReport() {
     portfolio?.holdingsByAccount.forEach((a) =>
       map.set(a.accountId, mainAccountName(a.accountName)),
     );
-    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name, a.accountSubType)));
     return map;
   }, [accounts, portfolio, mainAccountName]);
 

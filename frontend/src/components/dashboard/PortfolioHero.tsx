@@ -196,7 +196,7 @@ export function PortfolioHero({
         (a) => {
           const account = a as Account;
           return account.accountSubType === 'INVESTMENT_BROKERAGE'
-            ? mainAccountName(account.name)
+            ? mainAccountName(account.name, account.accountSubType)
             : account.name;
         },
         tc,

@@ -250,7 +250,7 @@ export function SecurityPerformanceReport() {
 
   const accountNameById = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name, a.accountSubType)));
     return map;
   }, [accounts, mainAccountName]);
 

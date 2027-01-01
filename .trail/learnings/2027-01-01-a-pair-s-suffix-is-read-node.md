@@ -1,0 +1,30 @@
+---
+title: "A pair's suffix is read from an append-only list of every word ever shipped, and only on an account known to be half of a pair"
+author: Node
+date: 2027-01-01
+branch: claude/issue-3501
+cost: { minutes: 12, tokens: 202029 }
+id: l-c5eec279
+scope: repo
+status: active
+src: agent
+touches:
+  - backend/src/accounts/pair-suffix-words.ts
+  - frontend/src/lib/pair-suffix-words.ts
+---
+
+## Decided
+Issue #3501: an investment pair's suffix is stored inside the account name in the language and release that wrote it. Stripping it now checks every word ever shipped, so a language switch or a reworded translation no longer breaks display, name matching or renames. A test in each layer fails when a catalog word is missing from the list.
+The full list applies only when the account's sub-type says it is half of a pair. Other names keep the old rule: English plus the current language.
+Renaming a pair strips only the words that pair's stored names already carry, plus English and the current language.
+
+In the code: backend/src/accounts/pair-suffix-words.ts, frontend/src/lib/pair-suffix-words.ts, stripPairSuffix(name, storedNames).
+
+## Tried and ruled out
+Matching every language's word on any account: a standalone "Comdirect - Depot" would lose half its name for an English reader.
+Using the full list when renaming: the edit form resends the base on every save, so a pair stored as "Comdirect - Depot - Brokerage" would be renamed to "Comdirect" by an unrelated edit.
+Storing the base name in its own column: it needs a migration and a backfill that reads the same words, so it was not done without the maintainer's agreement.
+
+## Watch out
+Never remove a word from the list, even when no catalog uses it any more.
+The QIF full import still looks for an existing pair by the English "name - Cash" only, so a pair stored in another language is not found and a second pair is created. Left alone because it changes which account receives imported money.
