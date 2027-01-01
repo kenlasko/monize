@@ -31,6 +31,9 @@ period over that month.
   months of the legs that name it.
 - An update marks only when a column a budget actual reads changed value. A
   new description, or a status other than to or from VOID, marks nothing.
+- An update's old and new rows are joined through `EXECUTE`. A plain statement's
+  plan is kept for the connection, and the nested loop planned for a one-row
+  edit took over a minute on the next update of 20,000 rows.
 - The mark is an insert with no unique index, so a writer never waits for
   another writer or for a recalculation.
 - An OPEN period's month is marked as well: a close may be reading that month
@@ -50,6 +53,10 @@ recalculates. It runs
 - before a budget is read (`BudgetsService.findOne` and the newest-budget
   read, the budget alerts, the trivia loader, the backup export), so a write
   that missed the seam, or a process that stopped, leaves no stale page.
+
+It runs as the budget's owner even when a delegate is the reader: a delegate
+reads a cross-currency transfer at the market rate, and that figure would be
+saved for the owner.
 
 With no mark it costs one indexed read. A failure is logged, rolls back and
 leaves the marks, so the next read tries again.
@@ -79,7 +86,8 @@ For each budget, from the earliest marked month to the open period:
   over the removed line's spending and the total is the sum of the lines.
 - **The `transfersInAsIncome` figure** is in no row, so without saved settings
   its recorded part is the recorded Transfer Funding less the funding rows, and
-  the totals move by its change too.
+  the totals move by its change too. Where Transfer Funding was never recorded,
+  that part cannot be told from a removed line's income and stays as it is.
 - **A deleted category's transactions** moved to another category (or to none),
   which is a change to each of them: a month closed with a line for it no longer
   counts them, as it would not after the same edit by hand.

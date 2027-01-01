@@ -203,28 +203,30 @@ export class BudgetPeriodService {
         relations: ["categories", "categories.category"],
       });
       if (!stored) throw new NoOpenPeriodError();
-      const current: Budget = Object.assign(
-        Object.create(Object.getPrototypeOf(stored)),
-        stored,
-        {
-          categories: await withCurrentMonthAmounts(
-            manager,
-            stored.categories ?? [],
-            openPeriod.periodStart,
-          ),
-          buckets: await this.lockBuckets(manager, budget.id),
-        },
+      const lines = await withCurrentMonthAmounts(
+        manager,
+        stored.categories ?? [],
+        openPeriod.periodStart,
       );
 
       const actuals = await readPeriodActuals(manager, {
         userId,
-        budgetId: current.id,
-        lines: current.categories ?? [],
+        budgetId: stored.id,
+        lines,
         periodStart: openPeriod.periodStart,
         periodEnd: openPeriod.periodEnd,
         // The one read above, so what is counted is what `closeSettings` says.
-        basis: { config: current.config, lines: current.categories ?? [] },
+        basis: { config: stored.config, lines },
       });
+      const current: Budget = Object.assign(
+        Object.create(Object.getPrototypeOf(stored)),
+        stored,
+        {
+          categories: lines,
+          // After the ledger read, which their lock need not last through.
+          buckets: await this.lockBuckets(manager, stored.id),
+        },
+      );
 
       // `config.transfersInAsIncome` is income no line carries (issue #2141).
       const incomeParts: FxAggregate[] = [

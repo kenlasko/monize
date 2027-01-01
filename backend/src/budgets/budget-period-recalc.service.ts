@@ -6,6 +6,7 @@ import {
 } from "../common/currency-places.util";
 import { returnedRows } from "../common/db/query-result";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
+import { withUserContext } from "../common/db/with-context";
 import { parseCloseSettings } from "./budget-close-settings";
 import { getFollowingMonthPeriodDates } from "./budget-date.utils";
 import { readPeriodActuals } from "./budget-period-actuals";
@@ -64,8 +65,11 @@ export class BudgetPeriodRecalcService {
 
   /**
    * Brings the person's closed periods up to date with their ledger, and says
-   * whether there was anything to take. Runs under the caller's identity, which
-   * must be the person's. Never throws: a failure is logged and rolls back,
+   * whether there was anything to take. Runs as the person, whoever reads the
+   * budget: a delegate's own identity reads a transfer at the market rate
+   * (`transferRateReader`), and that figure would be saved for the owner. The
+   * caller has already decided that the reader may see this person's budgets.
+   * Never throws: a failure is logged and rolls back,
    * marks included, so the next read or write tries again, and the reader gets
    * the recorded figures rather than no budget at all.
    *
@@ -76,13 +80,15 @@ export class BudgetPeriodRecalcService {
   async settle(userId: string): Promise<boolean> {
     if (getActiveScopedManager()) return false;
     try {
-      const pending = await withScopedDb(this.dataSource, (m) =>
-        this.hasPending(m, userId),
-      );
-      if (!pending) return false;
-      await withScopedDb(this.dataSource, (m) => this.recalculate(m, userId));
-      this.completed += 1;
-      return true;
+      return await withUserContext(userId, async () => {
+        const pending = await withScopedDb(this.dataSource, (m) =>
+          this.hasPending(m, userId),
+        );
+        if (!pending) return false;
+        await withScopedDb(this.dataSource, (m) => this.recalculate(m, userId));
+        this.completed += 1;
+        return true;
+      });
     } catch (error) {
       this.logger.error(
         `Failed to recalculate the closed budget periods of user ${userId}`,

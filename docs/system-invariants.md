@@ -14937,7 +14937,8 @@ Enforcement         Marks: an AFTER ... FOR EACH STATEMENT trigger per event
                     (NetWorthService.triggerDebouncedRecalc) and first in
                     BudgetsService.findOne and findNewestActiveBudget, the
                     budget alerts, the trivia budget question and the backup
-                    export. The arithmetic is restateClosedPeriod, over the
+                    export, always as the budget's owner (withUserContext).
+                    The arithmetic is restateClosedPeriod, over the
                     functions the close uses (readPeriodActuals,
                     lineCarryOut, resolveBudgetLineBudgeted).
                     closePeriod saves close_settings; parseCloseSettings

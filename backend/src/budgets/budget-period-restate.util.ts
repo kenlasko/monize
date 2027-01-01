@@ -425,14 +425,16 @@ function movedTotals(
     );
   const income = Number(period.actualIncome);
   const funding = numberOrNull(period.transferFunding);
-  // The transfers-in figure is in no row: what was recorded beside the rows.
-  const outsideThen =
-    funding === null
-      ? income - recordedRows((line) => line.isIncome)
-      : funding - recordedRows(isFunding);
-  const outsideMoved = settings.transfersInAsIncome
-    ? roundMoney(actuals.outsideTransferIncome - outsideThen, MONEY_SCALE)
-    : 0;
+  // The transfers-in figure is in no row: it is the recorded funding beside the
+  // rows. Where the funding was never recorded it cannot be told from a removed
+  // line's income, so the income keeps it as it is.
+  const outsideMoved =
+    settings.transfersInAsIncome && funding !== null
+      ? roundMoney(
+          actuals.outsideTransferIncome - (funding - recordedRows(isFunding)),
+          MONEY_SCALE,
+        )
+      : 0;
   const moved = (
     recorded: number,
     of: (line: BudgetCategory) => boolean,

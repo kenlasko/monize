@@ -1,3 +1,5 @@
+import { transferRateReader } from "../built-in-reports/transfer-rate-sql";
+import { withDelegateContext } from "../common/db/with-context";
 import { DataSource } from "typeorm";
 import { getActiveScopedManager } from "../common/db/scoped-db";
 import {
@@ -16,6 +18,9 @@ jest.mock("../common/db/scoped-db", () =>
  * against PostgreSQL (test/integration/budget-closed-period-recalc) and by
  * `budget-period-restate.util.spec.ts`.
  */
+const USER = "11111111-1111-4111-8111-111111111111";
+const DELEGATE = "22222222-2222-4222-8222-222222222222";
+
 describe("BudgetPeriodRecalcService", () => {
   let manager: ManagerMock;
   let dataSource: DataSourceMock;
@@ -36,7 +41,7 @@ describe("BudgetPeriodRecalcService", () => {
   it("costs one read when no month is marked", async () => {
     manager.query.mockResolvedValue([]);
 
-    expect(await service.settle("user-1")).toBe(false);
+    expect(await service.settle(USER)).toBe(false);
 
     expect(statements()).toHaveLength(1);
     expect(statements()[0]).toMatch(/^SELECT 1 FROM budget_ledger_changes/);
@@ -48,7 +53,7 @@ describe("BudgetPeriodRecalcService", () => {
     );
 
     expect(service.version).toBe(0);
-    expect(await service.settle("user-1")).toBe(true);
+    expect(await service.settle(USER)).toBe(true);
     expect(service.version).toBe(1);
 
     expect(statements()[1]).toMatch(/FROM budgets .* FOR NO KEY UPDATE$/);
@@ -63,11 +68,11 @@ describe("BudgetPeriodRecalcService", () => {
       throw new Error("deadlock detected");
     });
 
-    expect(await service.settle("user-1")).toBe(false);
+    expect(await service.settle(USER)).toBe(false);
 
     expect(service.version).toBe(0);
     expect(logged).toHaveBeenCalledWith(
-      expect.stringContaining("user-1"),
+      expect.stringContaining(USER),
       expect.stringContaining("deadlock detected"),
     );
   });
@@ -75,8 +80,21 @@ describe("BudgetPeriodRecalcService", () => {
   it("leaves the marks alone inside a caller's transaction", async () => {
     (getActiveScopedManager as jest.Mock).mockReturnValueOnce(manager);
 
-    expect(await service.settle("user-1")).toBe(false);
+    expect(await service.settle(USER)).toBe(false);
 
     expect(manager.query).not.toHaveBeenCalled();
+  });
+
+  it("reads as the owner when a delegate opens the budget", async () => {
+    const readers: unknown[] = [];
+    manager.query.mockImplementation(async (sql: string) => {
+      // `transferRateReader`: a delegate's id here is the market rate.
+      readers.push(transferRateReader());
+      return sql.startsWith("SELECT 1") ? [{}] : [];
+    });
+
+    await withDelegateContext(USER, DELEGATE, () => service.settle(USER));
+
+    expect(new Set(readers)).toEqual(new Set([USER]));
   });
 });

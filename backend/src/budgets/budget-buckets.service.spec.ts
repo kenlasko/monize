@@ -116,7 +116,7 @@ describe("BudgetBucketsService", () => {
       expect(dataSource.transaction).toHaveBeenCalledTimes(1);
       expect(budgets.findOne).toHaveBeenCalledWith({
         where: { id: "budget-1", userId: "user-1" },
-        lock: { mode: "pessimistic_write" },
+        lock: { mode: "for_no_key_update" },
       });
     });
 
@@ -262,7 +262,7 @@ describe("BudgetBucketsService", () => {
       });
       expect(result).toMatchObject({ name: "Needs", targetValue: 40 });
       expect(budgets.findOne).toHaveBeenCalledWith(
-        expect.objectContaining({ lock: { mode: "pessimistic_write" } }),
+        expect.objectContaining({ lock: { mode: "for_no_key_update" } }),
       );
       expect(dataSource.transaction).toHaveBeenCalledTimes(1);
     });

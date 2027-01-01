@@ -277,7 +277,7 @@ describe("restateClosedPeriod", () => {
     });
   });
 
-  it("moves transfers-in income and keeps unrecorded funding unknown", () => {
+  it("moves transfers-in income only where it was recorded", () => {
     const income = line("pay", {
       isIncome: true,
       rolloverType: RolloverType.NONE,
@@ -303,11 +303,12 @@ describe("restateClosedPeriod", () => {
           },
         ),
       });
-      expect(restated.totals).toEqual({
-        actualIncome: 4450,
-        transferFunding: recorded === null ? null : 450,
-        actualExpenses: 0,
-      });
+      // Unrecorded, the 300 cannot be told from a removed line's income.
+      expect(restated.totals).toEqual(
+        recorded === null
+          ? null
+          : { actualIncome: 4450, transferFunding: 450, actualExpenses: 0 },
+      );
     }
   });
 

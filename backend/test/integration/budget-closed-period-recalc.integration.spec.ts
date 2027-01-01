@@ -3,6 +3,7 @@ import { TestingModule } from "@nestjs/testing";
 import { TransactionsModule } from "@/transactions/transactions.module";
 import { BudgetsModule } from "@/budgets/budgets.module";
 import { BudgetsService } from "@/budgets/budgets.service";
+import { BudgetBucketsService } from "@/budgets/budget-buckets.service";
 import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BudgetPeriodService } from "@/budgets/budget-period.service";
 import { getMonthPeriodDates } from "@/budgets/budget-date.utils";
@@ -46,6 +47,7 @@ describe("recalculating a closed budget period (integration)", () => {
   let budgets: BudgetsService;
   let periods: BudgetPeriodService;
   let recalc: BudgetPeriodRecalcService;
+  let buckets: BudgetBucketsService;
 
   let aliceId: string;
   let bobId: string;
@@ -66,6 +68,7 @@ describe("recalculating a closed budget period (integration)", () => {
     db = harness.owner;
     budgets = module.get(BudgetsService);
     periods = module.get(BudgetPeriodService);
+    buckets = module.get(BudgetBucketsService);
     recalc = module.get(BudgetPeriodRecalcService, { strict: false });
   });
 
@@ -534,6 +537,11 @@ describe("recalculating a closed budget period (integration)", () => {
       expect(await marks()).toEqual(["2026-02"]);
     });
 
+    it("marks a confirmed transfer amount, which changes its rate", async () => {
+      await db.query("UPDATE transactions SET amount_is_provisional = true");
+      expect(await marks()).toEqual(["2026-01"]);
+    });
+
     it("marks nothing for a change no actual reads", async () => {
       await db.query(
         "UPDATE transactions SET description = 'x', status = 'CLEARED', amount = amount",
@@ -648,6 +656,25 @@ describe("recalculating a closed budget period (integration)", () => {
   // ---- concurrency --------------------------------------------------------
 
   describe("with a write or a close still uncommitted", () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    /** Stops the next close with its month written, the one after not yet. */
+    const pauseBeforeNextPeriod = () => {
+      let resume!: () => void;
+      const resumed = new Promise<void>((resolve) => (resume = resolve));
+      let signal!: () => void;
+      const reached = new Promise<void>((resolve) => (signal = resolve));
+      const create = periods.createPeriodForBudget.bind(periods);
+      jest
+        .spyOn(periods, "createPeriodForBudget")
+        .mockImplementationOnce(async (...args) => {
+          signal();
+          await resumed;
+          return create(...args);
+        });
+      return { reached, resume };
+    };
+
     it("counts a write a close could not see, once it commits", async () => {
       const budget = await seedBudget();
       const line = await seedLine(budget.id, groceriesId, 600);
@@ -703,6 +730,36 @@ describe("recalculating a closed budget period (integration)", () => {
       expect((await lineRows(line.id))[0]).toEqual([575, 0, 600, 25]);
     });
 
+    it("does not deadlock with a bucket saved during a close", async () => {
+      const budget = await seedBudget();
+      const bucket = await db.manager.save(
+        db.manager.create(BudgetBucket, {
+          budgetId: budget.id,
+          name: "Everyday",
+          targetType: BudgetBucketTargetType.AMOUNT,
+          targetValue: 800,
+          carryOver: true,
+        } as Partial<BudgetBucket>),
+      );
+      await seedLine(budget.id, groceriesId, 600, { bucketId: bucket.id });
+      await openJanuary(budget.id);
+
+      const pause = pauseBeforeNextPeriod();
+      const closing = close(budget.id);
+      await pause.reached;
+      const saving = withUserContext(aliceId, () =>
+        buckets.update(aliceId, budget.id, bucket.id, { targetValue: 900 }),
+      );
+      await waitForLockWaiters(db, 1);
+      pause.resume();
+
+      const outcome = await Promise.allSettled([closing, saving]);
+      expect(outcome.map((result) => result.status)).toEqual([
+        "fulfilled",
+        "fulfilled",
+      ]);
+    });
+
     it("waits for a close in progress and recalculates what it wrote", async () => {
       const budget = await seedBudget();
       const line = await seedLine(budget.id, groceriesId, 600);
@@ -710,28 +767,15 @@ describe("recalculating a closed budget period (integration)", () => {
       await post(groceriesId, "2026-01-10", -550);
       await settle();
 
-      // The close stops with January written and February not created yet.
-      let resume!: () => void;
-      const resumed = new Promise<void>((resolve) => (resume = resolve));
-      let reached!: () => void;
-      const paused = new Promise<void>((resolve) => (reached = resolve));
-      const create = periods.createPeriodForBudget.bind(periods);
-      const spy = jest
-        .spyOn(periods, "createPeriodForBudget")
-        .mockImplementationOnce(async (...args) => {
-          reached();
-          await resumed;
-          return create(...args);
-        });
+      const pause = pauseBeforeNextPeriod();
       const closing = close(budget.id);
-      await paused;
+      await pause.reached;
       await post(groceriesId, "2026-01-30", -30);
       const settling = settle();
       await waitForLockWaiters(db, 1);
-      resume();
+      pause.resume();
       await closing;
       expect(await settling).toBe(true);
-      spy.mockRestore();
 
       expect(await lineRows(line.id)).toEqual([
         [580, 0, 600, 20],
