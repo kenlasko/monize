@@ -3774,12 +3774,11 @@ CREATE TABLE bank_sync_accounts (
     last_skipped_count INTEGER NOT NULL DEFAULT 0,
     last_refused_count INTEGER NOT NULL DEFAULT 0,
     -- Possible duplicates the last write held back for the person to decide
-    -- (docs/specs/import-duplicate-review.md section 4); above zero, the
-    -- account needs its preview.
+    -- (docs/specs/import-duplicate-review.md section 4).
     held_duplicate_count INTEGER NOT NULL DEFAULT 0,
     -- The account's rows in bank_sync_waiting_rows with unlisted_at NULL, set in
-    -- the transaction that writes them; above zero, the account needs its preview
-    -- (docs/specs/bank-sync.md section 7b).
+    -- the transaction that writes them; above zero, the account has rows to
+    -- review, and keeps syncing the others (docs/specs/bank-sync.md section 7b).
     waiting_row_count INTEGER NOT NULL DEFAULT 0,
     bank_balance NUMERIC(24,8),
     bank_balance_currency VARCHAR(3),

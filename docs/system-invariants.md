@@ -69,7 +69,7 @@ implied.
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
-| INV-BANKSYNC-004 | The daily sync and the sync-all routes never import a bank account that needs its preview | enforced |
+| INV-BANKSYNC-004 | The daily sync and the sync-all routes never import a bank account whose first import, re-link, new cut-off or history batch is not confirmed | enforced |
 | INV-BANKSYNC-005 | A bank row the person left undecided is imported only by a decision that names it | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
@@ -511,9 +511,11 @@ Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
-                    the one shown writes nothing.
+                    the one shown writes nothing. A held row waits
+                    (INV-BANKSYNC-005) while the rows beside it are imported, and
+                    still waits when the transaction it paired with is gone.
 Source of truth     transactions, bank_sync_imported_transactions,
-                    bank_sync_accounts.held_duplicate_count
+                    bank_sync_waiting_rows
 Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
                     (backend/src/import-preview/possible-duplicates.ts), called by
                     the preview and inside the write transaction of
@@ -528,7 +530,9 @@ Retry semantics     A refused decision wrote nothing; preview or check again.
 Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
 Required tests      Unit: possible-duplicates.spec.ts, bank-sync-writer and
                     import.service specs. Integration: bank-sync.integration.spec.ts
-                    "possible duplicates", import-duplicates.integration.spec.ts.
+                    "possible duplicates",
+                    bank-sync-waiting-rows.integration.spec.ts,
+                    import-duplicates.integration.spec.ts.
 Status              enforced
 ```
 
@@ -871,35 +875,42 @@ Required tests      Unit: planner truth table; integration: a mismatched row
 Status              enforced
 ```
 
-### INV-BANKSYNC-004 -- the daily sync and sync-all never import a bank account that needs its preview
+### INV-BANKSYNC-004 -- the daily sync and sync-all never import a blocked bank account
 
 ```text
-Statement           A bank account that needs its preview (linked, and
-                    last_success_at NULL after a link or cut-off change,
-                    possible duplicates held back by the last write, or a row
-                    waiting for a decision) is skipped by the daily sync and the
+Statement           A blocked bank account (linked, and last_success_at NULL
+                    after a link or cut-off change, or a SimpleFIN history batch
+                    still to confirm) is skipped by the daily sync and the
                     sync-all routes, and the page's "Sync now" opens its
-                    preview. A direct single-account sync without a preview's
-                    fingerprint is refused for SimpleFIN. For Enable Banking it
-                    is not: it imports the clear rows, which before the first
-                    confirmed import is every new row, but never a waiting row
-                    or a possible duplicate (INV-BANKSYNC-005, INV-IMPORT-004).
+                    preview. Rows waiting for a decision do not block an
+                    account: these syncs import its other rows and leave those
+                    (INV-BANKSYNC-005). A direct single-account sync of a blocked
+                    account without a preview's fingerprint is refused for
+                    SimpleFIN. For Enable Banking it is not: it imports the clear
+                    rows, which before the first confirmed import is every new
+                    row, but never a waiting row or a possible duplicate
+                    (INV-BANKSYNC-005, INV-IMPORT-004), and while it leaves one
+                    waiting the account stays blocked.
 Source of truth     bank_sync_accounts.account_id, sync_from_date,
-                    last_success_at, held_duplicate_count,
-                    waiting_row_count
+                    last_success_at, backfill_through
 Enforcement         One predicate, bankAccountNeedsPreview, read by the account
                     view, BankSyncService.syncConnection and syncAll,
                     attemptAccountSync (SimpleFIN only), and the daily cron,
-                    which reads it again just before each account;
-                    linkAccount clears last_success_at on every link or cut-off
-                    change.
+                    which reads it again just before each account. Whether rows
+                    wait is a second one, bankAccountRowsToReview, which stops no
+                    sync. linkAccount clears last_success_at on every link or
+                    cut-off change; BankSyncWriterService sets it for a first
+                    import only when the write was confirmed or left nothing
+                    waiting.
 Concurrency scope   bank account
 Retry semantics     A skipped account stays skipped until the user confirms.
 Crash semantics     --
 Failure response    needs_preview entry in the sync-all answers; the cron
                     leaves the account out
-Required tests      Unit (predicate, sync-all) and integration (the cron does not
-                    import a needs-preview account).
+Required tests      Unit (both predicates, sync-all) and integration (the cron
+                    and sync-all skip a blocked account and sync one whose rows
+                    wait): bank-sync-waiting-rows.integration.spec.ts,
+                    simplefin-import.integration.spec.ts.
 Status              enforced
 ```
 
@@ -917,14 +928,18 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     bank_sync_accounts row lock and, without a selection, never
                     imports one; updateWaitingRows stores what is left undecided
                     and deletes what was decided in the same transaction, which
-                    also sets waiting_row_count. While a row waits
-                    last_success_at does not move, so the row stays in the
-                    window, and bankAccountNeedsPreview keeps the daily sync and
-                    the sync-all routes away. A row here claims no ledger key
+                    also sets waiting_row_count. The check is by key, so the
+                    daily sync, sync all and sync now run while rows wait and
+                    last_success_at moves; a preview and its confirmation read
+                    back to the oldest waiting booking_date (bankReadFor), so the
+                    row can still be decided. A row here claims no ledger key
                     (INV-BANKSYNC-001). linkAccount deletes the rows with the
-                    last success. A row missing from a preview the person
-                    confirmed stops holding the account (unlisted_at) and is
-                    kept, so it is not imported if the bank lists it again.
+                    last success. A row dated inside a preview the person
+                    confirmed, and missing from it, stops counting as waiting
+                    (unlisted_at) and is kept, so it is not imported if the bank
+                    lists it again. Possible duplicates a release before
+                    issue #3488 counted without storing are stored by the next
+                    write (unrecordedRowsThrough).
 Concurrency scope   bank account
 Retry semantics     A retried sync leaves the row waiting again.
 Crash semantics     The waiting rows commit with the rest of the write or not at

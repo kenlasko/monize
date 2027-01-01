@@ -13,7 +13,8 @@ task changes it, and what each task must not break.
 
 ## 1. Where this starts
 
-Read from the code on 2027-01-01, before #3488:
+Read from the code on 2027-01-01, before #3488 (sections 2 to 4 say what has
+changed since):
 
 - A row left with "Skip now" was counted during the write and forgotten. An
   account that had synced before did not need its preview, so the next daily sync
@@ -38,18 +39,18 @@ booking date, when it first waited, and `unlisted_at` (decision 3).
 | Its own table, not `bank_sync_imported_transactions` | A ledger row claims its key. `findHeldRows` would report a waiting row as already imported, and the import could not claim it later. |
 | Every undecided row: skipped, and possible duplicates left for later | Both wait for the same thing. A possible duplicate whose register entry is deleted must not turn into a clear row by itself. |
 | No reason column | Whether a row is a possible duplicate depends on the register now. `matchPossibleDuplicates` answers it at each read; a stored answer would go stale. |
-| The key and the date, not the content | The content is the bank's and is in the download. The date is what 2/10 needs to read far enough back. |
+| The key and the date, not the content | The content is the bank's and is in the download. A review reads back to the oldest date. |
 | Keyed on the bank account, not the Monize account | The wait belongs to the link. A new link, a new cut-off date or a disconnect ends it, and the next preview asks again. |
 | `bank_sync_accounts.waiting_row_count` beside it | The account list, the daily sync and Sync all read the account row alone. It counts the rows with `unlisted_at` NULL and is set in the transaction that writes them, under the same row lock. |
 
 `backend/src/bank-sync/bank-sync-waiting-rows.ts` is the one place that reads and
 writes the table. INV-BANKSYNC-005 is the rule it holds: a waiting row is
-imported only by a decision that names it. The writer checks it, so a later task
-can relax who may sync an account without touching the rule.
+imported only by a decision that names it. The writer checks it, so 2/10 could
+relax who may sync an account without touching the rule.
 
 `held_duplicate_count` stays for now: accounts that held duplicates before #3488
-have a count and no waiting rows, and the account page shows it. 5/10 stops
-reading it. Dropping the column is a contract step for a later release.
+have a count and no waiting rows until their next write, and the account page shows
+it. 5/10 stops showing it. Dropping the column is a contract step for a later release.
 
 ## 3. Decisions
 
@@ -62,29 +63,30 @@ From the maintainer, on #3488:
 
 Made in #3488:
 
-3. A row the bank no longer lists stops holding the account when the person
+3. A row the bank no longer lists stops counting as waiting when the person
    confirms a preview without it, and is kept with `unlisted_at` set: if the bank
    lists it again it waits once more, and is not imported.
 4. Rows skipped before #3488 are not recovered: nothing recorded which they were.
 
+Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b):
+
+5. `last_success_at` moves with each read that reached today, whether or not rows
+   wait. A sync that decides nothing reads only its own window; a preview and its
+   confirmation read back to the oldest waiting `booking_date`.
+6. A review on SimpleFIN reads at most 88 days, two requests, and is not a history
+   batch. Enable Banking falls back to 89 days, then to the sync's own window, when
+   the bank refuses the period.
+7. Only a waiting row dated inside the confirmed range can be marked unlisted. When
+   the bank refused the older part of the range, confirming still ends the wait of
+   a row in it: nobody can decide a row the bank no longer serves.
+8. The held-duplicates notification counts only the rows newly held, so the daily
+   sync does not repeat it for the same rows.
+
 ## 4. What the later tasks must keep
 
-- **The window (2/10).** While a row waits, `last_success_at` stays where it was,
-  and a SimpleFIN read is one batch of 45 days from there
-  (`simplefinBatchWindow`). After about five weeks the batch ends before today and
-  newer rows are not offered until the waiting row is decided. That already holds
-  for a row left alone since #3488, as it did for a held duplicate; with a daily
-  sync on such an account it would stop new rows silently. Enable Banking asks for
-  the whole window, and many banks refuse dates older than about 90 days. The proposal:
-  `last_success_at` moves with each sync, because INV-BANKSYNC-005 no longer
-  depends on the window, and the review reads from the oldest waiting
-  `booking_date` instead. 2/10 settles it in the specification.
-- **Absent rows (2/10).** Decision 3 holds because a preview today covers every
-  waiting row. Once the windows differ, only a row whose `booking_date` is inside
-  the range that was read may be marked unlisted.
-- **The daily sync's schedule (2/10).** The daily sync and its `stillOwed` check
-  read `last_success_at` to know what is owed. If it does not move, an account
-  synced by hand is read again the same day.
+- **The window, absent rows and the schedule (settled by 2/10).** Decisions 5 to
+  7. A later task that reads the bank for a review goes through `bankReadFor`, and
+  one that syncs without a decision must not widen its window for a waiting row.
 - **The fingerprint (9/10).** `planFingerprint` covers the pairs the matcher
   found. A match picked by hand is not one of them, so the request must name the
   register entry, and the write must check it under the lock.

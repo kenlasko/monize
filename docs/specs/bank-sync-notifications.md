@@ -129,12 +129,13 @@ Written by the daily cron after each user's run, once per connection:
   path saw it first, and the cron stops reading that connection's other
   accounts, which would only fail the same way.
 - `BANK_SYNC_DUPLICATES_HELD` (category `BANK_SYNC`, severity warning) when
-  one or more accounts of the connection held possible duplicates back for a
-  decision, whatever the success mode, with `data` = `{ connectionId,
-  institutionName, held, accounts }`, target `/settings/bank-sync`. Dedupe key
+  one or more accounts of the connection newly held possible duplicates back for
+  a decision, whatever the success mode. A row that waited already is not
+  counted, so the same rows are not announced again by each day's sync. `data` =
+  `{ connectionId, institutionName, held, accounts }`, target `/settings/bank-sync`. Dedupe key
   `bsc:dup:<connection id>:<run>`
   ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4).
-- An account that needs its preview (`docs/specs/bank-sync.md` section 7a) is
+- An account that is blocked (`docs/specs/bank-sync.md` section 7a) is
   skipped and logged, with no notification: its card already says so.
 - An account whose sync lost the per-account lease to another sync (a manual
   sync running) is skipped without a failure.

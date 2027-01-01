@@ -297,10 +297,16 @@ warning never outlives its cause (issue #3388):
 - An institution or account is called no longer listed only by a response with no error
   that could explain its absence; beside such an error it is incomplete data.
 
+An account with rows waiting for a decision is not a historical import: its preview
+reads back to the oldest waiting row, at most 88 days in two requests, and its daily
+sync only its own short window (`docs/specs/bank-sync.md` section 7b, "The window of a
+review").
+
 A historical import is reviewed in complete calendar batches of at most 45 days.
 Each preview states its bounds and remaining history; confirmation fingerprints the
 bounds, refusal counts and new ledger rows. A cursor advances only with the ledger
-commit, and incomplete history continues to require preview (including in daily jobs).
+commit, also when a row of the batch was left waiting, and incomplete history continues
+to require preview (including in daily jobs).
 Quota admission reserves every HTTP window of a read under the credential lock before
 any HTTP call; no failed admission spends part of an unfinished read. Expired budget
 entries are pruned under that lock; informational status does not lock it.
