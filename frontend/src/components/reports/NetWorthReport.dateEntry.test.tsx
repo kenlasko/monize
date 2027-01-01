@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor } from '@/test/render';
 import { NetWorthReport } from './NetWorthReport';
 
@@ -66,12 +66,17 @@ async function renderReport() {
 describe('NetWorthReport custom date entry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.useFakeTimers();
+    // Only the date: `waitFor` needs the real timers. A partial date typed
+    // below completes to this year.
+    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 8, 3)); // 2026-09-03
   });
 
-  it('keeps focus in the start date field across the reload the date change causes', async () => {
+  afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('keeps focus in the start date field across the reload the date change causes', async () => {
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
@@ -101,7 +106,6 @@ describe('NetWorthReport custom date entry', () => {
   });
 
   it('keeps focus while a partial date is being typed, and completes it on blur', async () => {
-    vi.useRealTimers();
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
@@ -124,7 +128,6 @@ describe('NetWorthReport custom date entry', () => {
   });
 
   it('shows the report again once the reload lands, with the controls never having gone', async () => {
-    vi.useRealTimers();
     await renderReport();
 
     const startDate = screen.getByLabelText('Start Date') as HTMLInputElement;
