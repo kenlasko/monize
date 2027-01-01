@@ -303,9 +303,9 @@ export function buildSyncImportedNotification(
 
 /** What the daily sync of one connection held back for the person to decide. */
 export interface BankSyncDuplicatesHeldFacts extends BankConnectionFacts {
-  /** Possible duplicates held, over every account of the connection. */
+  /** Possible duplicates newly held, over every account of the connection. */
   held: number;
-  /** How many bank accounts held at least one. */
+  /** How many bank accounts newly held at least one. */
   accounts: number;
 }
 

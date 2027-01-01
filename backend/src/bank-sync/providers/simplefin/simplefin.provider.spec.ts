@@ -144,6 +144,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         accessUrlHash: hashToken(creds.accessUrl),
       },
       storedRange(),
+      "preview",
     );
     expect(client.accounts).not.toHaveBeenCalled();
     expect(budget.reserve).not.toHaveBeenCalled();

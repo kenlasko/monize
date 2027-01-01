@@ -26,9 +26,8 @@ looks like, immediately before the final import.
 Two sources:
 
 - **Bank sync.** The preview (`docs/specs/bank-sync.md` 7a) gets a
-  `possible_duplicate` outcome. An unattended sync (the daily sync, or "Sync
-  now" without the preview) holds such rows back and the account then needs
-  its preview.
+  `possible_duplicate` outcome. A sync without the preview (the daily sync, "Sync
+  all" or "Sync now") holds such rows back for a decision and imports the others.
 - **CSV, QIF and OFX file imports** into one account
   (`ImportService.importParsedTransactions`). The wizard asks for the possible
   duplicates after the review step and shows them before it imports.
@@ -134,28 +133,36 @@ allowed actions (400). Every check runs before the first write.
 
 **What a write does with a possible duplicate it has no decision for.** It is
 held: not written, and `bank_sync_accounts.held_duplicate_count` records how
-many were held by this write (0 when none). `last_success_at` does not move
-when anything is held, so the rows stay inside the next window (7b, "the
-window after a partial import"). The row also waits in
-`bank_sync_waiting_rows` like a skipped one (7b, "Rows waiting for a
-decision"), so it is not imported as new when the transaction it looked like is
-edited or deleted before the person decides.
+many were held by this write (0 when none). The row waits in
+`bank_sync_waiting_rows` like a skipped one (`docs/specs/bank-sync.md` 7b, "Rows
+waiting for a decision"), so it is not imported as new when the transaction it
+looked like is edited or deleted before the person decides, and a review still
+finds it after the daily sync's window has moved past it.
 
-**Needs its preview.** `bankAccountNeedsPreview` is also true while
-`held_duplicate_count > 0`: "Sync now" opens the preview, and the daily sync
-and the sync-all route skip the account (INV-BANKSYNC-004's predicate, one
-definition). The count goes back to 0 with the next write that holds nothing;
-the account still needs its preview while the row waits.
+**The account keeps syncing.** A held row is a row to review
+(`bankAccountRowsToReview`), not a reason to block the account
+(`bankAccountNeedsPreview`, INV-BANKSYNC-004): the daily sync, "Sync all" and
+"Sync now" import the other rows and leave this one. The count goes back to 0
+with the next write that holds nothing, which is also the case once the held row
+is older than the window that write read; the row still waits and is still
+counted in `waiting_row_count`. A review confirmed from a download older than the
+sync that held the row does not lower it: the row is missing from that data, not
+decided.
 
-**The result** of a sync adds `merged`, `kept`, `replaced` and
-`heldDuplicates`.
+**The result** of a sync adds `merged`, `kept`, `replaced`, `heldDuplicates` (the
+possible duplicates this write held) and `newlyHeldDuplicates` (those of them
+that were not waiting already).
 
-**Notification.** A daily sync that held possible duplicates in a connection
-writes `BANK_SYNC_DUPLICATES_HELD` (category `BANK_SYNC`, severity warning,
-`data = { connectionId, institutionName, held, accounts }`, target
-`/settings/bank-sync`, dedupe key `bsc:dup:<connection id>:<UTC date>`), apart
-from the success notice and whatever its mode. A sync the person starts says
-it in its toast.
+**Notification.** A daily sync that newly held possible duplicates in a
+connection writes `BANK_SYNC_DUPLICATES_HELD` (category `BANK_SYNC`, severity
+warning, `data = { connectionId, institutionName, held, accounts }` counting only
+those, target `/settings/bank-sync`, dedupe key
+`bsc:dup:<connection id>:<UTC date>`), apart from the success notice and whatever
+its mode. The sync reads a held row again every day for about a week, so a row
+that waited already is not counted: the same rows are announced once, and the
+next notice is about another row. A held row the bank stopped listing and lists
+again counts as new. A sync the person starts says in its toast how many it held,
+waiting already or not.
 
 **Merge and delete in the write transaction.** Both run inside the one write
 transaction of `BankSyncWriterService.write`, under its link and account
@@ -226,10 +233,10 @@ claimed at most once, and a rejected selection writes nothing.
 | Two incoming rows and one existing row: the closer date pairs, the other is new; ties by position | unit |
 | Bank sync preview: a possible duplicate row carries the existing row and its allowed actions, and is left out of `new` and `balanceAfter` | unit, `bank-sync-preview.service.spec.ts` |
 | Fingerprint: unchanged with no pair; changes when a pair's existing id changes | unit, `bank-sync-plan-fingerprint.spec.ts` |
-| Write without a selection holds the pair, imports the rest, records `held_duplicate_count`, does not move `last_success_at` | unit, `bank-sync-writer.service.spec.ts` |
+| Write without a selection holds the pair, imports the rest, records `held_duplicate_count` and the waiting row, moves `last_success_at` | unit, `bank-sync-writer.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
 | Write with merge, keep, replace, import anyway: ledger, existing row and new row as section 3 says | unit |
 | merge/keep/replace without a fingerprint, or naming a row that is not a pair, or merge on a Reconciled row: 400 before any write | unit |
-| `bankAccountNeedsPreview` while `held_duplicate_count > 0` | unit, `bank-sync-views.spec.ts` |
-| Daily sync that held writes `BANK_SYNC_DUPLICATES_HELD` once per connection and day | unit, `bank-sync-outcome-notifier.service.spec.ts` |
+| A held row makes the account one with rows to review, not a blocked one | unit, `bank-sync-views.spec.ts` |
+| A daily sync writes `BANK_SYNC_DUPLICATES_HELD` for newly held rows, once per connection and day, and not again for the same rows the next day | unit, `bank-sync-outcome-notifier.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
 | File import: no decision keeps the row; a decision about a stale pair refuses with nothing written; merge and replace | unit, `import.service.spec.ts` |
 | Wizard: no pair imports at once; pairs show the list; the decisions reach the import | unit, `useImportWizard` and step tests |

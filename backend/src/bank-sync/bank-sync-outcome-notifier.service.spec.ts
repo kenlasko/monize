@@ -20,7 +20,9 @@ const outcome = (
   institutionName: "Test Bank",
   notifySuccess: "when_imported",
   validUntil: new Date("2027-01-01T00:00:00.000Z"),
-  synced: [{ accountId: "acc-1", imported: 2, skipped: 1, heldDuplicates: 0 }],
+  synced: [
+    { accountId: "acc-1", imported: 2, skipped: 1, newlyHeldDuplicates: 0 },
+  ],
   failures: [],
   ...over,
 });
@@ -53,9 +55,24 @@ describe("BankSyncOutcomeNotifier", () => {
         outcome({
           notifySuccess: "never",
           synced: [
-            { accountId: "acc-1", imported: 0, skipped: 0, heldDuplicates: 2 },
-            { accountId: "acc-2", imported: 1, skipped: 0, heldDuplicates: 1 },
-            { accountId: "acc-3", imported: 0, skipped: 0, heldDuplicates: 0 },
+            {
+              accountId: "acc-1",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 2,
+            },
+            {
+              accountId: "acc-2",
+              imported: 1,
+              skipped: 0,
+              newlyHeldDuplicates: 1,
+            },
+            {
+              accountId: "acc-3",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
           ],
         }),
         DAY,
@@ -74,7 +91,7 @@ describe("BankSyncOutcomeNotifier", () => {
       });
     });
 
-    it("writes none when nothing was held", async () => {
+    it("writes none when nothing was newly held: a row already waiting was reported the day it was held", async () => {
       await notifier.report(USER_ID, outcome({ notifySuccess: "never" }), DAY);
       expect(types()).toEqual([]);
     });
@@ -97,7 +114,12 @@ describe("BankSyncOutcomeNotifier", () => {
           outcome({
             notifySuccess: mode,
             synced: [
-              { accountId: "acc-1", imported, skipped: 0, heldDuplicates: 0 },
+              {
+                accountId: "acc-1",
+                imported,
+                skipped: 0,
+                newlyHeldDuplicates: 0,
+              },
             ],
           }),
           DAY,
@@ -111,9 +133,24 @@ describe("BankSyncOutcomeNotifier", () => {
         USER_ID,
         outcome({
           synced: [
-            { accountId: "acc-1", imported: 2, skipped: 1, heldDuplicates: 0 },
-            { accountId: "acc-2", imported: 5, skipped: 0, heldDuplicates: 0 },
-            { accountId: "acc-3", imported: 0, skipped: 0, heldDuplicates: 0 },
+            {
+              accountId: "acc-1",
+              imported: 2,
+              skipped: 1,
+              newlyHeldDuplicates: 0,
+            },
+            {
+              accountId: "acc-2",
+              imported: 5,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
+            {
+              accountId: "acc-3",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
           ],
         }),
         DAY,

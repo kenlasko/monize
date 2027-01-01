@@ -22,7 +22,7 @@
 | # | Issue | Task | Builds on | Status |
 |---|---|---|---|---|
 | 1/10 | #3488 | This plan; `bank_sync_waiting_rows`; a skipped row is not imported by the next sync | -- | [x] |
-| 2/10 | #3489 | Sync the clear rows while others wait | 1 | [ ] |
+| 2/10 | #3489 | Sync the clear rows while others wait | 1 | [x] |
 | 3/10 | #3490 | The wider date window for possible duplicates | 2 | [ ] |
 | 4/10 | #3491 | Reopening a review reuses the stored download | 1 | [ ] |
 | 5/10 | #3492 | The account shows that rows need a decision | 1, 2 | [ ] |
@@ -43,7 +43,8 @@ sync run. Re-linking leaves no waiting row.
 - Split `bankAccountNeedsPreview` into "never confirmed" (blocks) and "has rows
   to review" (does not). Callers: the daily sync, `syncConnection`, `syncAll`,
   the SimpleFIN check in `attemptAccountSync`, the account view.
-- Settle the window, absent rows and the schedule (plan section 4). Rewrite INV-BANKSYNC-004; INV-BANKSYNC-005 stays as it is.
+- Settle the window, absent rows and the schedule (plan section 4). Rewrite
+  INV-BANKSYNC-004; the statement of INV-BANKSYNC-005 stays as it is.
 - Observe: one waiting row and one clear row: the daily sync imports the clear
   one, holds the other, and still does so 60 days later on SimpleFIN.
 
@@ -64,18 +65,24 @@ sync run. Re-linking leaves no waiting row.
 
 ### 5/10 The account says so
 
-- Add the waiting count to the account view. Show "Needs review: N" in place of
-  the green "Succeeded", with a Review button.
+- Show "Needs review: N" in place of the green "Succeeded", with a Review
+  button. N is `waitingRowCount`, in the account view since 2/10.
+- Until then the account row names only `heldDuplicateCount`, what the last sync
+  held. An account whose waiting rows were all skipped, or whose held row is older
+  than the daily sync's window, shows no hint beside its Preview button.
 - Correct the texts that name the first import when the cause is a waiting row:
   `account.firstSyncPreview`, `connection.syncAllNeedsPreview`, `all.needsPreview`
-  and `sync.needsPreview`. Since 1/10 an account with only skipped rows shows the
-  first of them.
+  and `sync.needsPreview`. Since 2/10 only a blocked account shows them, so check
+  whether any still needs the change.
 
 ### 6/10 Review and Downloaded transactions
 
 - Review (N) lists only the rows that need a decision. Downloaded transactions
   is read-only, makes no request and writes nothing; each row's outcome comes
   from the ledger and the waiting rows.
+- Since 2/10 a review can hold fewer rows than N: on SimpleFIN, rows more than 88
+  days old follow once the newer ones are decided, and a bank can refuse to list a
+  row that old. The review says so; until then nothing does.
 
 ### 7/10 The notification opens the account
 
@@ -84,8 +91,8 @@ sync run. Re-linking leaves no waiting row.
   list. `notification-target.contract.test.ts` reads the targets from the
   backend source.
 - A daily sync can also make a skipped row wait again (it was unlisted and the
-  bank lists it again). The write's result carries only `heldDuplicates`, so
-  nothing is sent for it yet.
+  bank lists it again). The write's result counts only possible duplicates
+  (`newlyHeldDuplicates`), so nothing is sent for it yet.
 
 ### 8/10 Inside the review
 
