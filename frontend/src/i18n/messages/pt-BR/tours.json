@@ -14,14 +14,14 @@
   },
   "offer": {
     "heading": "Faça um tour rápido",
-    "subheading": "Passeios rápidos pelas novidades desta versão. Esta janela sai da frente durante um passeio e volta quando ele termina.",
+    "subheading": "Guias rápidos sobre as novidades desta versão. Esta janela fica oculta durante o tour e reaparece ao final.",
     "showMe": "Mostrar",
     "viewed": "Visualizado",
     "introTitle": "Novo por aqui? Faça o tour de introdução",
-    "introSubtitle": "Um passeio rápido pelo básico."
+    "introSubtitle": "Uma apresentação rápida das funções básicas."
   },
   "areas": {
-    "intro": "Primeiros Passos",
+    "intro": "Primeiros passos",
     "transactions": "Transações",
     "accounts": "Contas",
     "budgets": "Orçamentos",
@@ -39,17 +39,17 @@
   "settings": {
     "title": "Tours guiados",
     "description": "Percorra as funcionalidades do aplicativo passo a passo.",
-    "backLink": "Voltar às Configurações",
+    "backLink": "Voltar para Configurações",
     "pageTitle": "Tours guiados",
     "pageSubtitle": "Todos os tours que o Monize oferece, em um só lugar. Comece um quando quiser — você pode sair de um tour com Escape e retomá-lo por aqui.",
     "meta": "{steps} · {status}",
     "metaWithRelease": "{steps} · {release} · {status}",
-    "stepCount": "{count, plural, one {# etapa} other {# etapas}}",
+    "stepCount": "{count, plural, one {# etapa} other {# etapas} =0 {# etapas}}",
     "releaseLabel": "Novidade na {version}",
     "requirementsLoading": "Verificando se você pode fazer este tour…",
     "requires": {
       "transactionEntry": "Adicione uma conta primeiro — este tour mostra como registrar uma transação.",
-      "securitiesExist": "Adicione um título primeiro — este tour abre um a partir da sua lista de títulos.",
+      "securitiesExist": "Adicione um ativo primeiro — este tour abre um a partir da sua lista de ativos.",
       "ownerView": "Volte primeiro aos seus próprios dados. Este tour apresenta recursos indisponíveis quando você atua em nome de outra pessoa."
     },
     "start": "Iniciar",
@@ -76,11 +76,11 @@
         },
         "tools": {
           "title": "O menu Ferramentas",
-          "body": "O menu **Ferramentas** é onde você gerencia os blocos que compõem suas finanças — beneficiários, categorias, moedas, tags e mais."
+          "body": "O menu **Ferramentas** é onde você gerencia os blocos que compõem suas finanças — contrapartes, categorias, moedas, etiquetas e mais."
         },
         "accounts": {
           "title": "Suas contas",
-          "body": "Adicione aqui suas contas bancárias, cartões de crédito, empréstimos e investimentos com o botão destacado. Todo saldo e transação pertence a uma conta."
+          "body": "Adicione aqui suas contas bancárias, de cartão de crédito, de empréstimo e de investimento com o botão destacado. Todo saldo e toda transação pertencem a uma conta."
         },
         "openAccountDetail": {
           "title": "Abra a visão detalhada de uma conta",
@@ -92,15 +92,15 @@
         },
         "transactions": {
           "title": "Transações",
-          "body": "Este é o seu registro de transações — todo pagamento e depósito das suas contas fica aqui, pronto para busca e filtro."
+          "body": "Aqui você pode consultar e filtrar todos os pagamentos e recebimentos das suas contas."
         },
         "createTransaction": {
           "title": "Registre uma transação",
-          "body": "Adicione receitas ou despesas com **Nova Transação**. Vá em frente e abra o formulário."
+          "body": "Adicione receitas ou despesas com **Nova transação**. Abra o formulário para continuar."
         },
         "fields": {
-          "title": "Beneficiário e categoria",
-          "body": "Para cada transação você escolhe um beneficiário e atribui uma categoria. As categorias são o que alimenta seus orçamentos e relatórios; o valor vem na próxima etapa."
+          "title": "Contraparte e categoria",
+          "body": "Para cada transação você escolhe uma contraparte e atribui uma categoria. As categorias são o que alimenta seus orçamentos e relatórios; o valor vem na próxima etapa."
         },
         "splits": {
           "title": "Dividir uma transação",
@@ -115,12 +115,12 @@
           "body": "Feche o formulário de transação com **Cancelar**, ou salve-a com o outro botão, e o tour vai continuar."
         },
         "bills": {
-          "title": "Faturas e depósitos",
-          "body": "Agende faturas e depósitos recorrentes para que os próximos pagamentos sejam previstos e nada passe despercebido."
+          "title": "Agendamentos",
+          "body": "Agende pagamentos e recebimentos recorrentes para que os próximos pagamentos sejam previstos e nada passe despercebido."
         },
         "investments": {
           "title": "Investimentos",
-          "body": "Acompanhe seus ativos, preços e retornos em suas contas de investimento."
+          "body": "Acompanhe as posições, cotações e retornos das suas contas de investimento."
         },
         "budgets": {
           "title": "Planeje com orçamentos",
@@ -144,8 +144,8 @@
           "body": "Este tour leva você a recursos e atalhos fáceis de passar despercebidos, mas que economizam muito tempo, e deixa você experimentar cada um. Nada do que você digitar é salvo, a menos que você mesmo salve. Quando uma dica tem mais detalhes, um link abre o guia dela ou o tour dela. Seguir um link encerra este tour, e você pode fazê-lo de novo em **Configurações > Tours guiados**."
         },
         "payeeLookup": {
-          "title": "Preencha os dados dos beneficiários para você",
-          "body": "A **Busca de favorecidos** encontra o site, o endereço e o telefone de um beneficiário, para você não precisar digitá-los. É aqui que você a ativa: escolha **Configurar** em Google Places, informe sua própria chave da API do Google Places e ative **Usar o Google Places na busca de favorecidos**. O plano gratuito do Google permite **1.000 buscas por mês**, e o Monize para nesse limite por padrão, para você ficar dentro da cota gratuita. Um provedor de IA também pode responder às buscas e ainda encontrar um endereço de e-mail.",
+          "title": "Preenchimento automático dos dados da contraparte",
+          "body": "A **Busca de contrapartes** encontra o site, o endereço e o telefone de uma contraparte, para você não precisar digitá-los. É aqui que você a ativa: escolha **Configurar** em Google Places, informe sua própria chave da API do Google Places e ative **Usar o Google Places na busca de contrapartes**. O plano gratuito do Google permite **1.000 buscas por mês**, e o Monize para nesse limite por padrão, para você ficar dentro da cota gratuita. Um provedor de IA também pode responder às buscas e ainda encontrar um endereço de e-mail.",
           "links": {
             "setup": "Configurar o Google Places"
           }
@@ -159,19 +159,19 @@
           }
         },
         "openPayee": {
-          "title": "Códigos curtos para beneficiários e categorias",
-          "body": "Um beneficiário ou uma categoria pode ter uma **abreviação**, um código curto que o seleciona enquanto você digita. Clique em **Novo Beneficiário** para ver onde ficam os códigos de um beneficiário."
+          "title": "Códigos curtos para contrapartes e categorias",
+          "body": "Uma contraparte ou uma categoria pode ter uma **abreviação**, um código curto que a seleciona enquanto você digita. Clique em **Nova contraparte** para ver onde ficam os códigos de uma contraparte."
         },
         "payeeAbbreviations": {
-          "title": "As abreviações de um beneficiário",
-          "body": "Digite aqui os códigos curtos do beneficiário, até dez, separados por vírgulas: por exemplo **hd** para Home Depot. Digite um no campo Beneficiário de uma transação e esse beneficiário aparece primeiro na lista, então **Enter** o seleciona. Na Adição rápida, **84.37 hd** é $84.37 na Home Depot. Experimente um agora; nada é salvo a menos que você salve o beneficiário.",
+          "title": "As abreviações de uma contraparte",
+          "body": "Digite aqui os códigos curtos da contraparte, até dez, separados por vírgulas: por exemplo **hd** para Home Depot. Digite um no campo Contraparte de uma transação e essa contraparte aparece primeiro na lista, então **Enter** a seleciona. No Lançamento rápido, **84.37 hd** é $84.37 na Home Depot. Experimente um agora; nada é salvo a menos que você salve a contraparte.",
           "links": {
             "guide": "Ler sobre abreviações"
           }
         },
         "closePayee": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário do beneficiário com **Cancelar**, ou salve o beneficiário, e o tour continua."
+          "body": "Feche o formulário da contraparte com **Cancelar**, ou salve a contraparte, e o tour continua."
         },
         "openCategory": {
           "title": "As categorias também têm um código",
@@ -179,15 +179,15 @@
         },
         "categoryAbbreviation": {
           "title": "A abreviação de uma categoria",
-          "body": "Uma categoria tem um único código curto, por exemplo **sm** para Supermercado. Digite-o no campo Categoria de uma transação e essa categoria aparece primeiro na lista. Cada código identifica um beneficiário ou uma categoria, nunca os dois."
+          "body": "Uma categoria tem um único código curto, por exemplo **sm** para Supermercado. Digite-o no campo Categoria de uma transação e essa categoria aparece primeiro na lista. Cada código identifica uma contraparte ou uma categoria, nunca ambas."
         },
         "closeCategory": {
           "title": "Feche o formulário para continuar",
-          "body": "Feche o formulário da categoria com **Cancelar**, ou salve a categoria, e o tour continua."
+          "body": "Feche o formulário da categoria com **Cancelar** ou salve a categoria, e o tour continua."
         },
         "openTransaction": {
           "title": "Experimente em uma transação",
-          "body": "As próximas dicas são sobre o lançamento de transações. Clique em **Nova Transação** para abrir o formulário. Você pode fechá-lo sem salvar."
+          "body": "As próximas dicas são sobre o lançamento de transações. Clique em **Nova transação** para abrir o formulário. Você pode fechá-lo sem salvar."
         },
         "typedDates": {
           "title": "Digite uma data do jeito que você fala",
@@ -204,8 +204,8 @@
         },
         "fasterEntry": {
           "title": "Preencha uma transação pelo histórico",
-          "body": "O **botão de relógio** ao lado do campo Beneficiário lista suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o valor e as etiquetas. Quando você escolhe um beneficiário, a categoria de costume é preenchida. O **botão de calculadora** ao lado do Valor, logo abaixo, calcula um total para você: experimente **12.50+8.25**.",
-          "fallbackBody": "Em uma nova transação, o **botão de relógio** ao lado do campo Beneficiário lista suas transações recentes. Escolha uma para copiar o beneficiário, a categoria, o valor e as etiquetas. Quando você escolhe um beneficiário, a categoria de costume é preenchida. O **botão de calculadora** ao lado do Valor calcula um total para você, por exemplo **12.50+8.25**."
+          "body": "O **botão de relógio** ao lado do campo Contraparte lista suas transações recentes. Escolha uma para copiar a contraparte, a categoria, o valor e as etiquetas. Quando você escolhe uma contraparte, a categoria de costume é preenchida. O **botão de calculadora** ao lado do Valor, logo abaixo, calcula um total para você: experimente **12.50+8.25**.",
+          "fallbackBody": "Em uma nova transação, o **botão de relógio** ao lado do campo Contraparte lista suas transações recentes. Escolha uma para copiar a contraparte, a categoria, o valor e as etiquetas. Quando você escolhe uma contraparte, a categoria de costume é preenchida. O **botão de calculadora** ao lado do Valor calcula um total para você, por exemplo **12.50+8.25**."
         },
         "closeTransaction": {
           "title": "Feche o formulário para continuar",
@@ -217,18 +217,18 @@
         },
         "quickAddLine": {
           "title": "Digite do jeito que você falaria",
-          "body": "Digite uma linha como **12.50 coffee yesterday**. A Adição rápida lê o valor, o beneficiário e a data, deduz a conta e a categoria pelo seu histórico e mostra o que encontrou como chips abaixo da linha.",
+          "body": "Digite uma linha como **12.50 coffee yesterday**. O Lançamento rápido lê o valor, a contraparte e a data, deduz a conta e a categoria pelo seu histórico e mostra o que encontrou como marcadores abaixo da linha.",
           "links": {
             "tour": "Fazer o tour Adição rápida"
           }
         },
         "closeQuickAdd": {
           "title": "Confira, depois salve ou cancele",
-          "body": "Clique em um chip para alterá-lo. **Salvar** registra a transação, e **Cancelar** fecha a Adição rápida sem salvar nada."
+          "body": "Clique em um chip para alterá-lo. **Salvar** registra a transação, e **Cancelar** fecha o Lançamento rápido sem salvar nada."
         },
         "rules": {
           "title": "Deixe as regras organizarem",
-          "body": "Esta é a página **Ferramentas > Regras**. Uma **regra** preenche a categoria, o beneficiário, a descrição ou as etiquetas de cada transação que você cria ou importa e que atende às condições dela. Escolha **Criar regra** para criar uma, testá-la nas suas transações existentes e aplicá-la a elas.",
+          "body": "Esta é a página **Ferramentas > Regras**. Uma **regra** preenche a categoria, a contraparte, a descrição ou as etiquetas de cada transação que você cria ou importa e que atende às condições dela. Escolha **Criar regra** para criar uma, testá-la nas suas transações existentes e aplicá-la a elas.",
           "links": {
             "guide": "Ler sobre regras"
           }
@@ -239,7 +239,7 @@
         },
         "history": {
           "title": "Suas alterações recentes",
-          "body": "Suas alterações aparecem aqui, das mais recentes para as mais antigas. **Desfazer** e **Refazer** voltam e avançam entre elas, assim como as teclas.",
+          "body": "Suas alterações aparecem aqui, das mais recentes para as mais antigas. **Desfazer** e **Refazer** permitem retroceder e avançar entre elas, assim como os atalhos de teclado.",
           "links": {
             "guide": "Ler sobre desfazer e refazer"
           }
@@ -250,7 +250,7 @@
         },
         "searchBox": {
           "title": "Digite o que você procura",
-          "body": "Experimente um beneficiário, uma conta, um relatório como **Patrimônio Líquido** ou uma configuração como **Moedas**. Os resultados são atualizados enquanto você digita, e suas transações e este guia também são pesquisados.",
+          "body": "Experimente uma contraparte, uma conta, um relatório como **Patrimônio Líquido** ou uma configuração como **Moedas**. Os resultados são atualizados enquanto você digita, e suas transações e este guia também são pesquisados.",
           "links": {
             "guide": "Ler sobre a paleta de comandos"
           }
@@ -273,31 +273,31 @@
         "steps": {
           "welcome": {
             "title": "Acompanhe os gastos em outras moedas",
-            "body": "Comprou algo no exterior? Este tour configura a taxa de transação em moeda estrangeira de uma conta, registra uma compra na moeda que foi cobrada e mostra onde esses custos aparecem. Você pode sair quando quiser com **Esc** ou **Encerrar tour**."
+            "body": "Comprou algo no exterior? Este tour configura a tarifa de transação em moeda estrangeira de uma conta, registra uma compra na moeda que foi cobrada e mostra onde esses custos aparecem. Você pode sair quando quiser com **Esc** ou **Encerrar tour**."
           },
           "openAccountEdit": {
             "title": "Comece pela conta",
             "body": "As taxas de transação em moeda estrangeira pertencem à conta. Escolha a conta com que você paga no exterior — um cartão de crédito ou de débito, ou a que está por trás dos pagamentos pelo celular — e selecione **Editar** nas ações da linha dela, ou pressione e segure a linha no celular, para abrir as configurações."
           },
           "fxFeePercent": {
-            "title": "Defina a taxa de conversão",
-            "body": "Informe aqui a taxa de transação em moeda estrangeira da conta em porcentagem — 2,5, por exemplo. O Monize a incorpora ao valor convertido de cada compra no exterior, de modo que a taxa fica registrada para você."
+            "title": "Defina a tarifa de conversão cambial",
+            "body": "Informe aqui a tarifa de transação em moeda estrangeira da conta em percentual — 2,5, por exemplo. O Monize a incorpora ao valor convertido de cada compra em moeda estrangeira, registrando a tarifa automaticamente."
           },
           "closeAccountForm": {
             "title": "Salvar e fechar",
-            "body": "Use estes botões para concluir: **Atualizar Conta** salva a taxa, **Cancelar** fecha sem salvar. De qualquer forma, o tour continua."
+            "body": "Use estes botões para concluir: **Atualizar conta** salva a taxa, **Cancelar** fecha sem salvar. De qualquer forma, o tour continua."
           },
           "newTransaction": {
-            "title": "Registre uma compra no exterior",
-            "body": "Agora registre uma compra que você fez com essa conta em outra moeda. Abra **Nova Transação** e escolha essa conta."
+            "title": "Registre uma compra em moeda estrangeira",
+            "body": "Agora registre uma compra que você fez com essa conta em outra moeda. Abra **Nova transação** e escolha essa conta."
           },
           "chooseAccount": {
             "title": "Confira a conta e a data",
-            "body": "A taxa de conversão pertence à conta, então confirme que **Conta** é a conta em que você acabou de defini-la — altere aqui, se não for. Ajuste também a **Data** para o dia da compra: a taxa de câmbio é consultada para essa data."
+            "body": "A tarifa de conversão cambial é definida por conta. Verifique se o campo **Conta** indica a conta que você acabou de configurar e ajuste-o se necessário. Informe também a **Data** da compra para consultar a taxa de câmbio daquele dia."
           },
           "enterDetails": {
             "title": "Preencha os detalhes",
-            "body": "Informe o beneficiário e a categoria como em qualquer outra transação. A parte de moeda estrangeira vem a seguir."
+            "body": "Informe a contraparte e a categoria como em qualquer outra transação. A parte de moeda estrangeira vem a seguir."
           },
           "entryCurrency": {
             "title": "Escolha a moeda em que você pagou",
@@ -305,29 +305,29 @@
           },
           "enterAmount": {
             "title": "Informe o valor cobrado",
-            "body": "Digite o total exatamente como aparece na sua fatura. O Monize consulta a **taxa de câmbio** para a data da transação, mostra o total convertido ao lado e incorpora a **taxa de transação em moeda estrangeira** que você definiu na conta — a legenda abaixo detalha as duas. O banco arredondou de outro jeito? Edite a taxa ou o total convertido para bater centavo a centavo."
+            "body": "Digite o total exatamente como aparece na sua fatura. O Monize consulta a **taxa de câmbio** da data da transação, mostra o total convertido ao lado e incorpora a **tarifa de transação em moeda estrangeira** configurada na conta — a legenda abaixo detalha ambas. O banco fez um arredondamento diferente? Edite a taxa de câmbio ou o total convertido para que o valor coincida até o centavo."
           },
           "closeTransactionForm": {
             "title": "Feche o formulário",
-            "body": "O mesmo aqui: salve a transação com o botão de envio, ou feche-a com **Cancelar**, e o tour continua."
+            "body": "Da mesma forma, salve a transação com o botão de confirmação ou feche-a com **Cancelar**, e o tour continua."
           },
           "openAccountDetail": {
             "title": "De volta à conta",
-            "body": "Abra a página de detalhes dessa conta — escolha **Detalhes** nas ações da linha dele — para ver como a atividade em moeda estrangeira é resumida."
+            "body": "Abra a página de detalhes dessa conta — escolha **Detalhes** nas ações da linha — para ver o resumo das movimentações em moeda estrangeira."
           },
           "fxSection": {
             "title": "Sua seção de moeda estrangeira",
             "body": "Contas com atividade em moeda estrangeira ganham esta seção: as taxas pagas por moeda, um gráfico ao longo do tempo e as transações correspondentes, exportáveis para CSV e PNG. Ela aparece assim que a conta tiver uma compra no exterior.",
-            "fallbackBody": "Esta conta ainda não tem atividade em moeda estrangeira, então a seção não está na página dela. Registre nela uma compra em outra moeda e a seção aparece: taxas por moeda, um gráfico ao longo do tempo e exportação para CSV e PNG."
+            "fallbackBody": "Esta conta ainda não tem operações em moeda estrangeira, por isso a seção não é exibida na página. Registre uma compra em outra moeda nessa conta para visualizar as tarifas pagas por moeda, um gráfico da evolução e as opções de exportação para CSV e PNG."
           },
           "report": {
             "title": "O relatório Taxas de transação em moeda estrangeira",
             "body": "Este relatório reúne num só lugar as compras no exterior de todas as suas contas e moedas, para você ver quanto custam de verdade os cartões \"sem taxa no exterior\". Abra-o quando quiser em **Relatórios**.",
-            "fallbackBody": "O relatório **Taxas em moeda estrangeira** reúne as compras no exterior de todas as suas contas e moedas em um só lugar. Ele não está à vista agora — uma busca ou um filtro de categoria pode escondê-lo — mas você o encontra em **Relatórios**."
+            "fallbackBody": "O relatório **Taxas em moeda estrangeira** reúne em um só lugar as compras em moeda estrangeira de todas as suas contas e moedas. Ele não está à vista agora — uma busca ou um filtro de categoria pode ocultá-lo — mas você o encontra em **Relatórios**."
           },
           "finish": {
-            "title": "Isso é moeda estrangeira no Monize",
-            "body": "Defina a taxa uma vez, registre as compras como foram cobradas, e as taxas se acompanham sozinhas. Você pode refazer este tour quando quiser na seção **Tours guiados** das **Configurações**."
+            "title": "Como funciona a moeda estrangeira no Monize",
+            "body": "Defina a tarifa uma vez, registre as compras conforme foram cobradas, e o Monize acompanhará as tarifas automaticamente. Você pode refazer este tour quando quiser na seção **Tours guiados** das **Configurações**."
           }
         }
       },
@@ -340,7 +340,7 @@
           },
           "appVersion": {
             "title": "Releia as notas",
-            "body": "Clique no rótulo da versão na parte inferior de **Configurações** a qualquer momento para reabrir as notas da versão."
+            "body": "Clique no **rótulo da versão** na parte inferior de **Configurações** a qualquer momento para reabrir as notas da versão."
           },
           "done": {
             "title": "É isso",
@@ -363,8 +363,8 @@
           },
           "summary": {
             "title": "Sua posição de relance",
-            "body": "Valor de mercado, custo de aquisição, ganho não realizado, cotas mantidas e em quais contas estão. Os valores vêm na moeda do próprio ativo — a da cotação dele — e o valor de mercado informa de qual fechamento veio.",
-            "fallbackBody": "Esta fila normalmente mostra sua posição. Você não mantém mais este ativo, então a página mostra o que você realizou nele. Abra um que ainda mantenha para ver os números."
+            "body": "Valor de mercado, custo de aquisição, ganho não realizado, quantidade em carteira e contas em que os ativos estão custodiados. Os valores estão expressos na moeda do próprio ativo — a moeda de cotação — e o valor de mercado indica qual cotação de fechamento foi utilizada.",
+            "fallbackBody": "Esta linha normalmente mostra sua posição. Você não possui mais este ativo, por isso a página mostra o resultado realizado. Abra um ativo que ainda possua para ver os valores da posição."
           },
           "chart": {
             "title": "Três formas de ler o histórico",
@@ -372,24 +372,24 @@
           },
           "keyInfo": {
             "title": "O que é o instrumento",
-            "body": "Ao lado do gráfico: tipo de ativo, bolsa, moeda, o fornecedor de cotações que o Monize usa e o último preço registrado. Abaixo, o cartão **Composição** mostra do que um fundo é feito: alterne entre a composição por setor, por país e por classe de ativos."
+            "body": "Ao lado do gráfico: tipo de ativo, bolsa, moeda, provedor de cotações usado pelo Monize e última cotação registrada. Abaixo, o cartão **Composição** mostra os ativos de um fundo, agrupados por setor, país ou classe de ativos."
           },
           "tabs": {
-            "title": "O detalhe mais abaixo",
-            "body": "**Visão geral** traz a descrição, os retornos do próprio ativo, seu retorno total na posição e suas posições por conta. **Transações** e **Histórico de preços** são as mesmas tabelas que as janelas antigas continham. **Documentos** é o lugar para uma ficha técnica ou um relatório anual, e **Notícias** traz as manchetes recentes que citam o símbolo."
+            "title": "Os detalhes abaixo",
+            "body": "**Visão geral** mostra a descrição, os retornos do ativo, o retorno total da sua posição e as posições por conta. **Transações** e **Histórico de cotações** exibem as tabelas das antigas janelas. **Documentos** reúne fichas técnicas e relatórios anuais. **Notícias** traz manchetes recentes que mencionam o código do ativo."
           },
           "finish": {
             "title": "É esse o tour",
-            "body": "Todo link que apontava para as janelas antigas chega aqui: os widgets de preços no painel abrem esta página direto na aba Histórico de preços. É uma página de verdade, então você pode salvá-la nos favoritos e voltar."
+            "body": "Todos os links que apontavam para as antigas janelas agora levam a esta página: os widgets de preços do painel abrem diretamente a aba Histórico de preços. Como é uma página independente, você pode adicioná-la aos favoritos e voltar quando quiser."
           }
         }
       },
       "gemStrategy": {
-        "title": "GEM: regras que escolhem um instrumento por período",
+        "title": "GEM: regras que selecionam um investimento por período",
         "steps": {
           "welcome": {
             "title": "Conheça a estratégia GEM",
-            "body": "Uma vez por mês ou por trimestre, a GEM compara como se moveram três mercados de ações e um ativo seguro, e então aponta o único instrumento a manter até a próxima verificação. Quando as ações vão fracas demais, ela aponta o ativo seguro."
+            "body": "A cada mês ou trimestre, a GEM compara o desempenho de três mercados de ações e de um ativo defensivo e indica qual instrumento manter até a próxima avaliação. Se o retorno das ações for insuficiente, indica o ativo defensivo."
           },
           "findReport": {
             "title": "Encontre a GEM em Relatórios",
@@ -398,10 +398,10 @@
           },
           "page": {
             "title": "Um relatório, quatro perguntas",
-            "body": "No topo, um **cenário** é um conjunto salvo de escolhas da GEM, e não uma ordem, um lançamento ou uma conta na corretora. A página responde a quatro perguntas: o que a estratégia escolhe agora? por quê? a carteira das contas selecionadas combina com isso? o que precisaria mudar? A GEM normalmente aponta para um único instrumento até a próxima avaliação mensal ou trimestral."
+            "body": "No topo, um **cenário** é um conjunto salvo de escolhas da GEM, e não uma operação, um lançamento ou uma conta de investimento. A página responde a quatro perguntas: o que a estratégia escolhe agora? Por quê? A carteira das contas selecionadas está alinhada a essa escolha? O que precisaria mudar? A GEM normalmente indica um único instrumento até a próxima avaliação mensal ou trimestral."
           },
           "summary": {
-            "title": "Quatro cartões num relance",
+            "title": "Quatro cartões em resumo",
             "body": "**Sinal atual** é o instrumento escolhido pelas regras. **Sua carteira** compara esse alvo com o que está registrado nas contas da estratégia. **A transferir** estima o valor que talvez precise mudar. **Ativos da estratégia** mostra qual instrumento preenche cada papel. A informação que falta aparece como ausente, nunca como zero."
           },
           "action": {
@@ -410,7 +410,7 @@
           },
           "reasoning": {
             "title": "Por que a GEM escolheu isso?",
-            "body": "Aqui, «momentum» significa apenas como os preços variaram no período passado escolhido. A GEM verifica primeiro se o instrumento de ações norte-americanas superou a referência sem risco usada como régua. Se superou, a GEM escolhe o mais forte entre os instrumentos dos Estados Unidos, dos mercados desenvolvidos fora dos Estados Unidos e dos mercados emergentes. Se não superou, a GEM escolhe o ativo seguro. **Por que este sinal?** e o histórico de sinais mostram a decisão inteira, e não apenas um código final."
+            "body": "Aqui, “momentum” indica a variação das cotações no período escolhido. A GEM verifica primeiro se o instrumento de ações dos EUA superou a referência sem risco. Se superou, escolhe o instrumento de melhor desempenho entre os dos EUA, dos mercados desenvolvidos fora dos EUA e dos mercados emergentes. Caso contrário, escolhe o ativo defensivo. **Por que este sinal?** e o histórico de sinais mostram como a decisão foi tomada, além do código do ativo selecionado."
           },
           "tabs": {
             "title": "Volte para Visão geral para ver o resultado",
@@ -422,24 +422,24 @@
           },
           "accounts": {
             "title": "Escolha as contas que serão comparadas",
-            "body": "As **Contas da estratégia** são as contas de investimento que pertencem a este cenário GEM. Só as posições e o dinheiro registrados nessas contas entram na comparação da carteira e na estimativa do valor a transferir. Ainda não tem conta de investimento? Deixe a lista vazia. A GEM ainda pode calcular um sinal, mas não vai conseguir compará-lo com sua carteira real."
+            "body": "As **Contas da estratégia** são as contas de investimento que pertencem a este cenário GEM. Só as posições e o caixa registrados nessas contas entram na comparação da carteira e na estimativa do valor a transferir. Ainda não tem conta de investimento? Deixe a lista vazia. A GEM ainda pode calcular um sinal, mas não vai conseguir compará-lo com sua carteira real."
           },
           "timingAndCosts": {
-            "title": "Escolha até onde a GEM olha para trás",
+            "title": "Escolha o período de análise da GEM",
             "body": "**Frequência de avaliação** decide se a GEM toma uma nova decisão a cada mês ou a cada trimestre. **Janela de momentum (meses)** é simplesmente o número de meses passados cujos preços são comparados; o padrão é 12. **Alíquota de imposto (%)** e **Corretagem por operação** são opcionais e afetam apenas as estimativas de custo; não mudam o sinal. Deixe em branco se você não souber."
           },
           "addInstruments": {
             "title": "Ainda sem instrumentos? Comece aqui",
-            "body": "A GEM precisa de um instrumento em cada papel para poder decidir algo. Quando um papel está vazio, o cartão **Papéis e instrumentos** oferece um atalho que adiciona ETFs de exemplo. Primeiro, em **Cotações a adicionar**, escolha a região em que sua corretora realmente opera: **Américas** ou **Europa (UCITS)**. O botão de adicionar cria os registros dos instrumentos no Monize na hora, antes de você salvar a configuração da GEM; isso não compra nada. Só os papéis vazios são preenchidos, e um instrumento equivalente que já esteja na sua lista pode ser reaproveitado. Confira cada símbolo, cada bolsa e cada moeda. Estes exemplos não são uma recomendação. Se o atalho não aparecer, seus papéis já estão preenchidos e você pode revisá-los abaixo.",
+            "body": "A GEM precisa de um instrumento em cada papel para tomar decisões. Quando um papel está vazio, o cartão **Papéis e instrumentos** oferece um atalho para adicionar ETFs de exemplo. Primeiro, em **Listagens a adicionar**, escolha a região em que sua corretora realmente opera: **Américas** ou **Europa (UCITS)**. O botão cria os registros dos instrumentos no Monize imediatamente, antes de salvar a configuração da GEM; não executa compras. Só os papéis vazios são preenchidos e um instrumento correspondente já existente pode ser reaproveitado. Confira cada símbolo, bolsa e moeda. Os exemplos não são recomendações. Se o atalho não aparecer, seus papéis já estão preenchidos e você pode revisá-los abaixo.",
             "fallbackBody": "O formulário de configurações não carregou, então o tour não consegue apontar para o cartão dos papéis. Nenhuma configuração foi alterada. Use a opção de tentar de novo da página, ou refaça o tour mais tarde em **Tours guiados** nas **Configurações**."
           },
           "roles": {
-            "title": "Cinco papéis, um alvo",
-            "body": "Estes cinco seletores são o que o atalho preencheu, e o que você define à mão caso contrário. Os três papéis de ações representam os Estados Unidos (**S&P 500**), os **Mercados desenvolvidos ex-EUA** e os **Mercados emergentes**. **Ativo seguro** é o que a GEM manteria quando as ações não passam no teste de segurança. **Referência sem risco** é apenas a régua desse teste e pode ficar vazia; nesse caso o ativo seguro cumpre as duas funções. São cinco funções no cálculo, não cinco investimentos que a GEM espere que você tenha ao mesmo tempo. O alvo dela é um instrumento por vez."
+            "title": "Cinco funções, um alvo",
+            "body": "Estes cinco campos são preenchidos pelo atalho ou manualmente. Os três mercados de ações são os Estados Unidos (**S&P 500**), os **Mercados desenvolvidos ex-EUA** e os **Mercados emergentes**. **Ativo defensivo** é o instrumento que a GEM mantém quando as ações não passam no teste de segurança. **Referência sem risco** serve apenas de parâmetro para esse teste. Se o campo ficar em branco, o ativo defensivo cumpre as duas funções. Os cinco campos representam funções no cálculo. A estratégia seleciona um único instrumento por vez."
           },
           "save": {
             "title": "Revise antes de salvar",
-            "body": "Confira a lista de contas, cada cotação e as moedas, e então **Salvar configuração** para guardar o cenário e recalcular o relatório a partir do histórico de preços disponível. É o salvamento que dá aos próximos passos algo para mostrar. Continua sem enviar nenhuma ordem, e você não precisa salvar para terminar este tour. Se faltarem preços ou eles estiverem muito antigos, o Monize mostra que o sinal não está disponível em vez de adivinhar."
+            "body": "Confira a lista de contas, cada listagem em bolsa e as moedas; selecione **Salvar configuração** para guardar o cenário e recalcular o relatório com o histórico de cotações disponível. Isso permite que os próximos passos mostrem os resultados. Nenhuma ordem é enviada, e não é necessário salvar para concluir o tour. Se as cotações estiverem indisponíveis ou desatualizadas, o Monize informa que o sinal está indisponível, sem fazer suposições."
           },
           "finish": {
             "title": "Volte na próxima avaliação",
@@ -454,23 +454,23 @@
         "steps": {
           "welcome": {
             "title": "O Monize já pode te avisar",
-            "body": "Uma conta vencendo, um orçamento estourando, um saldo cruzando um limite que você definiu, um backup que falhou. Este tour mostra onde isso chega e como você escolhe o que te alcança por e-mail ou no celular."
+            "body": "Um pagamento próximo do vencimento, um orçamento excedido, um saldo que ultrapassa um limite definido por você ou uma falha de backup. Este tour mostra onde consultar os avisos e como escolher quais receber por e-mail ou no celular."
           },
           "bell": {
-            "title": "O sino é o registro",
+            "title": "O sino abre o histórico",
             "body": "Toda notificação que o Monize gera é escrita aqui, independentemente do que você ligue ou desligue. E-mail e push são cópias enviadas depois; esta lista é o original, e o número no sino conta o que você ainda não leu."
           },
           "panel": {
-            "title": "O que uma notificação carrega",
+            "title": "O conteúdo de uma notificação",
             "body": "Cada uma diz o que aconteceu e leva para a página que mostra aquilo: a conta a pagar, o orçamento, a conta bancária. **Marcar todos como lidos** zera o contador sem remover nada. Se quiser ser lembrado, cada notificação tem **Lembrar-me**: mais uma vez depois de um intervalo, ou repetindo até você parar — e dá para parar pela própria notificação quando ela chega no celular."
           },
           "filters": {
-            "title": "Estreite a lista e depois aja sobre ela",
+            "title": "Filtre a lista e escolha uma ação",
             "body": "A linha de cima filtra por gravidade e a de baixo separa **Financeiros** de **Sistema** — backups, entrega de e-mail e tudo em que só um administrador pode agir. **Excluir todos** segue o filtro que estiver aplicado e alcança todas as ocorrências, não só as que estão na tela, então dá para limpar uma sequência de alertas de sistema já resolvidos e deixar o resto."
           },
           "settings": {
-            "title": "Onde a entrega é decidida",
-            "body": "**Configurações → Notificações** carrega o resto deste tour. No topo do cartão estão o interruptor de e-mail e o resumo semanal de orçamentos; abaixo, a grade que decide todo o resto e, em seguida, seus dispositivos push."
+            "title": "Onde configurar o envio",
+            "body": "O restante deste tour está em **Configurações → Notificações**. Na parte superior do cartão estão a opção de notificações por e-mail e o resumo semanal do orçamento; abaixo, a grade com as demais configurações e, em seguida, os dispositivos habilitados para notificações push."
           },
           "matrix": {
             "title": "Uma linha por tipo, uma coluna por canal",
@@ -481,8 +481,8 @@
             "body": "Registre um navegador aqui e o Monize consegue alcançá-lo com o aplicativo fechado. Ele assina as próprias mensagens, então não há conta do Google nem da Apple no meio. Cada dispositivo pode ser testado e removido separadamente, e um dispositivo que deixa de ser alcançável diz o motivo. No iPhone isso funciona depois de adicionar o Monize à tela de início; se o seu administrador não tiver ligado o push nesta instância, é isso que aparece aqui."
           },
           "portfolio": {
-            "title": "Movimento dos investimentos",
-            "body": "Uma vez por dia, quando suas contas de investimento se movem mais do que o valor definido aqui. Mede movimento de mercado e dividendos: dinheiro que você aporta ou retira não é movimento."
+            "title": "Variação dos investimentos",
+            "body": "Uma vez por dia, quando o valor das suas contas de investimento variar mais do que o limite definido aqui. O cálculo considera variações de mercado e dividendos, mas exclui aportes e retiradas de recursos."
           },
           "finish": {
             "title": "Mais um lugar para olhar",
@@ -495,7 +495,7 @@
         "steps": {
           "welcome": {
             "title": "Veja seus relatórios por etiqueta, não só por categoria",
-            "body": "Receitas vs Despesas e a Demonstração de Fluxo de Caixa agora podem ser detalhadas pelo valor de uma etiqueta que você escolher — gastos domésticos versus uma renda extra, por exemplo — e mostram as transferências entre elas sem nunca contar uma transferência como receita."
+            "body": "Receitas e despesas e o Fluxo de caixa agora podem ser detalhados pelo valor de uma etiqueta à sua escolha — gastos domésticos ou de um pequeno negócio paralelo, por exemplo — e mostram as transferências entre esses grupos sem considerá-las receitas."
           },
           "breakdown": {
             "title": "Detalhar por chave de etiqueta",
@@ -504,10 +504,10 @@
           },
           "buckets": {
             "title": "Totais por valor, com as transferências separadas",
-            "body": "Escolher uma chave abre uma aba por valor mais **Sem etiqueta**, cada uma com suas próprias receitas e despesas. O dinheiro movido entre contas aparece como **Entradas etiquetadas** e **Saídas etiquetadas** — visível, mas nunca contado como receita."
+            "body": "Escolher uma chave abre uma aba para cada valor, além de **Sem etiqueta**, cada uma com suas receitas e despesas. As transferências entre contas aparecem como **Entradas etiquetadas** e **Saídas etiquetadas**: são exibidas, mas nunca contabilizadas como receita."
           },
           "finish": {
-            "title": "É isso o detalhamento por etiqueta",
+            "title": "Isso conclui o detalhamento por etiqueta",
             "body": "Marque as transações com um par chave:valor como scope:household onde quiser essa visão, e volte a este tour quando quiser em Configurações."
           }
         }
@@ -519,7 +519,7 @@
         "steps": {
           "welcome": {
             "title": "Regras que organizam suas transações",
-            "body": "Quando uma transação é criada ou importada e atende às condições que você definiu, uma regra pode definir sua categoria ou beneficiário, adicionar etiquetas, reescrever a descrição ou pedir a uma IA que a revise. Uma regra nunca altera um valor, uma conta ou uma data."
+            "body": "Quando uma transação é criada ou importada e atende às condições que você definiu, uma regra pode definir sua categoria ou contraparte, adicionar etiquetas, reescrever a descrição ou pedir a uma IA que a revise. Uma regra nunca altera um valor, uma conta ou uma data."
           },
           "tools": {
             "title": "As regras ficam em Ferramentas",
@@ -527,7 +527,7 @@
           },
           "rulesLink": {
             "title": "Abra Regras",
-            "body": "Escolha **Regras**. Ela lista todas as suas regras e é de lá que você cria uma nova."
+            "body": "Escolha **Regras**. Essa página lista todas as suas regras e permite criar uma nova."
           },
           "list": {
             "title": "Suas regras, em ordem",
@@ -543,11 +543,11 @@
           },
           "if": {
             "title": "Se: quais transações correspondem",
-            "body": "Monte as condições com campos como beneficiário, descrição, valor e categoria. O seletor **Visual** e **Expressão** mostra as mesmas condições como cartões ou como uma linha de texto. Em um padrão, * representa qualquer texto e '{name}' guarda o texto nesse ponto para que uma ação possa reutilizá-lo."
+            "body": "Monte as condições com campos como contraparte, descrição, valor e categoria. O seletor **Visual** e **Expressão** mostra as mesmas condições como cartões ou como uma linha de texto. Em um padrão, * representa qualquer texto e '{name}' guarda o texto nesse ponto para que uma ação possa reutilizá-lo."
           },
           "then": {
             "title": "Então: o que muda",
-            "body": "As ações são executadas na ordem indicada. Uma regra pode definir a categoria ou o beneficiário, adicionar ou remover etiquetas, definir a descrição ou pedir a uma IA que revise a transação. Não existe ação para um valor, uma conta ou uma data."
+            "body": "As ações são executadas na ordem indicada. Uma regra pode definir a categoria ou a contraparte, adicionar ou remover etiquetas, definir a descrição ou pedir a uma IA que revise a transação. Não existe ação para um valor, uma conta ou uma data."
           },
           "test": {
             "title": "Testar, executar e desfazer",
@@ -566,7 +566,7 @@
         "steps": {
           "welcome": {
             "title": "Acompanhe suas garantias",
-            "body": "Uma garantia registra o que você comprou, quando a cobertura termina e de quem você comprou, com o recibo, o manual e eventuais reclamações. Ela pode ser vinculada à compra no seu registro de transações. Uma garantia nunca altera um saldo, um relatório ou um total. Este tour mostra as formas de adicionar uma e onde elas aparecem depois."
+            "body": "Uma garantia registra o que você comprou, quando termina a cobertura e quem vendeu o produto, com o recibo, o manual e eventuais solicitações de garantia. Ela pode ser vinculada ao lançamento da compra. Uma garantia nunca altera saldos, relatórios nem totais. Este tour mostra como adicioná-la e onde ela aparece depois."
           },
           "warrantiesLink": {
             "title": "As garantias ficam em Ferramentas",
@@ -574,7 +574,7 @@
           },
           "overview": {
             "title": "Visão geral da cobertura",
-            "body": "Estes cartões contam suas garantias **Expirando em breve**, **Ativas**, **Expiradas** e **Vitalícias**. Escolha um cartão para filtrar a lista abaixo. Você também pode buscar, ordenar e mostrar garantias arquivadas. Escolha uma garantia na lista para abrir a página dela, com seus documentos, suas reclamações e a compra à qual está vinculada."
+            "body": "Estes cartões contam suas garantias **Expirando em breve**, **Ativas**, **Expiradas** e **Vitalícias**. Escolha um cartão para filtrar a lista abaixo. Você também pode buscar, ordenar e mostrar garantias arquivadas. Selecione uma garantia para abrir sua página, com documentos, solicitações de garantia e a compra vinculada."
           },
           "addWarranty": {
             "title": "Método 1: adicione aqui",
@@ -590,19 +590,19 @@
           },
           "newTransaction": {
             "title": "Método 3: ao registrar uma compra",
-            "body": "Escolha **+ Nova Transação** para abrir o formulário."
+            "body": "Escolha **+ Nova transação** para abrir o formulário."
           },
           "warrantiesLine": {
             "title": "A linha Garantias",
             "body": "Aqui, **Adicionar garantia** salva primeiro a nova transação e depois abre o formulário da garantia preenchido com os dados dela. Quando você editar a transação mais tarde, esta linha lista as garantias dela, e cada uma abre sua página.",
-            "fallbackBody": "A linha Garantias não aparece em uma conta conjunta, porque uma garantia é só sua. Escolha uma das suas contas e o formulário mostra uma linha **Garantias** acima dos botões. Ali, **Adicionar garantia** salva primeiro a nova transação e depois abre o formulário da garantia preenchido com os dados dela. Quando você editar a transação mais tarde, a linha lista as garantias dela."
+            "fallbackBody": "A linha Garantias não aparece em contas conjuntas, pois cada garantia é pessoal. Escolha uma conta de sua titularidade para exibir a linha **Garantias** acima dos botões do formulário. Ao selecionar **Adicionar garantia**, a nova transação é salva primeiro e, em seguida, abre-se o formulário da garantia preenchido com os dados da transação. Ao editar a transação posteriormente, a linha exibe as garantias vinculadas."
           },
           "closeForm": {
             "title": "Feche o formulário",
-            "body": "Escolha **Cancelar** para fechá-lo sem salvar, ou salve a transação se você inseriu uma de verdade."
+            "body": "Escolha **Cancelar** para fechá-lo sem salvar ou salve a transação se tiver registrado uma compra real."
           },
           "dashboardWidget": {
-            "title": "Veja no painel o que está expirando",
+            "title": "Veja no painel quais garantias estão vencendo",
             "body": "Escolha **Personalizar**, depois **Adicionar widget**, selecione **Garantias expirando em breve** e escolha **Concluído**. Ele lista as próximas garantias a expirar, e o título abre a página Garantias."
           },
           "reminders": {
@@ -612,43 +612,43 @@
         }
       },
       "payrollDeductions": {
-        "title": "Deduções salariais",
+        "title": "Descontos em folha",
         "steps": {
           "welcome": {
-            "title": "Pare as deduções no máximo anual",
-            "body": "Algumas deduções do salário, como previdência ou seguro-desemprego, param quando o máximo do ano é atingido e recomeçam no ano seguinte. Uma regra de dedução salarial informa esse máximo ao Monize, para que o salário pare de descontar a dedução quando ele for atingido. **Antes de começar, você precisa de uma fatura de salário agendada:** seu salário configurado como um depósito agendado, com as deduções em linhas separadas."
+            "title": "Interrompa os descontos ao atingir o limite anual",
+            "body": "Alguns descontos em folha, como previdência ou seguro-desemprego, cessam quando atingem o limite anual e recomeçam no ano seguinte. A regra informa esse limite ao Monize, que suspende o desconto ao atingi-lo. **Antes de começar, você precisa de um salário agendado:** cadastre um recebimento agendado com cada desconto em uma linha separada."
           },
           "payrollBill": {
             "title": "Primeiro, configure seu salário",
-            "body": "Se ainda não fez isso, escolha **+ Nova agenda** e crie seu salário como um depósito. Divida-o em uma linha para o salário bruto e uma linha negativa para cada dedução, cada uma com sua própria categoria. Se uma dedução não estiver sendo descontada agora porque o máximo deste ano já foi atingido, adicione mesmo assim uma linha de divisão para ela, como uma despesa de valor zero, para que uma regra possa limitá-la e ela recomece após o reinício. Só um depósito ativo que credita mais do que desconta pode ter regras, e só as suas linhas de dedução podem ser limitadas."
+            "body": "Se ainda não fez isso, escolha **+ Novo agendamento** e crie seu salário como um recebimento. Divida-o em um item para o salário bruto e um item negativo para cada desconto em folha, cada um com sua própria categoria. Se um desconto não estiver sendo efetuado porque o limite deste ano já foi atingido, adicione mesmo assim um item para ele, como despesa de valor zero, para que uma regra possa limitá-lo e ele volte a ser efetuado após o reinício. Só um recebimento ativo com valor líquido positivo pode ter regras, e só os itens de desconto podem ter limites."
           },
           "taxesLink": {
-            "title": "As deduções salariais ficam em Impostos",
+            "title": "Os descontos em folha ficam em Impostos",
             "body": "Abra **Ferramentas** e escolha **Impostos** para encontrar as ferramentas fiscais."
           },
           "taxesCard": {
-            "title": "Abra Deduções salariais",
-            "body": "Escolha este cartão para abrir as regras de dedução salarial."
+            "title": "Abra Descontos em folha",
+            "body": "Escolha este cartão para abrir as regras de descontos em folha."
           },
           "newRule": {
-            "title": "Crie as regras de um salário",
-            "body": "**+ Nova regra** abre o formulário. Escolha sua fatura de salário agendada e depois um máximo anual para cada categoria de dedução que quiser limitar. Informe a data de reinício, normalmente 1º de janeiro. Se a fatura não tiver linhas de dedução, o formulário pede que você as adicione à fatura primeiro."
+            "title": "Crie as regras de descontos do salário",
+            "body": "**+ Nova regra** abre o formulário. Selecione o salário agendado e defina um limite anual para cada categoria de desconto desejada. Informe a data de reinício, em geral 1º de janeiro. Se não houver itens de desconto, o formulário solicitará que você os inclua primeiro no agendamento."
           },
           "rulesList": {
             "title": "Suas regras",
-            "body": "Cada regra mostra a fatura, a categoria, o máximo anual, a data de reinício e quanto cada salário desconta. Edite uma regra para mudar o máximo, ou exclua-a para que o salário volte a descontar a linha inteira. Excluir uma regra nunca altera uma transação lançada."
+            "body": "Cada regra mostra o salário agendado, a categoria, o limite anual, a data de reinício e o desconto por pagamento. Edite a regra para mudar o limite ou exclua-a para retomar o desconto integral. A exclusão da regra preserva as transações já lançadas."
           },
           "periodTables": {
             "title": "O que já foi descontado",
-            "body": "Depois que você tiver uma regra, **Mostrar acumulado do ano** mostra quanto cada categoria descontou neste período e a margem que resta até o máximo. **Mostrar períodos anteriores** mostra quanto ela descontou nos anos anteriores."
+            "body": "Depois de criar uma regra, **Mostrar acumulado do ano** indica quanto foi descontado em cada categoria neste período e o limite que ainda está disponível. **Mostrar períodos anteriores** informa os descontos dos anos anteriores."
           },
           "forecast": {
             "title": "Aplicado quando o salário é lançado",
-            "body": "Quando o salário é lançado, cada linha limitada é reduzida à margem que resta até o máximo, até zero, e recomeça após a data de reinício. A previsão de fluxo de caixa, aqui e no painel, mostra o mesmo com antecedência, para você ver seu salário líquido subir quando um máximo é atingido."
+            "body": "Quando o pagamento de salário é lançado, cada item de desconto sujeito a limite é reduzido ao valor ainda disponível até o limite anual, podendo chegar a zero, e volta a ser descontado após a data de reinício. A previsão de fluxo de caixa aqui e no painel antecipa essa mudança, mostrando o aumento no salário líquido quando um limite é atingido."
           },
           "reminders": {
             "title": "Um lembrete antes de cada reinício",
-            "body": "Dois meses antes de uma regra reiniciar, o Monize pede aqui que você confirme o máximo do ano seguinte. Se você não fizer nada, a regra mantém o máximo e reinicia na data dela. Escolha como os lembretes chegam até você em **Configurações**, em **Notificações**, como **Contas e agendados**."
+            "body": "Dois meses antes de uma regra reiniciar, o Monize pede aqui que você confirme o máximo do ano seguinte. Se você não fizer nada, a regra mantém o máximo e reinicia na data dela. Escolha como os lembretes chegam até você em **Configurações**, em **Notificações**, como **Pagamentos e agendamentos**."
           }
         }
       },
@@ -657,7 +657,7 @@
         "steps": {
           "welcome": {
             "title": "Viajem juntos, mantenham as contas claras",
-            "body": "Veja como registrar compras do grupo e reembolsos. Este tour não cria registros por você."
+            "body": "Veja como registrar compras do grupo e acertos de contas. Este tour não cria registros por você."
           },
           "tools": {
             "title": "Abra as despesas compartilhadas",
@@ -672,12 +672,12 @@
             "body": "Abra um grupo para continuar. Se ainda não tiver nenhum, escolha **Pular esta etapa** e crie um depois do tour."
           },
           "expenses": {
-            "title": "Quem pagou e para quem?",
-            "body": "Com permissão de edição, use **Adicionar despesa** para escolher quem pagou e os beneficiários. **Dividir entre** permite partes iguais, valores exatos, porcentagens e partes de valor zero."
+            "title": "Quem pagou e quem participou da despesa?",
+            "body": "Com permissão de edição, use **Adicionar despesa** para escolher o pagador e os beneficiários. **Ratear entre** permite rateio em partes iguais, por valores exatos, por percentuais ou com participação zero."
           },
           "balances": {
             "title": "Confira os saldos e acerte as contas",
-            "body": "**Saldos** mostra quem deve a quem e sugere reembolsos. Registre um reembolso depois de entregar o dinheiro. **Arquivos** e **Atividade** guardam comprovantes e o histórico."
+            "body": "**Saldos** mostra quem deve a quem e sugere acertos de contas. Registre um acerto depois de efetuar o pagamento. **Arquivos** e **Atividade** guardam comprovantes e o histórico."
           },
           "done": {
             "title": "Tudo pronto para a próxima viagem",
@@ -691,8 +691,8 @@
         "title": "Paleta de comandos",
         "steps": {
           "welcome": {
-            "title": "Encontre tudo em uma só caixa",
-            "body": "A paleta de comandos pesquisa de uma só vez suas contas, beneficiários, categorias, contas a pagar, títulos, relatórios, configurações, transações e o guia do usuário, de qualquer tela. Ela funciona pelo teclado, então este tour é para um computador."
+            "title": "Encontre tudo em um único campo de busca",
+            "body": "A paleta de comandos pesquisa de uma só vez suas contas, contrapartes, categorias, agendamentos, ativos, relatórios, configurações, transações e o guia do usuário, de qualquer tela. Ela funciona pelo teclado, então este tour é para um computador."
           },
           "openPalette": {
             "title": "Abra a paleta",
@@ -700,11 +700,11 @@
           },
           "searchBox": {
             "title": "Digite o que você procura",
-            "body": "Experimente um beneficiário, uma conta, um relatório como **Patrimônio Líquido** ou uma configuração como **Moedas**. Os resultados são atualizados enquanto você digita, e as transações e as seções do guia também são pesquisadas."
+            "body": "Experimente uma contraparte, uma conta, um relatório como **Patrimônio Líquido** ou uma configuração como **Moedas**. Os resultados são atualizados enquanto você digita, e as transações e as seções do guia também são pesquisadas."
           },
           "results": {
-            "title": "Mova-se e abra",
-            "body": "Use as setas **Para cima** e **Para baixo** para se mover e **Enter** para abrir um resultado. **Tab** pula para as ações, e **Ctrl+Enter** (**Cmd+Enter** em um Mac) inicia uma nova transação para o beneficiário que melhor corresponde."
+            "title": "Navegue e abra um resultado",
+            "body": "Use as setas **Para cima** e **Para baixo** para se mover e **Enter** para abrir um resultado. **Tab** pula para as ações, e **Ctrl+Enter** (**Cmd+Enter** em um Mac) inicia uma nova transação para a contraparte que melhor corresponde."
           },
           "closePalette": {
             "title": "Feche a paleta",
@@ -753,7 +753,7 @@
         "title": "Organizando o painel",
         "steps": {
           "welcome": {
-            "title": "Organize seu painel no próprio lugar",
+            "title": "Organize seu painel diretamente na tela",
             "body": "Agora você move, redimensiona, adiciona e remove widgets direto no painel, e nada é salvo até você confirmar. Este tour percorre o modo de edição."
           },
           "enterEdit": {
@@ -774,7 +774,7 @@
           },
           "done": {
             "title": "Deixe com a sua cara",
-            "body": "Procurando algo novo para adicionar? O widget **Curiosidades** mostra um fato diário sobre o seu dinheiro. Repita este tour quando quiser em **Configurações**, em **Tours guiados**."
+            "body": "Procurando algo novo para adicionar? O widget **Curiosidades** apresenta diariamente um fato sobre suas finanças. Repita este tour quando quiser em **Configurações**, em **Tours guiados**."
           }
         }
       }
@@ -789,7 +789,7 @@
           },
           "taxFormsCard": {
             "title": "Formulários e linhas fiscais",
-            "body": "Em **Ferramentas**, **Impostos**, este cartão reúne os formulários fiscais que você declara. O Monize não traz formulários próprios, então você adiciona os que entrega."
+            "body": "Em **Ferramentas**, **Impostos**, este cartão reúne os formulários fiscais que você utiliza. O Monize não inclui formulários próprios, então adicione os que você entrega."
           },
           "formsAndLines": {
             "title": "Formulários e suas linhas",
@@ -813,11 +813,11 @@
           },
           "openAccount": {
             "title": "Marque suas contas com benefício fiscal",
-            "body": "Escolha **Editar** em uma conta de aposentadoria ou poupança, como uma RRSP, IRA ou HSA. A chave aparece nas contas que guardam dinheiro, não em cartões de crédito nem empréstimos. O tour continua quando ela estiver na tela."
+            "body": "Escolha **Editar** em uma conta de previdência ou poupança, como os planos estrangeiros RRSP, IRA ou HSA. A opção aparece nas contas que mantêm recursos, não em cartões de crédito nem empréstimos. O tour continua quando ela estiver na tela."
           },
           "taxAdvantaged": {
             "title": "Com benefício fiscal",
-            "body": "Ative isso nas contas que têm tratamento fiscal. Uma transferência dedutível ou de crédito, como uma contribuição para uma RRSP, só é contada quando o dinheiro entra **em** uma dessas contas, então um saque nunca é contado como dedução."
+            "body": "Ative esta opção em contas com tratamento tributário diferenciado. Uma transferência que dá direito a dedução ou crédito fiscal, como uma contribuição para um RRSP, só é considerada quando os recursos **entram** em uma dessas contas. Uma saída de recursos nunca conta como dedução."
           },
           "closeAccount": {
             "title": "Salvar ou cancelar",
@@ -836,7 +836,7 @@
             "body": "Os totais por tratamento ficam no topo. Abaixo, cada seção agrupa suas categorias por formulário fiscal e linha, com um **Total**, o valor **Aproveitável** depois de qualquer porcentagem e, em **Recibos**, quantas transações têm um recibo anexado. Clique em uma linha ou categoria para ver as transações, ou no número de recibos para encontrar as que ainda estão sem recibo."
           },
           "done": {
-            "title": "Pronto para o imposto",
+            "title": "Tudo pronto para a declaração de impostos",
             "body": "O Resumo Fiscal serve apenas como referência, então confira com seus formulários oficiais. Repita este tour quando quiser em **Configurações**, em **Tours guiados**."
           }
         }
@@ -848,7 +848,7 @@
         "steps": {
           "welcome": {
             "title": "Acompanhe suas contribuições para a aposentadoria",
-            "body": "Um RRSP, uma TFSA ou um 401(k) limitam quanto você pode contribuir a cada ano, muitas vezes com um prazo que vence depois do fim do ano. Um plano de aposentadoria no Monize lê as transações que você já registra e mostra quanto já entrou e quanta margem resta. Este tour mostra como criar um."
+            "body": "Planos estrangeiros como RRSP, TFSA e 401(k) limitam quanto você pode contribuir a cada ano, muitas vezes com prazo após o fim do ano. Um plano de aposentadoria no Monize usa as transações que você já registra para mostrar quanto contribuiu e o limite disponível. Este tour mostra como configurá-lo."
           },
           "retirementCard": {
             "title": "Contas de aposentadoria",
@@ -864,15 +864,15 @@
           },
           "deadline": {
             "title": "Prazo de contribuição",
-            "body": "O último dia em que uma contribuição conta para um ano fiscal, como 1º de março para um RRSP. O dia seguinte inicia o período do ano seguinte. Um ano com prazo diferente recebe o seu quando você insere os valores daquele ano."
+            "body": "Último dia em que uma contribuição é considerada para um ano fiscal, como 1º de março para um RRSP. No dia seguinte começa o período do próximo ano. Se um ano tiver prazo diferente, informe-o ao cadastrar os valores daquele ano."
           },
           "limits": {
             "title": "Limites",
-            "body": "Dê nome ao máximo anual, como **RRSP deduction limit**, e escolha como a margem é contada: o valor de cada ano é toda a margem, ou a margem não usada é transportada. Os valores de cada ano são inseridos na página depois de salvar."
+            "body": "Dê um nome ao limite anual, como **Limite de dedução do RRSP**, e escolha como calcular o limite disponível. Você pode usar apenas o valor de cada ano ou somar a parcela não utilizada dos anos anteriores. Informe os valores anuais na página após salvar."
           },
           "kinds": {
             "title": "Tipos de contribuição",
-            "body": "Diga ao Monize quais transações são contribuições: uma categoria, um favorecido, as transferências para o plano ou uma combinação. Adicione um segundo tipo para separar, por exemplo, as contribuições do empregador das suas. Um **Tratamento fiscal** coloca o tipo em uma linha do **Resumo Fiscal**."
+            "body": "Diga ao Monize quais transações são contribuições: uma categoria, uma contraparte, as transferências para o plano ou uma combinação. Adicione um segundo tipo para separar, por exemplo, as contribuições do empregador das suas. Um **Tratamento fiscal** coloca o tipo em uma linha do **Resumo Fiscal**."
           },
           "closePlan": {
             "title": "Salvar ou cancelar",
@@ -880,15 +880,15 @@
           },
           "planCards": {
             "title": "Os cartões dos seus planos",
-            "body": "Cada plano tem um cartão para o ano do plano atual: uma barra por limite com o que foi usado e o que resta, e as contribuições por tipo com um link para o registro. Um triângulo de aviso indica que algo precisa de atenção. Use o botão de inserir os valores de um ano para adicionar o limite dele, e **Mostrar outros anos** para comparar anos anteriores."
+            "body": "Cada plano tem um cartão para o ano atual do plano. Uma barra por limite mostra o valor utilizado e o saldo disponível. O cartão mostra também as contribuições por tipo e um link para os lançamentos. Um triângulo de aviso indica algo a verificar. Clique em **Inserir valores de [ano]** para informar o limite de um ano e em **Mostrar outros anos** para comparar anos anteriores."
           },
           "taxSummary": {
             "title": "No Resumo Fiscal",
-            "body": "Um tipo com tratamento fiscal aparece aqui como uma linha **Plano de aposentadoria** na sua linha fiscal, contado no período próprio do plano. Uma contribuição para um RRSP feita em fevereiro aparece no resumo do ano anterior."
+            "body": "Um tipo de contribuição com tratamento fiscal definido aparece aqui como uma linha **Plano de aposentadoria** na linha fiscal correspondente, considerando o período próprio do plano. Uma contribuição para um RRSP feita em fevereiro entra no resumo do ano anterior."
           },
           "done": {
             "title": "Tudo pronto",
-            "body": "Crie um plano quando quiser e insira o limite de cada ano assim que souber. O guia explica a margem acumulada, as contribuições do empregador e mais."
+            "body": "Crie um plano quando quiser e informe o limite de cada ano assim que souber. O guia explica o limite acumulado disponível, as contribuições do empregador e outros detalhes."
           }
         }
       },
@@ -897,7 +897,7 @@
         "steps": {
           "welcome": {
             "title": "Acompanhe seus pacotes",
-            "body": "O Monize pode mostrar onde estão as coisas que você comprou. Ele lê os e-mails de envio que chegam à sua caixa de **Recibos por e-mail**, como \"seu pedido foi enviado\" ou \"entregue\", associa cada um à compra a que pertence e acompanha o pacote até a sua porta. Uma entrega nunca move dinheiro nem altera a transação. Este tour mostra onde fica tudo."
+            "body": "O Monize pode acompanhar a entrega de suas compras. Ele lê os e-mails sobre envios que chegam à sua caixa de **Recibos por e-mail**, como \"seu pedido foi enviado\" ou \"entregue\", associa cada um à compra correspondente e acompanha o pacote até a entrega. O acompanhamento não movimenta recursos nem altera a transação. Este tour mostra onde encontrar essas informações."
           },
           "dashboardWidget": {
             "title": "Entregas no painel",
@@ -905,7 +905,7 @@
           },
           "tab": {
             "title": "A aba Entregas",
-            "body": "Cada pacote acompanhado está na aba **Entregas** de **Ferramentas**, **Recibos por e-mail**. O Monize encontra a compra de um e-mail por um código de rastreio que já conhece, pelo recibo vinculado à transação, pelo número do pedido na **Ref. #** da transação ou pelo site da loja informado no beneficiário."
+            "body": "Cada pacote acompanhado está na aba **Entregas** de **Ferramentas**, **Recibos por e-mail**. O Monize encontra a compra de um e-mail por um código de rastreio que já conhece, pelo recibo vinculado à transação, pelo número do pedido na **Ref. #** da transação ou pelo site da loja informado na contraparte."
           },
           "summary": {
             "title": "Onde estão seus pacotes",
@@ -914,7 +914,7 @@
           },
           "packages": {
             "title": "Seus pacotes",
-            "body": "**Atual** lista os pacotes a caminho, com os pedidos prontos para retirada primeiro, e **Anteriores** os recebidos, junto com os que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de etapas de pedido recebido a entregue ou retirado e os e-mails por trás de cada etapa. Quando você retirar um pedido, escolha **Marcar como retirado** no cartão dele. Clique no beneficiário para abrir a transação. Enquanto nada for acompanhado, esta seção informa isso."
+            "body": "**Atual** lista os pacotes a caminho, com os pedidos prontos para retirada primeiro, e **Anteriores** os recebidos, junto com os que estão há 30 dias sem um e-mail novo. Cada cartão mostra a compra, um indicador de etapas de pedido recebido a entregue ou retirado e os e-mails por trás de cada etapa. Quando você retirar um pedido, escolha **Marcar como retirado** no cartão dele. Clique na contraparte para abrir a transação. Enquanto nada for acompanhado, esta seção informa isso."
           },
           "unmatched": {
             "title": "E-mails sem correspondência",
@@ -922,15 +922,15 @@
           },
           "newTransaction": {
             "title": "O número do pedido é a chave",
-            "body": "O jeito mais seguro de um e-mail de envio encontrar sua compra é o número do pedido da loja na transação. Escolha **+ Nova Transação** para ver onde ele fica."
+            "body": "A forma mais segura de associar um e-mail de envio à compra é registrar o número do pedido da loja na transação. Escolha **+ Nova transação** para ver onde informá-lo."
           },
           "referenceNumber": {
-            "title": "Número de Referência",
+            "title": "Número de referência",
             "body": "Coloque o número do pedido da loja em **Número de Referência** (**Ref. #**). Quando um e-mail de envio menciona esse número, o Monize vincula o pacote a esta compra. Ele precisa ter pelo menos quatro caracteres. O leitor de recibos o preenche quando consegue, e o **?** ao lado do rótulo o explica a qualquer momento."
           },
           "closeForm": {
             "title": "Feche o formulário",
-            "body": "Escolha **Cancelar** para fechá-lo sem salvar, ou salve a transação se você inseriu uma de verdade. Quando uma compra salva tem um pacote, o formulário abre com uma seção **Entrega** no topo: um indicador de etapas para cada pacote e os eventos por trás dele, com **Atualizar status** e **Parar acompanhamento**."
+            "body": "Escolha **Cancelar** para fechar sem salvar, ou salve a transação se tiver inserido uma transação real. Quando um pacote está vinculado a uma compra salva, o formulário exibe no topo a seção **Entrega**, com as etapas e os eventos de cada pacote, além de **Atualizar status** e **Parar acompanhamento**."
           },
           "done": {
             "title": "Tudo pronto",
@@ -946,7 +946,7 @@
       "steps": {
         "welcome": {
           "title": "Por que ler recibos por e-mail",
-          "body": "Uma transação bancária mostra quanto você pagou e quando. Ela não mostra o que você comprou. O e-mail de confirmação do pedido mostra. O Monize lê esses e-mails, encontra a transação que cada um pagou e propõe uma descrição, um beneficiário e uma divisão por item, com uma categoria para cada linha. Você aprova cada proposta antes que ela altere uma transação."
+          "body": "Uma transação bancária mostra quanto você pagou e quando. Ela não mostra o que você comprou. O e-mail de confirmação do pedido mostra. O Monize lê esses e-mails, encontra a transação que cada um pagou e propõe uma descrição, uma contraparte e a divisão da transação em itens, com uma categoria para cada um. Você aprova cada proposta antes que ela altere uma transação."
         },
         "aiRequired": {
           "title": "Na prática, você precisa de um provedor de IA",
@@ -954,7 +954,7 @@
         },
         "aiProviders": {
           "title": "Configure primeiro um provedor de IA",
-          "body": "Adicione um provedor aqui e teste a conexão. Sem um provedor, o assistente de perfis não consegue escrever um perfil, e os e-mails de uma loja sem perfil continuam sem leitura."
+          "body": "Adicione um provedor aqui e teste a conexão. Sem um provedor, o assistente não consegue criar perfis, e os e-mails de lojas sem perfil não são lidos."
         },
         "tabs": {
           "title": "Quatro abas, na ordem de uso",
@@ -962,7 +962,7 @@
         },
         "uncovered": {
           "title": "Lojas sem perfil",
-          "body": "Esta caixa lista os domínios de remetente que nenhum perfil consegue ler ainda. Escolha um para iniciar o assistente. Selecione até cinco e-mails dele e associe cada um à transação bancária que ele pagou. A IA escreve um perfil e o testa nesses pares. Depois você vê uma prévia de todos os e-mails dessa loja e aceita o perfil ou pede uma alteração com uma nota curta.",
+          "body": "Esta caixa lista os domínios de remetentes ainda não cobertos por um perfil. Escolha um para iniciar o assistente. Selecione até cinco de seus e-mails e associe cada um à transação bancária do pagamento correspondente. A IA cria um perfil e o testa com esses pares. Em seguida, você vê uma prévia dos resultados para todos os e-mails dessa loja e pode aceitar o perfil ou solicitar um ajuste com uma breve observação.",
           "fallbackBody": "Você ainda não tem e-mails de uma loja sem perfil. Depois que você conectar a caixa de e-mail, cada domínio de remetente aparece aqui como uma etiqueta, por exemplo **shop.example (12)**: o domínio e o número de e-mails dele. Escolha a etiqueta para iniciar o assistente. Selecione até cinco e-mails dele e associe cada um à transação bancária que ele pagou. A IA escreve um perfil e o testa nesses pares. Depois você vê uma prévia de todos os e-mails dessa loja e aceita o perfil ou pede uma alteração com uma nota curta."
         },
         "profiles": {
@@ -991,7 +991,7 @@
         },
         "filters": {
           "title": "Encontrar uma transação excluída",
-          "body": "Pesquise por beneficiário, categoria ou descrição. Você também pode filtrar por conta e pela data da exclusão."
+          "body": "Pesquise por contraparte, categoria ou descrição. Você também pode filtrar por conta e pela data da exclusão."
         },
         "replaced": {
           "title": "As edições ficam ocultas por padrão",
@@ -999,18 +999,18 @@
         },
         "table": {
           "title": "Ler cada linha",
-          "body": "Cada linha mostra a transação, quando foi excluída, quem a excluiu (você, um delegado ou outro usuário) e como (o aplicativo, a API, uma importação e mais). **Restaurada** significa que você recuperou a transação com Desfazer."
+          "body": "Cada linha mostra a transação, quando foi excluída, quem a excluiu (você, um usuário com acesso compartilhado ou outro usuário) e como (o aplicativo, a API, uma importação e mais). **Restaurada** significa que você recuperou a transação com Desfazer."
         },
         "done": {
           "title": "O que não é registrado",
-          "body": "Duas coisas não são registradas: a redefinição com **Excluir Dados** e a restauração de um backup. Você ainda não pode restaurar uma transação por esta lista. Para recuperar uma exclusão recente, use **Desfazer**."
+          "body": "Duas operações não são registradas: a limpeza de dados com **Excluir Dados** e a restauração de um backup. Ainda não é possível restaurar uma transação por esta lista. Para recuperar uma transação excluída recentemente, use **Desfazer**."
         }
       }
     }
   },
   "quickAdd": {
     "basics": {
-      "title": "Adição rápida",
+      "title": "Lançamento rápido",
       "steps": {
         "welcome": {
           "title": "Registre uma transação em uma linha",
@@ -1022,15 +1022,15 @@
         },
         "type": {
           "title": "Digite uma linha",
-          "body": "Digite um valor e o que mais quiser, em qualquer ordem: um favorecido, uma categoria, uma conta ou uma data como **ontem**. Experimente **12.50 café ontem**, ou **500 corrente para poupança** para uma transferência."
+          "body": "Digite um valor e o que mais quiser, em qualquer ordem: uma contraparte, uma categoria, uma conta ou uma data como **ontem**. Experimente **12.50 café ontem**, ou **500 corrente para poupança** para uma transferência."
         },
         "chips": {
           "title": "Confira o que foi lido",
-          "body": "Cada chip é uma parte da entrada. Um chip preenchido é o que você digitou, um chip com contorno e um ponto âmbar é uma suposição a partir do seu histórico, e um chip tracejado é um valor padrão, como a data de hoje. Um chip com borda âmbar precisa da sua escolha. Selecione qualquer chip para alterá-lo."
+          "body": "Cada marcador representa uma parte do lançamento. Um marcador preenchido representa o que você digitou; um com contorno e ponto âmbar é uma inferência baseada no seu histórico; um tracejado é um valor padrão, como a data de hoje. Um marcador com borda âmbar exige que você escolha. Selecione qualquer marcador para alterá-lo."
         },
         "save": {
           "title": "Salve, ou termine no formulário completo",
-          "body": "O cartão mostra o saldo da conta agora e depois de salvar. **Salvar** (ou Enter) registra a entrada, e **Salvar e novo** (Shift+Enter) limpa a linha para a próxima. Depois do tour, **Formulário completo** abre o formulário de nova transação já preenchido, para uma divisão ou um valor em outra moeda. Salve a entrada, ou escolha **Cancelar** se estava só testando, e o tour vai continuar."
+          "body": "O cartão mostra o saldo da conta agora e depois de salvar. **Salvar** (ou Enter) registra a entrada, e **Salvar e novo** (Shift+Enter) limpa a linha para a próxima. Depois do tour, **Formulário completo** abre o formulário de nova transação já preenchido, para incluir itens ou um valor em outra moeda. Salve a entrada, ou escolha **Cancelar** se estava só testando, e o tour vai continuar."
         },
         "plusButton": {
           "title": "Escolha o que o botão + abre",
@@ -1038,7 +1038,7 @@
         },
         "done": {
           "title": "Adição rápida de qualquer lugar",
-          "body": "Você também pode digitar uma linha com um valor na paleta de comandos e escolher **Adição rápida**. O Monize abre a página Transações com a adição rápida lendo a sua linha."
+          "body": "Você também pode digitar uma linha com um valor na paleta de comandos e escolher **Adição rápida**. O Monize abre a página Transações com os dados da linha preenchidos pela adição rápida."
         }
       }
     }

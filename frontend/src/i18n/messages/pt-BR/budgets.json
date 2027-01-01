@@ -4,38 +4,38 @@
     "groups": {
       "NEED": "Necessidades",
       "WANT": "Desejos",
-      "SAVING": "Poupanças"
+      "SAVING": "Poupança"
     },
     "target": "Meta: {percent}",
-    "budgeted": "Orçamentado: {percent} ({amount})"
+    "budgeted": "Orçado: {percent} ({amount})"
   },
   "categoryForm": {
     "editTitle": "Editar: {name}",
     "budgetAmount": "Valor do Orçamento",
     "includeSubcategories": "Incluir subcategorias",
     "includeSubcategoriesTooltip": "Conta também o gasto de cada subcategoria desta categoria que não tenha uma linha de orçamento própria. Uma subcategoria com linha própria mantém o seu gasto nessa linha, então nada é contado duas vezes.",
-    "rolloverType": "Tipo de Transição",
+    "rolloverType": "Transferência de saldo",
     "rolloverTypeTooltip": "Uma sobra em uma categoria de despesas aumenta o orçamento do período seguinte. Os gastos acima do orçamento reduzem esse valor. O limite de transferência só se aplica às sobras.",
-    "rolloverCap": "Limite de Transição (opcional)",
+    "rolloverCap": "Limite do saldo transferido (opcional)",
     "rolloverCapPlaceholder": "Sem limite",
     "flexGroup": "Grupo Flexível (opcional)",
-    "flexGroupPlaceholder": "ex.: Dinheiro Livre",
+    "flexGroupPlaceholder": "ex.: Lazer",
     "categoryGroup": "Grupo de Categoria (50/30/20)",
-    "warningAt": "Aviso a (%)",
-    "criticalAt": "Crítico a (%)",
+    "warningAt": "Limite de aviso (%)",
+    "criticalAt": "Limite crítico (%)",
     "notes": "Notas (opcional)",
     "notesPlaceholder": "Notas sobre o orçamento desta categoria",
     "rolloverOptions": {
-      "NONE": "Nenhuma (redefine em cada período)",
-      "MONTHLY": "Transição mensal",
-      "QUARTERLY": "Transição trimestral",
-      "ANNUAL": "Transição anual"
+      "NONE": "Nenhuma (reinicia a cada período)",
+      "MONTHLY": "Transferência mensal de saldo",
+      "QUARTERLY": "Transferência trimestral de saldo",
+      "ANNUAL": "Transferência anual de saldo"
     },
     "groupOptions": {
       "inherit": "Herdar ({group})",
       "inheritNone": "Herdar (nenhum)",
       "NEED": "Necessidade",
-      "WANT": "Desejo",
+      "WANT": "Desejos",
       "SAVING": "Poupança"
     },
     "saving": "Salvando...",
@@ -48,10 +48,10 @@
     "empty": "Sem categorias de despesa neste orçamento.",
     "sort": "Ordenar:",
     "sortAriaLabel": "Ordenar categorias",
-    "sortAscAriaLabel": "Ordenar descendente",
-    "sortDescAriaLabel": "Ordenar ascendente",
-    "sortDescTitle": "Ordenar descendente",
-    "sortAscTitle": "Ordenar ascendente",
+    "sortAscAriaLabel": "Ordenar em ordem decrescente",
+    "sortDescAriaLabel": "Ordenar em ordem crescente",
+    "sortDescTitle": "Ordenar em ordem decrescente",
+    "sortAscTitle": "Ordenar em ordem crescente",
     "sortOptions": {
       "percentUsed": "% Utilizado",
       "spent": "Gasto",
@@ -60,13 +60,13 @@
     }
   },
   "categoryRow": {
-    "overPace": "Acima do ritmo",
-    "underPace": "Abaixo do ritmo",
-    "onPace": "No ritmo",
+    "overPace": "Acima do ritmo previsto",
+    "underPace": "Abaixo do ritmo previsto",
+    "onPace": "Dentro do ritmo previsto",
     "includesSubcategories": "Incl. subcategorias",
-    "rollover": "Transição: {type}",
+    "rollover": "Transferência de saldo: {type}",
     "remaining": "{amount} restante",
-    "over": "{amount} excedido",
+    "over": "{amount} acima do orçamento",
     "leftWord": "restante",
     "overWord": "acima"
   },
@@ -76,8 +76,8 @@
     "tableHeaders": {
       "category": "Categoria",
       "avgBudget": "Orçamento Médio",
-      "avgActual": "Real Médio",
-      "avgVariance": "Variação Média"
+      "avgActual": "Média realizada",
+      "avgVariance": "Desvio médio"
     }
   },
   "flexGroups": {
@@ -92,7 +92,7 @@
     "baseIncome": "Receita Base (opcional)",
     "baseIncomePlaceholder": "Receita mensal esperada",
     "active": "Ativo",
-    "saveChanges": "Salvar Alterações",
+    "saveChanges": "Salvar alterações",
     "typeOptions": {
       "MONTHLY": "Mensal",
       "ANNUAL": "Anual",
@@ -100,14 +100,14 @@
     },
     "strategyOptions": {
       "FIXED": "Fixo",
-      "ROLLOVER": "Transição",
+      "ROLLOVER": "Com transferência de saldo",
       "ZERO_BASED": "Base Zero",
       "FIFTY_THIRTY_TWENTY": "50/30/20",
       "BUCKET": "Caixinha"
     }
   },
   "healthGauge": {
-    "title": "Pontuação de Saúde",
+    "title": "Indicador de saúde do orçamento",
     "labels": {
       "excellent": "Excelente",
       "good": "Bom",
@@ -124,29 +124,29 @@
   },
   "periodDetail": {
     "summaryCards": {
-      "totalBudgeted": "Total Orçamentado",
+      "totalBudgeted": "Total Orçado",
       "totalSpent": "Total Gasto",
       "underBudget": "Abaixo do Orçamento",
-      "overBudget": "Acima do Orçamento",
+      "overBudget": "Acima do orçamento",
       "saved": "poupado",
       "overspent": "excedido",
       "income": "Receita",
-      "savings": "Poupanças: {amount}"
+      "savings": "Economia: {amount}"
     },
     "rolloverSummary": {
-      "title": "Resumo de Transição",
-      "carriedIn": "Transitado para:",
-      "carriedOut": "Transitado de:"
+      "title": "Resumo da transferência de saldo",
+      "carriedIn": "Saldo do período anterior:",
+      "carriedOut": "Saldo para o próximo período:"
     },
-    "noPositiveFunding": "O percentual de utilização exige um orçamento positivo.",
+    "noPositiveFunding": "O cálculo da utilização exige um total positivo de recursos no orçamento.",
     "overallUsage": "Uso Global do Orçamento",
-    "expenseCategories": "Categorias de Despesa",
-    "incomeCategories": "Categorias de Receita",
+    "expenseCategories": "Categorias de despesa",
+    "incomeCategories": "Categorias de receita",
     "categorySublabel": "{count} categorias",
-    "rolloverBadge": "{amount} transição",
+    "rolloverBadge": "{amount} de saldo transferido",
     "underBudgetLabel": "{amount} abaixo do orçamento",
     "overBudgetLabel": "{amount} acima do orçamento",
-    "carriedForward": "{amount} transitado",
+    "carriedForward": "{amount} transferidos ao próximo período",
     "dateRange": "{start} a {end}"
   },
   "periodSelector": {
@@ -166,8 +166,8 @@
     "applyChanges": "Aplicar Alterações",
     "currentBudget": "Orçamento Atual",
     "proposedBudget": "Orçamento Proposto",
-    "projectedSavings": "Poupanças Projetadas",
-    "savingsChange": "Variação nas Poupanças",
+    "projectedSavings": "Economia projetada",
+    "savingsChange": "Variação da economia",
     "original": "Original: {amount}"
   },
   "partialSpent": {
@@ -179,35 +179,35 @@
     "totalBudget": "Total do Orçamento",
     "spent": "Gasto",
     "remaining": "Restante",
-    "savings": "Poupanças",
+    "savings": "Economia",
     "periodEnded": "Período encerrado",
     "days": "{count} dias",
     "onTrack": "No rumo",
     "overBudget": "Orçamento excedido"
   },
   "trendChart": {
-    "title": "Tendência Orçamento vs. Real",
+    "title": "Tendência do orçado x realizado",
     "empty": "Dados insuficientes para exibir tendências.",
-    "budgeted": "Orçamentado",
-    "actual": "Real"
+    "budgeted": "Orçado",
+    "actual": "Realizado"
   },
   "upcomingBills": {
-    "title": "Faturas Próximas",
-    "empty": "Sem faturas a vencer neste período.",
-    "more": "+{count} faturas",
-    "totalUpcoming": "Total próximo",
-    "trulyAvailable": "Verdadeiramente disponível",
+    "title": "Próximos pagamentos",
+    "empty": "Sem pagamentos a vencer neste período.",
+    "more": "+{count} outros pagamentos",
+    "totalUpcoming": "Total a vencer",
+    "trulyAvailable": "Disponível após compromissos",
     "over": " excedido"
   },
   "velocity": {
-    "title": "Velocidade de Despesa",
-    "titleTooltip": "Sua taxa de consumo diária e seu ritmo seguro de gastos, projetados até o fim do período. Realmente disponível subtrai suas contas agendadas que ainda vão chegar, para que um orçamento que ainda parece ter espaço não seja gasto em dinheiro já devido.",
-    "dailyBurnRate": "Taxa de consumo diária",
-    "safeToSpend": "Seguro para gastar",
-    "projectedMonthEnd": "Final do mês projetado",
+    "title": "Ritmo de gastos",
+    "titleTooltip": "Projeção dos gastos diários e de quanto você ainda pode gastar por dia até o fim do período. O valor realmente disponível desconta os pagamentos agendados que ainda vão vencer, para que o orçamento não conte com recursos já comprometidos.",
+    "dailyBurnRate": "Ritmo diário de gastos",
+    "safeToSpend": "Disponível para gastar",
+    "projectedMonthEnd": "Projeção para o fim do mês",
     "budgetTotal": "Total do orçamento",
-    "billsComing": "Faturas a vencer",
-    "trulyAvailable": "Verdadeiramente disponível",
+    "billsComing": "Pagamentos a vencer",
+    "trulyAvailable": "Disponível após compromissos",
     "over": " excedido",
     "dayProgress": "Dia {elapsed} de {total}",
     "daysRemaining": "{count} dias restantes",
@@ -282,11 +282,11 @@
         },
         "transfer": {
           "deleted": "(transferência para uma conta que não está mais disponível)",
-          "closed": "(transferência para uma conta fechada)"
+          "closed": "(transferência para uma conta encerrada)"
         },
         "transferIn": {
           "deleted": "(transferência de uma conta que não está mais disponível)",
-          "closed": "(transferência de uma conta fechada)"
+          "closed": "(transferência de uma conta encerrada)"
         },
         "excludedAccount": {
           "deleted": "(conta excluída da análise que não está mais disponível)"
@@ -310,19 +310,19 @@
     "strategies": {
       "FIXED": {
         "label": "Fixo",
-        "description": "Defina valores fixos por categoria. O orçamento não utilizado é redefinido em cada período."
+        "description": "Defina valores fixos por categoria. O saldo não utilizado é zerado a cada período."
       },
       "ROLLOVER": {
-        "label": "Transição",
-        "description": "O orçamento não utilizado é transitado. Configure regras de transição por categoria."
+        "label": "Com transferência de saldo",
+        "description": "O saldo não utilizado é transferido ao período seguinte. Configure as regras de transferência de saldo por categoria."
       },
       "ZERO_BASED": {
         "label": "Base Zero",
-        "description": "Cada real de receita tem um propósito atribuído. Receita menos despesas igual a zero."
+        "description": "Toda a receita é destinada a uma finalidade. Receita menos despesas é igual a zero."
       },
       "FIFTY_THIRTY_TWENTY": {
         "label": "50/30/20",
-        "description": "50% necessidades, 30% desejos, 20% poupanças. As categorias são marcadas por grupo."
+        "description": "50% necessidades, 30% desejos, 20% poupança. As categorias são identificadas por grupo."
       },
       "BUCKET": {
         "label": "Caixinha",
@@ -335,12 +335,12 @@
         "description": "Baseado no seu percentil 75 de despesas. Permite margem."
       },
       "ON_TRACK": {
-        "label": "No Rumo",
+        "label": "Dentro do previsto",
         "description": "Baseado na sua despesa mediana. Metas realistas."
       },
       "AGGRESSIVE": {
         "label": "Ambicioso",
-        "description": "Baseado no seu percentil 25. Uma meta desafiante para poupar mais."
+        "description": "Baseado no percentil 25 de suas despesas. Uma meta desafiadora para economizar mais."
       }
     },
     "toasts": {
@@ -362,17 +362,17 @@
     "submit": "Adicionar"
   },
   "addCategoryForm": {
-    "hint": "Escolha uma categoria para orçar. Uma categoria principal também pode contar o gasto das suas subcategorias.",
+    "hint": "Escolha a categoria a incluir no orçamento. Uma categoria principal também pode incluir as despesas das suas subcategorias.",
     "category": "Categoria",
     "categoryPlaceholder": "Escolha uma categoria",
-    "categoryRequired": "Escolha a categoria a orçar",
+    "categoryRequired": "Escolha a categoria a incluir no orçamento",
     "amount": "Valor previsto",
     "percentOfIncome": "Percentual da Receita",
     "submit": "Adicionar"
   },
   "transfersInAsIncome": {
     "label": "Contar como receita as transferências recebidas de contas excluídas",
-    "hint": "O dinheiro transferido de uma conta excluída para as contas deste orçamento conta como receita, menos o que for devolvido a ela. Uma conta com sua própria linha de transferência é contada nessa linha.",
+    "hint": "Os recursos transferidos de uma conta excluída para as contas deste orçamento são considerados receita, deduzidos os valores transferidos de volta. Se a conta tiver uma linha própria de transferência, a movimentação será considerada nessa linha.",
     "noExcludedAccounts": "Este orçamento ainda não exclui nenhuma conta, então nada é contado."
   },
   "wizardCategories": {
@@ -389,18 +389,18 @@
       "amount": "Valor"
     },
     "totals": {
-      "totalIncome": "Total de Receitas",
-      "totalExpenses": "Total de Despesas",
+      "totalIncome": "Total de receitas",
+      "totalExpenses": "Total de despesas",
       "transfers": "Transferências",
       "remaining": "Restante"
     },
-    "transfersInHint": "O dinheiro recebido de uma conta marcada conta como receita, menos o que for devolvido a ela. Marque apenas as contas de onde você tira receita, como uma reserva de poupança.",
+    "transfersInHint": "As transferências recebidas de uma conta marcada contam como receita do orçamento, descontadas as transferências de volta. Marque apenas as contas que fornecem recursos, como uma reserva de poupança.",
     "allocation503020": "Alocação 50/30/20",
     "allocationTarget": "(meta {percent}%)",
     "nextButton": "Próximo: Configurar",
     "profiles": {
       "COMFORTABLE": "Confortável",
-      "ON_TRACK": "No Rumo",
+      "ON_TRACK": "Dentro do previsto",
       "AGGRESSIVE": "Ambicioso"
     },
     "groupShort": {
@@ -418,7 +418,7 @@
     "sections": {
       "budgetDetails": "Detalhes do Orçamento",
       "income": "Receita",
-      "rolloverRules": "Regras de Transição",
+      "rolloverRules": "Regras de transferência de saldo",
       "alertThresholds": "Limites de Alerta",
       "flexGroups": "Grupos Flexíveis",
       "excludedAccounts": "Contas Excluídas",
@@ -427,34 +427,34 @@
     "budgetNameLabel": "Nome do Orçamento",
     "budgetNameRequired": "O nome do orçamento é obrigatório",
     "budgetTypeLabel": "Tipo de Orçamento",
-    "startDateLabel": "Data de Início",
+    "startDateLabel": "Data inicial",
     "startDateRequired": "A data de início é obrigatória",
     "strategyPrefix": "Estratégia: {strategy}",
     "strategyNotSelected": "Não selecionada",
     "strategyDescriptions": {
-      "FIXED": "Defina valores por categoria. O orçamento não gasto é redefinido em cada período.",
-      "ROLLOVER": "O orçamento não gasto é transitado com base em regras de transição por categoria.",
-      "ZERO_BASED": "Cada real de receita é atribuído. Receita menos despesas deve ser igual a zero.",
-      "FIFTY_THIRTY_TWENTY": "Categorias agrupadas como Necessidades (50%), Desejos (30%), Poupanças (20%).",
+      "FIXED": "Defina valores por categoria. O saldo não utilizado é zerado a cada período.",
+      "ROLLOVER": "O saldo não utilizado é transferido conforme as regras de cada categoria.",
+      "ZERO_BASED": "Toda a receita é alocada. Receita menos despesas deve ser igual a zero.",
+      "FIFTY_THIRTY_TWENTY": "Categorias agrupadas como Necessidades (50%), Desejos (30%), Poupança (20%).",
       "BUCKET": "Receita dividida em caixinhas com nome. Cada categoria pertence a uma caixinha."
     },
     "linkBudgetToIncome": "Vincular orçamento à receita",
-    "linkBudgetToIncomeHint": "Os valores das categorias se tornam percentagens da sua receita base",
+    "linkBudgetToIncomeHint": "Os valores das categorias passam a ser percentuais da sua receita base",
     "baseMonthlyIncome": "Receita Mensal Base",
     "estimatedFromAnalysis": "Estimado a partir da análise: {amount}/mês",
-    "defaultRolloverType": "Tipo de Transição Padrão",
+    "defaultRolloverType": "Regra padrão de transferência de saldo",
     "rolloverHint": "Define o padrão para todas as categorias. Você pode personalizar categorias individualmente após criar o orçamento.",
     "rolloverTooltip": "Uma sobra em uma categoria de despesas aumenta o orçamento do período seguinte. Os gastos acima do orçamento reduzem esse valor. O limite de transferência só se aplica às sobras.",
     "rolloverOptions": {
-      "NONE": "Nenhuma -- Redefine em cada período",
-      "MONTHLY": "Mensal -- Transita todos os meses",
-      "QUARTERLY": "Trimestral -- Transita a cada trimestre",
-      "ANNUAL": "Anual -- Transita todos os anos"
+      "NONE": "Nenhuma — reinicia a cada período",
+      "MONTHLY": "Mensal -- Transfere o saldo para o mês seguinte",
+      "QUARTERLY": "Trimestral — transfere o saldo a cada trimestre",
+      "ANNUAL": "Anual — transfere o saldo a cada ano"
     },
-    "warningAt": "Aviso a (%)",
-    "warningHint": "Aciona um aviso quando as despesas atingem esta % do orçamento",
-    "criticalAt": "Crítico a (%)",
-    "criticalHint": "Aciona um alerta crítico quando as despesas atingem esta % do orçamento",
+    "warningAt": "Limite de aviso (%)",
+    "warningHint": "Aciona um aviso quando as despesas atingem este percentual do orçamento",
+    "criticalAt": "Limite crítico (%)",
+    "criticalHint": "Aciona um alerta crítico quando as despesas atingem esse percentual do orçamento",
     "flexGroupsHide": "Ocultar",
     "flexGroupsConfigure": "Configurar",
     "flexGroupsHint": "Agrupe categorias de despesa relacionadas. As despesas são acompanhadas como total de grupo, dando flexibilidade dentro de cada grupo.",
@@ -464,8 +464,8 @@
     },
     "flexGroupPlaceholder": "ex.: Dinheiro Livre",
     "excludedAccountsHint": "As transações de contas excluídas não serão contabilizadas nos totais do orçamento.",
-    "excludedAccountsTooltip": "Excluir uma conta remove suas transações apenas dos gastos, da receita, da transição e da pontuação de saúde deste orçamento. Elas continuam aparecendo normalmente em suas transações e relatórios, e em qualquer outro orçamento que não exclua a conta.",
-    "excludedCount": "{count} {count, plural, one {conta excluída} other {contas excluídas}}",
+    "excludedAccountsTooltip": "Excluir uma conta retira suas transações apenas das despesas, receitas, transferência de saldo e indicador de saúde deste orçamento. Elas continuam aparecendo normalmente nas transações, nos relatórios e em qualquer outro orçamento que não exclua a conta.",
+    "excludedCount": "{count} {count, plural, one {conta excluída} other {contas excluídas} =0 {contas excluídas}}",
     "categoriesAndTransfers": "{categories} categorias e {transfers} transferências selecionadas",
     "budgetTypeOptions": {
       "MONTHLY": "Mensal",
@@ -476,7 +476,7 @@
     "addFloat": "Adicionar um fundo flexível",
     "addFloatHint": "Um valor para tudo o que você não orça por categoria: o gasto em cada categoria não selecionada e o gasto sem categoria.",
     "floatPercent": "Fundo flexível (% da renda)",
-    "floatSuggested": "Sugestão: {amount}, seu gasto mensal médio durante a análise nas categorias que este orçamento deixa de fora e sem categoria.",
+    "floatSuggested": "Sugestão: {amount}, sua despesa média mensal no período analisado, considerando categorias fora do orçamento e despesas sem categoria.",
     "useFloatSuggestion": "Usar sugestão"
   },
   "wizardReview": {
@@ -485,21 +485,21 @@
       "name": "Nome",
       "type": "Tipo",
       "strategy": "Estratégia",
-      "startDate": "Data de Início",
-      "rollover": "Transição",
+      "startDate": "Data inicial",
+      "rollover": "Transferência de saldo",
       "alerts": "Alertas",
-      "incomeLinked": "Receita Vinculada",
+      "incomeLinked": "Vinculado à receita",
       "excludedAccounts": "Contas Excluídas",
       "transfersInAsIncome": "Transferências recebidas"
     },
-    "transfersInAsIncomeOn": "As de contas excluídas contam como receita",
+    "transfersInAsIncomeOn": "Transferências de contas excluídas contam como receita",
     "rolloverOff": "Desativada",
     "alertsValue": "Aviso {warn}% / Crítico {critical}%",
-    "accountCount": "{count} {count, plural, one {conta} other {contas}}",
+    "accountCount": "{count} {count, plural, one {conta} other {contas} =0 {contas}}",
     "strategyNotSelected": "Não selecionada",
     "summaryCards": {
-      "estIncome": "Receita Est.",
-      "totalExpenses": "Total de Despesas",
+      "estIncome": "Receita estimada",
+      "totalExpenses": "Total de despesas",
       "transfers": "Transferências",
       "remaining": "Restante"
     },
@@ -512,9 +512,9 @@
       "income": "Receita",
       "expense": "Despesa",
       "transfer": "Transferência",
-      "transferIn": "Transferência recebida"
+      "transferIn": "Transferência de entrada"
     },
-    "createButton": "Criar Orçamento",
+    "createButton": "Criar orçamento",
     "categoryCount": "{count} categorias",
     "accountsCount": "{count} contas",
     "toasts": {
@@ -530,21 +530,21 @@
     "selectLabel": "Caixinha para {name}",
     "unassigned": "Sem atribuição",
     "tallyTitle": "Linhas por Caixinha",
-    "tallyValue": "{count, plural, one {# linha} other {# linhas}} · {amount}",
+    "tallyValue": "{count, plural, one {# linha} other {# linhas} =0 {# linhas}} · {amount}",
     "review": {
-      "lineCount": "{count, plural, one {# linha} other {# linhas}}",
-      "unassigned": "{count, plural, one {# linha de despesa ou transferência não está} other {# linhas de despesa ou transferência não estão}} em nenhuma caixinha. Você ainda pode criar o orçamento e atribuí-las depois na página de edição.",
+      "lineCount": "{count, plural, one {# linha} other {# linhas} =0 {# linhas}}",
+      "unassigned": "{count, plural, one {# linha de despesa ou transferência não está} other {# linhas de despesa ou transferência não estão} =0 {# linhas de despesa ou transferência não estão}} em nenhuma caixinha. Você ainda pode criar o orçamento e atribuí-las depois na página de edição.",
       "noBuckets": "Este orçamento ainda não tem caixinhas. Você ainda pode criá-lo e adicionar caixinhas depois na página de edição."
     }
   },
   "zeroBasedBar": {
-    "title": "Atribuição Base Zero",
-    "fullyAssigned": "Totalmente atribuído",
-    "overAssigned": "Sobre-atribuído",
-    "underAssigned": "Sub-atribuído",
-    "assigned": "Atribuído: {assigned} / {income}",
-    "unassigned": "{amount} não atribuído",
-    "over": "{amount} excedido"
+    "title": "Alocação do orçamento base zero",
+    "fullyAssigned": "Totalmente alocado",
+    "overAssigned": "Alocação acima da receita",
+    "underAssigned": "Ainda há saldo a alocar",
+    "assigned": "Alocado: {assigned} / {income}",
+    "unassigned": "{amount} não alocado",
+    "over": "{amount} acima da receita"
   },
   "strategyCard": {
     "pros": "Vantagens",
@@ -553,69 +553,69 @@
     "strategies": {
       "FIXED": {
         "title": "Orçamento Fixo",
-        "description": "Defina um limite de despesa fixo para cada categoria em cada período. O dinheiro não gasto é redefinido no final do período em vez de ser transitado.",
+        "description": "Defina um limite fixo de despesas para cada categoria a cada período. O saldo não utilizado é zerado ao final do período, em vez de transferido ao próximo.",
         "pros": [
           "Simples de configurar e entender",
-          "Limites de despesa claros por categoria",
-          "Orçamentação previsível mês a mês",
-          "Bom ponto de partida para quem está começando a orçamentar"
+          "Limites de gastos claros por categoria",
+          "Orçamento previsível de um mês para o outro",
+          "Bom ponto de partida para quem está aprendendo a fazer um orçamento"
         ],
         "cons": [
-          "O dinheiro não gasto não é transitado",
+          "O saldo não utilizado não passa para o período seguinte",
           "Sem flexibilidade entre categorias",
           "Não se adapta a despesas irregulares",
-          "Pode parecer rígido se os padrões de despesa variarem"
+          "Pode ser rígido demais quando os gastos variam"
         ],
-        "bestFor": "Pessoas que querem uma orçamentação simples com limites claros e padrões de despesa previsíveis."
+        "bestFor": "Pessoas que querem um orçamento simples, com limites claros e padrões de despesa previsíveis."
       },
       "ROLLOVER": {
-        "title": "Orçamento com Transição",
-        "description": "O orçamento não gasto é transitado para o período seguinte com base em regras de transição por categoria. Acumule reservas para categorias com despesas irregulares ou sazonais.",
+        "title": "Orçamento com transferência de saldo",
+        "description": "O saldo não utilizado do orçamento é transferido ao período seguinte conforme as regras de cada categoria. Acumule reservas para categorias com despesas irregulares ou sazonais.",
         "pros": [
-          "Cria poupanças para despesas irregulares",
-          "Recompensa a contenção nas categorias",
-          "Regras de transição flexíveis por categoria",
-          "Lida com a variação sazonal de forma natural"
+          "Forma reservas para despesas irregulares",
+          "Recompensa a economia em cada categoria",
+          "Regras flexíveis de transferência de saldo por categoria",
+          "Acomoda variações sazonais naturalmente"
         ],
         "cons": [
-          "Mais complexo de configurar inicialmente",
-          "Os saldos acumulados precisam de monitoramento",
-          "Pode mascarar gastos excessivos se os limites forem muito altos",
-          "Requer revisão periódica das regras de transição"
+          "Configuração inicial mais complexa",
+          "Os saldos acumulados exigem acompanhamento",
+          "Limites altos demais podem ocultar gastos excessivos",
+          "Exige revisão periódica das regras de transferência de saldo"
         ],
         "bestFor": "Pessoas com despesas irregulares como manutenção de veículos, assinaturas anuais ou custos sazonais que querem poupar gradualmente."
       },
       "ZERO_BASED": {
         "title": "Orçamento Base Zero",
-        "description": "Cada real de receita tem um propósito específico. Sua receita menos todos os valores orçamentados deve ser igual a zero, garantindo que nenhum dinheiro fique sem ser alocado.",
+        "description": "Cada unidade monetária de receita tem uma destinação específica. Sua receita menos todos os valores orçados deve ser igual a zero, sem recursos não alocados.",
         "pros": [
-          "Controle máximo sobre cada real",
-          "Exige decisões de despesa intencionais",
-          "Revela rapidamente despesas desnecessárias",
-          "Muito eficaz para objetivos de pagamento de dívidas"
+          "Controle máximo sobre cada unidade monetária",
+          "Exige decisões conscientes sobre os gastos",
+          "Revela rapidamente os gastos desnecessários",
+          "Muito eficaz para atingir metas de quitação de dívidas"
         ],
         "cons": [
-          "Requer conhecer a receita exata com antecedência",
-          "Consome tempo para manter em cada período",
-          "Menos flexível para receita variável",
+          "Exige saber de antemão a receita exata",
+          "Exige tempo de manutenção a cada período",
+          "Menos flexível para quem tem renda variável",
           "Pode parecer restritivo para alguns usuários"
         ],
-        "bestFor": "Pessoas que querem controle total sobre suas finanças e estão dispostas a planejar para onde vai cada real em cada período."
+        "bestFor": "Pessoas que querem controle total sobre suas finanças e estão dispostas a planejar o destino de cada unidade monetária a cada período."
       },
       "FIFTY_THIRTY_TWENTY": {
         "title": "Orçamento 50/30/20",
-        "description": "Uma abordagem equilibrada que divide a receita em três grupos: 50% para necessidades (moradia, alimentação, serviços), 30% para desejos (restaurantes, entretenimento) e 20% para poupanças e pagamento de dívidas.",
+        "description": "Uma abordagem equilibrada que divide a receita em três grupos: 50% para necessidades (moradia, compras de supermercado, serviços essenciais), 30% para gastos discricionários (restaurantes, entretenimento) e 20% para poupar e quitar dívidas.",
         "pros": [
           "Fácil de lembrar e seguir",
-          "Alocação de poupanças integrada",
-          "Abordagem equilibrada às despesas",
-          "Flexível dentro de cada grupo"
+          "Já reserva uma parcela da renda para poupar",
+          "Distribui os gastos de forma equilibrada",
+          "Permite ajustes dentro de cada grupo"
         ],
         "cons": [
-          "Pode não ser adequado para áreas com custo de vida elevado",
-          "Os percentuais fixos podem não se adaptar a todas as situações",
-          "Controle menos granular ao nível das categorias",
-          "Requer categorizar cada despesa por grupo"
+          "Pode não ser adequado a regiões com custo de vida elevado",
+          "Percentuais fixos podem não atender a todas as situações",
+          "Menos controle sobre cada categoria",
+          "Exige classificar cada despesa por grupo"
         ],
         "bestFor": "Pessoas que querem uma abordagem equilibrada e baseada em regras práticas, sem acompanhar cada categoria individualmente."
       },
@@ -664,14 +664,14 @@
       }
     },
     "create": {
-      "title": "Criar Orçamento",
+      "title": "Criar orçamento",
       "subtitle": "Analise suas despesas e crie um orçamento personalizado"
     },
     "detail": {
       "backToBudgets": "Voltar aos Orçamentos",
       "switchBudget": "Alternar para outro orçamento",
       "switchPlaceholder": "Filtrar orçamentos...",
-      "switchNoMatches": "Nenhum orçamento corresponde",
+      "switchNoMatches": "Nenhum orçamento encontrado",
       "notFound": "Orçamento não encontrado",
       "delete": {
         "title": "Excluir Orçamento",
@@ -695,16 +695,16 @@
       "budgetSettings": "Configurações do Orçamento",
       "categoryAllocations": "Alocações por Categoria",
       "income": "Receita",
-      "addTransferIncome": "Adicionar receita de transferência",
-      "addTransferIncomeTitle": "Adicionar receita de transferência",
+      "addTransferIncome": "Adicionar entrada por transferência",
+      "addTransferIncomeTitle": "Adicionar entrada por transferência",
       "addCategory": "Adicionar categoria",
       "addCategoryTitle": "Adicionar categoria",
       "outsideTransferIncome": "Transferências de contas fora deste orçamento",
-      "outsideTransferIncomeHint": "Contado neste período porque o orçamento conta como receita as transferências recebidas de suas contas excluídas.",
+      "outsideTransferIncomeHint": "Incluídas neste período porque o orçamento considera como receita as transferências recebidas das contas excluídas dele.",
       "expensesWithCount": "Despesas ({count})",
-      "resetsEachPeriod": "Redefine em cada período",
+      "resetsEachPeriod": "Reinicia a cada período",
       "percentUsed": "{percent}% utilizado",
-      "rolloverType": "Transição: {type}",
+      "rolloverType": "Transferência de saldo: {type}",
       "editCategoryTitle": "Editar {name}",
       "remove": {
         "title": "Remover categoria",
@@ -719,8 +719,8 @@
         "loadFailed": "Falha ao carregar orçamento",
         "categoryRemoved": "Categoria removida do orçamento",
         "categoryRemoveFailed": "Falha ao remover a categoria",
-        "transferIncomeAdded": "Receita de transferência adicionada",
-        "transferIncomeFailed": "Não foi possível adicionar a receita de transferência",
+        "transferIncomeAdded": "Entrada por transferência adicionada",
+        "transferIncomeFailed": "Não foi possível adicionar a entrada por transferência",
         "categoryAdded": "Categoria adicionada ao orçamento",
         "categoryAddFailed": "Não foi possível adicionar a categoria",
         "floatAdded": "Fundo flexível adicionado ao orçamento",
@@ -772,7 +772,7 @@
       "amountTarget": "{amount} por período",
       "noCarry": "Recomeça a cada período",
       "carries": "Transfere o saldo",
-      "carriesUpTo": "Transfere o saldo, até {cap}",
+      "carriesUpTo": "Transfere o saldo até {cap}",
       "caption": "{target} · {carry}",
       "edit": "Editar",
       "delete": "Excluir",
@@ -787,15 +787,15 @@
       "name": "Nome",
       "namePlaceholder": "ex.: Poupança",
       "targetType": "Meta",
-      "targetTypeTooltip": "Uma meta em percentual é uma parte da receita do orçamento: a receita recebida neste período em um orçamento vinculado à receita, senão a receita base, senão os valores das categorias de receita. Um valor fixo é igual em todos os períodos.",
+      "targetTypeTooltip": "Uma meta percentual corresponde a uma parcela da receita do orçamento: a receita recebida no período, se o orçamento for vinculado à receita; caso contrário, a receita base ou, na ausência desta, os valores das categorias de receita. Um valor fixo é igual em todos os períodos.",
       "targetPercent": "Percentual da Receita",
       "targetAmount": "Valor por Período",
-      "carryOver": "Transferir saldo",
+      "carryOver": "Transferir saldo ao próximo período",
       "carryOverTooltip": "Um saldo positivo aumenta o valor destinado à caixinha no período seguinte. Um saldo negativo reduz esse valor. O limite de transferência só se aplica a saldos positivos.",
-      "carryCap": "Limite de Transição (opcional)",
+      "carryCap": "Limite do saldo transferido (opcional)",
       "carryCapPlaceholder": "Sem limite",
       "save": "Salvar",
-      "saveChanges": "Salvar Alterações"
+      "saveChanges": "Salvar alterações"
     },
     "validation": {
       "nameRequired": "Informe um nome",
@@ -805,8 +805,8 @@
       "percentRange": "Uma meta em percentual deve ser maior que 0 e no máximo 100",
       "percentDecimals": "Uma meta em percentual pode ter no máximo duas casas decimais",
       "amountPositive": "Uma meta em valor deve ser maior que 0",
-      "capNeedsCarryOver": "Um limite de transição exige que a transição esteja ativada",
-      "capPositive": "Um limite de transição deve ser maior que 0"
+      "capNeedsCarryOver": "O limite do saldo transferido exige que a transferência de saldo esteja ativada",
+      "capPositive": "O limite do saldo transferido deve ser maior que 0"
     },
     "delete": {
       "title": "Excluir Caixinha",
@@ -834,12 +834,12 @@
     "loading": "Carregando a distribuição por caixinhas",
     "loadFailed": "Não foi possível carregar a distribuição por caixinhas. Tente novamente em instantes.",
     "emptyTitle": "Ainda sem caixinhas",
-    "emptyDescription": "Adicione caixinhas para dividir sua receita em partes com nome.",
+    "emptyDescription": "Adicione caixinhas para dividir sua receita em grupos identificados por nome.",
     "emptyAction": "Adicionar caixinhas",
     "income": "Receita das caixinhas",
     "incomeUnknown": "Desconhecida",
     "incomeSource": {
-      "ACTUAL": "Com base na receita real deste período",
+      "ACTUAL": "Com base na receita realizada neste período",
       "BASE_INCOME": "Com base na receita base do orçamento",
       "INCOME_LINES": "Com base nas categorias de receita planejadas",
       "NONE": "Nenhuma receita encontrada"
@@ -849,18 +849,18 @@
     "allocatedSoFarHint": "Algumas caixinhas ainda não têm valor conhecido, então este número é parcial.",
     "unallocated": "Não alocado",
     "unallocatedUnknown": "Desconhecido",
-    "overAllocatedHint": "Alocação excedida: as caixinhas somam mais do que a sua receita.",
+    "overAllocatedHint": "Alocação acima da receita: as caixinhas somam mais do que a sua receita.",
     "targetPercent": "{percent} da receita",
     "targetAmount": "{amount} por período",
-    "carriedIn": "Transferido: {amount}",
+    "carriedIn": "Saldo do período anterior: {amount}",
     "spent": "Gasto",
     "available": "Disponível",
-    "overspent": "Gasto excessivo",
-    "categories": "{count, plural, one {# categoria} other {# categorias}}",
+    "overspent": "Acima do orçamento",
+    "categories": "{count, plural, one {# categoria} other {# categorias} =0 {# categorias}}",
     "allocationUnknown": "Defina uma receita base no orçamento ou adicione uma categoria de receita.",
     "allocationUnknownAction": "Editar orçamento",
     "unassignedTitle": "Sem atribuição",
-    "unassignedDescription": "{count, plural, one {# linha de categoria não está} other {# linhas de categoria não estão}} em nenhuma caixinha.",
+    "unassignedDescription": "{count, plural, one {# linha de categoria não está} other {# linhas de categoria não estão} =0 {# linhas de categoria não estão}} em nenhuma caixinha.",
     "unassignedPlanned": "Planejado",
     "unassignedAction": "Atribuir"
   },
@@ -870,19 +870,19 @@
     "target": "Meta",
     "allocated": "Alocado",
     "allocatedUnknown": "Desconhecido",
-    "carriedIn": "Transição de entrada",
+    "carriedIn": "Saldo do período anterior",
     "spent": "Gasto",
-    "carriedOut": "Transição de saída",
+    "carriedOut": "Saldo para o próximo período",
     "targetPercent": "{percent} da receita",
     "targetAmount": "{amount} por período"
   },
   "funding": {
-    "actualIncome": "Receitas reais",
-    "transferFunding": "Financiamento por transferências",
-    "totalFunding": "Financiamento total do orçamento",
-    "hint": "O financiamento por transferências é dinheiro movido das suas próprias contas. Ele financia o orçamento, mas não é receita nos seus relatórios.",
+    "actualIncome": "Receitas realizadas",
+    "transferFunding": "Recursos de transferências",
+    "totalFunding": "Total de recursos do orçamento",
+    "hint": "Aportes por transferência são recursos provenientes de suas próprias contas. Eles cobrem o orçamento, mas não são receitas nos relatórios.",
     "thisPeriod": "Este período",
-    "parts": "Receitas reais {income}, financiamento por transferências {transfers}"
+    "parts": "Receitas realizadas {income}, recursos de transferências {transfers}"
   },
   "wizardAmounts": {
     "monthlyAmount": "Valor mensal",
@@ -894,28 +894,28 @@
     "perYear": "{amount}/ano",
     "monthlyAndYearly": "{monthly} ({yearly})",
     "monthlyFloat": "Valor mensal do fundo flexível",
-    "monthlyHint": "Informe cada valor por mês. Em um orçamento anual, que você pode escolher na próxima etapa, são salvos doze meses de cada valor.",
-    "annualNote": "Os valores neste assistente são mensais. Um orçamento anual salva doze meses de cada um.",
-    "annualNoteIncomeLinked": "Um orçamento anual salva doze meses de cada valor de receita e de cada meta fixa de caixinha. Os percentuais da renda são salvos como estão."
+    "monthlyHint": "Informe os valores mensais. Se escolher o orçamento anual na próxima etapa, cada valor será multiplicado por doze.",
+    "annualNote": "Os valores deste assistente são mensais. No orçamento anual, cada valor é multiplicado por doze.",
+    "annualNoteIncomeLinked": "No orçamento anual, cada valor de receita e cada meta fixa de caixinha são multiplicados por doze. Os percentuais da receita permanecem inalterados."
   },
   "amountPeriod": {
-    "ANNUAL": "Por ano. Cada mês planeja um doze avos.",
-    "PAY_PERIOD": "Por período de pagamento. Cada mês planeja os períodos de pagamento de um ano divididos por doze."
+    "ANNUAL": "Por ano. O valor mensal corresponde a um doze avos do total.",
+    "PAY_PERIOD": "Por período de pagamento. O valor mensal considera o número de períodos de pagamento do ano dividido por doze."
   },
   "floatForm": {
-    "hint": "O fundo flexível cobre o gasto que nenhuma outra linha deste orçamento conta: cada categoria sem linha própria e o gasto sem categoria.",
+    "hint": "O fundo flexível cobre as despesas não contempladas nas demais linhas do orçamento: categorias sem linha própria e despesas sem categoria.",
     "amount": "Valor do fundo flexível",
-    "rolloverHint": "Um fundo flexível com rolagem leva para o próximo período o que sobrou, ou o que foi gasto a mais.",
+    "rolloverHint": "Um fundo flexível com transferência de saldo leva ao próximo período a sobra ou o excesso de despesas.",
     "submit": "Adicionar"
   },
   "floatBreakdown": {
     "title": "Para onde foi o fundo flexível",
-    "tooltip": "Gasto nas categorias que nenhuma outra linha deste orçamento conta e gasto sem categoria. Reembolsos são compensados na própria categoria.",
+    "tooltip": "Despesas em categorias não contempladas nas demais linhas do orçamento, além das despesas sem categoria. Reembolsos são deduzidos da própria categoria.",
     "category": "Categoria",
     "spent": "Gasto",
     "uncategorized": "Sem categoria",
     "empty": "Nada foi contado no fundo flexível neste período.",
-    "skippedInflows": "Depósitos sem categoria deixados fora do fundo flexível: {count}. Um depósito sem categoria pode ser renda, e não um reembolso."
+    "skippedInflows": "{count, plural, one {# crédito sem categoria ficou fora do fundo flexível} other {# créditos sem categoria ficaram fora do fundo flexível} =0 {# créditos sem categoria ficaram fora do fundo flexível}}. Um crédito sem categoria pode ser uma receita ou um reembolso."
   },
   "plan": {
     "title": "Plano Anual",
@@ -930,35 +930,35 @@
     "income": "Receita",
     "expenses": "Despesas",
     "noLines": "Nenhuma linha",
-    "totalIncome": "Total de Receitas",
-    "totalExpenses": "Total de Despesas",
+    "totalIncome": "Total de receitas",
+    "totalExpenses": "Total de despesas",
     "netCashFlow": "Fluxo de Caixa Líquido",
     "selectLine": "Selecionar {name}",
     "selectAll": "Selecionar todas as linhas",
     "cellLabel": "{name}, {month}",
-    "rollsOver": "Com transição",
+    "rollsOver": "Com transferência de saldo",
     "fill": "Definir Valor",
-    "copyActuals": "Copiar Valores Reais",
-    "discard": "Descartar Alterações",
+    "copyActuals": "Copiar valores realizados",
+    "discard": "Descartar alterações",
     "save": "Salvar Plano",
     "saved": "Plano salvo",
     "saveFailed": "Não foi possível salvar o plano",
-    "unsaved": "{count, plural, one {# alteração não salva} other {# alterações não salvas}}",
+    "unsaved": "{count, plural, one {# alteração não salva} other {# alterações não salvas} =0 {# alterações não salvas}}",
     "fillTitle": "Definir um Valor",
-    "fillHint": "{count, plural, one {Define o valor da linha selecionada em cada mês do intervalo.} other {Define o valor das # linhas selecionadas em cada mês do intervalo.}}",
-    "copyTitle": "Copiar Valores Reais para o Plano",
-    "copyHint": "{count, plural, one {Planeja cada mês do intervalo com o que realmente aconteceu naquele mês, para a linha selecionada.} other {Planeja cada mês do intervalo com o que realmente aconteceu naquele mês, para as # linhas selecionadas.}}",
+    "fillHint": "{count, plural, one {Define o valor da linha selecionada em cada mês do intervalo.} other {Define o valor das # linhas selecionadas em cada mês do intervalo.} =0 {Define o valor das # linhas selecionadas em cada mês do intervalo.}}",
+    "copyTitle": "Copiar valores realizados para o plano",
+    "copyHint": "{count, plural, one {Preenche o planejamento de cada mês do intervalo com o valor realizado naquele mês, para a linha selecionada.} other {Preenche o planejamento de cada mês do intervalo com os valores realizados naquele mês, para as # linhas selecionadas.} =0 {Preenche o planejamento de cada mês do intervalo com os valores realizados naquele mês, para as # linhas selecionadas.}}",
     "amount": "Valor",
-    "source": "Valores reais de",
+    "source": "Valores realizados de",
     "sourceThisYear": "Este ano",
     "sourceLastYear": "Os mesmos meses do ano passado",
     "fromMonth": "De",
     "toMonth": "Até",
     "fillApply": "Definir Valor",
-    "copyApply": "Copiar Valores Reais",
-    "copyFailed": "Não foi possível carregar os valores reais",
-    "copySkippedUnknown": "{count, plural, one {# mês ficou como estava: o valor real dele é desconhecido porque falta uma taxa de câmbio.} other {# meses ficaram como estavam: os valores reais deles são desconhecidos porque falta uma taxa de câmbio.}}",
-    "copySkippedFuture": "{count, plural, one {# mês ficou como estava: ele ainda não terminou, então não tem valor real para copiar.} other {# meses ficaram como estavam: eles ainda não terminaram, então não têm valores reais para copiar.}}",
+    "copyApply": "Copiar valores realizados",
+    "copyFailed": "Não foi possível carregar os valores realizados",
+    "copySkippedUnknown": "{count, plural, one {# mês não foi alterado: falta uma taxa de câmbio, por isso o valor realizado é desconhecido.} other {# meses não foram alterados: falta uma taxa de câmbio, por isso os valores realizados são desconhecidos.} =0 {# meses não foram alterados: falta uma taxa de câmbio, por isso os valores realizados são desconhecidos.}}",
+    "copySkippedFuture": "{count, plural, one {# mês não foi alterado: ainda não terminou, por isso não há valor realizado a copiar.} other {# meses não foram alterados: ainda não terminaram, por isso não há valores realizados a copiar.} =0 {# meses não foram alterados: ainda não terminaram, por isso não há valores realizados a copiar.}}",
     "notFixedTitle": "Valores mensais exigem um orçamento Fixo",
     "notFixedDescription": "Um plano anual só pode ser mantido em um orçamento mensal Fixo que não esteja vinculado à receita. Altere a estratégia do orçamento para Fixo para planejar seus meses.",
     "editBudget": "Editar Orçamento"

@@ -1,12 +1,12 @@
 {
   "openInInvestments": "Abrir em Investimentos",
   "income": {
-    "title": "Rendimentos de Investimento",
+    "title": "Rendimentos de investimentos",
     "dividendsInterest": "Dividendos e Juros",
-    "realizedGains": "Ganhos Realizados",
-    "ytd": "Ano até hoje",
+    "realizedGains": "Ganhos realizados",
+    "ytd": "Acumulado no ano",
     "realizedKnownPart": "Parte conhecida: {amount}",
-    "realizedUnknownReason": "Este ganho não pode ser calculado: a posição contém ações adicionadas sem custo, então o custo das ações vendidas é desconhecido. Abra a transação que as adicionou e informe o preço delas.",
+    "realizedUnknownReason": "Não é possível calcular esse ganho. A posição contém unidades adicionadas sem custo informado, portanto o custo das unidades vendidas é desconhecido. Abra a transação que adicionou as unidades e informe o preço.",
     "empty": "Sem rendimentos de investimento este ano"
   },
   "register": {

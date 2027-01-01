@@ -1,20 +1,20 @@
 {
   "summary": {
-    "currentBalance": "Saldo Atual",
+    "currentBalance": "Saldo atual",
     "projectedBalance": "Saldo Projetado",
     "projectedNote": "Em 90 dias",
     "moneyIn": "Entradas",
     "moneyOut": "Saídas",
     "thisMonth": "Este mês",
-    "interestRate": "Taxa de Juros",
+    "interestRate": "Taxa de juros",
     "interestEarnedYtd": "Juros Recebidos",
-    "ytd": "Ano até hoje",
+    "ytd": "Acumulado no ano",
     "averageBalance": "Saldo Médio",
     "averageNote": "Últimos 12 meses",
     "loadFailed": "Não foi possível carregar este valor. Recarregue a página para tentar novamente."
   },
   "chart": {
-    "title": "Histórico de Saldo",
+    "title": "Histórico de saldo",
     "empty": "Ainda não há histórico de saldo"
   },
   "cashFlow": {
@@ -27,8 +27,8 @@
     "empty": "Nenhuma atividade categorizada este mês"
   },
   "topPayees": {
-    "title": "Principais Beneficiários",
-    "empty": "Nenhuma atividade de beneficiário este mês"
+    "title": "Principais contrapartes",
+    "empty": "Nenhuma movimentação com contrapartes neste mês"
   },
   "uncategorised": "Sem categoria"
 }

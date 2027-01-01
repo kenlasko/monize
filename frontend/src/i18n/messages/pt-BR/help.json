@@ -5,10 +5,10 @@
     "helpForPage": "Ajuda desta página",
     "search": "Pesquisar ajuda",
     "shortcuts": "Atalhos do teclado",
-    "takeTour": "Fazer o tour",
+    "takeTour": "Iniciar visita guiada",
     "whatsNew": "Novidades",
     "shellMenu": "Menu do aplicativo para desktop",
-    "reportIssue": "Reportar um problema",
+    "reportIssue": "Relatar um problema",
     "discussions": "Discussões"
   },
   "shortcuts": {
@@ -49,7 +49,7 @@
     },
     "search": "Pesquisar no guia",
     "tour": {
-      "prompt": "Esta página tem um tour guiado."
+      "prompt": "Esta página tem uma visita guiada."
     },
     "version": "Guia do Monize {version}",
     "latestOnline": "O guia mais recente está em monize.net"

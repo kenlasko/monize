@@ -39,7 +39,7 @@
   "form": {
     "status": "Status",
     "occurredAt": "Data e hora",
-    "occurredAtHelp": "Deixe a data e a hora vazias para usar o momento atual.",
+    "occurredAtHelp": "Deixe a data e a hora em branco para usar o momento atual.",
     "trackingNumber": "Código de rastreio (opcional)",
     "carrier": "Transportadora (opcional)",
     "cancel": "Cancelar"
@@ -61,7 +61,7 @@
   },
   "stopDialog": {
     "title": "Parar o acompanhamento?",
-    "message": "Este pacote deixará de ser acompanhado. Os eventos lidos de e-mails são deixados de lado e os eventos que você adicionou manualmente são excluídos.",
+    "message": "O acompanhamento deste pacote será interrompido. Os eventos lidos de e-mails serão arquivados e os adicionados manualmente serão excluídos.",
     "confirm": "Parar acompanhamento"
   },
   "toasts": {
@@ -79,7 +79,7 @@
     "packages": {
       "title": "Pacotes",
       "tabsLabel": "Pacotes atuais ou anteriores",
-      "current": "Atual",
+      "current": "Atuais",
       "past": "Anteriores",
       "emptyCurrent": "Nenhum pacote a caminho.",
       "emptyPast": "Sem entregas anteriores."
@@ -94,7 +94,7 @@
       "inTransit": "Em trânsito",
       "outForDelivery": "Saiu para entrega",
       "readyForPickup": "Prontos para retirada",
-      "deliveredRecently": "Recebidos, últimos {days} dias",
+      "deliveredRecently": "Recebidos nos últimos {days} dias",
       "needsAttention": "Precisa de atenção",
       "needsAttentionHint": "{stale} sem atualização recente, {unmatched} sem associação",
       "needsAttentionUnknown": "Não foi possível carregar os e-mails sem associação.",
@@ -104,15 +104,15 @@
       "title": "Pacotes a caminho por status",
       "label": "Pacotes a caminho, por status",
       "total": "A caminho",
-      "value": "{count, plural, one {# pacote} other {# pacotes}} ({share})",
+      "value": "{count, plural, one {# pacote} other {# pacotes} =0 {# pacotes}} ({share})",
       "empty": "Nada está a caminho no momento."
     },
     "timeChart": {
       "title": "Tempo médio em cada status",
-      "subtitle": "Com base {count, plural, one {no seu último pacote entregue} other {nos seus últimos # pacotes entregues}}.",
-      "toDeliver": "Do pedido à porta: {days} dias em média",
+      "subtitle": "Com base {count, plural, one {no seu último pacote entregue} other {nos seus últimos # pacotes entregues} =0 {nos seus últimos # pacotes entregues}}.",
+      "toDeliver": "Do pedido à entrega: {days} dias em média",
       "days": "{days} dias",
-      "samples": "{count, plural, one {Medido em # pacote} other {Medido em # pacotes}}",
+      "samples": "{count, plural, one {Medido em # pacote} other {Medido em # pacotes} =0 {Medido em # pacotes}}",
       "empty": "Quando um pacote for entregue, o tempo que ele passou em cada status aparece aqui."
     },
     "totalTime": {
@@ -133,14 +133,14 @@
       "reads": "Interpretado como {status}",
       "chooseLabel": "Compra a associar",
       "choosePlaceholder": "Escolha uma compra",
-      "candidate": "Nenhuma compra provável",
-      "noCandidates": "Sem compras prováveis",
+      "candidate": "{payee}, {date}, {amount}",
+      "noCandidates": "Nenhuma compra correspondente em potencial",
       "link": "Associar",
-      "dismiss": "Dispensar",
+      "dismiss": "Descartar",
       "linked": "E-mail associado à compra",
       "linkFailed": "Não foi possível associar o e-mail",
-      "dismissed": "E-mail dispensado",
-      "dismissFailed": "Não foi possível dispensar o e-mail"
+      "dismissed": "E-mail descartado",
+      "dismissFailed": "Não foi possível descartar o e-mail"
     }
   }
 }
