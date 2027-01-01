@@ -13,6 +13,7 @@ import {
   toDuplicateExistingView,
   type DuplicateAction,
   type DuplicateCandidate,
+  type DuplicateDestination,
   type DuplicateIncomingRow,
 } from "../import-preview/possible-duplicates";
 import { tr } from "../i18n/translate";
@@ -105,7 +106,7 @@ export function fileDuplicateIncoming(
 export async function pairFileRows(
   m: EntityManager,
   userId: string,
-  accountId: string,
+  account: DuplicateDestination,
   rows: readonly QifTransaction[],
   heldExternalIds: ReadonlyMap<string, HeldBankRow>,
   loanCategories: ReadonlySet<string> = new Set(),
@@ -119,7 +120,7 @@ export async function pairFileRows(
   const candidates = await loadDuplicateCandidates(
     m,
     userId,
-    accountId,
+    account,
     incoming,
     { excludeBankSynced: false },
   );
@@ -129,6 +130,7 @@ export async function pairFileRows(
       (candidate) =>
         candidate.externalId === null || !heldKeys.has(candidate.externalId),
     ),
+    account.accountType,
   );
 }
 
@@ -168,7 +170,7 @@ export function fileDuplicateRows(
 export async function planFileDuplicates(
   m: EntityManager,
   userId: string,
-  accountId: string,
+  account: DuplicateDestination,
   rows: readonly QifTransaction[],
   heldExternalIds: ReadonlyMap<string, HeldBankRow>,
   decisions: readonly ImportDuplicateDecisionDto[],
@@ -190,7 +192,7 @@ export async function planFileDuplicates(
   if (byRow.size > 0) {
     // Accounts before transactions (docs/concurrency-and-idempotency.md
     // section 5), the order the bank sync writer takes too.
-    await lockAccountsForBalanceWrite(m, [accountId], userId);
+    await lockAccountsForBalanceWrite(m, [account.id], userId);
     await lockTransactionRows(
       m,
       [...byRow.values()].map((decision) => decision.transactionId),
@@ -200,7 +202,7 @@ export async function planFileDuplicates(
   const pairs = await pairFileRows(
     m,
     userId,
-    accountId,
+    account,
     rows,
     heldExternalIds,
     loanCategories,

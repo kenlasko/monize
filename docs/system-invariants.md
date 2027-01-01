@@ -507,7 +507,8 @@ the enforcement above lists every path.
 ```text
 Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     transaction already in the destination account (same
-                    amount, dates at most 3 days apart, one to one) is written
+                    amount, dates at most 10 days apart, or 14 for money
+                    coming in on a credit card account, one to one) is written
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
@@ -516,7 +517,8 @@ Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     still waits when the transaction it paired with is gone.
 Source of truth     transactions, bank_sync_imported_transactions,
                     bank_sync_waiting_rows
-Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
+Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
+                    taking the window from duplicateWindowDays
                     (backend/src/import-preview/possible-duplicates.ts), called by
                     the preview and inside the write transaction of
                     BankSyncWriterService.write and
@@ -528,7 +530,8 @@ Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
 Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
-Required tests      Unit: possible-duplicates.spec.ts, bank-sync-writer and
+Required tests      Unit: possible-duplicates.spec.ts,
+                    bank-sync-duplicates.spec.ts, bank-sync-writer and
                     import.service specs. Integration: bank-sync.integration.spec.ts
                     "possible duplicates",
                     bank-sync-waiting-rows.integration.spec.ts,

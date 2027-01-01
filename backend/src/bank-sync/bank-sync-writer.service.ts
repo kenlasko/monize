@@ -449,19 +449,14 @@ export class BankSyncWriterService {
       //     transactions) and the pairs read again under that lock, so the
       //     fingerprint below is compared with pairs no concurrent edit can
       //     move before this commits.
-      let duplicates = await findBankRowDuplicates(
-        m,
-        userId,
-        accountId,
-        newRows,
-      );
+      let duplicates = await findBankRowDuplicates(m, userId, account, newRows);
       const decisionByKey = this.decisionsOf(selection);
       const decidedExisting = [...duplicates]
         .filter(([key]) => decisionByKey.has(key))
         .map(([, existing]) => existing.id);
       if (decidedExisting.length > 0) {
         await lockTransactionRows(m, decidedExisting, userId);
-        duplicates = await findBankRowDuplicates(m, userId, accountId, newRows);
+        duplicates = await findBankRowDuplicates(m, userId, account, newRows);
       }
       if (
         input.expectedFingerprint !== undefined &&

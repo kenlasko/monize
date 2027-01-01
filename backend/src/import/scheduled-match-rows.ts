@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import type { AccountType } from "../accounts/entities/account.entity";
 import { returnedRows } from "../common/db/query-result";
 import {
   loadDuplicateCandidates,
@@ -14,6 +15,14 @@ import {
 } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
 
+/**
+ * How many days from a transfer or a loan payment a transaction may be dated
+ * and still be it: under half a week, narrower than the possible-duplicate
+ * window. A weekly or fortnightly one is then not taken for the previous one,
+ * which would leave it out of the matching while its schedule stays due.
+ */
+const RECORDED_TRANSFER_WINDOW_DAYS = 3;
+
 /** A row of the file that may pay a scheduled transaction. */
 export interface ScheduledMatchCandidate {
   /** Its position in the parsed file, 0-based. */
@@ -25,6 +34,8 @@ export interface ScheduledMatchCandidate {
 /** What the import would do with the file, as far as its rows' match goes. */
 export interface ScheduledMatchFile {
   accountId: string;
+  /** That account's type, which the duplicate window depends on. */
+  accountType: AccountType;
   rows: readonly QifTransaction[];
   heldExternalIds: ReadonlyMap<string, HeldBankRow>;
   accountMappings: readonly Pick<
@@ -113,7 +124,7 @@ async function notInAccount(
   file: ScheduledMatchFile,
   transfers: readonly ScheduledMatchCandidate[],
 ): Promise<ScheduledMatchCandidate[]> {
-  const { accountId, rows, pairedIds } = file;
+  const { accountId, accountType, rows, pairedIds } = file;
   const incoming = transfers.map(({ row }) => ({
     ref: row,
     date: rows[row].date,
@@ -122,9 +133,10 @@ async function notInAccount(
   const candidates = await loadDuplicateCandidates(
     m,
     userId,
-    accountId,
+    { id: accountId, accountType },
     incoming,
     { excludeBankSynced: false },
+    RECORDED_TRANSFER_WINDOW_DAYS,
   );
   const taken = new Set(pairedIds.values());
   // A transaction that is a row imported before is that row, no other.
@@ -139,6 +151,8 @@ async function notInAccount(
       ({ id, externalId }) =>
         !taken.has(id) && (externalId === null || !heldKeys.has(externalId)),
     ),
+    accountType,
+    RECORDED_TRANSFER_WINDOW_DAYS,
   );
   const legs = returnedRows<{ d: string; into: string; out: boolean }>(
     await m.query(

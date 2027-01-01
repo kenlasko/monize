@@ -1469,7 +1469,7 @@ export class ImportService {
       const pairs = await pairFileRows(
         manager,
         userId,
-        accountId,
+        account,
         result.transactions,
         held,
         loanCategoryNames(categoryMappings),
@@ -1480,6 +1480,7 @@ export class ImportService {
         rows: fileDuplicateRows(result.transactions, pairs, decimals),
         comparable: await scheduledMatchCandidates(manager, userId, {
           accountId,
+          accountType: account.accountType,
           rows: result.transactions,
           heldExternalIds: held,
           accountMappings: accountMappings ?? [],
@@ -1522,7 +1523,7 @@ export class ImportService {
       const pairs = await pairFileRows(
         manager,
         userId,
-        account.id,
+        account,
         rows,
         held,
         loanCategoryNames(mappings.categoryMappings),
@@ -1530,6 +1531,7 @@ export class ImportService {
       return scheduledMatchCandidates(manager, userId, {
         ...mappings,
         accountId: account.id,
+        accountType: account.accountType,
         rows,
         heldExternalIds: held,
         pairedIds: new Map([...pairs].map(([row, { id }]) => [row, id])),
@@ -2003,7 +2005,7 @@ export class ImportService {
           : await planFileDuplicates(
               manager,
               userId,
-              accountId,
+              account,
               result.transactions,
               ctx.heldExternalIds,
               duplicateDecisions,
@@ -2012,6 +2014,7 @@ export class ImportService {
         if (scheduledPlans.byRow.size > 0) {
           const candidates = await scheduledMatchCandidates(manager, userId, {
             accountId,
+            accountType: account.accountType,
             rows: result.transactions,
             heldExternalIds: ctx.heldExternalIds,
             accountMappings: accountMappings ?? [],

@@ -59,7 +59,10 @@ Only rows the account does not hold yet are considered
 - the rows the duplicate check compares, less those it paired with an existing
   transaction;
 - the transfers and loan payments, which that check leaves out, when the
-  account has no transaction of the same amount near the date. When the file
+  account has no transaction of the same amount dated within 3 days of it.
+  That is under half a week, narrower than the duplicate window
+  (`docs/specs/import-duplicate-review.md` section 2), so a weekly or
+  fortnightly transfer is not taken for the previous one. When the file
   names the other account, only a schedule that pays that account matches; an
   account the import has yet to create matches nothing;
 - of rows repeating one bank id, date and amount, the first: the import skips

@@ -1,4 +1,6 @@
 import type { EntityManager } from "typeorm";
+import { AccountType } from "../accounts/entities/account.entity";
+import { addDaysYMD } from "../common/date-utils";
 import type { DuplicateCandidate } from "../import-preview/possible-duplicates";
 import { TransactionStatus } from "../transactions/entities/transaction.entity";
 import {
@@ -127,7 +129,47 @@ describe("loanCategoryNames", () => {
   });
 });
 
+const CHEQUING = { id: "acc-1", accountType: AccountType.CHEQUING };
+
 describe("pairFileRows", () => {
+  /** What the candidate query answers for a register entry on `date`. */
+  const recorded = (id: string, date: string) => ({
+    id,
+    transaction_date: date,
+    amount: "-42.50000000",
+    status: "CLEARED",
+    is_transfer: false,
+    is_split: false,
+    external_id: null,
+  });
+  const week = (day: number) => addDaysYMD("2026-11-02", day);
+
+  it.each([
+    ["every entry is in the register", [0, 7, 14, 21], 4],
+    ["the newest is missing", [0, 7, 14], 3],
+  ])(
+    "pairs a weekly series one to one by the closest date when %s",
+    async (_label, entered, paired) => {
+      const query = jest
+        .fn()
+        .mockResolvedValue(
+          entered.map((day) => recorded(`week-${day}`, week(day))),
+        );
+      const pairs = await pairFileRows(
+        { query } as unknown as EntityManager,
+        "user-1",
+        CHEQUING,
+        // The file books each one two days after the register's date.
+        [0, 7, 14, 21].map((day) => fileRow({ date: week(day + 2) })),
+        new Map(),
+      );
+      expect([...pairs].sort(([a], [b]) => a - b)).toHaveLength(paired);
+      for (const [row, candidate] of pairs) {
+        expect(candidate.id).toBe(`week-${row * 7}`);
+      }
+    },
+  );
+
   it("does not pair another row with the transaction holding a skipped row's bank id", async () => {
     const candidate = {
       id: "tx-holder",
@@ -147,7 +189,7 @@ describe("pairFileRows", () => {
     const pairs = await pairFileRows(
       { query } as unknown as EntityManager,
       "user-1",
-      "acc-1",
+      CHEQUING,
       [fileRow({ fitId: "A" }), fileRow({ date: "2026-11-11" })],
       new Map([["ofx:A", { transactionDate: "2026-11-10", amount: -42.5 }]]),
     );

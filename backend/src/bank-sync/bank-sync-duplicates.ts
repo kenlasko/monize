@@ -2,6 +2,7 @@ import type { EntityManager } from "typeorm";
 import {
   findPossibleDuplicates,
   type DuplicateCandidate,
+  type DuplicateDestination,
 } from "../import-preview/possible-duplicates";
 import type { PlannedBankRow } from "./bank-transaction-planner";
 
@@ -16,13 +17,13 @@ import type { PlannedBankRow } from "./bank-transaction-planner";
 export function findBankRowDuplicates(
   m: EntityManager,
   userId: string,
-  accountId: string,
+  account: DuplicateDestination,
   newRows: readonly PlannedBankRow[],
 ): Promise<Map<string, DuplicateCandidate>> {
   return findPossibleDuplicates(
     m,
     userId,
-    accountId,
+    account,
     newRows.map((row) => ({
       ref: row.externalKey,
       date: row.transactionDate,

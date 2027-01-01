@@ -188,7 +188,7 @@ export class BankSyncPreviewService {
       const duplicates = await findBankRowDuplicates(
         m,
         userId,
-        accountId,
+        account,
         newRows,
       );
 
