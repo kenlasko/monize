@@ -96,7 +96,7 @@ in the file that creates it.
 | `bank_sync_connections` | `id`, `user_id`, `provider`, `institution_name`, `institution_country`, `psu_type`, `status`, `auth_state_hash`, `auth_started_at`, `external_session_id`, `valid_until`, `auto_sync`, `notify_success`, `tag_operation_type`, `last_error` | `status IN ('pending','active','expired','revoked','failed')`. Partial unique index on `auth_state_hash`. |
 | `bank_sync_accounts` | `id`, `user_id`, `connection_id`, `external_account_id`, `identification_hash`, `display_name`, `identifier_masked`, `account_identifier`, `cash_account_type`, `currency_code`, `account_id`, `sync_from_date`, `last_synced_at`, `last_success_at`, `last_sync_status`, `last_sync_error`, `last_imported_count`, `last_skipped_count`, `last_refused_count`, `bank_balance`, `bank_balance_currency`, `bank_balance_date` | `UNIQUE (connection_id, external_account_id)`; partial unique index on `account_id`; `CHECK (account_id IS NULL OR sync_from_date IS NOT NULL)`; `account_id` is `ON DELETE SET NULL`. |
 | `bank_sync_imported_transactions` | `id`, `user_id`, `account_id`, `external_key`, `transaction_id`, `booking_date`, `excluded_at`, `created_at` | `UNIQUE (account_id, external_key)`; `account_id` is `ON DELETE CASCADE`; `transaction_id` is `ON DELETE SET NULL`. |
-| `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b); their number is `bank_sync_accounts.waiting_row_count`. |
+| `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `unlisted_at`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b); those with `unlisted_at` NULL are counted in `bank_sync_accounts.waiting_row_count`. |
 
 A deleted Monize transaction keeps its ledger row (with `transaction_id`
 NULL). A deleted row therefore stays deleted: the next sync does not bring it
@@ -550,11 +550,13 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
 - **It stops waiting** when it is imported, merged, kept, replaced or added to
   the exceptions. A new link or cut-off date forgets every waiting row with
   `last_success_at`.
-- **A row the bank no longer lists** stops waiting when the person confirms a
-  preview without it; otherwise it would hold the account for ever with nothing
-  to decide. A sync nobody confirmed keeps it: one short answer from the bank
-  is not a decision. If the bank lists the row again later, it is a new row.
-- `waiting_row_count` is set with the rows, in the same transaction.
+- **A row the bank no longer lists** stops holding the account when the person
+  confirms a preview without it (`unlisted_at` is set); otherwise it would hold
+  the account for ever with nothing to decide. The row is kept: if the bank
+  lists it again, it is not imported but waits once more. A sync nobody
+  confirmed changes nothing about a row it was not given.
+- `waiting_row_count`, the rows with `unlisted_at` NULL, is set with the rows in
+  the same transaction. The daily sync reads it again just before each account.
 
 **The window after a partial import.** While any row waits, `last_success_at`
 does not move and the account still needs its preview, so the waiting rows stay

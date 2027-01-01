@@ -43,8 +43,7 @@ sync run. Re-linking leaves no waiting row.
 - Split `bankAccountNeedsPreview` into "never confirmed" (blocks) and "has rows
   to review" (does not). Callers: the daily sync, `syncConnection`, `syncAll`,
   the SimpleFIN check in `attemptAccountSync`, the account view.
-- Settle the window, ending a wait by absence, and the schedule (plan
-  section 4). Rewrite INV-BANKSYNC-004; INV-BANKSYNC-005 stays as it is.
+- Settle the window, absent rows and the schedule (plan section 4). Rewrite INV-BANKSYNC-004; INV-BANKSYNC-005 stays as it is.
 - Observe: one waiting row and one clear row: the daily sync imports the clear
   one, holds the other, and still does so 60 days later on SimpleFIN.
 

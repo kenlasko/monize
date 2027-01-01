@@ -1821,20 +1821,28 @@ describe("BankSyncWriterService", () => {
         },
       });
 
-    /** `keys` wait since an earlier write; the ledger holds nothing. */
-    function alreadyWaiting(...keys: string[]) {
+    /** What `loadWaitingRows` answers; the ledger holds nothing. */
+    function undecidedBefore(
+      before: { external_key: string; listed: boolean }[],
+    ) {
       ledger();
       const answer = manager.query.getMockImplementation()!;
       manager.query.mockImplementation(
         async (sql: string, params?: unknown[]) =>
           String(sql).includes("SELECT w.external_key")
-            ? keys.map((external_key) => ({ external_key }))
+            ? before
             : answer(sql, params),
       );
     }
+    const alreadyWaiting = (...keys: string[]) =>
+      undecidedBefore(
+        keys.map((external_key) => ({ external_key, listed: true })),
+      );
 
     const added = () =>
       statements("INSERT INTO bank_sync_waiting_rows").map((call) => call[1]);
+    const unlisted = () =>
+      statements("SET unlisted_at = CURRENT_TIMESTAMP").map((call) => call[1]);
     const settled = () =>
       statements("DELETE FROM bank_sync_waiting_rows").map((call) => call[1]);
     const imported = () =>
@@ -1888,12 +1896,30 @@ describe("BankSyncWriterService", () => {
       },
     );
 
-    it("drops a row the bank no longer lists when the person confirmed the preview", async () => {
+    it("lets go of the account, but keeps the row, when a confirmed preview did not list it", async () => {
       alreadyWaiting("ref:gone");
       await service.write(
         selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
       );
-      expect(settled()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(settled()).toEqual([]);
+      expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("does not import an unlisted row the bank lists again: it waits once more", async () => {
+      undecidedBefore([{ external_key: "ref:2", listed: false }]);
+      await service.write(input(rows()));
+      expect(imported()).toEqual(["ref:1"]);
+      expect(added()).toEqual([
+        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
+      ]);
+      expect(outcome()).toEqual({ moved: false, waiting: 1 });
+    });
+
+    it("an unlisted row the bank still leaves out holds nothing", async () => {
+      undecidedBefore([{ external_key: "ref:gone", listed: false }]);
+      await service.write(input(rows()));
+      expect(unlisted()).toEqual([]);
       expect(outcome()).toEqual({ moved: true, waiting: 0 });
     });
 
@@ -1902,6 +1928,7 @@ describe("BankSyncWriterService", () => {
       await service.write(input(rows()));
       expect(imported()).toEqual(["ref:1", "ref:2"]);
       expect(settled()).toEqual([]);
+      expect(unlisted()).toEqual([]);
       expect(outcome()).toEqual({ moved: false, waiting: 1 });
     });
 

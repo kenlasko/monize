@@ -917,8 +917,9 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     window, and bankAccountNeedsPreview keeps the daily sync and
                     the sync-all routes away. A row here claims no ledger key
                     (INV-BANKSYNC-001). linkAccount deletes the rows with the
-                    last success. A row missing from the bank's answer stops
-                    waiting only when the person confirms that preview.
+                    last success. A row missing from a preview the person
+                    confirmed stops holding the account (unlisted_at) and is
+                    kept, so it is not imported if the bank lists it again.
 Concurrency scope   bank account
 Retry semantics     A retried sync leaves the row waiting again.
 Crash semantics     The waiting rows commit with the rest of the write or not at

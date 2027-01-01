@@ -3777,8 +3777,8 @@ CREATE TABLE bank_sync_accounts (
     -- (docs/specs/import-duplicate-review.md section 4); above zero, the
     -- account needs its preview.
     held_duplicate_count INTEGER NOT NULL DEFAULT 0,
-    -- The account's rows in bank_sync_waiting_rows, set in the transaction that
-    -- writes them; above zero, the account needs its preview
+    -- The account's rows in bank_sync_waiting_rows with unlisted_at NULL, set in
+    -- the transaction that writes them; above zero, the account needs its preview
     -- (docs/specs/bank-sync.md section 7b).
     waiting_row_count INTEGER NOT NULL DEFAULT 0,
     bank_balance NUMERIC(24,8),
@@ -3847,6 +3847,9 @@ CREATE TABLE bank_sync_waiting_rows (
     external_key VARCHAR(255) NOT NULL,
     booking_date DATE NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Set when a confirmed preview no longer listed the row: it stops holding the
+    -- account, and is still not imported unasked if the bank lists it again.
+    unlisted_at TIMESTAMPTZ,
     CONSTRAINT uq_bank_sync_waiting_rows_key
       UNIQUE (bank_account_id, external_key)
 );

@@ -48,4 +48,12 @@ export class BankSyncWaitingRow {
 
   @CreateDateColumn({ type: "timestamptz", name: "created_at" })
   createdAt: Date;
+
+  /**
+   * Set when the person confirmed a preview the bank did not list the row in:
+   * it stops holding the account, and is still not imported unasked if the bank
+   * lists it again (which clears this).
+   */
+  @Column({ type: "timestamptz", name: "unlisted_at", nullable: true })
+  unlistedAt: Date | null;
 }

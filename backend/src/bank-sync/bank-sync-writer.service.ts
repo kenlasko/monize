@@ -77,7 +77,7 @@ import {
   type BankSyncSelection,
 } from "./bank-sync-selection";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
-import { loadWaitingKeys, updateWaitingRows } from "./bank-sync-waiting-rows";
+import { loadWaitingRows, updateWaitingRows } from "./bank-sync-waiting-rows";
 import type {
   BankImportPlan,
   PlannedBankRow,
@@ -144,8 +144,8 @@ export interface BankSyncWriteInput {
    * The rows the person chose in the preview (spec section 7b). Absent: every
    * new row is imported except one that already waits for a decision. Given:
    * exactly `importKeys` are imported, `excludeKeys` are written to the ledger
-   * as exceptions, and every other new row waits for a decision. The write refuses a key that is not
-   * a new row of the plan it re-makes under the lock.
+   * as exceptions, and every other new row waits for a decision. The write
+   * refuses a key that is not a new row of the plan it re-makes under the lock.
    */
   selection?: BankSyncSelection;
 }
@@ -450,7 +450,7 @@ export class BankSyncWriterService {
       }
 
       // 3d. The rows left undecided by an earlier write, under the same lock.
-      const waiting = await loadWaitingKeys(m, userId, bankAccountId);
+      const waiting = await loadWaitingRows(m, userId, bankAccountId);
 
       // 4. The user's import rules, loaded once for the batch.
       const rules = await this.rulesApplier.loadRulesFor(m, userId, "import");

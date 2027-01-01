@@ -383,22 +383,45 @@ export class BankSyncCronService
     );
   }
 
-  /** Whether the account's last success still predates the occurrence. */
+  /**
+   * Whether the account's last success still predates the occurrence, and no
+   * row was left for a decision since the run listed its accounts: a skip does
+   * not move `last_success_at`.
+   */
   private async stillOwed(
     userId: string,
     bankAccountId: string,
     occurrence: DailySyncOccurrence,
   ): Promise<boolean> {
     const rows = await withScopedDb(this.dataSource, async (m) =>
-      returnedRows<{ last_success_at: Date | null }>(
+      returnedRows<{
+        last_success_at: Date | null;
+        account_id: string | null;
+        backfill_through: string | null;
+        held_duplicate_count: number;
+        waiting_row_count: number;
+      }>(
         await m.query(
-          `SELECT last_success_at FROM bank_sync_accounts
+          `SELECT last_success_at, account_id, backfill_through,
+                  held_duplicate_count, waiting_row_count
+             FROM bank_sync_accounts
             WHERE id = $1 AND user_id = $2`,
           [bankAccountId, userId],
         ),
       ),
     );
-    return missedOccurrence(rows[0]?.last_success_at ?? null, occurrence);
+    const row = rows[0];
+    return (
+      row !== undefined &&
+      !bankAccountNeedsPreview({
+        accountId: row.account_id,
+        lastSuccessAt: row.last_success_at,
+        backfillThrough: row.backfill_through,
+        heldDuplicateCount: Number(row.held_duplicate_count),
+        waitingRowCount: Number(row.waiting_row_count),
+      }) &&
+      missedOccurrence(row.last_success_at, occurrence)
+    );
   }
 
   /** The user's linked bank accounts of active auto-sync connections, oldest first. */

@@ -197,8 +197,8 @@ export class BankSyncAccount {
 
   /**
    * How many rows of this account wait in `bank_sync_waiting_rows` for the
-   * person to decide (spec section 7b), set in the transaction that writes
-   * them. Above zero, the account needs its preview
+   * person to decide (spec section 7b; `unlisted_at` NULL), set in the
+   * transaction that writes them. Above zero, the account needs its preview
    * (`bankAccountNeedsPreview`).
    */
   @Column({ type: "integer", name: "waiting_row_count", default: 0 })

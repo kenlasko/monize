@@ -10,8 +10,12 @@
 -- and cleared when the account is linked anew. Deleting the bank account (a
 -- disconnect) deletes its rows.
 --
--- bank_sync_accounts.waiting_row_count is the number of those rows, set in the
--- same transaction; above zero, the account needs its preview
+-- unlisted_at is set when the person confirmed a preview the bank did not list
+-- the row in: there is nothing to decide, so it no longer holds the account, but
+-- it is still not imported unasked if the bank lists it again.
+--
+-- bank_sync_accounts.waiting_row_count is the number of rows with unlisted_at
+-- NULL, set in the same transaction; above zero, the account needs its preview
 -- (bankAccountNeedsPreview).
 --
 -- Rows skipped before this migration were never recorded, so none are added.
@@ -30,6 +34,7 @@ CREATE TABLE IF NOT EXISTS bank_sync_waiting_rows (
     external_key VARCHAR(255) NOT NULL,
     booking_date DATE NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    unlisted_at TIMESTAMPTZ,
     CONSTRAINT uq_bank_sync_waiting_rows_key
       UNIQUE (bank_account_id, external_key)
 );

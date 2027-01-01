@@ -100,12 +100,12 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
         `SELECT amount FROM transactions ORDER BY amount`,
       )
     ).map((t) => Number(t.amount));
-  /** The dates of the waiting rows, and the count the account carries for them. */
+  /** The dates of the rows that hold the account, and the count the account carries for them. */
   const waiting = async () => {
     const rows = await query<{ booking_date: string }>(
       `SELECT TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date
          FROM bank_sync_waiting_rows
-        WHERE bank_account_id = $1
+        WHERE bank_account_id = $1 AND unlisted_at IS NULL
         ORDER BY booking_date`,
       [bankAccountId],
     );
@@ -357,12 +357,19 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
       },
     );
 
-    it("gone from the bank's answer: confirming the preview without it ends the wait", async () => {
+    it("gone from the bank's answer: a preview confirmed without it releases the account, and the row is still not imported when it is back", async () => {
       bankReturns([CONFIRMED, LATER]);
       await confirm((keyOn) => ({ importKeys: [keyOn(daysAgo(1))] }));
-      expect(await registered()).toEqual([-50, -5]);
       expect(await waiting()).toEqual([]);
       expect(await needsPreview()).toBe(false);
+
+      await aDayPasses();
+      bankReturns([CONFIRMED, SKIPPED, LATER, AFTER]);
+      await cron.handleDailySync();
+
+      expect(await registered()).toEqual([-50, -7, -5]);
+      expect(await waiting()).toEqual([daysAgo(3)]);
+      expect(await needsPreview()).toBe(true);
     });
   });
 
@@ -391,6 +398,14 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
   });
 
   describe("re-linking the account", () => {
+    afterEach(async () => {
+      // Every stored row, those that no longer hold the account included.
+      const [{ n }] = await query<{ n: number }>(
+        `SELECT COUNT(*)::int AS n FROM bank_sync_waiting_rows`,
+      );
+      expect(n).toBe((await waiting()).length);
+    });
+
     it("to a new cut-off date leaves no waiting row behind", async () => {
       await link(accountId, daysAgo(20));
       expect(await waiting()).toEqual([]);
