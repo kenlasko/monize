@@ -496,6 +496,8 @@ interface PortfolioValuationWork {
 }
 
 export interface AllocationItem {
+  /** The security a "security" item is; absent on cash and tag items. */
+  securityId?: string;
   name: string;
   symbol: string | null;
   type: "cash" | "security" | "tag" | "untagged";

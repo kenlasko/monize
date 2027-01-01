@@ -853,22 +853,25 @@ export class PortfolioCalculationService {
      * the portfolio value or divides it before anything is rounded.
      */
     aggregate: FxAggregate;
+    /** Each converted balance `aggregate` is the sum of. */
+    balances: { account: Account; value: FxAggregate }[];
     fxComplete: boolean;
     missingRatePairs: string[];
   }> {
     const cash = new FxAggregate();
+    const balances: { account: Account; value: FxAggregate }[] = [];
     for (const a of accounts) {
       const balance = effectiveBalances.get(a.id) ?? Number(a.currentBalance);
-      cash.add(
-        await this.conversionToDefault(
-          balance,
-          a.currencyCode,
-          defaultCurrency,
-          rateCache,
-        ),
+      const converted = await this.conversionToDefault(
+        balance,
         a.currencyCode,
         defaultCurrency,
+        rateCache,
       );
+      cash.add(converted, a.currencyCode, defaultCurrency);
+      if (converted !== null) {
+        balances.push({ account: a, value: FxAggregate.of(converted) });
+      }
     }
     // The gap is returned, not only logged. A log is invisible to the API and to
     // every consumer downstream, so a caller had no way to tell this subtotal
@@ -882,6 +885,7 @@ export class PortfolioCalculationService {
     return {
       total: cash.knownSubtotalAt(places),
       aggregate: cash,
+      balances,
       fxComplete: cash.isComplete,
       missingRatePairs: cash.missingPairs,
     };
@@ -3315,6 +3319,7 @@ export class PortfolioCalculationService {
     const consolidated = new Map<
       string,
       {
+        securityId: string;
         name: string;
         symbol: string;
         currencyCode: string;
@@ -3344,6 +3349,7 @@ export class PortfolioCalculationService {
         const value = new FxAggregate();
         value.addConverted(convertedValue);
         consolidated.set(holding.securityId, {
+          securityId: holding.securityId,
           name: holding.name,
           symbol: holding.symbol,
           currencyCode: holdingCurrency,
@@ -3383,6 +3389,7 @@ export class PortfolioCalculationService {
     let colorIndex = 0;
     for (const item of consolidatedItems) {
       allocation.push({
+        securityId: item.securityId,
         name: item.name,
         symbol: item.symbol,
         type: "security",

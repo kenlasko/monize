@@ -24,6 +24,7 @@ describe('foldAllocationSlices', () => {
     expect(folded).toHaveLength(3);
     expect(folded.slice(0, 2)).toEqual(slices.slice(0, 2));
     expect(folded[2]).toEqual({
+      sliceId: 'other',
       name: 'Other (2)',
       fullName: 'Other (2)',
       value: 200,

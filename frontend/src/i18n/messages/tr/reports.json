@@ -51,6 +51,7 @@
       "realized-gains": "Gerçekleşen Kazanç ve Kayıplar",
       "portfolio-value": "Zaman İçinde Portföy Değeri",
       "investment-transactions": "Yatırım İşlem Geçmişi",
+      "asset-allocation": "Varlık Dağılımı",
       "security-type-allocation": "Menkul Kıymet Türü Dağılımı",
       "geographic-allocation": "Coğrafi/Borsa Dağılımı",
       "dividend-yield-growth": "Temettü Verimi ve Büyümesi",
@@ -102,6 +103,7 @@
       "realized-gains": "Vergi planlaması ve performans incelemesi için satılan menkul kıymetlerdeki gerçekleşen kazanç ve kayıpları takip edin.",
       "portfolio-value": "Toplam yatırım portföyü değerinizi geçmiş trendler ve dönem getirileriyle görselleştirin.",
       "investment-transactions": "Eylem, hesap ve tarihe göre filtreleme seçeneğiyle tüm yatırım işlemlerinin tam geçmişi.",
+      "asset-allocation": "Portföyünüzün her diliminin menkul kıymete, varlık sınıfına veya ülkeye göre nelerden oluştuğunu görün; her fonun yalnızca sayılan kısmı dahil edilir.",
       "security-type-allocation": "Varlık türüne göre portföy dağılımını görüntüleyin (hisseler, ETF'ler, yatırım fonları, tahviller) ve holdings'e ayrıntılı bakın.",
       "geographic-allocation": "Çeşitlendirme bilgileri için borsa ve bölgeye göre portföy coğrafi riskini analiz edin.",
       "dividend-yield-growth": "Temettü verimini, menkul kıymet bazında verimleri, yıldan yıla büyümeyi ve ödeme sıklığı analizini takip edin.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asya-Pasifik",
       "LATIN_AMERICA": "Latin Amerika",
       "AFRICA_MIDDLE_EAST": "Afrika ve Orta Doğu"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Gruplandır",
+    "total": "Toplam Portföy",
+    "noData": "Gösterilecek yatırım veya nakit yok.",
+    "sliceNotFound": "Bu dilim, bu hesaplar için artık portföyde değil.",
+    "cashDebt": "Hesaplardaki nakit, net {amount} borçtur ve gösterilmez.",
+    "shorts": "Açığa satış pozisyonları bu görünümde gösterilmez: {symbols}.",
+    "noneClassifiedAssetClass": "Bu varlıkların hiçbirinin henüz varlık sınıfı yok. Menkul kıymet formunda \"Varlık Sınıfı Dağılımı\" altına bir dağılım ekleyin.",
+    "noneClassifiedCountry": "Bu varlıkların hiçbirinin henüz ülkesi yok. Fon formunda \"Coğrafi dağılım\" altına bir dağılım ekleyin veya hissenin borsasını ayarlayın.",
+    "smallerSlices": "Daha küçük dilimler",
+    "notClassified": "Sınıflandırılmamış",
+    "colSlice": "Dilim",
+    "colSymbol": "Sembol",
+    "colSecurity": "Menkul kıymet",
+    "colAccount": "Hesap",
+    "colValue": "Değer",
+    "colPortion": "Pay",
+    "colShareOfSlice": "Dilim %",
+    "colShareOfPortfolio": "Portföy %",
+    "colFullValue": "Tam değer",
+    "colCounted": "Sayılan %",
+    "colCurrency": "Para birimi",
+    "colReason": "Neden",
+    "reasons": {
+      "noBreakdown": "Kayıtlı dağılım yok. Menkul kıymet formunda bir tane ekleyin.",
+      "partialBreakdown": "Kayıtlı dağılımın toplamı %100'den az.",
+      "typeHasNoClass": "Bu menkul kıymet türünün varlık sınıfı yoktur.",
+      "noCountryForExchange": "Borsasının ülkesi bilinmiyor. Borsayı menkul kıymet formunda ayarlayın.",
+      "typeHasNoCountry": "Yalnızca fonların ülke dağılımı olabilir."
     }
   },
   "securityTypeAllocation": {

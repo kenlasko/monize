@@ -51,6 +51,7 @@
       "realized-gains": "已实现收益与损失",
       "portfolio-value": "投资组合价值走势",
       "investment-transactions": "投资交易历史",
+      "asset-allocation": "资产配置",
       "security-type-allocation": "证券类型配置",
       "geographic-allocation": "地理/交易所配置",
       "dividend-yield-growth": "股息收益率与增长",
@@ -102,6 +103,7 @@
       "realized-gains": "追踪已卖出证券的已实现收益和损失，用于税务规划和绩效评估。",
       "portfolio-value": "可视化您的投资组合总价值，包含历史趋势和阶段回报。",
       "investment-transactions": "所有投资交易的完整历史，可按操作、账户和日期筛选。",
+      "asset-allocation": "按证券、资产类别或国家查看投资组合每个部分的构成，每只基金只计入相应的份额。",
       "security-type-allocation": "按资产类型（股票、ETF、共同基金、债券）查看投资组合配置，并可深入查看持仓。",
       "geographic-allocation": "按交易所和地区分析投资组合的地理敞口，获取多元化洞察。",
       "dividend-yield-growth": "追踪股息收益率、各证券收益率、同比增长和付款频率分析。",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "亚太",
       "LATIN_AMERICA": "拉丁美洲",
       "AFRICA_MIDDLE_EAST": "非洲和中东"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "分组方式",
+    "total": "投资组合总计",
+    "noData": "没有可显示的投资持仓或现金。",
+    "sliceNotFound": "对于这些账户，该部分已不在投资组合中。",
+    "cashDebt": "账户现金为净负债 {amount}，未显示。",
+    "shorts": "此视图不显示空头持仓：{symbols}。",
+    "noneClassifiedAssetClass": "这些持仓都还没有资产类别。请在证券表单的“资产类别配置”中添加拆分。",
+    "noneClassifiedCountry": "这些持仓都还没有国家。请在基金表单的“地域配置”中添加拆分，或设置股票的交易所。",
+    "smallerSlices": "较小的部分",
+    "notClassified": "未分类",
+    "colSlice": "部分",
+    "colSymbol": "代码",
+    "colSecurity": "证券",
+    "colAccount": "账户",
+    "colValue": "价值",
+    "colPortion": "计入金额",
+    "colShareOfSlice": "占该部分 %",
+    "colShareOfPortfolio": "占组合 %",
+    "colFullValue": "全部价值",
+    "colCounted": "计入 %",
+    "colCurrency": "货币",
+    "colReason": "原因",
+    "reasons": {
+      "noBreakdown": "未保存拆分。请在证券表单中添加。",
+      "partialBreakdown": "已保存的拆分合计不足 100%。",
+      "typeHasNoClass": "此类证券没有资产类别。",
+      "noCountryForExchange": "其交易所所属国家未知。请在证券表单中设置交易所。",
+      "typeHasNoCountry": "只有基金可以按国家拆分。"
     }
   },
   "securityTypeAllocation": {

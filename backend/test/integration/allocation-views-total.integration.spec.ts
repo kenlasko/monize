@@ -8,6 +8,7 @@ import {
 import { todayYMD } from "@/common/date-utils";
 import { requestContextStorage } from "@/common/request-context";
 import { ExchangeRateService } from "@/currencies/exchange-rate.service";
+import { AllocationBreakdownService } from "@/securities/allocation-breakdown.service";
 import { portfolioSummaryMemo } from "@/securities/portfolio-summary-memo";
 import { PortfolioService } from "@/securities/portfolio.service";
 import { SectorWeightingService } from "@/securities/sector-weighting.service";
@@ -127,6 +128,49 @@ describe("the allocation views of one portfolio (integration)", () => {
       country: 1800,
       cash: 600,
     });
+  });
+
+  it("break down into the slices each chart draws", async () => {
+    await requestContextStorage.run(
+      { userId, realUserId: userId },
+      async () => {
+        const breakdown = module.get(AllocationBreakdownService);
+        const weightings = module.get(SectorWeightingService);
+        const summary = await module
+          .get(PortfolioService)
+          .getPortfolioSummary(userId);
+        const assetClass = await weightings.getAssetClassWeightings(userId);
+        const country = await weightings.getCountryWeightings(userId);
+
+        const bySecurity = await breakdown.getBreakdown(userId, "security");
+        const byClass = await breakdown.getBreakdown(userId, "assetClass");
+        const byCountry = await breakdown.getBreakdown(userId, "country");
+
+        expect(bySecurity.slices.map((s) => [s.id, s.value])).toEqual(
+          summary.allocation.map((a) => [a.securityId ?? "cash", a.value]),
+        );
+        for (const [view, chart] of [
+          [byClass, assetClass],
+          [byCountry, country],
+        ] as const) {
+          expect(view.slices.map((s) => [s.id, s.value, s.percentage])).toEqual(
+            chart.items.map((i) => [i.id, i.totalValue, i.percentage]),
+          );
+          expect(view.unclassified?.value ?? 0).toBe(chart.unclassifiedValue);
+          expect(view.totalPortfolioValue).toBe(chart.totalPortfolioValue);
+        }
+        expect(byCountry.slices[0].items).toEqual([
+          expect.objectContaining({
+            symbol: "FND",
+            value: 720,
+            fullValue: 1200,
+            weightPercent: 60,
+            percentageOfSlice: 100,
+            percentageOfPortfolio: 40,
+          }),
+        ]);
+      },
+    );
   });
 
   it("fall back together to the stored rate when there is no live one", async () => {

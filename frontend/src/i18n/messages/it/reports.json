@@ -51,6 +51,7 @@
       "realized-gains": "Plusvalenze e minusvalenze realizzate",
       "portfolio-value": "Valore del portafoglio nel tempo",
       "investment-transactions": "Storico transazioni di investimento",
+      "asset-allocation": "Allocazione attività",
       "security-type-allocation": "Allocazione per tipo di titolo",
       "geographic-allocation": "Allocazione geografica/per borsa",
       "dividend-yield-growth": "Rendimento e crescita dei dividendi",
@@ -102,6 +103,7 @@
       "realized-gains": "Monitora plusvalenze e minusvalenze realizzate da titoli venduti per la pianificazione fiscale e la verifica del rendimento.",
       "portfolio-value": "Visualizza il valore totale del portafoglio investimenti con andamenti storici e rendimenti di periodo.",
       "investment-transactions": "Storico completo di tutte le transazioni di investimento con filtri per azione, conto e data.",
+      "asset-allocation": "Scopri cosa compone ogni fetta del tuo portafoglio per titolo, classe di attivo o paese, contando solo la parte pertinente di ogni fondo.",
       "security-type-allocation": "Visualizza l'allocazione del portafoglio per tipo di asset (azioni, ETF, fondi comuni, obbligazioni) con dettaglio sulle posizioni.",
       "geographic-allocation": "Analizza l'esposizione geografica del portafoglio per borsa e regione per valutare la diversificazione.",
       "dividend-yield-growth": "Monitora il rendimento dei dividendi, i rendimenti per titolo, la crescita anno su anno e la frequenza dei pagamenti.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asia-Pacifico",
       "LATIN_AMERICA": "America Latina",
       "AFRICA_MIDDLE_EAST": "Africa e Medio Oriente"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Raggruppa per",
+    "total": "Portafoglio totale",
+    "noData": "Nessun investimento o liquidità da mostrare.",
+    "sliceNotFound": "Quella fetta non è più nel portafoglio per questi conti.",
+    "cashDebt": "La liquidità dei conti è un debito netto di {amount} e non è mostrata.",
+    "shorts": "Le posizioni corte non sono mostrate in questa vista: {symbols}.",
+    "noneClassifiedAssetClass": "Nessuno di questi investimenti ha una classe di attivo. Aggiungi una ripartizione in \"Allocazione per classe di attivo\" nel modulo del titolo.",
+    "noneClassifiedCountry": "Nessuno di questi investimenti ha un paese. Aggiungi una ripartizione in \"Allocazione geografica\" nel modulo del fondo o imposta la borsa dell'azione.",
+    "smallerSlices": "Fette più piccole",
+    "notClassified": "Non classificato",
+    "colSlice": "Fetta",
+    "colSymbol": "Simbolo",
+    "colSecurity": "Titolo",
+    "colAccount": "Conto",
+    "colValue": "Valore",
+    "colPortion": "Quota",
+    "colShareOfSlice": "% della fetta",
+    "colShareOfPortfolio": "% del portafoglio",
+    "colFullValue": "Valore intero",
+    "colCounted": "% conteggiata",
+    "colCurrency": "Valuta",
+    "colReason": "Motivo",
+    "reasons": {
+      "noBreakdown": "Nessuna ripartizione salvata. Aggiungine una nel modulo del titolo.",
+      "partialBreakdown": "La ripartizione salvata è inferiore al 100%.",
+      "typeHasNoClass": "Questo tipo di titolo non ha una classe di attivo.",
+      "noCountryForExchange": "Il paese della sua borsa non è noto. Imposta la borsa nel modulo del titolo.",
+      "typeHasNoCountry": "Solo i fondi possono avere una ripartizione per paese."
     }
   },
   "securityTypeAllocation": {

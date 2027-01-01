@@ -36,6 +36,7 @@ const reportComponents: Record<string, React.LazyExoticComponent<React.Component
   'realized-gains': lazy(() => import('@/components/reports/RealizedGainsReport').then(m => ({ default: m.RealizedGainsReport }))),
   'portfolio-value': lazy(() => import('@/components/reports/PortfolioValueReport').then(m => ({ default: m.PortfolioValueReport }))),
   'investment-transactions': lazy(() => import('@/components/reports/InvestmentTransactionHistoryReport').then(m => ({ default: m.InvestmentTransactionHistoryReport }))),
+  'asset-allocation': lazy(() => import('@/components/reports/AssetAllocationReport').then(m => ({ default: m.AssetAllocationReport }))),
   'security-type-allocation': lazy(() => import('@/components/reports/SecurityTypeAllocationReport').then(m => ({ default: m.SecurityTypeAllocationReport }))),
   'geographic-allocation': lazy(() => import('@/components/reports/GeographicAllocationReport').then(m => ({ default: m.GeographicAllocationReport }))),
   'dividend-yield-growth': lazy(() => import('@/components/reports/DividendYieldGrowthReport').then(m => ({ default: m.DividendYieldGrowthReport }))),

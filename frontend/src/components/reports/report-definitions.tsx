@@ -263,6 +263,17 @@ export const builtInReports: Report[] = [
     ),
   },
   {
+    id: 'asset-allocation',
+    category: 'investment',
+    color: 'bg-violet-600',
+    icon: (
+      <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 3a9 9 0 109 9h-5a4 4 0 11-4-4V3z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 3.5A9 9 0 0120.5 9H15V3.5z" />
+      </svg>
+    ),
+  },
+  {
     id: 'security-type-allocation',
     category: 'investment',
     color: 'bg-blue-600',
