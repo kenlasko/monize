@@ -1,5 +1,6 @@
 import type { PendingAction } from '@/types/ai';
 import type { AiReviewItem } from '@/types/ai-review';
+import { TransactionStatus } from '@/types/transaction';
 
 /** A request as `GET /ai-review-requests` answers it; `overrides` win. */
 export function makeReviewItem(overrides: Partial<AiReviewItem> = {}): AiReviewItem {
@@ -15,6 +16,7 @@ export function makeReviewItem(overrides: Partial<AiReviewItem> = {}): AiReviewI
     emailReceipt: null,
     parserDraft: null,
     trade: null,
+    bankMatch: null,
     createdAt: '2026-09-01T10:00:00.000Z',
     expiresAt: '2026-10-01T10:00:00.000Z',
     transaction: {
@@ -32,6 +34,63 @@ export function makeReviewItem(overrides: Partial<AiReviewItem> = {}): AiReviewI
     ...overrides,
   };
 }
+
+/** An assistant's proposal to merge a bank row, as the inbox answers it. */
+export function makeBankMatchItem(overrides: Partial<AiReviewItem> = {}): AiReviewItem {
+  return makeReviewItem({
+    id: 'req-bank',
+    kind: 'bank_sync_match',
+    status: 'proposed',
+    instruction: 'Same amount two days apart at the same shop.',
+    ruleId: null,
+    ruleName: null,
+    bankMatch: {
+      decision: 'merge',
+      bank: BANK_ROW_ACTION.preview.bankRow!.bank,
+      assistantName: 'Claude Desktop',
+      reason: 'Same amount two days apart at the same shop.',
+    },
+    proposal: { action: BANK_ROW_ACTION },
+    ...overrides,
+  });
+}
+
+/** The card of a proposed merge (`BankRowProposalsService.buildCard`). */
+export const BANK_ROW_ACTION: Omit<PendingAction, 'status'> = {
+  actionId: 'act-bank',
+  type: 'decide_bank_row',
+  preview: {
+    accountName: 'Checking',
+    bankRow: {
+      decision: 'merge',
+      bank: {
+        date: '2026-09-01',
+        amount: '-25.0000',
+        currencyCode: 'USD',
+        payee: 'ALLEGRO SP Z O O',
+        description: 'Card purchase',
+        reference: 'REF-9',
+      },
+      entry: {
+        transactionId: 'tx-1',
+        date: '2026-08-30',
+        payee: 'Allegro',
+        category: 'Groceries',
+        description: null,
+        reference: null,
+        status: TransactionStatus.UNRECONCILED,
+        isTransfer: false,
+        isSplit: false,
+        transferAccount: null,
+      },
+      movesDate: true,
+      assistantName: 'Claude Desktop',
+    },
+  },
+  descriptor: { type: 'decide_bank_row', actionId: 'act-bank', decision: 'merge' },
+  signature: 'sig-bank',
+  expiresAt: 1_900_000_000_000,
+};
 
 /** The rebuilt confirmation card of a proposed split. */
 export const PROPOSED_ACTION = {

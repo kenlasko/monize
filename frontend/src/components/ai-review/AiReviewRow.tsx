@@ -69,11 +69,13 @@ export function AiReviewRow({
   wrapped = false,
 }: AiReviewRowProps) {
   const t = useTranslations('aiReview');
+  // The decisions carry the names the bank sync preview gives them.
+  const tDecision = useTranslations('import.preview.duplicate.choice');
   const { cellPadding } = useTableDensity(density);
   const cell = `${cellPadding} align-top`;
   const { formatDate } = useDateFormat();
   const { formatCurrency, formatNumber, formatShareQuantity } = useNumberFormat();
-  const { transaction, proposal, parserDraft, trade } = item;
+  const { transaction, proposal, parserDraft, trade, bankMatch } = item;
   const draftIds = parserDraft ? draftParserIds(parserDraft) : [];
 
   const action = proposal && 'action' in proposal ? proposal.action : null;
@@ -86,14 +88,19 @@ export function AiReviewRow({
   const tradeRequest = item.kind === 'email_trade';
   const tradeCurrency = action?.preview.securityCurrency ?? trade?.currency ?? null;
 
-  const dateText = transaction
+  // A bank row's own date and amount: the decision is about it, and the card shows the transaction beside it.
+  const dateText = bankMatch
+    ? formatDate(bankMatch.bank.date)
+    : transaction
     ? formatDate(transaction.date)
     : trade
       ? formatDate(trade.date)
       : parserDraft || tradeRequest
         ? formatDate(new Date(item.createdAt))
         : '';
-  const amountText = transaction
+  const amountText = bankMatch
+    ? formatCurrency(Number(bankMatch.bank.amount), bankMatch.bank.currencyCode)
+    : transaction
     ? formatCurrency(transaction.amount, transaction.currencyCode)
     : trade
       ? tradeCurrency
@@ -104,7 +111,11 @@ export function AiReviewRow({
   const requestContent = (
     <>
       <div className="font-medium">
-        {parserDraft ? (
+        {bankMatch ? (
+          (bankMatch.bank.payee ?? bankMatch.bank.description ?? (
+            <span className="text-gray-500 dark:text-gray-400">{t('row.noPayee')}</span>
+          ))
+        ) : parserDraft ? (
           t('row.parserDraft', { count: parserDraft.emailCount, domain: parserDraft.domain })
         ) : trade ? (
           t('row.trade', {
@@ -127,7 +138,13 @@ export function AiReviewRow({
         )}
       </div>
       <div className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-        {parserDraft ? (
+        {bankMatch ? (
+          bankMatch.assistantName ? (
+            t('row.bankMatch', { decision: tDecision(bankMatch.decision), assistant: bankMatch.assistantName })
+          ) : (
+            t('row.bankMatchMonize', { decision: tDecision(bankMatch.decision) })
+          )
+        ) : parserDraft ? (
           <Link href="/email-receipts?tab=emails" className="text-blue-600 hover:underline dark:text-blue-400">
             {t('row.viewEmailReceipts')}
           </Link>
@@ -169,7 +186,11 @@ export function AiReviewRow({
       </div>
       {/* A parser draft request's instruction is the fixed text an agent reads, not a sentence for the person. */}
       {/* A receipt request's fixed instruction is shown in the reader's language; a rule's is their own words. */}
-      {!parserDraft && (
+      {/* A bank row's is the assistant's reason, and absent when it gave none. */}
+      {bankMatch?.reason && (
+        <p className="mt-1 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{bankMatch.reason}</p>
+      )}
+      {!parserDraft && !bankMatch && (
         <p className="mt-1 whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">
           {item.instructionKey ? t(`row.receiptInstruction.${item.instructionKey}`) : item.instruction}
         </p>

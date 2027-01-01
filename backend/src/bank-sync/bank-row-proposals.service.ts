@@ -30,6 +30,7 @@ import {
   type WaitingPair,
 } from "./bank-row-pairs";
 import {
+  DEFAULT_BANK_ROW_REASON,
   MAX_BANK_ROW_PROPOSALS,
   MAX_BANK_ROWS_LISTED,
   type BankRowDecision,
@@ -40,9 +41,6 @@ import {
   type LlmWaitingBankRows,
   type StoredBankRowProposal,
 } from "./bank-row-decisions.types";
-
-/** Stored when the assistant gave no reason: the column is NOT NULL. */
-export const DEFAULT_BANK_ROW_REASON = "No reason given.";
 
 /** The refusals the tool and the approval share. */
 export function bankRowNotWaiting(): ConflictException {

@@ -13,6 +13,8 @@ export type BankRowDecision = (typeof BANK_ROW_DECISIONS)[number];
 export const MAX_BANK_ROW_PROPOSALS = 25;
 /** Waiting rows one list returns; rows with no open proposal come first. */
 export const MAX_BANK_ROWS_LISTED = 50;
+/** Stored when the assistant gave no reason: the column is NOT NULL. */
+export const DEFAULT_BANK_ROW_REASON = "No reason given.";
 /** Entries the decision log lists. */
 export const MAX_BANK_ROW_LOG_ENTRIES = 50;
 

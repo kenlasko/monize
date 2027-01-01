@@ -19,7 +19,8 @@
     "all": "All",
     "email_receipt": "Email receipts",
     "transaction_review": "Rules",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Bank sync"
   },
   "status": {
     "pending": "Pending",
@@ -62,7 +63,9 @@
     "parserDraftReady": "Draft profile ready. <link>Test and approve it in the profile settings</link>.",
     "tradePending": "A trade from an email, not read yet",
     "tradeEmail": "Trade confirmation email",
-    "parserDraftIds": "Draft profile IDs: {ids}"
+    "parserDraftIds": "Draft profile IDs: {ids}",
+    "bankMatch": "Bank sync: {decision}. Proposed by {assistant}.",
+    "bankMatchMonize": "Bank sync: {decision}. Proposed by the AI assistant in Monize."
   },
   "actions": {
     "dismiss": "Dismiss"

@@ -1,3 +1,4 @@
+import { DEFAULT_BANK_ROW_REASON } from "../bank-sync/bank-row-decisions.types";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { RECEIPT_PARSED_INSTRUCTION } from "../email-receipts/pipeline/receipt-instructions";
 import { DataSource } from "typeorm";
@@ -2034,6 +2035,7 @@ describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
       decision: "merge",
       bank,
       assistantName: "Claude Desktop",
+      reason: item.instruction,
     });
     expect(item.proposal).toEqual({ action: card() });
     expect(bankRows.buildCard).toHaveBeenCalledWith(
@@ -2053,6 +2055,15 @@ describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
     await expect(service.buildApprovalCard(USER, REQ)).rejects.toThrow(
       "db down",
     );
+  });
+
+  it("says there is no reason when the assistant gave none", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      proposed({ instruction: DEFAULT_BANK_ROW_REASON }),
+    ]);
+    const [item] = await service.listInbox(USER);
+    expect(item.bankMatch?.reason).toBeNull();
   });
 
   it("is null for other kinds and for a proposal without its parts", async () => {

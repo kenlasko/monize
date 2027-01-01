@@ -6,10 +6,8 @@ import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { TransactionStatus } from "../transactions/entities/transaction.entity";
 import * as pairs from "./bank-row-pairs";
 import type { WaitingPair } from "./bank-row-pairs";
-import {
-  BankRowProposalsService,
-  DEFAULT_BANK_ROW_REASON,
-} from "./bank-row-proposals.service";
+import { DEFAULT_BANK_ROW_REASON } from "./bank-row-decisions.types";
+import { BankRowProposalsService } from "./bank-row-proposals.service";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),

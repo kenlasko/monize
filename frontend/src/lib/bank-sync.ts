@@ -1,6 +1,7 @@
 import apiClient from './api';
 import { dedupe, invalidateBalanceCaches, invalidateCache } from './apiCache';
 import { isUnknownSyncOutcome } from './bank-sync-outcome';
+import type { BankRowDecisionEntry, BankRowUndoResult } from '@/types/bank-row-decisions';
 import type {
   BankInstitution,
   BankSyncAccount,
@@ -301,6 +302,35 @@ export const bankSyncApi = {
         { keys: [...keys] },
       );
       return response.data;
+    } finally {
+      invalidateCache('bank-sync:');
+    }
+  },
+
+  /** The decisions an assistant proposed and the person approved, newest first. */
+  listDecisions: async (): Promise<BankRowDecisionEntry[]> =>
+    dedupe(
+      'bank-sync:decisions',
+      async () => (await apiClient.get<BankRowDecisionEntry[]>('/bank-sync/decisions')).data,
+      30_000,
+    ),
+
+  /**
+   * Undo one decision: the transaction gets its old date, reference and status
+   * back and the bank row waits for a decision again. Answers 409 with the
+   * reason when the transaction was reconciled, changed or deleted since.
+   */
+  undoDecision: async (id: string): Promise<BankRowUndoResult> => {
+    try {
+      const response = await apiClient.post<BankRowUndoResult>(
+        `/bank-sync/decisions/${id}/undo`,
+      );
+      // A merge moved the transaction's date, so its undo moves it back.
+      invalidateBalanceCaches();
+      return response.data;
+    } catch (error) {
+      if (isUnknownSyncOutcome(error)) invalidateBalanceCaches();
+      throw error;
     } finally {
       invalidateCache('bank-sync:');
     }

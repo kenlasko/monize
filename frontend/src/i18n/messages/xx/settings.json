@@ -2090,6 +2090,39 @@
       "stopped": "[XX-Syncing stopped-XX]",
       "resume": "[XX-Resume syncing-XX]",
       "lastKnownConnected": "[XX-SimpleFIN was connected at the last successful check.-XX]"
+    },
+    "decisions": {
+      "title": "[XX-Decisions an assistant proposed-XX]",
+      "description": "[XX-What an AI assistant proposed for possible duplicates and you approved, newest first. Undo gives your transaction its old date, reference and status back, and the bank transaction waits for a decision again.-XX]",
+      "empty": "[XX-Nothing yet. An AI assistant can propose what to do with possible duplicates; its proposals wait in the AI review inbox until you approve them.-XX]",
+      "openInbox": "[XX-Open the AI review inbox-XX]",
+      "loading": "[XX-Loading the decisions...-XX]",
+      "loadFailed": "[XX-Could not load the decisions-XX]",
+      "retry": "[XX-Try again-XX]",
+      "noPayee": "[XX-No payee-XX]",
+      "bankRow": "[XX-{account}, bank date {date}-XX]",
+      "by": "[XX-Approved {time}, proposed by {assistant}-XX]",
+      "byMonize": "[XX-Approved {time}, proposed by the AI assistant in Monize-XX]",
+      "changed": {
+        "date": "[XX-Date: {before} to {after}-XX]",
+        "reference": "[XX-Reference: {before} to {after}-XX]",
+        "status": "[XX-Status: {before} to {after}-XX]"
+      },
+      "noReference": "[XX-none-XX]",
+      "undoneAt": "[XX-Undone {time}-XX]",
+      "transactionDeleted": "[XX-The transaction was deleted-XX]",
+      "viewTransaction": "[XX-View transaction-XX]",
+      "undo": "[XX-Undo-XX]",
+      "undoNamed": "[XX-Undo the decision about {payee}-XX]",
+      "undoDialog": {
+        "title": "[XX-Undo this decision?-XX]",
+        "merge": "[XX-Your transaction gets its old date, reference and status back, and the bank transaction waits for a decision again.-XX]",
+        "other": "[XX-Your transaction does not change. The bank transaction waits for a decision again.-XX]",
+        "confirm": "[XX-Undo decision-XX]"
+      },
+      "undone": "[XX-The decision was undone. The bank transaction waits for a decision again.-XX]",
+      "undoneNotOffered": "[XX-The decision was undone. The bank transaction will not be offered again: it is too old, dated before the start date, or its bank account is no longer linked.-XX]",
+      "undoFailed": "[XX-Could not undo the decision-XX]"
     }
   },
   "documents": {

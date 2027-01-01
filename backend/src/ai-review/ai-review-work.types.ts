@@ -360,7 +360,10 @@ export interface AiReviewInboxParserDraft {
 export type AiReviewInboxBankMatch = Pick<
   StoredBankRowProposal,
   "decision" | "bank" | "assistantName"
->;
+> & {
+  /** Why, in the assistant's own words; null when it gave none. */
+  reason: string | null;
+};
 
 /** One inbox entry: the request, its transaction and, when proposed, the card. */
 export interface AiReviewInboxItem {

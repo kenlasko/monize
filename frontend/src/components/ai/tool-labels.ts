@@ -16,6 +16,7 @@ const LABELLED_TOOLS = new Set([
   'manage_payees',
   'manage_securities',
   'lookup_securities',
+  'bank_sync_matches',
 ]);
 
 /** The `ai` namespace translator, as much of it as the labels need. */

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@/test/render';
 import { AiReviewRow } from './AiReviewRow';
-import { makeDividendTradeItem, makeReviewItem, makeTradeItem, PROPOSED_ACTION, TRADE_ACTION } from './ai-review-fixtures';
+import { makeBankMatchItem, makeDividendTradeItem, makeReviewItem, makeTradeItem, PROPOSED_ACTION, TRADE_ACTION } from './ai-review-fixtures';
 import type { AiReviewItem } from '@/types/ai-review';
 
 function renderRow(item: AiReviewItem) {
@@ -347,6 +347,44 @@ describe('AiReviewRow', () => {
     it('spans the card row across the extra column', () => {
       const { container } = renderSelectable(proposed());
       expect(container.querySelector('td[colspan="5"]')).not.toBeNull();
+    });
+  });
+
+  describe('an assistant decision about a bank row (bank_sync_match)', () => {
+    it('shows the bank row, the decision, who proposed it, why, and its card', () => {
+      renderRow(makeBankMatchItem());
+      expect(screen.getByText('ALLEGRO SP Z O O')).toBeInTheDocument();
+      expect(screen.getByText('Bank sync: Merge. Proposed by Claude Desktop.')).toBeInTheDocument();
+      expect(screen.getByText('Same amount two days apart at the same shop.')).toBeInTheDocument();
+      expect(screen.getByText('Merge with the bank transaction')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+      expect(screen.queryByText('Requested manually')).not.toBeInTheDocument();
+    });
+
+    it('shows no made-up reason, and names the assistant inside Monize', () => {
+      const item = makeBankMatchItem();
+      renderRow(
+        makeBankMatchItem({
+          instruction: 'No reason given.',
+          bankMatch: {
+            ...item.bankMatch!,
+            decision: 'keep',
+            assistantName: null,
+            reason: null,
+            bank: { ...item.bankMatch!.bank, payee: null, description: null },
+          },
+        }),
+      );
+      expect(screen.queryByText('No reason given.')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('Bank sync: Keep mine. Proposed by the AI assistant in Monize.'),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText('No payee').length).toBeGreaterThan(0);
+    });
+
+    it('says why a proposal can no longer be applied', () => {
+      renderRow(makeBankMatchItem({ proposal: { error: 'Your transaction has changed.' } }));
+      expect(screen.getByRole('alert')).toHaveTextContent('Your transaction has changed.');
     });
   });
 
