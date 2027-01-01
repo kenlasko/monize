@@ -83,6 +83,9 @@ sync run. Re-linking leaves no waiting row.
   ids and open `/settings/bank-sync?review=<id>`; several accounts show a short
   list. `notification-target.contract.test.ts` reads the targets from the
   backend source.
+- A daily sync can also make a skipped row wait again (it was unlisted and the
+  bank lists it again). The write's result carries only `heldDuplicates`, so
+  nothing is sent for it yet.
 
 ### 8/10 Inside the review
 

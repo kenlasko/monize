@@ -74,7 +74,8 @@ Made in #3488:
   (`simplefinBatchWindow`). After about five weeks the batch ends before today and
   newer rows are not offered until the waiting row is decided. That already holds
   for a row left alone since #3488, as it did for a held duplicate; with a daily
-  sync on such an account it would stop new rows silently. The proposal:
+  sync on such an account it would stop new rows silently. Enable Banking asks for
+  the whole window, and many banks refuse dates older than about 90 days. The proposal:
   `last_success_at` moves with each sync, because INV-BANKSYNC-005 no longer
   depends on the window, and the review reads from the oldest waiting
   `booking_date` instead. 2/10 settles it in the specification.
