@@ -1,4 +1,5 @@
 import { EntityManager } from "typeorm";
+import { lockOwnedBudgets } from "../budgets/budget-locks.util";
 import { skipDeleteAudit } from "../common/db/delete-audit";
 
 /**
@@ -209,6 +210,7 @@ export async function deleteAllUserData(
     "DELETE FROM notification_portfolio_state WHERE user_id = $1",
     [userId],
   );
+  await lockOwnedBudgets(manager, userId);
   await manager.query(
     `DELETE FROM budget_period_buckets WHERE budget_period_id IN
      (SELECT bp.id FROM budget_periods bp

@@ -20,6 +20,8 @@ import {
   Transaction,
   TransactionStatus,
 } from "@/transactions/entities/transaction.entity";
+import { deleteAllUserData } from "@/backup/restore-wipe";
+import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import {
   cleanTables,
@@ -497,6 +499,45 @@ describe("recalculating a closed budget period (integration)", () => {
     });
   });
 
+  it("counts a foreign amount once its exchange rate is stored", async () => {
+    await db.query(
+      `INSERT INTO currencies (code, name, symbol, decimal_places, is_active)
+       VALUES ('USD', 'US Dollar', '$', 2, true),
+              ('XZZ', 'Test Currency', 'X', 2, true)
+       ON CONFLICT (code) DO NOTHING`,
+    );
+    await db.query(
+      "DELETE FROM exchange_rates WHERE 'XZZ' IN (from_currency, to_currency)",
+    );
+    const { line } = await seedExample();
+    const foreign = await createTestAccount(db, aliceId, {
+      name: "Foreign",
+      currencyCode: "XZZ",
+    });
+    await post(groceriesId, "2026-01-30", -60, {
+      accountId: foreign.id,
+      currencyCode: "XZZ",
+    });
+    expect(await settle()).toBe(true);
+    expect((await lineRows(line.id))[0][0]).toBe(550);
+    // Nothing new is stored, so a read does not work the month out again.
+    expect(await settle()).toBe(false);
+
+    await db.query(
+      `INSERT INTO exchange_rates (from_currency, to_currency, rate, rate_date)
+       VALUES ('USD', 'XZZ', 2, '2026-01-29')`,
+    );
+    expect(await settle()).toBe(true);
+    expect(await lineRows(line.id)).toEqual([
+      [580, 0, 600, 20],
+      [0, 20, 620, 0],
+    ]);
+    expect(await marks()).toEqual([]);
+    await db.query(
+      "DELETE FROM exchange_rates WHERE 'XZZ' IN (from_currency, to_currency)",
+    );
+  });
+
   it("is done before the budget is read", async () => {
     const { budget, line } = await seedExample();
     await post(groceriesId, "2026-01-30", -30);
@@ -758,6 +799,26 @@ describe("recalculating a closed budget period (integration)", () => {
         "fulfilled",
         "fulfilled",
       ]);
+    });
+
+    it("does not deadlock with a wipe of the person's data", async () => {
+      await seedExample();
+      await post(groceriesId, "2026-01-30", -30);
+      const held = await holdLock(
+        db,
+        "SELECT id FROM budget_periods ORDER BY period_start LIMIT 1 FOR UPDATE",
+      );
+      const settling = settle();
+      await waitForLockWaiters(db, 1, { blockedBy: held });
+      const wiping = withUserContext(aliceId, () =>
+        withScopedDb(harness.app, (m) => deleteAllUserData(aliceId, m)),
+      );
+      await waitForLockWaiters(db, 2);
+      await held.release();
+
+      expect(await settling).toBe(true);
+      await wiping;
+      expect(await db.query("SELECT id FROM budgets")).toEqual([]);
     });
 
     it("waits for a close in progress and recalculates what it wrote", async () => {

@@ -1108,25 +1108,28 @@ export class BudgetsService {
   ): Promise<void> {
     await this.findOne(userId, budgetId);
 
-    const budgetCategory = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).findOne({
+    await withScopedDb(this.dataSource, async (m) => {
+      // The budget first, as a recalculation of its closed periods takes it: the
+      // delete cascades to the line's period rows, which that run updates.
+      await m.getRepository(Budget).findOne({
+        where: { id: budgetId, userId },
+        lock: { mode: "for_no_key_update" },
+      });
+      const repo = m.getRepository(BudgetCategory);
+      const budgetCategory = await repo.findOne({
         where: { id: categoryId, budgetId },
-      }),
-    );
-
-    if (!budgetCategory) {
-      throw new NotFoundException(
-        tr(
-          "errors.budgets.budgetCategoryNotFound",
-          `Budget category with ID ${categoryId} not found`,
-          { id: categoryId },
-        ),
-      );
-    }
-
-    await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).remove(budgetCategory),
-    );
+      });
+      if (!budgetCategory) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.budgetCategoryNotFound",
+            `Budget category with ID ${categoryId} not found`,
+            { id: categoryId },
+          ),
+        );
+      }
+      await repo.remove(budgetCategory);
+    });
     this.invalidateCategoryActuals(budgetId);
   }
 

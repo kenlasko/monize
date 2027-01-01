@@ -29,6 +29,8 @@ export interface PeriodActuals {
   outsideTransferIncomeAggregate: FxAggregate;
   /** `resolveBudgetIncome` over the same read (the summary's linked income). */
   linkedIncome: number;
+  /** Whether a row was left out because no exchange rate is stored for it. */
+  rateMissing: boolean;
 }
 
 /**
@@ -81,12 +83,17 @@ export async function readPeriodActuals(
       lineAggregates.set(bc.id, resolveCategorySpentAggregate(bc, spending));
     }
   }
+  const outsideTransferIncomeAggregate =
+    resolveOutsideTransferIncomeAggregate(spending);
   return {
     lines,
     lineAggregates,
     outsideTransferIncome: resolveOutsideTransferIncome(spending),
-    outsideTransferIncomeAggregate:
-      resolveOutsideTransferIncomeAggregate(spending),
+    outsideTransferIncomeAggregate,
     linkedIncome: resolveBudgetIncome(budgetCategories, spending),
+    rateMissing: [
+      ...lineAggregates.values(),
+      outsideTransferIncomeAggregate,
+    ].some((aggregate) => aggregate.missingPairs.length > 0),
   };
 }

@@ -14982,7 +14982,9 @@ Status              enforced
 ```
 
 An exchange rate stored later, a category moved under another parent and an
-edit to the budget are not changes to a transaction, so they mark nothing.
+edit to the budget are not changes to a transaction, so they mark nothing. A
+month recalculated while a rate was missing keeps its mark with the number of
+rates stored for it (`rates_seen`), and is due again once that number changes.
 `docs/specs/budget-closed-period-recalculation.md` has the decisions, and what
 a period without saved settings can and cannot tell apart.
 

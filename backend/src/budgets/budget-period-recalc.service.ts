@@ -5,8 +5,10 @@ import {
   moneyDecimalsForCode,
 } from "../common/currency-places.util";
 import { returnedRows } from "../common/db/query-result";
+import { FX_MAX_RATE_AGE_DAYS } from "../common/time-series/fx-rate-resolver";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
 import { withUserContext } from "../common/db/with-context";
+import { lockOwnedBudgets } from "./budget-locks.util";
 import { parseCloseSettings } from "./budget-close-settings";
 import { getFollowingMonthPeriodDates } from "./budget-date.utils";
 import { readPeriodActuals } from "./budget-period-actuals";
@@ -22,8 +24,18 @@ import { effectiveLineBudget } from "./budget-rollover.util";
 import { Budget } from "./entities/budget.entity";
 import { BudgetBucket } from "./entities/budget-bucket.entity";
 import { BudgetPeriod, PeriodStatus } from "./entities/budget-period.entity";
+import { BudgetLedgerChange } from "./entities/budget-ledger-change.entity";
 import { BudgetPeriodBucket } from "./entities/budget-period-bucket.entity";
 import { BudgetPeriodCategory } from "./entities/budget-period-category.entity";
+
+/**
+ * How many exchange rates are stored that a day of month `c.month` can be
+ * converted with: on or before it, and no older than a rate may be.
+ */
+const RATES_STORED_SQL = `(
+  SELECT COUNT(*) FROM exchange_rates e
+   WHERE e.rate_date >= c.month - ${FX_MAX_RATE_AGE_DAYS}
+     AND e.rate_date < c.month + INTERVAL '1 month')`;
 
 /**
  * Recalculates a person's closed budget periods whose month's transactions
@@ -51,12 +63,19 @@ export class BudgetPeriodRecalcService {
     return this.completed;
   }
 
-  /** Whether the person has a changed month left, in the caller's snapshot. */
+  /**
+   * Whether the person has a month to recalculate, in the caller's snapshot: one
+   * that changed, or one left short by a missing exchange rate for which rates
+   * have been stored since.
+   */
   async hasPending(m: EntityManager, userId: string): Promise<boolean> {
     return (
       returnedRows(
         await m.query(
-          "SELECT 1 FROM budget_ledger_changes WHERE user_id = $1 LIMIT 1",
+          `SELECT 1 FROM budget_ledger_changes c
+            WHERE c.user_id = $1
+              AND (c.rates_seen IS NULL OR c.rates_seen <> ${RATES_STORED_SQL})
+            LIMIT 1`,
           [userId],
         ),
       ).length > 0
@@ -106,14 +125,7 @@ export class BudgetPeriodRecalcService {
    * change still uncommitted at the delete keeps its mark for the next run.
    */
   private async recalculate(m: EntityManager, userId: string): Promise<void> {
-    // FOR NO KEY UPDATE: a close inserts the next period while holding the open
-    // one, and its foreign-key check must not wait for this.
-    const budgetIds = returnedRows<{ id: string }>(
-      await m.query(
-        "SELECT id FROM budgets WHERE user_id = $1 ORDER BY id FOR NO KEY UPDATE",
-        [userId],
-      ),
-    ).map((row) => row.id);
+    const budgetIds = await lockOwnedBudgets(m, userId);
     const months = new Set(
       returnedRows<{ month: string }>(
         await m.query(
@@ -125,10 +137,39 @@ export class BudgetPeriodRecalcService {
     );
     if (months.size === 0 || budgetIds.length === 0) return;
 
+    // Counted before the ledger is read: a rate stored in between makes the
+    // month due once more, never missed.
+    const ratesSeen = returnedRows<{ month: string; stored: string }>(
+      await m.query(
+        `SELECT TO_CHAR(c.month, 'YYYY-MM') AS month,
+                ${RATES_STORED_SQL} AS stored
+           FROM (SELECT TO_DATE(t, 'YYYY-MM') AS month
+                   FROM unnest($1::text[]) AS t) c`,
+        [[...months]],
+      ),
+    );
     const first = `${[...months].sort()[0]}-01`;
     await this.lockPeriods(m, budgetIds, first);
+    const rateMissing = new Set<string>();
     for (const budgetId of budgetIds) {
-      await this.recalculateBudget(m, userId, budgetId, months, first);
+      const found = await this.recalculateBudget(
+        m,
+        userId,
+        budgetId,
+        months,
+        first,
+      );
+      found.forEach((month) => rateMissing.add(month));
+    }
+    const waiting = ratesSeen.filter(({ month }) => rateMissing.has(month));
+    if (waiting.length > 0) {
+      await m.getRepository(BudgetLedgerChange).insert(
+        waiting.map(({ month, stored }) => ({
+          userId,
+          month: `${month}-01`,
+          ratesSeen: stored,
+        })),
+      );
     }
   }
 
@@ -158,13 +199,15 @@ export class BudgetPeriodRecalcService {
     }
   }
 
+  /** Returns the marked months an exchange rate was missing for. */
   private async recalculateBudget(
     m: EntityManager,
     userId: string,
     budgetId: string,
     months: ReadonlySet<string>,
     first: string,
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const rateMissing: string[] = [];
     const periods = await m
       .getRepository(BudgetPeriod)
       .createQueryBuilder("p")
@@ -181,7 +224,7 @@ export class BudgetPeriodRecalcService {
           month <= period.periodEnd.slice(0, 7),
       );
     // An open period's actuals are read live: its mark has nothing to do.
-    if (!periods.some(isMarked)) return;
+    if (!periods.some(isMarked)) return rateMissing;
 
     // The buckets before their rows, and FOR SHARE, as the close takes them.
     const buckets = await m.getRepository(BudgetBucket).find({
@@ -197,7 +240,7 @@ export class BudgetPeriodRecalcService {
         "categories.category",
       ],
     });
-    if (!stored) return;
+    if (!stored) return rateMissing;
     const budget = { ...stored, buckets };
     const places = await loadCurrencyPlaces(m, [budget.currencyCode]);
     const decimals = moneyDecimalsForCode(places, budget.currencyCode);
@@ -239,6 +282,9 @@ export class BudgetPeriodRecalcService {
             basis: settings.basis,
           })
         : null;
+      if (actuals?.rateMissing) {
+        rateMissing.push(period.periodStart.slice(0, 7));
+      }
       const restated = restateClosedPeriod({
         period,
         settings,
@@ -249,6 +295,7 @@ export class BudgetPeriodRecalcService {
       await this.write(m, period, restated);
       carries = restated.carries;
     }
+    return rateMissing;
   }
 
   private async loadRows(m: EntityManager, period: BudgetPeriod) {

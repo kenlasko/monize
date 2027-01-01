@@ -79,6 +79,7 @@ const actuals = (
   outsideTransferIncome: 0,
   outsideTransferIncomeAggregate: new FxAggregate(),
   linkedIncome: 0,
+  rateMissing: false,
   ...overrides,
 });
 
@@ -341,6 +342,32 @@ describe("restateClosedPeriod", () => {
       rolloverOut: 40,
     });
     expect(restate(5000, 350)).toMatchObject({
+      budgetedAmount: 500,
+      rolloverOut: 150,
+    });
+  });
+
+  it("allocates from income on a line the period has no row for", () => {
+    const pay = line("pay", {
+      isIncome: true,
+      rolloverType: RolloverType.NONE,
+    });
+    const budget = budgetOf([pay, line("food", { amount: 10 })], {
+      incomeLinked: true,
+    });
+    const january = period([["food", 400, 0, 350, 50]]);
+    const restated = restateClosedPeriod({
+      ...base,
+      period: january,
+      settings: closedPeriodSettings(
+        budget,
+        january,
+        closeSettingsOf(budget, new Set(["food"]), []),
+      ),
+      actuals: actuals({ pay: 5000, food: 350 }, { linkedIncome: 5000 }),
+    });
+    expect(restated.totals).toBeNull();
+    expect(restated.lines[0].values).toMatchObject({
       budgetedAmount: 500,
       rolloverOut: 150,
     });

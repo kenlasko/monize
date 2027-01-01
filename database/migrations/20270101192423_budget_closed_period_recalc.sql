@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS budget_ledger_changes (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     month DATE NOT NULL, -- the first day of the month
-    txid BIGINT NOT NULL DEFAULT txid_current() -- the transaction that changed it, so it marks a month once
+    txid BIGINT NOT NULL DEFAULT txid_current(), -- the transaction that changed it, so it marks a month once
+    rates_seen BIGINT -- NULL: to recalculate. Else recalculated while an exchange rate was missing, with this many stored for the month; due again once that number changes
 );
 
 CREATE INDEX IF NOT EXISTS idx_budget_ledger_changes_user_month

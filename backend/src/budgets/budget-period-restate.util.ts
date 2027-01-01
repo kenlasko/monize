@@ -204,6 +204,11 @@ export function restateClosedPeriod(input: {
       ? actuals.linkedIncome
       : Math.max(0, totals?.actualIncome ?? Number(period.actualIncome));
 
+  // With the saved settings the allocation is worked out as the close did, and
+  // is the same figure when the income did not move. Without them it is today's
+  // percentage, which only a change of income may bring into an old month.
+  const reallocates = (settings.saved && actuals !== null) || incomeMoved;
+
   const lineById = new Map(settings.lines.map((line) => [line.id, line]));
   const lines: Restated<RestatedLine>[] = [];
   const lineCarries = new Map<string, number>();
@@ -219,7 +224,7 @@ export function restateClosedPeriod(input: {
     const rolloverIn = carries.lines.get(line.id) ?? before.rolloverIn;
     const allocateAgain =
       allocates(settings, line, rolloverIn) &&
-      (incomeMoved || !allocates(settings, line, before.rolloverIn));
+      (reallocates || !allocates(settings, line, before.rolloverIn));
     const budgeted = allocateAgain
       ? resolveBudgetLineBudgeted(
           line,
@@ -284,7 +289,7 @@ export function restateClosedPeriod(input: {
       spent,
       carryOver: bucket.carryOver,
       carryCap: bucket.carryCap,
-      ...(actuals && settings.incomeLinked && incomeMoved
+      ...(actuals && settings.incomeLinked && reallocates
         ? {
             actualIncome: settings.saved
               ? bucketIncome(settings, actuals, decimals)

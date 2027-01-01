@@ -20,7 +20,7 @@ figures, and every carry after it. Written from the maintainer's answers of
 
 ## 2. What a change marks
 
-`budget_ledger_changes` holds `(user_id, month, txid)`. An `AFTER ... FOR EACH
+`budget_ledger_changes` holds `(user_id, month, txid, rates_seen)`. An `AFTER ... FOR EACH
 STATEMENT` trigger per event on `transactions`, `transaction_splits`,
 `investment_transactions` and `investment_transaction_charges` inserts the
 months its rows are in, once per transaction, when the person has a budget
@@ -39,9 +39,15 @@ period over that month.
 - An OPEN period's month is marked as well: a close may be reading that month
   while the change is still uncommitted (section 5).
 
-Not a change to a transaction, so not marked: an exchange rate stored later, a
-category moved under another parent, an edit to the budget. Each is picked up
-when something else marks the month.
+Not a change to a transaction, so not marked: an exchange rate stored or
+corrected later, a category moved under another parent, an edit to the budget.
+Each is picked up when something else marks the month.
+
+One exception. A backdated foreign amount can be recalculated before its rate
+arrives (an import fetches the history after it commits). The month then records
+the converted part, as a close does, and keeps a mark with the number of rates
+stored for it (`rates_seen`). It is due again once that number changes, so it is
+completed when the rate is stored and is not worked out again before.
 
 ## 3. When it runs
 
@@ -67,7 +73,7 @@ For each budget, from the earliest marked month to the open period:
 
 | Period | Actuals | Carry in | Allocation |
 |---|---|---|---|
-| closed, marked | read again | the previous period's new carry out | as recorded; an income-linked budget's from the new income |
+| closed, marked | read again | the previous period's new carry out | as recorded; an income-linked budget's from the month's income |
 | closed, not marked | as recorded | the previous period's new carry out | as recorded; a percentage line its first carry reaches is allocated from the recorded income |
 | open | live | the previous period's new carry out | as recorded |
 
@@ -88,6 +94,8 @@ For each budget, from the earliest marked month to the open period:
   its recorded part is the recorded Transfer Funding less the funding rows, and
   the totals move by its change too. Where Transfer Funding was never recorded,
   that part cannot be told from a removed line's income and stays as it is.
+  A removed transfer income line whose account the switch does not count cannot
+  be told from the switch's figure either, and leaves the totals with it.
 - **A deleted category's transactions** moved to another category (or to none),
   which is a change to each of them: a month closed with a line for it no longer
   counts them, as it would not after the same edit by hand.
@@ -128,6 +136,8 @@ If February has closed as well with 640 spent: its carry out goes from 10 to
   OPEN period's row lock. Step 3 waits for it, then finds the period CLOSED and
   reads it again, and finds the period that close opened.
 - Two runs for one person queue on the budget rows; the second finds no mark.
+- A whole-account wipe (`lockOwnedBudgets`) and the removal of a line lock the
+  budget first too, before the period rows they delete.
 - A close takes only the open period, and a plan save the budget first, so
   neither can deadlock with this order. Buckets are locked `FOR SHARE` before
   their rows are written, as the close does.
