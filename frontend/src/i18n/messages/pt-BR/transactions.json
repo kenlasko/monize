@@ -16,7 +16,7 @@
     "recurringTooltip": "Detectado a partir de cobranças repetidas no período selecionado (ou nos últimos 12 meses sem filtro de datas).",
     "cadence": {
       "weekly": "Semanal",
-      "biweekly": "Quinzenal",
+      "biweekly": "A cada 2 semanas",
       "monthly": "Mensal",
       "quarterly": "Trimestral",
       "yearly": "Anual"

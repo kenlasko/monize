@@ -95,7 +95,7 @@
       "grey": "Cinza"
     },
     "abbreviationLabel": "Abreviação (opcional)",
-    "abbreviationHelp": "Um código curto e único que você pode digitar na adição rápida em vez do nome completo.",
+    "abbreviationHelp": "Um código curto e único que você pode digitar no lançamento rápido em vez do nome completo.",
     "groupLabel": "Grupo de categorias",
     "groupPlaceholder": "Sem grupo",
     "groupInheritedFrom": "Herdado da categoria principal: {name}",

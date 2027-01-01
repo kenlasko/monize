@@ -254,7 +254,7 @@
     "calculatingPreview": "Calculando pré-visualização...",
     "frequencyOptions": {
       "weekly": "Semanal",
-      "biweekly": "Quinzenal",
+      "biweekly": "A cada 2 semanas",
       "semiMonthly": "Duas vezes por mês",
       "monthly": "Mensal",
       "quarterly": "Trimestral",
@@ -300,7 +300,7 @@
     "fillRequiredFields": "Preencha todos os campos obrigatórios",
     "frequencyOptions": {
       "weekly": "Semanal",
-      "biweekly": "Quinzenal",
+      "biweekly": "A cada 2 semanas",
       "semiMonthly": "Duas vezes por mês",
       "monthly": "Mensal",
       "quarterly": "Trimestral",
@@ -386,8 +386,8 @@
     "frequencyOptions": {
       "monthly": "Mensal",
       "semiMonthly": "Duas vezes por mês (dia 15 e fim do mês)",
-      "biweekly": "Quinzenal",
-      "acceleratedBiweekly": "Quinzenal acelerada",
+      "biweekly": "A cada 2 semanas",
+      "acceleratedBiweekly": "A cada 2 semanas (acelerado)",
       "weekly": "Semanal",
       "acceleratedWeekly": "Semanal acelerada"
     },
@@ -509,13 +509,13 @@
     "loadFailed": "Não foi possível carregar os detalhes da conta",
     "frequency": {
       "WEEKLY": "Semanal",
-      "BIWEEKLY": "Quinzenal",
+      "BIWEEKLY": "A cada 2 semanas",
       "SEMI_MONTHLY": "Duas vezes por mês",
       "SEMIMONTHLY": "Duas vezes por mês",
       "MONTHLY": "Mensal",
       "QUARTERLY": "Trimestral",
       "YEARLY": "Anual",
-      "ACCELERATED_BIWEEKLY": "Quinzenal acelerada",
+      "ACCELERATED_BIWEEKLY": "A cada 2 semanas (acelerado)",
       "ACCELERATED_WEEKLY": "Semanal acelerado"
     },
     "summary": {
@@ -594,7 +594,7 @@
       "frequencyLabel": "Frequência",
       "frequencyOneOff": "Único",
       "frequencyWeekly": "Semanal",
-      "frequencyBiweekly": "Quinzenal",
+      "frequencyBiweekly": "A cada 2 semanas",
       "frequencyMonthly": "Mensal",
       "frequencyQuarterly": "Trimestral",
       "frequencyAnnually": "Anual",

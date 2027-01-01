@@ -30,7 +30,7 @@
     "createTitle": "Novo pagamento agendado",
     "frequency": {
       "weekly": "Semanal",
-      "biweekly": "Quinzenal",
+      "biweekly": "A cada 2 semanas",
       "monthly": "Mensal",
       "quarterly": "Trimestral",
       "yearly": "Anual",
