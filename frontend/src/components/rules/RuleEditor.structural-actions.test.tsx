@@ -163,6 +163,12 @@ describe('RuleEditor: a split action', () => {
     pickCombobox(part(action, 2), 'Select category...', 'Loans: Interest');
     fireEvent.change(within(part(action, 2)).getByLabelText('Memo'), { target: { value: 'Interest' } });
 
+    for (const [index, tag] of [[1, 'Work'], [2, 'Coffee run']] as const) {
+      fireEvent.click(within(part(action, index)).getByRole('button', { name: 'Tags: Choose tags' }));
+      fireEvent.click(screen.getByLabelText(tag));
+      fireEvent.mouseDown(document.body);
+    }
+
     await save();
 
     expect(mocks.rules.create).toHaveBeenCalledWith({
@@ -175,8 +181,8 @@ describe('RuleEditor: a split action', () => {
           type: 'split',
           payeeId: REPAYMENT,
           parts: [
-            { amount: '{principal}', transferAccountId: LOAN, payeeId: OVERPAYMENT },
-            { amount: '{interest}', categoryId: INTEREST, description: 'Interest' },
+            { amount: '{principal}', transferAccountId: LOAN, payeeId: OVERPAYMENT, tagIds: [lookupFixtures.tags[1].id] },
+            { amount: '{interest}', categoryId: INTEREST, description: 'Interest', tagIds: [lookupFixtures.tags[0].id] },
           ],
         },
       ],

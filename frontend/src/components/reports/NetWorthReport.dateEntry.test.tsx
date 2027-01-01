@@ -64,16 +64,14 @@ async function renderReport() {
 }
 
 describe('NetWorthReport custom date entry', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    // Only the date: `waitFor` needs the real timers. A partial date typed
-    // below completes to this year.
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 8, 3)); // 2026-09-03
-  });
-
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 8, 3)); // 2026-09-03
   });
 
   it('keeps focus in the start date field across the reload the date change causes', async () => {

@@ -159,6 +159,9 @@ function actionSites(
       });
       action.parts.forEach((part, p) => {
         const at = `${path}.parts[${p}]`;
+        if (part.tagIds?.length) {
+          out.push({ path: at, kind: "tagIds", ids: [...part.tagIds] });
+        }
         out.push({
           path: at,
           kind: "categoryIds",

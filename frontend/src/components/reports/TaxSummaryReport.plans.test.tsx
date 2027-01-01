@@ -143,19 +143,18 @@ async function renderReport() {
 const planRow = () => screen.getByText(/Ken's RRSP: Contribution/).closest('tr') as HTMLElement;
 
 describe('TaxSummaryReport: retirement plan rows', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
-    vi.clearAllMocks();
-    // The report shows only a response for the current tax year, so the clock
-    // stays inside the year of the fixtures.
+    // The report fixtures cover the 2026 tax year.
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-06-15T12:00:00Z'));
+    vi.setSystemTime(new Date('2026-12-11T12:00:00Z'));
+    vi.clearAllMocks();
     usePreferencesStore.setState({ preferences: null });
     mockListPlans.mockResolvedValue([retirementPlan]);
     mockGetAccounts.mockResolvedValue(accounts);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
   });
 
   it('shows an aligned plan with its name and badge but no window and no note', async () => {

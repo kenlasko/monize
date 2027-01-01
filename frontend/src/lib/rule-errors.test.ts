@@ -268,6 +268,13 @@ describe('the structural actions', () => {
   const part = (over: Partial<ReturnType<typeof createSplitPart>>) => ({ ...createSplitPart('{principal}'), ...over });
   const split = (parts: ReturnType<typeof createSplitPart>[]): EditorAction => ({ ...createAction('split'), parts }) as EditorAction;
 
+  it('flags too many tags on the affected split line', () => {
+    const action = split([part({ tagIds: Array<string>(21).fill(ACCOUNT) }), part({ amount: 'rest' })]);
+    expect(draftGaps(draft([action], principal))).toEqual([
+      { path: 'actions[0].parts[0].tagIds', code: 'ARRAY_TOO_LARGE' },
+    ]);
+  });
+
   it('asks for the other account of a transfer, on the side the direction names', () => {
     expect(draftGaps(draft([createAction('convert_to_transfer')]))).toEqual([
       { path: 'actions[0].toAccountId', code: 'VALUE_REQUIRED' },
@@ -357,6 +364,17 @@ describe('the structural actions', () => {
 });
 
 describe('structuralFieldErrors', () => {
+  it('routes both list and individual tag errors to the split line picker', () => {
+    const placed = placeErrors([
+      { path: 'actions[0].parts[0].tagIds', code: 'ARRAY_TOO_LARGE' },
+      { path: 'actions[0].parts[0].tagIds[1]', code: 'VALUE_TYPE' },
+    ]);
+    expect(structuralFieldErrors(placed, 0)).toEqual({
+      shell: [],
+      fields: { 'parts[0].tagIds': ['ARRAY_TOO_LARGE', 'VALUE_TYPE'] },
+    });
+  });
+
   it('puts each entry at the field its path names and the rest on the card', () => {
     const placed = placeErrors([
       { path: 'actions[0]', code: 'CONFLICTING_ACTIONS' },
