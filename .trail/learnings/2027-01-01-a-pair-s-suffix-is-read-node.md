@@ -27,4 +27,4 @@ Storing the base name in its own column: it needs a migration and a backfill tha
 
 ## Watch out
 Never remove a word from the list, even when no catalog uses it any more.
-Importing a QIF file finds an existing pair by its base name too, on the server and in the import wizard. Both must know every cash word, or the import creates a second pair and books the money there. When several pairs share a base, the English one wins.
+Importing a QIF file finds an existing pair by its base name too, on the server and in the import wizard. Both must know every cash word, or the import creates a second pair and books the money there. When several pairs share a base, both sides must choose in the same order (open, then English, then list order, then older), or one file is split across two pairs.

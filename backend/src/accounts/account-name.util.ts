@@ -86,11 +86,12 @@ export function pairHalfName(
 
 /**
  * Every name the cash half of a pair called `baseName` can be stored under:
- * English first, then the current locale's word, then every other word ever
- * shipped. The order is the preference when more than one account matches.
+ * English first, then every other word ever shipped. The order is the preference
+ * when more than one account matches, so it does not depend on the locale; the
+ * current word is appended for the pseudo-locale, which the list leaves out.
  */
 export function pairCashHalfNames(baseName: string): string[] {
-  const words = new Set(["Cash", cashSuffix(), ...PAIR_SUFFIX_WORDS.cash]);
+  const words = new Set([...PAIR_SUFFIX_WORDS.cash, cashSuffix()]);
   return [...words].map((word) => `${baseName} - ${word}`);
 }
 

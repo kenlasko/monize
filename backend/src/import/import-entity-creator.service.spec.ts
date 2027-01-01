@@ -1,3 +1,4 @@
+import { IsNull, Not } from "typeorm";
 import { ImportEntityCreatorService } from "./import-entity-creator.service";
 import {
   Account,
@@ -802,13 +803,19 @@ describe("ImportEntityCreatorService", () => {
     });
 
     describe("an investment account the file names by its base", () => {
-      const cashHalf = (id: string, name: string) => ({
+      const cashHalf = (id: string, name: string, isClosed = false) => ({
         id,
         name,
+        isClosed,
+        linkedAccountId: `brokerage-of-${id}`,
         accountSubType: AccountSubType.INVESTMENT_CASH,
       });
-      const importInvest = async () => {
-        manager.findOne.mockResolvedValue(null);
+      const importInvest = async (
+        findOne: (opts: any) => unknown = () => null,
+      ) => {
+        manager.findOne.mockImplementation(
+          async (_entity: unknown, opts: any) => findOne(opts),
+        );
         const accountMap = new Map<string, string | null>();
         await service.createAccounts(
           manager as any,
@@ -838,7 +845,25 @@ describe("ImportEntityCreatorService", () => {
         },
       );
 
-      it("looks only at the user's own cash halves", async () => {
+      it("is imported into an open pair before a closed one", async () => {
+        manager.find.mockResolvedValue([
+          cashHalf("closed-en", "Invest - Cash", true),
+          cashHalf("open-pt", "Invest - Dinheiro"),
+        ]);
+        expect(await importInvest()).toBe("open-pt");
+      });
+
+      it("falls back to an unpaired account called exactly '<name> - Cash'", async () => {
+        const target = await importInvest((opts) =>
+          opts.where.name === "Invest - Cash" && opts.where.userId === userId
+            ? { id: "plain", name: "Invest - Cash", accountSubType: null }
+            : null,
+        );
+        expect(target).toBe("plain");
+        expect(manager.create).not.toHaveBeenCalled();
+      });
+
+      it("looks only at the user's own linked cash halves", async () => {
         manager.find.mockResolvedValue([
           cashHalf("cash-found", "Invest - Cash"),
         ]);
@@ -849,6 +874,7 @@ describe("ImportEntityCreatorService", () => {
         expect(options.where).toMatchObject({
           userId,
           accountSubType: AccountSubType.INVESTMENT_CASH,
+          linkedAccountId: Not(IsNull()),
         });
         expect(options.where.name.value).toEqual(
           expect.arrayContaining(["Invest - Cash", "Invest - Dinheiro"]),

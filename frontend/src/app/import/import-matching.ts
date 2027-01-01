@@ -233,8 +233,9 @@ export function buildCategoryMappings(
 /**
  * The account a file names, or undefined when there is none. An investment pair
  * answers with its cash half, found by the base name whichever language or
- * wording the suffix was stored in; English wins when several pairs match, as
- * on the server (`backend/src/import/find-pair-cash-half.ts`).
+ * wording the suffix was stored in. When several pairs match, an open one wins,
+ * then English, then the list's order, then the older account: the order of
+ * `backend/src/import/find-pair-cash-half.ts`, which must stay the same.
  */
 export function matchAccountByName(name: string, accounts: readonly Account[]): string | undefined {
   const lower = name.toLowerCase();
@@ -245,13 +246,22 @@ export function matchAccountByName(name: string, accounts: readonly Account[]): 
       ? existing.linkedAccountId
       : existing.id;
   }
-  const cashHalves = accounts.filter((a) => a.accountSubType === 'INVESTMENT_CASH');
-  for (const word of PAIR_SUFFIX_WORDS.cash) {
+  const cashHalves = accounts
+    .filter((a) => a.accountSubType === 'INVESTMENT_CASH')
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  const withSuffix = (halves: readonly Account[], word: string) => {
     const stored = bases.map((base) => `${base} - ${word.toLowerCase()}`);
-    const half = cashHalves.find((a) => stored.includes(a.name.toLowerCase()));
-    if (half) return half.id;
+    return halves.find((a) => stored.includes(a.name.toLowerCase()));
+  };
+  const linked = cashHalves.filter((a) => a.linkedAccountId);
+  for (const closed of [false, true]) {
+    const halves = linked.filter((a) => a.isClosed === closed);
+    for (const word of PAIR_SUFFIX_WORDS.cash) {
+      const half = withSuffix(halves, word);
+      if (half) return half.id;
+    }
   }
-  return undefined;
+  return withSuffix(cashHalves, 'Cash')?.id;
 }
 
 /** Build account mappings from QIF transfer accounts */
