@@ -15,12 +15,14 @@ import type { DuplicateChoicesApi } from '@/hooks/useDuplicateChoices';
 import type { ImportPreviewSelectionApi } from '@/hooks/useImportPreviewSelection';
 import {
   PREVIEW_FILTERS,
+  REVIEW_FILTERS,
   duplicateRowsOf,
   exceptionKeys,
   filterPreviewRows,
   previewAmount,
   previewFilterCounts,
   selectableKeys,
+  undecidedRows,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
 import { duplicateChoiceOf } from '@/lib/import-duplicates';
@@ -44,6 +46,8 @@ const STICKY_TH_CLASS =
 
 interface PreviewListProps {
   preview: BankSyncPreview;
+  /** List only the rows that need a decision. */
+  review: boolean;
   filter: PreviewFilter;
   onFilterChange: (filter: PreviewFilter) => void;
   /** The person's choices about the new rows: which are unchecked, and what each of them does. */
@@ -91,6 +95,7 @@ function SummaryItem({
  */
 export function BankSyncPreviewList({
   preview,
+  review,
   filter,
   onFilterChange,
   selection,
@@ -108,12 +113,13 @@ export function BankSyncPreviewList({
   // selects a presentation, not a different answer.
   const isPhone = useIsMobile();
 
-  const counts = previewFilterCounts(preview.rows);
-  const segments = PREVIEW_FILTERS.map((key) => ({
+  const rows = review ? undecidedRows(preview.rows) : preview.rows;
+  const counts = previewFilterCounts(rows);
+  const segments = (review ? REVIEW_FILTERS : PREVIEW_FILTERS).map((key) => ({
     key,
     label: t('filter.withCount', { label: t(`filter.${key}`), count: counts[key] }),
   }));
-  const shown = filterPreviewRows(preview.rows, filter);
+  const shown = filterPreviewRows(rows, filter);
 
   const money = (amount: string) => {
     const value = previewAmount(amount);
@@ -152,7 +158,7 @@ export function BankSyncPreviewList({
         : null;
 
   const duplicateOptions = new Map(
-    duplicateRowsOf(preview.rows).map(({ key, options }) => [key, options]),
+    duplicateRowsOf(rows).map(({ key, options }) => [key, options]),
   );
   const controlsFor = (row: BankSyncPreviewRow): PreviewRowControls => {
     const key = row.externalKey;
@@ -284,7 +290,11 @@ export function BankSyncPreviewList({
           </div>
         )}
         {shown.length === 0 ? (
-          <EmptyState title={filter === 'all' ? t('empty.all') : t('empty.filtered')} />
+          <EmptyState
+            title={
+              filter === 'all' ? t(review ? 'review.empty' : 'empty.all') : t('empty.filtered')
+            }
+          />
         ) : isPhone ? (
           <>
             {headerBox && (

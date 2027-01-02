@@ -252,6 +252,12 @@ export type BankSyncPreviewLabels = ImportPreviewLabels;
 export interface BankSyncPreviewRow {
   outcome: BankSyncPreviewOutcome;
   /**
+   * Whether a review lists the row: a possible duplicate, or a new row that waits
+   * for a decision already. Any sync imports the other new rows, and so does the
+   * confirmation of a review. Absent from a server older than this client.
+   */
+  needsDecision?: boolean;
+  /**
    * The duplicate key of a planned row (new, already imported or an exception),
    * which a selection names; null for a row that was not planned.
    */
@@ -331,6 +337,12 @@ export interface BankSyncPreview {
    * from an older server, for a provider that is always read live.
    */
   download?: { fetchedAt: string; reused: boolean; coversFrom?: string } | null;
+  /**
+   * Rows that wait for a decision and are not among `rows`: `notListed` by the
+   * bank any more, which confirming takes out of the review, and `later` ones,
+   * which stay in it. Absent from a server older than this client.
+   */
+  waitingAbsent?: { notListed: number; later: number };
 }
 
 /** The outcome of syncing one bank account (spec section 7). */
@@ -378,6 +390,61 @@ export interface BankSyncSelection {
 export interface BankSyncRemovedExceptions {
   /** How many exceptions were deleted. */
   removed: number;
+  /** How many of them wait for a decision now. Absent from a server older than this client. */
+  waiting?: number;
+}
+
+/**
+ * What happened to a row of the last download (`docs/specs/bank-sync.md` section
+ * 7c). `in_monize` is a row from before Monize recorded how it came to be there.
+ */
+export type BankSyncDownloadedOutcome =
+  | "imported"
+  | "merged"
+  | "kept"
+  | "replaced"
+  | "in_monize"
+  | "excluded"
+  | "waiting"
+  /** Nothing was written for it yet, and nothing waits: the next sync takes it. */
+  | "not_imported"
+  | "refused"
+  | "before_cutoff";
+
+export interface BankSyncDownloadedRow {
+  outcome: BankSyncDownloadedOutcome;
+  /** The key "Remove from exceptions" names; null unless the row is an exception. */
+  exceptionKey: string | null;
+  /** The transaction it was imported as, or linked to, was deleted since. */
+  transactionDeleted: boolean;
+  /** Set when the outcome is `refused`. */
+  refusalReason: string | null;
+  transactionDate: string | null;
+  /** Signed money as a decimal string; null when the bank's amount was unreadable. */
+  amount: string | null;
+  currencyCode: string | null;
+  payeeText: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+}
+
+/** `GET /bank-sync/accounts/:id/downloaded-transactions`: read-only, asks the bank nothing. */
+export interface BankSyncDownloadedTransactions {
+  bankAccountId: string;
+  /** The linked Monize account's currency. */
+  currencyCode: string;
+  /** Null when there is nothing to show; `missing` then says why. */
+  download: {
+    fetchedAt: string;
+    dateFrom: string;
+    dateTo: string;
+    /** Rows the bank had not booked yet: counted, not listed. */
+    pending: number;
+    /** Newest first. */
+    rows: BankSyncDownloadedRow[];
+  } | null;
+  /** `none`: nothing was downloaded yet. `unreadable`: stored under another encryption key. */
+  missing: "none" | "unreadable" | null;
 }
 
 /**

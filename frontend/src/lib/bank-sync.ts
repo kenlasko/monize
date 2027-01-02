@@ -10,6 +10,7 @@ import type {
   BankSyncConnection,
   BankSyncConnectionEntry,
   BankSyncCredentialsTestResult,
+  BankSyncDownloadedTransactions,
   BankSyncLinkDefaults,
   BankSyncMatchedConnection,
   BankSyncPreview,
@@ -294,8 +295,21 @@ export const bankSyncApi = {
   },
 
   /**
-   * Take exceptions back (spec section 7b): the next preview lists those bank
-   * transactions as new again. Moves no balance, so it drops `bank-sync:` alone.
+   * What the last download of this account held and what happened to each row
+   * (spec section 7c). Read from Monize alone: it asks the bank nothing and
+   * changes nothing, so it drops no cache. Never cached: a sync running elsewhere
+   * changes the answer.
+   */
+  getDownloadedTransactions: async (id: string): Promise<BankSyncDownloadedTransactions> =>
+    (
+      await apiClient.get<BankSyncDownloadedTransactions>(
+        `/bank-sync/accounts/${id}/downloaded-transactions`,
+      )
+    ).data,
+
+  /**
+   * Take exceptions back (spec section 7b): each then waits for a decision, or is
+   * new again in the preview of a first import. Moves no balance, so it drops `bank-sync:` alone.
    */
   removeExceptions: async (
     id: string,

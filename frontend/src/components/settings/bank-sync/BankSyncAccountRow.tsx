@@ -26,6 +26,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { moneyDecimalsForCurrency, sumMoney } from "@/lib/format";
 import type { Account } from "@/types/account";
 import type { BankSyncAccount } from "@/types/bank-sync";
+import { BankSyncDownloadsModal } from "./BankSyncDownloadsModal";
 import { BankSyncLinkDialog } from "./BankSyncLinkDialog";
 import { BankSyncPreviewModal } from "./BankSyncPreviewModal";
 import { useAccountTypeMismatchMessage } from "./useAccountTypeMismatchMessage";
@@ -82,7 +83,11 @@ interface LinkDialogState {
  *
  * "Sync now" imports directly once a sync has succeeded; before that -- the
  * first sync after a link, or after its account or start date changed -- it
- * opens the preview instead, and the import runs only from there.
+ * opens the preview instead, and the import runs only from there. An account
+ * that syncs has no preview: "Review" lists the rows that need a decision, and
+ * "Downloaded transactions" what became of everything else, whenever the account
+ * is linked, also while a sync runs or after the consent ended, because it asks
+ * the bank nothing.
  */
 export function BankSyncAccountRow({
   bankAccount,
@@ -104,7 +109,10 @@ export function BankSyncAccountRow({
   const mismatchFor = useAccountTypeMismatchMessage();
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [openPreview, setOpenPreview] = useState<"preview" | "review" | null>(
+    null,
+  );
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -210,7 +218,7 @@ export function BankSyncAccountRow({
     if (bankAccount.needsPreview) {
       // It may show a stored SimpleFIN download: opening it again spends none of
       // the day's requests, and it offers "Download again" (issue #3491).
-      setPreviewOpen(true);
+      setOpenPreview("preview");
       return;
     }
     setSyncing(true);
@@ -376,17 +384,14 @@ export function BankSyncAccountRow({
             >
               {t("changeCutoff")}
             </Button>
-            {connectionActive && !bankAccount.needsPreview && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setPreviewOpen(true)}
-                disabled={controlsDisabled}
-              >
-                {t("preview")}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDownloadsOpen(true)}
+            >
+              {t("downloadedTransactions")}
+            </Button>
             {connectionActive && (
               <Button
                 type="button"
@@ -474,7 +479,7 @@ export function BankSyncAccountRow({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setPreviewOpen(true)}
+                onClick={() => setOpenPreview("review")}
                 disabled={controlsDisabled}
               >
                 {t("review")}
@@ -547,26 +552,39 @@ export function BankSyncAccountRow({
         />
       )}
 
-      {previewOpen && (
+      {openPreview && (
         <BankSyncPreviewModal
           isOpen
+          mode={openPreview}
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
           onClose={() => {
-            setPreviewOpen(false);
+            setOpenPreview(null);
             // A failed preview can have recorded a lapsed consent on the connection.
             void onChanged();
           }}
           onImported={(result) => {
-            setPreviewOpen(false);
+            setOpenPreview(null);
             notifySync([result], [bankAccount]);
             void onChanged();
           }}
           onOutcomeUnknown={() => {
-            setPreviewOpen(false);
+            setOpenPreview(null);
             toast.error(tSync("outcomeUnknown"));
             void onChanged();
           }}
+        />
+      )}
+
+      {downloadsOpen && (
+        <BankSyncDownloadsModal
+          isOpen
+          bankAccountId={bankAccount.id}
+          accountName={linkedAccount?.name ?? name}
+          connectionActive={connectionActive}
+          needsPreview={bankAccount.needsPreview}
+          onClose={() => setDownloadsOpen(false)}
+          onExceptionRemoved={onChanged}
         />
       )}
 

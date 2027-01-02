@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Account created and linked",
       "createdLinkFailed": "The account was created but could not be linked",
-      "preview": "Preview",
+      "downloadedTransactions": "Downloaded transactions",
       "firstSyncPreview": "The first import is confirmed from a preview of the transactions.",
       "needsReview": "Needs review: {count, number}",
       "review": "Review"
@@ -2051,6 +2051,52 @@
       "duplicates": {
         "intro": "These transactions look like ones already in the account. Nothing is written for them until you decide what to do with each one.",
         "summary": "Possible duplicates: {later} left for later, {merge} merged, {keep} kept, {replace} replaced, {import} imported, {except} added to exceptions"
+      },
+      "review": {
+        "title": "Review transactions for {account}",
+        "description": "These transactions wait for your decision. Nothing is written until you confirm.",
+        "loadFailed": "Could not read the transactions to review",
+        "planChanged": "The bank's data changed since this review was opened, so nothing was written. It was read again: check it and confirm once more.",
+        "empty": "None of the waiting transactions is in what was read from the bank.",
+        "others": "{count, plural, one {# other new transaction needs no decision and is imported when you confirm.} other {# other new transactions need no decision and are imported when you confirm.}}",
+        "notListed": "{count, plural, one {# waiting transaction is no longer listed by the bank. Confirming takes it out of the review.} other {# waiting transactions are no longer listed by the bank. Confirming takes them out of the review.}}",
+        "later": "{count, plural, one {# more waiting transaction is not in what was read here. It stays in the review and is shown once the ones here are decided.} other {# more waiting transactions are not in what was read here. They stay in the review and are shown once the ones here are decided.}}"
+      }
+    },
+    "downloads": {
+      "title": "Downloaded transactions for {account}",
+      "description": "What the last download from the bank held and what happened to each transaction. Opening this list changes nothing and asks the bank nothing.",
+      "loading": "Loading the last download...",
+      "loadFailed": "Could not load the downloaded transactions",
+      "downloadedAt": "Downloaded at {time}, for the dates {from} to {to}.",
+      "pending": "{count, plural, one {# transaction was still pending at the bank. It is listed once the bank books it.} other {# transactions were still pending at the bank. They are listed once the bank books them.}}",
+      "filterAll": "All",
+      "outcome": {
+        "imported": "Imported",
+        "merged": "Merged",
+        "kept": "Kept existing",
+        "replaced": "Replaced existing",
+        "in_monize": "Already in Monize",
+        "excluded": "Exception",
+        "waiting": "Waiting for your decision",
+        "not_imported": "Not imported yet",
+        "refused": "Refused",
+        "before_cutoff": "Before the start date"
+      },
+      "transactionDeleted": "Its transaction was deleted in Monize since. It is not imported again.",
+      "notImportedHint": "It is imported with the next sync.",
+      "notImportedFirstHint": "It is imported once you confirm the first import.",
+      "removeException": "Remove from exceptions",
+      "removeExceptionOf": "Remove {payee} from the exceptions",
+      "removed": "Removed from the exceptions",
+      "removedWaiting": "Removed from the exceptions. It now waits for your decision: open Review on the account.",
+      "empty": {
+        "none": "No download is kept for this account yet",
+        "unreadable": "The last download cannot be read",
+        "noneHelp": "Choose Sync now: what the bank sends is then listed here. Downloads made before Monize kept this list are not in it.",
+        "noneHelpInactive": "Renew the connection, then choose Sync now: what the bank sends is then listed here.",
+        "unreadableHelp": "It was stored with another encryption key. Choose Sync now to replace it with a new download.",
+        "unreadableHelpInactive": "It was stored with another encryption key. Renew the connection, then choose Sync now to replace it with a new download."
       }
     },
     "simplefin": {
