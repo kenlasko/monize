@@ -35,6 +35,7 @@ import {
   MnyImportOptions,
   accountSelection,
 } from "../model/mny-import-options";
+import { MnyFileFormat } from "../model/mny-money99";
 import { MnyWarning } from "../model/mny-warnings";
 import { MnyReferenceData } from "../tables/read-reference";
 
@@ -212,6 +213,7 @@ interface AccountContext {
   readonly baseCurrency: string;
   readonly warnings: MnyWarning[];
   readonly takenNames: Set<string>;
+  readonly format: MnyFileFormat;
 }
 
 function accountCurrency(
@@ -248,6 +250,31 @@ function creditLimitFor(
   return usesLimit && limit > 0 ? limit : null;
 }
 
+/**
+ * The opening cash of an investment account with no cash companion.
+ *
+ * Money 97-99 keeps the account's estimated opening value in `amtOpen`, not
+ * cash: in the one file measured it is the first share lot's quantity times a
+ * round price, and the same shares are in the file as an Add Shares row, so
+ * importing it as cash counted them twice (issue #3518). It opens at zero and a
+ * warning names the amount left out.
+ */
+function openingCashWithoutCompanion(
+  account: MnyAccount,
+  currencyCode: string,
+  context: AccountContext,
+): number {
+  if (context.format !== "jet3" || account.openingBalance === 0) {
+    return account.openingBalance;
+  }
+  context.warnings.push({
+    code: "investmentOpeningValueNotImported",
+    subject: `${account.name.trim()}: ${account.openingBalance} ${currencyCode}`,
+    detail: `amtOpen=${account.openingBalance}`,
+  });
+  return 0;
+}
+
 /** The Monize pair for one Money investment account and its cash companion. */
 function mapInvestmentPair(
   account: MnyAccount,
@@ -266,7 +293,7 @@ function mapInvestmentPair(
   // the brokerage side's value comes entirely from its holdings.
   const openingBalance = companion
     ? companion.openingBalance
-    : account.openingBalance;
+    : openingCashWithoutCompanion(account, currencyCode, context);
   const closed = account.closed || (companion?.closed ?? false);
   const closedDate = account.closedOn ?? companion?.closedOn ?? null;
 
@@ -318,6 +345,7 @@ export function mapAccounts(
   reference: MnyReferenceData,
   options: MnyImportOptions,
   userDefaultCurrency: string,
+  format: MnyFileFormat,
 ): MappedAccounts {
   const warnings: MnyWarning[] = [];
   const baseCurrency = resolveBaseCurrency(reference, userDefaultCurrency);
@@ -326,6 +354,7 @@ export function mapAccounts(
     baseCurrency,
     warnings,
     takenNames: new Set<string>(),
+    format,
   };
 
   const companions = investmentCompanionHandles(reference.accounts);

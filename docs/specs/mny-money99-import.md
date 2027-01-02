@@ -108,6 +108,10 @@ The second test file's author imported their own Money 99 file and rebuilt each 
 
 - **The real is stored as `BRC`.** A Brazilian Portuguese Money 99 file's `CRNC` row for it has `szIsoCode` `BRC` and `szName` `Real brasileiro`; the ISO 4217 code is `BRL`. `currencyCodesByHandle` reads it as `BRL`, only when the row's name contains the word "real", because ISO once gave `BRC` to the cruzado.
 
+## An investment account's opening value (issue #3518)
+
+- **`ACCT.amtOpen` is not cash on an investment account with no companion.** In the one real file that has such an account with a value, it is the first share lot's quantity times a round price, the same shares are an `act` 15 row, and the account has no cash row. The cash side opens at zero, `moneyRegisterBalances` reads it the same way, and `investmentOpeningValueNotImported` names the amount. Measured on one account; an account with a companion, and every Money 2000+ file, is unchanged.
+
 ## Out of scope
 
 Budgets (Monize does not import them from any `.mny`), stripping a leading `_` from security names (one user's naming habit), the converter's account merge and link options, and a password-protected Money 99 file (the converter's author reports the password encrypts nothing; untested).

@@ -128,7 +128,8 @@ export interface MoneyRegisterInput {
  * cash it moved as a row of its own, in whichever account paid or was paid. A
  * dangling `TRN_XFER` side is a phantom Money does not show, and the import
  * names each one it leaves out. An investment account with no cash companion
- * has no register at all, so its cash is its opening balance.
+ * has no register at all, so its cash is its opening balance, except in a Money
+ * 97-99 file, where that field is the shares' estimated value and not cash.
  */
 export function moneyRegisterBalances(
   input: MoneyRegisterInput,
@@ -149,6 +150,9 @@ export function moneyRegisterBalances(
         : own.openingBalance;
     }
     // The cash side Monize adds to an investment account with no companion.
+    if (transactions.format === "jet3") {
+      return 0;
+    }
     const investment =
       account.linkedKey === null ? null : handleByKey.get(account.linkedKey);
     return moneyByHandle.get(investment ?? null)?.openingBalance ?? 0;

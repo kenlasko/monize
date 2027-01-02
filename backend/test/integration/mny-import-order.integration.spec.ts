@@ -183,7 +183,7 @@ describe("mny import: same-day investment rows replay in Money's order (integrat
       ]),
     });
 
-    const accounts = mapAccounts(reference, DEFAULT_MNY_IMPORT_OPTIONS, "USD");
+    const accounts = mapAccounts(reference, DEFAULT_MNY_IMPORT_OPTIONS, "USD", "msisam");
     const securities = mapSecurities({
       securities: tables.securities,
       currencyByHandle: currencyCodesByHandle(reference),
