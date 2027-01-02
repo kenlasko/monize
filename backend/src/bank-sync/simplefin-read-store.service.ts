@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { DataSource, EntityManager } from "typeorm";
-import { hashToken } from "../auth/crypto.util";
+import { hashToken, tokenHashesEqual } from "../auth/crypto.util";
 import { todayYMD } from "../common/date-utils";
 import { getActiveScopedManager, withScopedDb } from "../common/db/scoped-db";
 import { affectedRowCount } from "../common/db/query-result";
@@ -367,8 +367,10 @@ export class SimplefinReadStoreService {
     );
     return (
       !!held?.access_url_enc &&
-      hashToken(this.encryption.decrypt(held.access_url_enc)) ===
-        key.accessUrlHash
+      tokenHashesEqual(
+        hashToken(this.encryption.decrypt(held.access_url_enc)),
+        key.accessUrlHash,
+      )
     );
   }
 
