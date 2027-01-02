@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import type { AccountType } from "../accounts/entities/account.entity";
 import { closeBankMatchRequests } from "../ai-review/bank-match-requests";
 import { returnedRows } from "../common/db/query-result";
 import { readerDay, type DateWindow } from "./bank-sync-window";
@@ -47,6 +48,8 @@ export interface StoredWaitingRow extends WaitingBankRow {
   bankAccountId: string;
   /** The Monize account the bank account is linked to. */
   accountId: string;
+  /** That account's type, which the duplicate window depends on. */
+  accountType: AccountType;
   currencyCode: string;
 }
 
@@ -407,6 +410,7 @@ export async function loadStoredWaitingRows(
     id: string;
     bank_account_id: string;
     account_id: string;
+    account_type: AccountType;
     external_key: string;
     booking_date: string;
     amount: string;
@@ -416,12 +420,14 @@ export async function loadStoredWaitingRows(
     reference_number: string | null;
   }>(
     await m.query(
-      `SELECT w.id, w.bank_account_id, b.account_id, w.external_key,
+      `SELECT w.id, w.bank_account_id, b.account_id, a.account_type,
+              w.external_key,
               TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date,
               w.amount::text AS amount, w.currency_code, w.payee_text,
               w.description, w.reference_number
          FROM bank_sync_waiting_rows w
          JOIN bank_sync_accounts b ON b.id = w.bank_account_id
+         JOIN accounts a ON a.id = b.account_id AND a.user_id = $1
         WHERE w.user_id = $1
           AND b.user_id = $1
           AND b.account_id = $2
@@ -435,6 +441,7 @@ export async function loadStoredWaitingRows(
     id: row.id,
     bankAccountId: row.bank_account_id,
     accountId: row.account_id,
+    accountType: row.account_type,
     externalKey: row.external_key,
     transactionDate: row.booking_date,
     amount: Number(row.amount),

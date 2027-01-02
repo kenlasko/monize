@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import { AccountType } from "../accounts/entities/account.entity";
 import { AiActionBuilderService } from "../ai/actions/ai-action-builder.service";
 import { AiActionSigningService } from "../ai/actions/ai-action-signing.service";
 import { AiReviewRequest } from "../ai-review/ai-review-request.entity";
@@ -34,6 +35,7 @@ function pair(
       id,
       bankAccountId: "bank-1",
       accountId: ACCOUNT,
+      accountType: AccountType.CHEQUING,
       currencyCode: "PLN",
       externalKey: `ref:${id}`,
       transactionDate: "2026-12-10",
@@ -54,6 +56,7 @@ function pair(
       isTransfer: false,
       isSplit: false,
       transferAccountName: null,
+      transferAccountId: null,
       externalId: "secret-fitid",
       ...existing,
     },

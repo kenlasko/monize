@@ -32,6 +32,8 @@ export interface ScheduledMatchRow {
   payee: string | null;
   /** The account the file says the money went to; null when it says none. */
   paysInto: string | null;
+  /** Pairs only with an occurrence dated fewer than this many days from it. */
+  closerThanDays?: number;
 }
 
 export type MatchOccurrence = Pick<
@@ -198,6 +200,9 @@ function allCandidates<O extends MatchOccurrence>(
       const days = Math.abs(day - due);
       for (const position of positionsByDay.get(day) ?? []) {
         const row = rows[position];
+        if (row.closerThanDays !== undefined && days >= row.closerThanDays) {
+          continue;
+        }
         const candidate = candidateOf(row, position, occurrence, days, aliases);
         if (candidate) candidates.push(candidate);
       }

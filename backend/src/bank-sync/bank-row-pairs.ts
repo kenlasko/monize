@@ -42,7 +42,13 @@ export async function loadWaitingPairs(
   accountId: string,
 ): Promise<WaitingPair[]> {
   const rows = await loadStoredWaitingRows(m, userId, accountId);
-  const pairs = await findBankRowDuplicates(m, userId, accountId, rows);
+  if (rows.length === 0) return [];
+  const pairs = await findBankRowDuplicates(
+    m,
+    userId,
+    { id: accountId, accountType: rows[0].accountType },
+    rows,
+  );
   return rows.flatMap((row) => {
     const existing = pairs.get(row.externalKey);
     return existing === undefined ? [] : [{ row, existing }];
@@ -84,7 +90,7 @@ export async function loadProposedPair(
   const candidates = await loadDuplicateCandidates(
     m,
     userId,
-    accountId,
+    { id: accountId, accountType: row.accountType },
     [{ date: row.transactionDate, amount: row.amount }],
     { excludeBankSynced: true },
   );

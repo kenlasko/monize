@@ -19,6 +19,7 @@ import {
   type ScheduledPostPlans,
 } from "./import-scheduled-match.service";
 import type { QifTransaction } from "./qif-parser";
+import type { ScheduledMatchCandidate } from "./scheduled-match-rows";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -134,7 +135,7 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
   const plan = (
     posts: ImportScheduledPostDto[],
     rows = [fileRow(FEB, -1000), fileRow(MAR, -1000)],
-    comparable = all(rows),
+    comparable: ScheduledMatchCandidate[] = all(rows),
   ): Promise<ScheduledPostPlans> =>
     service.plan(USER, ACCOUNT, rows, comparable, posts);
 
@@ -276,6 +277,33 @@ describe("ImportScheduledMatchService (INV-IMPORT-010)", () => {
       [0, false, -950],
       [1, true, -1000],
     ]);
+  });
+
+  describe("a possible duplicate offered to the schedules (spec section 3)", () => {
+    const paired = [{ row: 0, paysInto: null, closerThanDays: 7 }];
+
+    it("is reported blocked by nothing: it stays a possible duplicate", async () => {
+      const rows = [fileRow(MAR, -1000)];
+      const ordinary = await service.review(USER, ACCOUNT, rows, all(rows));
+      expect(ordinary.scheduledBlocked).toHaveLength(1);
+      const answer = await service.review(USER, ACCOUNT, rows, paired);
+      expect(answer).toEqual({ scheduledMatches: [], scheduledBlocked: [] });
+    });
+
+    it("is taken from the duplicates when it matches, confirmed or not", async () => {
+      const rows = [fileRow("2026-02-03", -1000)];
+      const plans = await plan([], rows, paired);
+      expect(plans.byRow.size).toBe(0);
+      expect([...plans.takenFromDuplicates]).toEqual([[0, 2]]);
+    });
+
+    it("is not taken when the occurrence is no nearer", async () => {
+      const rows = [fileRow("2026-02-03", -1000)];
+      const plans = await plan([], rows, [
+        { row: 0, paysInto: null, closerThanDays: 2 },
+      ]);
+      expect(plans.takenFromDuplicates.size).toBe(0);
+    });
   });
 
   describe("plan", () => {

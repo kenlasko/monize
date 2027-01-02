@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import { AccountType } from "../accounts/entities/account.entity";
 import type { QifTransaction } from "./qif-parser";
 import {
   scheduledMatchCandidates,
@@ -20,6 +21,10 @@ const fileRow = (over: Partial<QifTransaction> = {}) =>
   }) as QifTransaction;
 const transfer = (name: string, over: Partial<QifTransaction> = {}) =>
   fileRow({ isTransfer: true, transferAccount: name, ...over });
+
+/** Row `row` paired with the transaction `id` dated `transactionDate`. */
+const paired = (row: number, id: string, transactionDate = DATE) =>
+  new Map([[row, { id, transactionDate }]]);
 
 /** A transaction in the account, as the candidate query answers it. */
 const recorded = (over: object = {}) => ({
@@ -49,6 +54,7 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
   ) =>
     scheduledMatchCandidates({ query } as unknown as EntityManager, "user-1", {
       accountId: "acct-1",
+      accountType: AccountType.CHEQUING,
       rows,
       heldExternalIds: new Map(),
       accountMappings: [
@@ -64,14 +70,14 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
         },
         { originalName: "New loan", isLoanCategory: true },
       ],
-      pairedIds: new Map(),
+      pairs: new Map(),
       ...over,
     });
 
   it("are the rows that look like no transaction in the account, without a query", async () => {
     await expect(
       candidates([fileRow(), fileRow(), fileRow({ void: true })], {
-        pairedIds: new Map([[1, "tx-9"]]),
+        pairs: paired(1, "tx-9"),
       }),
     ).resolves.toEqual([{ row: 0, paysInto: null }]);
     expect(query).not.toHaveBeenCalled();
@@ -98,7 +104,61 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
     await expect(candidates([transfer("Savings")])).resolves.toEqual([]);
     await expect(
       candidates([transfer("Savings"), fileRow()], {
-        pairedIds: new Map([[1, "tx-1"]]),
+        pairs: paired(1, "tx-1"),
+      }),
+    ).resolves.toEqual([{ row: 0, paysInto: "savings" }]);
+  });
+
+  it.each([
+    ["three days before", "2026-01-29", 0],
+    ["four days before", "2026-01-28", 1],
+    ["last week", "2026-01-25", 1],
+    ["last fortnight", "2026-01-18", 1],
+  ])(
+    "takes a recorded transfer dated %s for the row only within half a week",
+    async (_label, date, offered) => {
+      existing = [recorded({ transaction_date: date })];
+      await expect(candidates([transfer("Savings")])).resolves.toHaveLength(
+        offered,
+      );
+    },
+  );
+
+  it("leaves a recorded transfer to its row when another row pairs with it a week off", async () => {
+    existing = [recorded()];
+    await expect(
+      candidates([transfer("Savings"), fileRow({ date: "2026-02-08" })], {
+        pairs: paired(1, "tx-1"),
+      }),
+      // The far row may still pay an occurrence; the transfer is recorded.
+    ).resolves.toEqual([{ row: 1, paysInto: null, closerThanDays: 7 }]);
+  });
+
+  it.each([
+    ["a day", "2026-01-31", []],
+    ["three days", "2026-01-29", []],
+    [
+      "four days",
+      "2026-01-28",
+      [{ row: 0, paysInto: null, closerThanDays: 4 }],
+    ],
+    ["a week", "2026-01-25", [{ row: 0, paysInto: null, closerThanDays: 7 }]],
+  ])(
+    "offers a possible duplicate %s off to the schedules only when it is far",
+    async (_label, date, offered) => {
+      await expect(
+        candidates([fileRow()], { pairs: paired(0, "tx-1", date) }),
+      ).resolves.toEqual(offered);
+    },
+  );
+
+  it("does not take a card's previous fortnightly payment for this one", async () => {
+    // Money into a card pairs 14 days apart as a possible duplicate; a
+    // recorded transfer is held to half a week there too.
+    existing = [recorded({ transaction_date: "2026-01-18", amount: "200" })];
+    await expect(
+      candidates([transfer("Savings", { amount: 200 })], {
+        accountType: AccountType.CREDIT_CARD,
       }),
     ).resolves.toEqual([{ row: 0, paysInto: "savings" }]);
   });
@@ -140,7 +200,7 @@ describe("scheduledMatchCandidates (docs/specs/import-scheduled-match.md section
   it("leave out the copy of a bank row whose first is in the account", async () => {
     await expect(
       candidates([fileRow({ fitId: "twice" }), fileRow({ fitId: "twice" })], {
-        pairedIds: new Map([[0, "tx-1"]]),
+        pairs: paired(0, "tx-1"),
       }),
     ).resolves.toEqual([]);
   });

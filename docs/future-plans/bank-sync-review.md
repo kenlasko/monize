@@ -85,6 +85,19 @@ Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b)
    runs up to the present covers, because the daily sync's is now shorter than the
    review's. 4/10 keeps this when it stores downloads for longer.
 
+Made in #3490 (the full text is in `docs/specs/import-duplicate-review.md`
+section 2):
+
+10. The wider window serves bank sync and file imports alike. The closest date
+    still wins, so a weekly series that is 4 days or more behind in every week
+    leaves one entry unpaired.
+11. The scheduled match takes a transfer or a loan payment as already recorded
+    only within 3 days, so a weekly or fortnightly one is not taken for the
+    previous one.
+12. In a file import, a possible duplicate more than 3 days off gives way to a
+    matching scheduled occurrence dated nearer than it: the row is listed only
+    as a scheduled match (`docs/specs/import-scheduled-match.md` section 3).
+
 ## 4. What the later tasks must keep
 
 - **The window, absent rows and the schedule (settled by 2/10).** Decisions 5 to
@@ -93,8 +106,9 @@ Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b)
 - **The fingerprint (9/10).** `planFingerprint` covers the pairs the matcher
   found. A match picked by hand is not one of them, so the request must name the
   register entry, and the write must check it under the lock.
-- **One matcher (3/10).** `matchPossibleDuplicates` serves bank sync and file
-  imports. The task says whether the wider window applies to both.
+- **One matcher (settled by 3/10).** `matchPossibleDuplicates` serves bank sync
+  and file imports, and `duplicateWindowDays` is the only answer to how far apart
+  a pair may be.
 - **Stored downloads (4/10, 6/10).** Only SimpleFIN has them. The tasks say what
   a review and the Downloaded transactions list do for Enable Banking.
 

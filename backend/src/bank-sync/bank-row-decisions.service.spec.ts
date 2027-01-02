@@ -1,3 +1,4 @@
+import { AccountType } from "../accounts/entities/account.entity";
 import { createScopedDbMocks } from "../test-helpers/scoped-db-testing";
 import { addDaysYMD, todayYMD } from "../common/date-utils";
 import { TransactionStatus } from "../transactions/entities/transaction.entity";
@@ -23,6 +24,7 @@ const WAITING: WaitingPair = {
     id: ROW,
     bankAccountId: BANK,
     accountId: ACCOUNT,
+    accountType: AccountType.CHEQUING,
     currencyCode: "PLN",
     externalKey: "ref:1",
     transactionDate: "2026-12-10",
@@ -43,6 +45,7 @@ const WAITING: WaitingPair = {
     isTransfer: false,
     isSplit: false,
     transferAccountName: null,
+    transferAccountId: null,
     externalId: null,
   },
 };

@@ -1290,6 +1290,7 @@ describe("ImportService", () => {
         mockScheduledMatches.plan.mockResolvedValue({
           byRow: new Map([[0, plan as never]]),
           fingerprints: new Map([[post.scheduledTransactionId, "as read"]]),
+          takenFromDuplicates: new Map(),
         });
 
       it("offers the rows paired with nothing to the match, outside the check's transaction", async () => {
@@ -1635,13 +1636,14 @@ describe("ImportService", () => {
       });
 
       it("rolls back transaction on catastrophic failure", async () => {
-        // Simulate a failure that escapes the inner try/catch. The first scoped
-        // transaction is the account lookup that precedes the import block, so
-        // only the second one (the import itself) is failed here.
+        // Simulate a failure that escapes the inner try/catch. The first two
+        // scoped transactions are the reads that precede the import block (the
+        // account lookup and the pairing for the schedules), so only the third
+        // one (the import itself) is failed here.
         let opened = 0;
         mockDataSource.transaction.mockImplementation(async (fn: any) => {
           opened++;
-          if (opened === 1) return fn(mockQueryRunner.manager);
+          if (opened <= 2) return fn(mockQueryRunner.manager);
           throw new Error("Commit failed");
         });
 

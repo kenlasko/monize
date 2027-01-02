@@ -1,4 +1,5 @@
 import type { EntityManager } from "typeorm";
+import { AccountType } from "../accounts/entities/account.entity";
 import { addDaysYMD } from "../common/date-utils";
 import { returnedRows } from "../common/db/query-result";
 import { MONEY_SCALE, roundMoney } from "../common/round.util";
@@ -13,7 +14,34 @@ import { TransactionStatus } from "../transactions/entities/transaction.entity";
  */
 
 /** How many calendar days apart, either side, a pair's two dates may be. */
-export const DUPLICATE_WINDOW_DAYS = 3;
+export const DUPLICATE_WINDOW_DAYS = 10;
+
+/** The same for money coming in on a credit card: a refund posts later. */
+export const CARD_CREDIT_WINDOW_DAYS = 14;
+
+/** The account an import writes to, as the matcher needs it. */
+export interface DuplicateDestination {
+  id: string;
+  accountType: AccountType;
+}
+
+/**
+ * The window of one incoming row (spec section 2), by the type of the account
+ * it goes to and its amount. What the candidates are read over and what is
+ * paired both ask this, so the two cannot disagree. `atMostDays` narrows it for
+ * a caller whose question is stricter than "possible duplicate".
+ */
+export function duplicateWindowDays(
+  accountType: AccountType,
+  amount: number,
+  atMostDays: number = Number.POSITIVE_INFINITY,
+): number {
+  const days =
+    accountType === AccountType.CREDIT_CARD && amount > 0
+      ? CARD_CREDIT_WINDOW_DAYS
+      : DUPLICATE_WINDOW_DAYS;
+  return Math.min(days, atMostDays);
+}
 
 /** What a person can decide about a pair (spec section 3). */
 export const DUPLICATE_ACTIONS = [
@@ -50,6 +78,8 @@ export interface DuplicateCandidate {
   isSplit: boolean;
   /** The other leg's account, for a transfer; null when it cannot be read. */
   transferAccountName: string | null;
+  /** That account's id; null when no other leg is linked or readable. */
+  transferAccountId: string | null;
   /**
    * The row's `external_id` (an API key or an OFX `ofx:` FITID); null when it
    * has none. Never shown: a merge stores a FITID only on a row without one,
@@ -66,6 +96,11 @@ export function dayNumber(ymd: string): number {
   return Date.UTC(y, m - 1, d) / DAY_MS;
 }
 
+/** How many calendar days lie between two `YYYY-MM-DD` dates, either way round. */
+export function daysApart(a: string, b: string): number {
+  return Math.abs(dayNumber(a) - dayNumber(b));
+}
+
 /** The amount as the matcher compares it: at the column's storage scale. */
 function amountKey(amount: number): number {
   return roundMoney(amount, MONEY_SCALE);
@@ -73,7 +108,8 @@ function amountKey(amount: number): number {
 
 /**
  * Pair incoming rows with existing transactions, one to one (spec section 2):
- * equal amounts, dates at most `windowDays` apart. Every candidate pair is
+ * equal amounts, dates within the row's window (`duplicateWindowDays`, for the
+ * type of the account they are all in). Every candidate pair is
  * ranked by the day difference, then the incoming row's position in `incoming`,
  * then the existing row's date and id; the pairs are taken in that order and
  * one whose incoming row or existing transaction is already taken is dropped.
@@ -82,7 +118,8 @@ function amountKey(amount: number): number {
 export function matchPossibleDuplicates<K>(
   incoming: readonly DuplicateIncomingRow<K>[],
   existing: readonly DuplicateCandidate[],
-  windowDays: number = DUPLICATE_WINDOW_DAYS,
+  accountType: AccountType,
+  atMostDays?: number,
 ): Map<K, DuplicateCandidate> {
   const byAmount = new Map<number, DuplicateCandidate[]>();
   for (const candidate of existing) {
@@ -102,6 +139,7 @@ export function matchPossibleDuplicates<K>(
     const same = byAmount.get(amountKey(row.amount));
     if (same === undefined) continue;
     const day = dayNumber(row.date);
+    const windowDays = duplicateWindowDays(accountType, row.amount, atMostDays);
     for (const candidate of same) {
       const candidateDay = dayNumber(candidate.transactionDate);
       const diff = Math.abs(candidateDay - day);
@@ -214,22 +252,33 @@ export interface LoadDuplicateCandidatesOptions {
 }
 
 /**
- * The existing transactions of `accountId` that `incoming` could pair with:
- * the same amounts, dated within the window of the incoming dates, not VOID,
- * not a split child and not the cash leg of an investment transaction (spec
- * section 2). One read-only `SELECT` in the caller's transaction, filtered by
- * `userId`, in date order.
+ * The existing transactions of `account` that `incoming` could pair with: the
+ * same amounts, dated within the widest window of the incoming rows
+ * (`duplicateWindowDays`) of the incoming dates, not VOID, not a split child and
+ * not the cash leg of an investment transaction (spec section 2). One range for
+ * the whole batch, so it holds rows `matchPossibleDuplicates` then leaves out.
+ * One read-only `SELECT` in the caller's transaction, filtered by `userId`, in
+ * date order.
  */
 export async function loadDuplicateCandidates(
   m: EntityManager,
   userId: string,
-  accountId: string,
+  account: DuplicateDestination,
   incoming: readonly Pick<DuplicateIncomingRow<unknown>, "date" | "amount">[],
   options: LoadDuplicateCandidatesOptions,
-  windowDays: number = DUPLICATE_WINDOW_DAYS,
+  atMostDays?: number,
 ): Promise<DuplicateCandidate[]> {
   if (incoming.length === 0) return [];
   const dates = incoming.map((row) => row.date).sort();
+  // A loop, not `Math.max(...)`: a file can hold more rows than a call takes.
+  const windowDays = incoming.reduce(
+    (widest, row) =>
+      Math.max(
+        widest,
+        duplicateWindowDays(account.accountType, row.amount, atMostDays),
+      ),
+    0,
+  );
   const from = addDaysYMD(dates[0], -windowDays);
   const to = addDaysYMD(dates[dates.length - 1], windowDays);
   const amounts = [
@@ -249,6 +298,7 @@ export async function loadDuplicateCandidates(
     is_transfer: boolean | null;
     is_split: boolean | null;
     transfer_account_name: string | null;
+    transfer_account_id: string | null;
     external_id: string | null;
   }>(
     await m.query(
@@ -263,6 +313,7 @@ export async function loadDuplicateCandidates(
               t.is_transfer,
               t.is_split,
               la.name AS transfer_account_name,
+              lt.account_id AS transfer_account_id,
               t.external_id
          FROM transactions t
          LEFT JOIN payees p ON p.id = t.payee_id
@@ -284,7 +335,7 @@ export async function loadDuplicateCandidates(
                 SELECT 1 FROM bank_sync_imported_transactions b
                  WHERE b.transaction_id = t.id))
         ORDER BY t.transaction_date, t.created_at, t.id`,
-      [userId, accountId, from, to, amounts, options.excludeBankSynced],
+      [userId, account.id, from, to, amounts, options.excludeBankSynced],
     ),
   );
   return rows.map((row) => ({
@@ -299,6 +350,7 @@ export async function loadDuplicateCandidates(
     isTransfer: row.is_transfer === true,
     isSplit: row.is_split === true,
     transferAccountName: row.transfer_account_name,
+    transferAccountId: row.transfer_account_id ?? null,
     externalId: row.external_id ?? null,
   }));
 }
@@ -310,7 +362,7 @@ export async function loadDuplicateCandidates(
 export async function findPossibleDuplicates<K>(
   m: EntityManager,
   userId: string,
-  accountId: string,
+  account: DuplicateDestination,
   incoming: readonly DuplicateIncomingRow<K>[],
   options: LoadDuplicateCandidatesOptions,
 ): Promise<Map<K, DuplicateCandidate>> {
@@ -318,11 +370,11 @@ export async function findPossibleDuplicates<K>(
   const candidates = await loadDuplicateCandidates(
     m,
     userId,
-    accountId,
+    account,
     incoming,
     options,
   );
-  return matchPossibleDuplicates(incoming, candidates);
+  return matchPossibleDuplicates(incoming, candidates, account.accountType);
 }
 
 /** The existing transaction of a pair as an answer carries it (amount as a decimal string). */

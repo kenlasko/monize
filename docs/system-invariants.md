@@ -509,16 +509,23 @@ the enforcement above lists every path.
 ```text
 Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     transaction already in the destination account (same
-                    amount, dates at most 3 days apart, one to one) is written
+                    amount, dates at most 10 days apart, or 14 for money
+                    coming in on a credit card account, one to one) is written
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
-                    the one shown writes nothing. A held row waits
+                    the one shown writes nothing. A file row that matches a
+                    scheduled occurrence dated nearer than its transaction,
+                    more than 3 days off, is no pair (INV-IMPORT-010), and a
+                    transfer leg that a transfer or loan payment row of the
+                    same file records is no other row's pair. A held
+                    row waits
                     (INV-BANKSYNC-005) while the rows beside it are imported, and
                     still waits when the transaction it paired with is gone.
 Source of truth     transactions, bank_sync_imported_transactions,
                     bank_sync_waiting_rows
-Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
+Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
+                    taking the window from duplicateWindowDays
                     (backend/src/import-preview/possible-duplicates.ts), called by
                     the preview and inside the write transaction of
                     BankSyncWriterService.write and
@@ -530,7 +537,8 @@ Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
 Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
-Required tests      Unit: possible-duplicates.spec.ts, bank-sync-writer and
+Required tests      Unit: possible-duplicates.spec.ts,
+                    bank-sync-duplicates.spec.ts, bank-sync-writer and
                     import.service specs. Integration: bank-sync.integration.spec.ts
                     "possible duplicates",
                     bank-sync-waiting-rows.integration.spec.ts,
@@ -738,7 +746,8 @@ caught by the server only once the first is remembered there.
 
 ```text
 Statement           A CSV, QIF or OFX row that looks like a due scheduled
-                    occurrence is imported as usual unless the person confirmed
+                    occurrence and is no possible duplicate (INV-IMPORT-004)
+                    is imported as usual unless the person confirmed
                     that match. A confirmed row is written once, as the
                     occurrence's posting at the bank's date and amount, with the
                     lines that were reviewed; the row itself is not. The claim,

@@ -45,7 +45,7 @@ An incoming row and an existing transaction are a **pair** when:
 |---|---|
 | Account | The existing transaction is in the destination account |
 | Amount | Exactly equal, sign included, at the storage scale |
-| Date | At most `DUPLICATE_WINDOW_DAYS` (3) calendar days apart, either side |
+| Date | Within the incoming row's window, in calendar days, either side: `CARD_CREDIT_WINDOW_DAYS` (14) for money coming in (a positive amount) on a credit card account, `DUPLICATE_WINDOW_DAYS` (10) for every other row |
 | Existing row | Not VOID, not a split child, not the cash leg of an investment transaction |
 | Bank sync only | The existing transaction is not one bank sync wrote or linked (no `bank_sync_imported_transactions` row names it) |
 | Payee | Not compared: a bank's text rarely matches a payee typed by hand |
@@ -63,7 +63,29 @@ is the one implementation; the preview, the bank sync write and the file
 import all call it over rows read by `loadDuplicateCandidates` in the same
 file.
 
-The window is fixed (not a setting) in this release.
+**The window.** `duplicateWindowDays` (same file) answers it from the type of
+the account and the row's amount. The read and the pairing both ask it, and
+the candidates of a batch are read over one date range, widened by the widest
+window in the batch, so a row inside that range can still be outside a
+narrower row's window. A payment can clear more than a few days after it was
+entered (a weekend, a bank holiday), and a card refund later still. The window
+is fixed (not a setting) in this release.
+
+**Repeated amounts.** A weekly payment of one amount is within the window of
+its neighbours too. The closest date wins:
+
+- A series whose bank dates are all at most 3 days from their register entries
+  pairs each week with its own, and a week the register does not have stays new.
+- A series in which every week is 4 days or more behind is nearer the next
+  entry than its own. The closest dates pair, one entry is left over and one
+  incoming row is treated as new.
+- A single new week whose previous entry is in the account pairs with it. A
+  bank sync holds it; a file keeps it unless the person chooses otherwise, so
+  the step says that a row left on "Keep mine" is not imported.
+- In a file, a row that matches a scheduled occurrence dated nearer than the
+  transaction it pairs with, more than 3 days off, is no possible duplicate:
+  it is listed as a scheduled match instead
+  (`docs/specs/import-scheduled-match.md` section 3).
 
 **Which incoming rows are compared.**
 
@@ -71,11 +93,17 @@ The window is fixed (not a setting) in this release.
   A row the ledger holds is a `duplicate` or an exception, as before.
 - File import: every row of a non-investment file, except a transfer row or a
   loan payment (a non-split row whose category is mapped to a loan; the
-  existing `isRecordedTransfer` check owns those), a void row, and a row whose
+  transfer path writes those), a void row, and a row whose
   OFX FITID the account already holds on a row of the same date and amount (it
   is skipped as `alreadyImported`, as before). The transaction holding such a
   FITID stands for the skipped row, so it pairs with no other row of the
   file.
+- File import: a transfer leg that a transfer or loan payment row of the same
+  file records pairs with no other row of it. The row takes one leg of the
+  same amount on the same day (never one going to another account than the row
+  names; a row naming an account takes its leg first), and a row that is the
+  total of a split's lines takes every one of those legs, as the transfer
+  check does (`isDuplicateTransfer`, `isQuickenMergedSplitTransfer`).
 
 ## 3. The actions
 
@@ -195,7 +223,9 @@ written; "check again"). A pair without a decision is kept (section 3).
 
 The wizard asks for the pairs when the person presses Import on the review
 step. When there are none it imports at once; otherwise it shows the list
-(every pair "Keep mine" until changed) and imports from there. A bulk CSV
+(every pair "Keep mine" until changed) and imports from there. The list says
+that a row left on "Keep mine" is not imported, and that a repeated amount can
+look like an earlier entry. A bulk CSV
 import checks every file first and shows one list grouped by file; a pair
 that only appears because an earlier file of the same run was imported has
 no decision and is kept. A later file whose pair changed because an earlier
@@ -233,7 +263,11 @@ claimed at most once, and a rejected selection writes nothing.
 
 | Case | Kind |
 |---|---|
-| Same amount, dates 0 to 3 days apart pair; 4 days, or a cent off, or the other sign, do not | unit, `possible-duplicates.spec.ts` |
+| Same amount, dates up to 10 days apart either side pair (0, 1, 4, 10); 11 days, a cent off or the other sign do not | unit, `possible-duplicates.spec.ts` |
+| Money in on a credit card pairs at 14 days, not 15; a charge on the same card does not at 11; money in elsewhere does not at 11 | unit, `possible-duplicates.spec.ts` |
+| The candidates are read over the widest window of the batch | unit, `possible-duplicates.spec.ts`, `bank-sync-duplicates.spec.ts` |
+| A weekly series, every entry in the register, and with the newest missing, for bank sync and for a file | unit, `possible-duplicates.spec.ts`, `bank-sync-duplicates.spec.ts`, `import-duplicates.spec.ts` |
+| The scheduled match takes a recorded transfer only within 3 days, not last week's or last fortnight's | unit, `scheduled-match-rows.spec.ts` |
 | Two incoming rows and one existing row: the closer date pairs, the other is new; ties by position | unit |
 | Bank sync preview: a possible duplicate row carries the existing row and its allowed actions, and is left out of `new` and `balanceAfter` | unit, `bank-sync-preview.service.spec.ts` |
 | Fingerprint: unchanged with no pair; changes when a pair's existing id changes | unit, `bank-sync-plan-fingerprint.spec.ts` |
@@ -243,4 +277,5 @@ claimed at most once, and a rejected selection writes nothing.
 | A held row makes the account one with rows to review, not a blocked one | unit, `bank-sync-views.spec.ts` |
 | A daily sync writes `BANK_SYNC_DUPLICATES_HELD` for newly held rows, once per connection and day, and not again for the same rows the next day | unit, `bank-sync-outcome-notifier.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
 | File import: no decision keeps the row; a decision about a stale pair refuses with nothing written; merge and replace | unit, `import.service.spec.ts` |
+| File import: a leg that a transfer, loan payment or split-total row of the file records pairs with no other row | unit, `import-duplicates.spec.ts`; integration, `import-duplicates.integration.spec.ts` |
 | Wizard: no pair imports at once; pairs show the list; the decisions reach the import | unit, `useImportWizard` and step tests |
