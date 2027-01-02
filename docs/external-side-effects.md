@@ -779,7 +779,8 @@ exists. Attachments have no state column; backups have a post-hoc
 success/failed string; emergency access has an ad hoc set of timestamp columns;
 AI insights have no state beyond a time-window read; the bill and mortgage reminders have a lease and a delivery record but no state column tying them together.
 
-The nearest thing to a lifecycle belongs to the `.mny` import job. It wraps a
+The nearest thing to a lifecycle belongs to the `.mny` import job, which the
+KMyMoney and full-file QIF imports share. It wraps a
 local parse rather than a provider call, and it is incomplete in one instructive
 way noted below -- but its four ingredients are the template:
 

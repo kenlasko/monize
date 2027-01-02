@@ -56,7 +56,7 @@ implied.
 
 | ID | Invariant | Status |
 | --- | --- | --- |
-| INV-IMPORT-001 | At most one pending or running MNY or KMY import per user | enforced |
+| INV-IMPORT-001 | At most one pending or running MNY, KMY or full-file QIF import per user | enforced |
 | INV-IMPORT-002 | A retry never double-imports | partial |
 | INV-IMPORT-003 | A category collision does not abort an import | enforced |
 | INV-IMPORT-004 | A possible duplicate is never written without the person's decision | enforced |
@@ -343,7 +343,7 @@ implied.
 
 ## Imports
 
-### INV-IMPORT-001 -- at most one pending or running MNY or KMY import per user
+### INV-IMPORT-001 -- at most one pending or running MNY, KMY or full-file QIF import per user
 
 ```text
 Statement           For one user, at most one import job may be pending or running.
@@ -363,7 +363,9 @@ Required tests      Two-connection: two concurrent starts, one winner. Present i
                     backend/test/integration/mny-import-job.integration.spec.ts
                     ("has exactly one winner when two starts race over the same
                     staged file", "has one winner across four concurrent starts",
-                    "lets two users start imports concurrently").
+                    "lets two users start imports concurrently"); for a full-file
+                    QIF in qif-import-job.integration.spec.ts ("has one winner
+                    when two starts race").
 Status              enforced
 ```
 
@@ -380,6 +382,8 @@ could also reach the destructive wipe.
 Statement           Retrying a failed import, starting a new one over the same
                     staged file, or importing a re-upload of the same bytes must
                     not insert a second copy of rows a previous attempt committed.
+                    The one exception is a full-file QIF whose repeat the person
+                    confirmed after being told when it was imported.
 Source of truth     import_jobs.data_committed, import_jobs.content_sha256 and
                     import_jobs.attempt_token, written in writeAll's own transaction
 Enforcement         A durable commit checkpoint claimed under an attempt fence.
@@ -407,7 +411,14 @@ Enforcement         A durable commit checkpoint claimed under an attempt fence.
                     bytes abort its import transaction (MnyAlreadyImportedError,
                     non-retryable). A start with wipeExistingData is exempt and
                     releases the keys after its wipe succeeded
-                    (releaseCommittedContent).
+                    (releaseCommittedContent). A full-file QIF start
+                    (QifImportJobService) runs under the same fence, checkpoint
+                    and key; its 409 carries errorCode qifAlreadyImported and the
+                    earlier date, and only a request with importAgain passes it.
+                    That run moves the key from the earlier job to its own inside
+                    its import transaction (takeOverCommittedContent), so a run
+                    that rolls back leaves the earlier key in place and the next
+                    unconfirmed start is refused again.
 Concurrency scope   per user, per attempt, per file content
 Retry semantics     Safe. A failure inside writeAll rolled everything back; a
                     committed run is recognised by data_committed and refused a
@@ -433,19 +444,22 @@ Required tests      Failpoint present: backend/test/integration/mny-import-job.i
                     committed import" runs the real job on sample-cd-redemption.mny
                     with a failpoint after the commit and asserts the balances stay
                     5000.00 / 4061.00 / 1000 shares across a second start and a
-                    re-upload.
+                    re-upload. qif-import-job.integration.spec.ts asserts a
+                    repeated QIF is refused until it is confirmed, and that a run
+                    whose attempt was given up on rolls every row back.
 Status              partial
 ```
 
-Residual (why `partial`): the key is the exact bytes. A Money file saved again
-between two exports differs byte for byte and is not recognised, so its second
+Residual (why `partial`): the key is the exact bytes. A Money file saved again,
+or a QIF exported again, differs byte for byte and is not recognised, so its second
 import still duplicates (no source-record key exists on an imported row, DR-S09-04).
 A KMyMoney file with a file identity is keyed by its transactions instead
 (INV-IMPORT-005): a re-saved file syncs, and a sync records no content hash;
 a KMyMoney file without one still duplicates and is gated the next time
 (`docs/specs/kmymoney-sync.md` 6.3);
 a "delete my data" from Settings removes the rows but not the keys, so the file is
-refused until the person imports it with "replace existing data"; and committed
+refused until the person imports it with "replace existing data" (a QIF, until they
+confirm the repeat); and committed
 jobs from before migration 20261022061534 are keyed only where their staged file
 still existed when it ran. A post-commit failure is reported, not repaired: the
 post-processing recompute it interrupted is not re-dispatched (maintainer decision
