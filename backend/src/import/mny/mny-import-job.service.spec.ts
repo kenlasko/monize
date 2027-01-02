@@ -253,6 +253,36 @@ describe("MnyImportJobService", () => {
       );
     });
 
+    it("names a QIF's repeated contents with a code the wizard can offer a way past", async () => {
+      const options = { currencyCode: "CAD", repeatConfirmed: false };
+      const contentChecks = () =>
+        query.mock.calls.filter(([sql]) => String(sql).includes("f.sha256"));
+      query.mockImplementation(async (sql: string) =>
+        sql.includes("f.sha256")
+          ? [{ id: "job-0", imported_on: "2027-01-02" }]
+          : [],
+      );
+
+      const refusal = await service
+        .create("user-1", "staged-1", options, "qif")
+        .catch((error: ConflictException) => error);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({
+        errorCode: "qifAlreadyImported",
+        message: expect.stringContaining("2027-01-02"),
+      });
+      expect(repo.save).not.toHaveBeenCalled();
+      expect(contentChecks()).toHaveLength(1);
+
+      await service.create(
+        "user-1",
+        "staged-1",
+        { ...options, repeatConfirmed: true },
+        "qif",
+      );
+      expect(contentChecks()).toHaveLength(1);
+      expect(repo.save).toHaveBeenCalledTimes(1);
+    });
+
     it("translates the one-active-job index into the 409 the wizard renders", async () => {
       repo.save.mockRejectedValue(activeJobViolation());
 

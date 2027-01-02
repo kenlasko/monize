@@ -128,7 +128,7 @@ describe("MnyImportJobService (integration)", () => {
       const job = await asUser(userA, () => jobs.findOne(userA, jobId));
 
       expect(job).toMatchObject({ status: "pending", retryable: false });
-      expect(job!.options.referencedOnlyPayees).toBe(true);
+      expect(job!.options).toMatchObject({ referencedOnlyPayees: true });
       expect(job!.startedAt).toBeNull();
     });
 

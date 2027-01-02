@@ -6689,6 +6689,32 @@ describe("ImportService", () => {
       expect(mockDataSource.transaction).toHaveBeenCalled();
       expect(mockDataSource.transaction).toHaveBeenCalled();
       expect(result.accountsCreated).toBe(1);
+
+      // As a job: the file already read is not read again, and the checkpoint
+      // runs in the transaction.
+      mockedParseQifFull.mockClear();
+      const parsed = service.readQifMultiAccountFile(baseDto);
+      const phases: string[] = [];
+      const beforeCommit = jest.fn().mockResolvedValue(undefined);
+      await service.importQifMultiAccountFile(userId, baseDto, {
+        parsed,
+        onProgress: async ({ phase }) => void phases.push(phase),
+        beforeCommit,
+      });
+      expect(mockedParseQifFull).toHaveBeenCalledTimes(1);
+      expect(phases).toEqual(["reference", "finalizing"]);
+      expect(beforeCommit).toHaveBeenCalledWith(mockQueryRunner.manager);
+    });
+
+    it("keeps the error a run was refused with as the cause", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(makeFullParseResult());
+      const boom = new Error("DB error");
+      mockQueryRunner.manager.findOne.mockRejectedValue(boom);
+
+      await expect(
+        service.importQifMultiAccountFile(userId, baseDto),
+      ).rejects.toMatchObject({ cause: boom });
     });
 
     it("uses description instead of name for categories starting with underscore", async () => {

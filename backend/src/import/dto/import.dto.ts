@@ -30,6 +30,10 @@ import {
   type DuplicateExistingView,
 } from "../../import-preview/possible-duplicates";
 import { TransactionStatus } from "../../transactions/entities/transaction.entity";
+import type {
+  ImportJobStatus,
+  MnyImportProgress,
+} from "../mny/model/mny-import-job";
 
 export class ParseQifDto {
   @ApiProperty({ description: "QIF file content as string" })
@@ -1018,6 +1022,58 @@ export class ImportQifMultiAccountDto {
   @ValidateNested({ each: true })
   @Type(() => QifAccountTypeChoiceDto)
   accountTypes?: QifAccountTypeChoiceDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "Import the file although its exact contents were already imported. Without it such a start is refused with a 409 and errorCode `qifAlreadyImported`; with it the transactions are added a second time.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  importAgain?: boolean;
+}
+
+/** A full-file QIF import as the wizard, or a script, polls it. */
+export class QifImportJobDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ enum: ["pending", "running", "completed", "failed"] })
+  status: ImportJobStatus;
+
+  @ApiPropertyOptional({
+    description:
+      "Phase while running (preparing, reference, transactions, finalizing), with the transactions done and their total in the transactions phase",
+  })
+  progress: MnyImportProgress | null;
+
+  @ApiPropertyOptional({
+    type: ImportResultDto,
+    description: "What the import created, once the job has completed",
+  })
+  result: ImportResultDto | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Why a failed job failed, as a stable code. `qifImportRefused` comes with the reason in errorMessage.",
+  })
+  errorKey: string | null;
+
+  @ApiPropertyOptional({
+    description: "The reason the import was refused, when errorKey names one",
+  })
+  errorMessage: string | null;
+
+  @ApiProperty({
+    description:
+      "True once the import's rows are saved. A job that failed after that must not be started again: the file is already imported.",
+  })
+  dataCommitted: boolean;
+
+  @ApiPropertyOptional()
+  startedAt: Date | null;
+
+  @ApiPropertyOptional()
+  completedAt: Date | null;
 }
 
 export class ParsedQifMultiAccountResponseDto {

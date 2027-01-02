@@ -16,6 +16,8 @@ import {
   MnyImportResult,
 } from "../model/mny-import-job";
 import { MnyImportOptions } from "../model/mny-import-options";
+import type { ImportResultDto } from "../../dto/import.dto";
+import type { QifImportJobOptions } from "../../qif-import-job.model";
 
 /**
  * The partial unique index enforcing one `pending`/`running` job per user.
@@ -31,6 +33,12 @@ export const ONE_ACTIVE_JOB_INDEX = "idx_import_jobs_one_active_per_user";
  * commit checkpoint translates exactly this constraint's 23505.
  */
 export const COMMITTED_CONTENT_INDEX = "idx_import_jobs_committed_content";
+
+/** What a job was started with; which one is decided by `sourceFormat`. */
+export type ImportJobOptions = MnyImportOptions | QifImportJobOptions;
+
+/** What a worker may complete a job with; `sourceFormat` decides which. */
+export type ImportJobResult = MnyImportResult | ImportResultDto;
 
 /**
  * One background import attempt (design ADR-3).
@@ -92,11 +100,16 @@ export class ImportJob {
   status: ImportJobStatus;
 
   @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
-  options: MnyImportOptions;
+  options: ImportJobOptions;
 
   @Column({ type: "jsonb", nullable: true })
   progress: MnyImportProgress | null;
 
+  /**
+   * Typed for the Money and KMyMoney readers, which are refused a job of any
+   * other `sourceFormat`. A `qif` job holds an `ImportResultDto` here, and
+   * `QifImportJobService` is its only reader.
+   */
   @Column({ type: "jsonb", nullable: true })
   result: MnyImportResult | null;
 

@@ -20,6 +20,7 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { ParseUUIDPipe } from "@nestjs/common";
 import { ImportService } from "./import.service";
+import { QifImportJobService } from "./qif-import-job.service";
 import {
   ParseQifDto,
   ImportQifDto,
@@ -37,6 +38,7 @@ import {
   CsvHeadersResponseDto,
   ColumnMappingResponseDto,
   ImportDuplicatesResponseDto,
+  QifImportJobDto,
 } from "./dto/import.dto";
 import { ParsedOfxResponseDto } from "./dto/import-source.dto";
 import { AllowPat, PatScope } from "../auth/pat-access/pat-access.decorator";
@@ -47,7 +49,10 @@ import { AllowPat, PatScope } from "../auth/pat-access/pat-access.decorator";
 @AllowPat()
 @Controller("import")
 export class ImportController {
-  constructor(private readonly importService: ImportService) {}
+  constructor(
+    private readonly importService: ImportService,
+    private readonly qifJobs: QifImportJobService,
+  ) {}
 
   // --- QIF ---
 
@@ -123,20 +128,43 @@ export class ImportController {
   }
 
   @Post("qif/multi-account")
+  @HttpCode(HttpStatus.ACCEPTED)
   @ApiOperation({
     summary:
-      "Import a multi-account QIF file: auto-creates categories, accounts, and transactions",
+      "Start importing a multi-account QIF file in the background: auto-creates categories, accounts, and transactions",
   })
   @ApiResponse({
-    status: 201,
-    description: "Multi-account QIF imported successfully",
-    type: ImportResultDto,
+    status: 202,
+    description:
+      "The import has started; poll GET /import/qif/jobs/{id} for its progress and result",
+    type: QifImportJobDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description:
+      "Not a readable multi-account QIF file, or an account has no type; nothing was started",
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      "An import is already running, or these exact contents were already imported (errorCode `qifAlreadyImported`; send importAgain to import them again)",
   })
   async importQifMultiAccount(
     @Request() req,
     @Body() dto: ImportQifMultiAccountDto,
-  ): Promise<ImportResultDto> {
-    return this.importService.importQifMultiAccountFile(req.user.id, dto);
+  ): Promise<QifImportJobDto> {
+    return this.qifJobs.start(req.user.id, dto);
+  }
+
+  @Get("qif/jobs/:id")
+  @ApiOperation({ summary: "Poll a multi-account QIF import job" })
+  @ApiResponse({ status: 200, type: QifImportJobDto })
+  @ApiResponse({ status: 404, description: "No such job for this user" })
+  async findQifJob(
+    @Request() req,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<QifImportJobDto> {
+    return this.qifJobs.findJob(req.user.id, id);
   }
 
   // --- OFX ---
