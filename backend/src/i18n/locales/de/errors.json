@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Eine Entscheidung über ein mögliches Duplikat erfordert die Vorschau, in der es angezeigt wurde. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
     "selectionNotDuplicate": "Eine Buchung, die zum Zusammenführen, Behalten oder Ersetzen gewählt wurde, ist kein mögliches Duplikat mehr. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
     "duplicateActionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt oder ersetzt werden, und eine Überweisung oder eine Splitbuchung kann nicht ersetzt werden. Es wurde nichts importiert; behalten Sie sie oder importieren Sie die Zeile der Bank daneben.",
-    "exceptionNotInList": "Die Liste des letzten Downloads hat sich geändert, seit Sie sie geöffnet haben. Es wurde nichts entfernt; prüfen Sie die Liste noch einmal."
+    "exceptionNotInList": "Die Liste des letzten Downloads hat sich geändert, seit Sie sie geöffnet haben. Es wurde nichts entfernt; prüfen Sie die Liste noch einmal.",
+    "transactionPickedTwice": "Eine Ihrer Buchungen ist zwei Bankbuchungen zugeordnet. Es wurde nichts importiert; ordnen Sie sie nur einer zu.",
+    "handPickChanged": "Eine von Ihnen ausgewählte Buchung wurde seitdem geändert, gelöscht oder zugeordnet. Es wurde nichts importiert; suchen Sie erneut einen Treffer dafür.",
+    "handPickNotMergeable": "Eine Buchung, die abgeglichen oder in Gemeinsame Ausgaben gebucht ist, kann nicht zusammengeführt werden. Es wurde nichts importiert; behalten Sie stattdessen Ihre."
   },
   "warranties": {
     "notFound": "Garantie mit ID {{ id }} nicht gefunden",

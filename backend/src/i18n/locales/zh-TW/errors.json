@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "關於可能重複項目的決定需要顯示它的那次預覽。未匯入任何內容；請重新預覽。",
     "selectionNotDuplicate": "選擇合併、保留或取代的交易已不再是可能重複項目。未匯入任何內容；請重新預覽。",
     "duplicateActionNotAllowed": "已對帳的交易無法合併或取代，轉帳或分割交易無法取代。未匯入任何內容；請保留它，或將銀行的記錄匯入到它旁邊。",
-    "exceptionNotInList": "自您開啟以來，上次下載的清單已變更。未移除任何內容；請重新查看清單。"
+    "exceptionNotInList": "自您開啟以來，上次下載的清單已變更。未移除任何內容；請重新查看清單。",
+    "transactionPickedTwice": "您的一筆交易與兩筆銀行交易配對。未匯入任何內容；請只與其中一筆配對。",
+    "handPickChanged": "您選擇的交易在選擇後已被變更、刪除或配對。未匯入任何內容；請重新為其尋找相符交易。",
+    "handPickNotMergeable": "已對帳或記錄在共同支出中的交易不能合併。未匯入任何內容；請改為保留您的交易。"
   },
   "warranties": {
     "notFound": "找不到 ID 為 {{ id }} 的保固",

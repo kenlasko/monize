@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Decyzja dotycząca możliwego duplikatu wymaga podglądu, w którym został pokazany. Nic nie zaimportowano; wyświetl podgląd ponownie.",
     "selectionNotDuplicate": "Transakcja wybrana do scalenia, zachowania lub zastąpienia nie jest już możliwym duplikatem. Nic nie zaimportowano; wyświetl podgląd ponownie.",
     "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano; zachowaj swoją transakcję lub zaimportuj obok niej wiersz z banku.",
-    "exceptionNotInList": "Lista ostatniego pobrania zmieniła się od czasu jej otwarcia. Niczego nie usunięto; sprawdź listę ponownie."
+    "exceptionNotInList": "Lista ostatniego pobrania zmieniła się od czasu jej otwarcia. Niczego nie usunięto; sprawdź listę ponownie.",
+    "transactionPickedTwice": "Jedna z Twoich transakcji jest dopasowana do dwóch transakcji z banku. Nic nie zaimportowano; dopasuj ją do jednej z nich.",
+    "handPickChanged": "Wybrana przez Ciebie transakcja została od tego czasu zmieniona, usunięta lub dopasowana. Nic nie zaimportowano; znajdź dla niej dopasowanie ponownie.",
+    "handPickNotMergeable": "Transakcji uzgodnionej lub zaksięgowanej w Rozliczeniach nie można scalić. Nic nie zaimportowano; zachowaj swoją."
   },
   "warranties": {
     "notFound": "Nie znaleziono gwarancji o ID {{ id }}",

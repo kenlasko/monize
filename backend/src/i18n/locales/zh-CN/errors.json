@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "关于可能重复项的决定需要显示它的那次预览。未导入任何内容；请重新预览。",
     "selectionNotDuplicate": "选择合并、保留或替换的交易已不再是可能重复项。未导入任何内容；请重新预览。",
     "duplicateActionNotAllowed": "已对账的交易不能合并或替换，转账或拆分交易不能替换。未导入任何内容；请保留它，或将银行的记录导入到它旁边。",
-    "exceptionNotInList": "自您打开以来，上次下载的列表已更改。未移除任何内容；请重新查看列表。"
+    "exceptionNotInList": "自您打开以来，上次下载的列表已更改。未移除任何内容；请重新查看列表。",
+    "transactionPickedTwice": "您的一笔交易与两笔银行交易匹配。未导入任何内容；请只与其中一笔匹配。",
+    "handPickChanged": "您选择的交易在选择后已被更改、删除或匹配。未导入任何内容；请重新为其查找匹配。",
+    "handPickNotMergeable": "已对账或记录在共同支出中的交易不能合并。未导入任何内容；请改为保留您的交易。"
   },
   "warranties": {
     "notFound": "未找到 ID 为 {{ id }} 的保修",
