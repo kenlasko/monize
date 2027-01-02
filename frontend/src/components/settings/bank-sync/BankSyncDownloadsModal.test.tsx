@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, within } from '@/test/render';
 import type { BankSyncDownloadedRow, BankSyncDownloadedTransactions } from '@/types/bank-sync';
@@ -207,6 +208,24 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
     await click('Remove Mistake from the exceptions');
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Remove Mistake from the exceptions' })).toBeEnabled();
+  });
+
+  it('reads the list again when the server refuses because a sync replaced it', async () => {
+    mockGet.mockResolvedValueOnce(list([exception])).mockResolvedValue(list([row('Newer', 'imported')]));
+    mockRemove.mockRejectedValue(
+      new AxiosError('failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 409,
+        statusText: '',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { message: 'The list changed' },
+      }),
+    );
+    await open();
+    await click('Remove Mistake from the exceptions');
+    expect(toast.error).toHaveBeenCalledWith('The list changed');
+    expect(screen.getByText('Newer')).toBeInTheDocument();
+    expect(screen.queryByText('Mistake')).not.toBeInTheDocument();
   });
 
   it.each([

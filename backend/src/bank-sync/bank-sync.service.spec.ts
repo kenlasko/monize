@@ -1804,6 +1804,14 @@ describe("BankSyncService", () => {
       });
     });
 
+    it("tells the list of the last download nothing when the download holds none of the days read", async () => {
+      // The only waiting row is over 88 days old, so the review ends long ago.
+      holdsRows(waitingRow("b", "2026-03-01"));
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(previewer.build.mock.calls[0][0].window.dateTo).toBe("2026-03-08");
+      expect(downloads.record).not.toHaveBeenCalled();
+    });
+
     it("names the first day the download holds only when the review begins before it", async () => {
       const shown = () => previewer.build.mock.lastCall![0].download;
       await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);

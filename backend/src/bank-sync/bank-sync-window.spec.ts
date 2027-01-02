@@ -257,4 +257,9 @@ describe("withinDays", () => {
       withinDays(window, { dateFrom: "2026-09-20", dateTo: "2026-09-28" }),
     ).toEqual({ dateFrom: "2026-09-20", dateTo: "2026-09-28" });
   });
+  it("is none when they have no day in common, never a range that runs backwards", () => {
+    expect(
+      withinDays(window, { dateFrom: "2026-10-01", dateTo: "2026-10-08" }),
+    ).toBeNull();
+  });
 });

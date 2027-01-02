@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -86,6 +87,9 @@ export function BankSyncDownloadsModal({
       await Promise.all([load(), onExceptionRemoved()]);
     } catch (error) {
       toast.error(getErrorMessage(error, tPreview('exceptions.removeFailed')));
+      // A sync can have replaced the list since it was read, which the server
+      // refuses: show what it holds now.
+      if (isAxiosError(error) && error.response?.status === 409) await load();
     } finally {
       setRemovingKey(null);
     }

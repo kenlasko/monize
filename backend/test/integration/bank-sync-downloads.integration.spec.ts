@@ -7,6 +7,7 @@ import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.se
 import { BankSyncDownloadsService } from "@/bank-sync/bank-sync-downloads.service";
 import type { BankSyncSelection } from "@/bank-sync/bank-sync-selection";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
+import { explainBankImport } from "@/bank-sync/bank-transaction-planner";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
 import { EnableBankingProvider } from "@/bank-sync/providers/enable-banking/enable-banking.client";
@@ -364,6 +365,52 @@ describe("Downloaded transactions of a bank account (integration)", () => {
       excepted: "imported",
       skipped: "imported",
     });
+  });
+
+  it("refuses to take back an exception a newer, shorter download no longer lists, changing nothing", async () => {
+    const [key] = (await list()).download!.rows.flatMap(
+      (r) => r.exceptionKey ?? [],
+    );
+    bankReturns([row("later", "5.00", daysAgo(0))]);
+    await sync();
+    const before = await snapshot();
+    await expect(
+      asAlice(() => downloads.removeExceptions(aliceId, bankAccountId, [key])),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it("is replaced by the same download only for days the list lacks", async () => {
+    const [link] = await query<{ user_id: string; account_id: string }>(
+      `SELECT user_id, account_id FROM bank_sync_accounts`,
+    );
+    const { fetchedAt } = (await list()).download!;
+    const record = (at: string, dateFrom: string, dateTo: string) =>
+      asAlice(() =>
+        downloads.record({
+          link: {
+            id: bankAccountId,
+            userId: link.user_id,
+            accountId: link.account_id,
+          },
+          explained: explainBankImport([], {
+            accountCurrencyCode: "PLN",
+            syncFromDate: daysAgo(40),
+            today: daysAgo(0),
+          }),
+          pending: 0,
+          window: { dateFrom, dateTo },
+          fetchedAt: at,
+        }),
+      );
+    const rows = async () => (await list()).download!.rows.length;
+    const older = new Date(Date.parse(fetchedAt) - 1000).toISOString();
+
+    await record(older, daysAgo(40), daysAgo(0));
+    await record(fetchedAt, daysAgo(7), daysAgo(0));
+    expect(await rows()).toBe(7);
+    await record(fetchedAt, daysAgo(40), daysAgo(0));
+    expect(await rows()).toBe(0);
   });
 
   it("is the owner's alone", async () => {

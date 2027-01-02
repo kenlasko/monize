@@ -39,7 +39,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
   let stored: Record<string, unknown>[];
   let ledger: Record<string, unknown>[];
   let waitingRows: Record<string, unknown>[];
-  let removed: { external_key: string }[];
+  let removed: { external_key: string; booking_date: string }[];
   let service: BankSyncDownloadsService;
   let warn: jest.SpyInstance;
 
@@ -323,6 +323,10 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
   describe("removeExceptions (spec section 7b)", () => {
     const take = (...keys: string[]) =>
       service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, keys);
+    const taken = (reference: string) => ({
+      external_key: keyOf(reference),
+      booking_date: "2026-09-10",
+    });
     const syncing = (over: Partial<BankSyncAccount> = {}) =>
       linkRepo.findOne.mockResolvedValue(
         bankAccountRow({
@@ -332,7 +336,10 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
       );
 
     it("deletes only the ledger rows that are exceptions, each key once, under the bank account's lock", async () => {
-      removed = [{ external_key: "ref:a" }, { external_key: "ref:b" }];
+      removed = ["ref:a", "ref:b"].map((external_key) => ({
+        external_key,
+        booking_date: "2026-09-10",
+      }));
       await expect(take("ref:a", "ref:a", "ref:b")).resolves.toEqual({
         removed: 2,
         waiting: 0,
@@ -353,7 +360,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
       await storeRows("a", "b");
       syncing();
       ledger = [exception("a"), exception("b")];
-      removed = [{ external_key: keyOf("a") }];
+      removed = [taken("a")];
       await expect(take(keyOf("a"))).resolves.toEqual({
         removed: 1,
         waiting: 1,
@@ -383,13 +390,38 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
       await storeRows("a");
       syncing(over);
       ledger = [exception("a")];
-      removed = [{ external_key: keyOf("a") }];
+      removed = [taken("a")];
       await expect(take(keyOf("a"))).resolves.toEqual({
         removed: 1,
         waiting: 0,
       });
       expect(statements("INSERT INTO bank_sync_waiting_rows")).toEqual([]);
     });
+
+    it("refuses one that has to wait and is not in the list any more, so it cannot vanish", async () => {
+      await storeRows("b");
+      syncing();
+      removed = [taken("a")];
+      await expect(take(keyOf("a"))).rejects.toBeInstanceOf(ConflictException);
+      expect(statements("INSERT INTO bank_sync_waiting_rows")).toEqual([]);
+    });
+
+    it.each([
+      ["confirmed already, so it waits", "2026-09-10", 1],
+      ["still to come, so its preview offers it", "2026-09-09", 0],
+    ])(
+      "in a SimpleFIN history, a row of a batch %s",
+      async (_label, backfillThrough, waits) => {
+        await storeRows("a");
+        syncing({ backfillThrough });
+        ledger = [exception("a")];
+        removed = [taken("a")];
+        await expect(take(keyOf("a"))).resolves.toEqual({
+          removed: 1,
+          waiting: waits,
+        });
+      },
+    );
 
     it("stores nothing for a key that is not an exception", async () => {
       await storeRows("a");

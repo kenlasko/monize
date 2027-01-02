@@ -111,7 +111,9 @@ export class BankSyncDownloadsService {
    * Keep a download as the account's last one. Under the bank account's row lock
    * and only while it is linked as it was when the bank was read, so a list
    * never outlives the unlink that deleted it, and only when it is newer than the
-   * stored one, which the upsert itself decides. It is there to be looked at, so a
+   * stored one, or the same download answering for days the stored list lacks (a
+   * SimpleFIN read that serves the next history batch, or an earlier cut-off
+   * date), which the upsert itself decides. It is there to be looked at, so a
    * failure is logged and never fails the sync or the preview; the list then
    * stays the earlier one, with its own time.
    */
@@ -138,7 +140,10 @@ export class BankSyncDownloadsService {
                          date_to = EXCLUDED.date_to,
                          pending_count = EXCLUDED.pending_count,
                          rows_enc = EXCLUDED.rows_enc
-             WHERE bank_sync_last_downloads.fetched_at < EXCLUDED.fetched_at`,
+             WHERE bank_sync_last_downloads.fetched_at < EXCLUDED.fetched_at
+                OR (bank_sync_last_downloads.fetched_at = EXCLUDED.fetched_at
+                    AND (EXCLUDED.date_from < bank_sync_last_downloads.date_from
+                         OR EXCLUDED.date_to > bank_sync_last_downloads.date_to))`,
           [
             link.userId,
             link.id,
@@ -225,11 +230,10 @@ export class BankSyncDownloadsService {
    * account's row lock, the one a sync's write holds, so it waits for a write in
    * flight rather than racing it.
    *
-   * On an account that syncs, a row taken back waits for a decision
-   * (INV-BANKSYNC-005), from what the stored list says about it: the next sync
-   * would otherwise import it unasked, or, once it is older than the days that
-   * sync reads, nothing would ever offer it again. A blocked account offers
-   * every row in the preview that confirms it, so nothing is stored there.
+   * A row no preview would offer again waits for a decision (`mustWait`,
+   * INV-BANKSYNC-005), from what the stored list says about it. A sync can have
+   * replaced that list since the person opened it; an exception that would have
+   * to wait and is not in it any more is refused (409), and nothing is removed.
    */
   async removeExceptions(
     userId: string,
@@ -246,7 +250,10 @@ export class BankSyncDownloadsService {
       if (accountId === null) throw notLinked();
 
       const offered = await this.exceptionRows(m, link, accountId);
-      const removed = returnedRows<{ external_key: string }>(
+      const removed = returnedRows<{
+        external_key: string;
+        booking_date: string;
+      }>(
         await m.query(
           `DELETE FROM bank_sync_imported_transactions
             WHERE user_id = $1
@@ -254,10 +261,24 @@ export class BankSyncDownloadsService {
               AND external_key = ANY($3::varchar[])
               AND excluded_at IS NOT NULL
               AND transaction_id IS NULL
-        RETURNING external_key`,
+        RETURNING external_key,
+                  TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date`,
           [userId, accountId, [...new Set(keys)]],
         ),
       );
+      if (
+        removed.some(
+          (row) =>
+            !offered.has(row.external_key) && mustWait(link, row.booking_date),
+        )
+      ) {
+        throw new ConflictException(
+          tr(
+            "errors.bankSync.exceptionNotInList",
+            "The list of the last download changed since you opened it. Nothing was removed; check the list again.",
+          ),
+        );
+      }
       const waiting = removed.flatMap(
         ({ external_key }) => offered.get(external_key) ?? [],
       );
@@ -284,10 +305,8 @@ export class BankSyncDownloadsService {
   }
 
   /**
-   * The rows of the stored list that are exceptions now and would wait if they
-   * were taken back, by the key the ledger holds them under. None for a blocked
-   * account, nor while a count from before issue #3488 stands for rows nobody
-   * stored (`unrecordedRowsThrough`): storing some would end that state.
+   * The rows of the stored list that are exceptions now and have to wait if they
+   * are taken back, by the key the ledger holds them under.
    */
   private async exceptionRows(
     m: EntityManager,
@@ -295,12 +314,9 @@ export class BankSyncDownloadsService {
     accountId: string,
   ): Promise<Map<string, StoredPlannedRow[]>> {
     const byKey = new Map<string, StoredPlannedRow[]>();
-    if (bankAccountNeedsPreview(link) || unrecordedRowsThrough(link) !== null) {
-      return byKey;
-    }
     const rows = ((await this.load(m, link.userId, link.id))?.rows ?? [])
       .filter(isPlanned)
-      .filter((row) => !isBeforeCutoff(row, link.syncFromDate));
+      .filter((row) => mustWait(link, row.transactionDate));
     const held = await findHeldRows(m, link.userId, accountId, rows);
     for (const row of rows) {
       const ledger = held.get(row.externalKey);
@@ -399,6 +415,28 @@ function storedRowsOf({ plan, entries }: ExplainedBankImport): StoredRow[] {
     description: entry.description,
     referenceNumber: entry.referenceNumber,
   }));
+}
+
+/**
+ * Whether an exception of that day has to wait for a decision once it is taken
+ * back. On an account that syncs the next sync would otherwise import it unasked,
+ * or, once it is older than the days that sync reads, nothing would offer it
+ * again. The same holds for a day of a SimpleFIN history batch that is confirmed
+ * already (`backfill_through`): the next preview starts after it. A blocked
+ * account offers every other row in the preview that confirms it, and a row before
+ * the cut-off date is never imported.
+ *
+ * Not while a count from before issue #3488 stands for rows nobody stored
+ * (`unrecordedRowsThrough`): storing one would end that state.
+ */
+function mustWait(link: BankSyncAccount, bookingDate: string): boolean {
+  if (link.syncFromDate !== null && bookingDate < link.syncFromDate) {
+    return false;
+  }
+  if (bankAccountNeedsPreview(link)) {
+    return !!link.backfillThrough && bookingDate <= link.backfillThrough;
+  }
+  return unrecordedRowsThrough(link) === null;
 }
 
 /** By the cut-off as it is now: it can have moved since the download. */

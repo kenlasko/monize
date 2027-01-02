@@ -230,11 +230,16 @@ function simplefinRead({
   return { windows: [{ dateFrom, dateTo }], historyBatch: false };
 }
 
-/** The days of `window` that `days` holds too; all of them when it is unknown. */
-export function withinDays(window: DateWindow, days?: DateWindow): DateWindow {
+/**
+ * The days of `window` that `days` holds too: all of them when it is unknown,
+ * null when they have none in common.
+ */
+export function withinDays(
+  window: DateWindow,
+  days?: DateWindow,
+): DateWindow | null {
   if (days === undefined) return window;
-  return {
-    dateFrom: days.dateFrom > window.dateFrom ? days.dateFrom : window.dateFrom,
-    dateTo: days.dateTo < window.dateTo ? days.dateTo : window.dateTo,
-  };
+  const dateFrom = later(window.dateFrom, days.dateFrom);
+  const dateTo = days.dateTo < window.dateTo ? days.dateTo : window.dateTo;
+  return dateFrom > dateTo ? null : { dateFrom, dateTo };
 }

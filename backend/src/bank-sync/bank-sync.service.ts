@@ -857,13 +857,18 @@ export class BankSyncService {
     // What "Downloaded transactions" lists, whatever comes of this read. A stored
     // download counts only where it is news: one SimpleFIN read holds every
     // account of its connection, so another account's preview may have asked.
-    await this.downloads.record({
-      link,
-      explained,
-      pending: explained.plan.pending + pending,
-      window: withinDays(read.served, read.storedDays),
-      fetchedAt: read.download?.fetchedAt ?? new Date().toISOString(),
-    });
+    // One that holds none of the days of this read (a review of old rows, shown
+    // from what was stored about them) says nothing about the account.
+    const listedDays = withinDays(read.served, read.storedDays);
+    if (listedDays !== null) {
+      await this.downloads.record({
+        link,
+        explained,
+        pending: explained.plan.pending + pending,
+        window: listedDays,
+        fetchedAt: read.download?.fetchedAt ?? new Date().toISOString(),
+      });
+    }
     let shownDownload: BankSyncPreviewDownload | null = read.download ?? null;
     if (read.download?.reused && read.storedDays) {
       const download = {

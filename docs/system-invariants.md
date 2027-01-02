@@ -966,9 +966,10 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     (unlisted_at) and is kept, so it is not imported if the bank
                     lists it again. Possible duplicates a release before
                     issue #3488 counted without storing are stored by the next
-                    write (unrecordedRowsThrough). An exception taken back on an
-                    account that syncs is stored as waiting in the transaction
-                    that deletes its ledger row
+                    write (unrecordedRowsThrough). An exception taken back that
+                    no preview would offer again is stored as waiting in the
+                    transaction that deletes its ledger row, or refused when
+                    its content is not stored any more
                     (BankSyncDownloadsService.removeExceptions), so the next
                     sync does not import it unasked.
 Concurrency scope   bank account

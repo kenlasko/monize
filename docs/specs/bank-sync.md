@@ -554,15 +554,22 @@ checked is either:
   and "Downloaded transactions" (section 7c) marks them for every linked account.
   Both offer "Remove from exceptions", which deletes that ledger row.
 
-**An exception taken back.** On a blocked account the row is `new` again in the
-next preview. On an account that syncs it begins to wait for a decision, from
-what the stored list of the last download says about it: the next sync would
-otherwise import it unasked, or, once the row is older than the days that sync
-reads, nothing would offer it again. The ledger row and the waiting row change in
-one transaction, under the bank account's row lock. Nothing is stored for a row
-before the cut-off date, which no sync imports, nor while rows held by a release
-before issue #3488 are still unrecorded (below): the next sync makes that row
-wait with them.
+**An exception taken back.** A row the next preview will list is simply `new`
+again. One no preview would offer begins to wait for a decision, from what the
+stored list of the last download says about it (`mustWait`,
+`backend/src/bank-sync/bank-sync-downloads.service.ts`):
+
+- on an account that syncs, because the next sync would import it unasked, or,
+  once it is older than the days that sync reads, nothing would offer it again;
+- in a SimpleFIN history still to confirm, when its batch is confirmed already,
+  because the next preview starts after that batch.
+
+The ledger row and the waiting row change in one transaction, under the bank
+account's row lock. A sync can have replaced the list since the person opened it:
+an exception that has to wait and is not in the list any more is refused (409) and
+nothing is removed. Nothing is stored for a row before the cut-off date, which no
+sync imports, nor while rows held by a release before issue #3488 are still
+unrecorded (below), which ends with the first write after the upgrade.
 
 The sync body carries `{ planFingerprint, importKeys, excludeKeys }`, and
 `downloadedAt` (the preview's `download.fetchedAt`) when the preview came from
@@ -705,7 +712,7 @@ button, "Remove from exceptions", is a route of its own (section 7b).
 | Which fields | of each row the date, signed amount, currency, payee, description, reference, key and refusal reason; the days the bank answered for; how many rows were pending. Not the provider's raw answer |
 | How | one row per bank account, `rows_enc` encrypted with `EncryptionService` (AES-256-GCM), never in a backup |
 | How long | until the next download replaces it; no time limit. Deleted when the bank account is unlinked or linked to another account, and with the connection |
-| What counts as a download | a sync or preview whose data is newer than the list's (`fetched_at`). Opening a stored SimpleFIN download again is not newer. One SimpleFIN read holds every account of its connection, so for an account whose list is older than that read, its own next preview or sync stores it |
+| What counts as a download | a sync or preview whose data is newer than the list's (`fetched_at`). Opening a stored SimpleFIN download again is not newer. One SimpleFIN read holds every account of its connection, so for an account whose list is older than that read, its own next preview or sync stores it. The same download stores it again only when it answers for days the list lacks (the next history batch, an earlier cut-off date), and one that holds none of the days read stores nothing |
 
 It is stored after the plan and before the write, in a transaction of its own,
 so a sync whose write is refused is listed too. It is there to be looked at: a
@@ -826,7 +833,7 @@ fields.
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
 | `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, downloadedAt?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
 | `GET /bank-sync/accounts/:id/downloaded-transactions` | | `{ bankAccountId, currencyCode, download: { fetchedAt, dateFrom, dateTo, pending, rows } \| null, missing }` (section 7c) |
-| `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | `{ removed, waiting }`; deletes only excepted ledger rows (section 7b) |
+| `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | `{ removed, waiting }`; deletes only excepted ledger rows; 409 for one that has to wait and is not in the stored list (section 7b) |
 | `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |
 | `POST /bank-sync/decisions/:id/undo` | | `{ entry, waitsAgain }`; 409 when the transaction was deleted, reconciled or changed since, or the decision is already undone |
 | `GET /bank-sync/schedule` | | `{ time, timezone }`: when the daily sync runs, on the user's clock (section 8) |
@@ -876,7 +883,7 @@ currency.
 | Opening Downloaded transactions changes no table and makes no bank request, also while a sync holds the lease | integration, real PostgreSQL, `bank-sync-downloads.integration.spec.ts` |
 | After one import, merge, keep, replace, exception and skip each row is named so; a deleted transaction is said; an outcome nobody recorded is not guessed | integration, same file; unit, `bank-sync-downloads.service.spec.ts` |
 | The list goes with an unlink, a link to another account and a disconnect; only a newer download replaces it | integration and unit, same files |
-| An exception taken back on an account that syncs waits, and the next sync does not import it (INV-BANKSYNC-005) | integration, same file |
+| An exception taken back on an account that syncs waits, and the next sync does not import it; one the list no longer holds is refused (INV-BANKSYNC-005) | integration and unit, same files |
 | A review lists only undecided rows, and its confirmation imports the clear ones | integration, same file; unit, `bank-sync-preview.service.spec.ts` and `BankSyncPreviewModal.test.tsx` |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |
