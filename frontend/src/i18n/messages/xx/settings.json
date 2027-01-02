@@ -2045,6 +2045,10 @@
       },
       "historyBatch": "[XX-History batch: {from} to {to}.-XX]",
       "historyBatchRemaining": "[XX-History batch: {from} to {to}. More history remains; preview the next batch after importing this one.-XX]",
+      "unsaved": {
+        "removalPending": "[XX-Exceptions ticked for removal are not removed by saving. Cancel and use Remove from exceptions, or discard.-XX]",
+        "notReady": "[XX-The preview is still being read or changed, so nothing can be saved yet.-XX]"
+      },
       "applyDecisions": "[XX-Apply decisions-XX]",
       "duplicates": {
         "intro": "[XX-These transactions look like ones already in the account. Nothing is written for them until you decide what to do with each one.-XX]",

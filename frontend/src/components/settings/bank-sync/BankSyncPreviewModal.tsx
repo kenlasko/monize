@@ -9,6 +9,7 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Modal } from '@/components/ui/Modal';
+import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useDuplicateChoices } from '@/hooks/useDuplicateChoices';
 import { useImportPreviewSelection } from '@/hooks/useImportPreviewSelection';
 import { bankSyncApi } from '@/lib/bank-sync';
@@ -68,6 +69,10 @@ type Loaded =
  * person picks what to do with it beside the transaction it looks like, and the
  * fingerprint the import sends pins that transaction.
  *
+ * **Choices are not thrown away without a question.** Once one differs from
+ * what the preview opened with, every way of closing (the button, Escape, the
+ * backdrop, Back) asks first. Saving there is the footer's own confirmation.
+ *
  * **A figure the bank did not give is unknown, not zero**: a missing bank
  * balance says so, and the difference is shown only when both balances are
  * known in one currency. An amount the bank sent unreadable reads "Unknown".
@@ -93,6 +98,7 @@ export function BankSyncPreviewModal({
   const duplicates = useDuplicateChoices();
   const { prune: pruneDuplicates } = duplicates;
   const [removeKeys, setRemoveKeys] = useState<ReadonlySet<string>>(new Set());
+  const [askingToClose, setAskingToClose] = useState(false);
   // The read the modal is waiting for; an answer to an older one is dropped.
   const latestRequest = useRef(0);
   // The account the first read was started for. A read costs the bank a request
@@ -188,6 +194,28 @@ export function BankSyncPreviewModal({
   };
 
   const busy = importing || removing;
+  // A row checked again is no choice, and neither is a duplicate set back to
+  // "leave for later": both are what the preview opens with.
+  const hasUnsavedChoices =
+    selection.choices.size > 0 ||
+    removeKeys.size > 0 ||
+    [...duplicates.choices.values()].some((choice) => choice !== 'later');
+  // While the import runs the choices are on their way, so there is nothing to ask.
+  const onBeforeClose = () => {
+    if (importing || !hasUnsavedChoices) return undefined;
+    setAskingToClose(true);
+    return false;
+  };
+  const requestClose = () => {
+    if (onBeforeClose() !== false) onClose();
+  };
+  // Saving confirms the import, which takes no exception picked for removal.
+  const saveDisabledReason =
+    removeKeys.size > 0
+      ? t('unsaved.removalPending')
+      : ready === null || busy
+        ? t('unsaved.notReady')
+        : undefined;
   const importLabel = importing
     ? t('importing')
     : importCount === 0 && linkCount > 0
@@ -197,116 +225,133 @@ export function BankSyncPreviewModal({
         : t('import', { count: importCount });
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t('title', { account: accountName })}
-      description={t('description')}
-      padding="md"
-      maxWidth="6xl"
-      fullScreenOnPhone
-      fixedHeight
-      pushHistory
-      footer={
-        <>
-          {chosen && decided && (newCount > 0 || duplicateCount > 0) && (
-            <div
-              className="w-full space-y-0.5 text-sm text-gray-600 sm:mr-auto sm:w-auto dark:text-gray-300"
-              aria-live="polite"
-            >
-              {newCount > 0 && (
-                <p>
-                  {t('summary', {
-                    import: chosen.importKeys.length,
-                    skip: chosen.skipCount,
-                    except: chosen.excludeKeys.length,
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        onBeforeClose={onBeforeClose}
+        title={t('title', { account: accountName })}
+        description={t('description')}
+        padding="md"
+        maxWidth="6xl"
+        fullScreenOnPhone
+        fixedHeight
+        pushHistory
+        footer={
+          <>
+            {chosen && decided && (newCount > 0 || duplicateCount > 0) && (
+              <div
+                className="w-full space-y-0.5 text-sm text-gray-600 sm:mr-auto sm:w-auto dark:text-gray-300"
+                aria-live="polite"
+              >
+                {newCount > 0 && (
+                  <p>
+                    {t('summary', {
+                      import: chosen.importKeys.length,
+                      skip: chosen.skipCount,
+                      except: chosen.excludeKeys.length,
+                    })}
+                  </p>
+                )}
+                {duplicateCount > 0 && (
+                  <p>
+                    {t('duplicates.summary', {
+                      later: decided.laterCount,
+                      merge: decided.mergeKeys.length,
+                      keep: decided.keepKeys.length,
+                      replace: decided.replaceKeys.length,
+                      import: decided.importKeys.length,
+                      except: decided.excludeKeys.length,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+            <Button type="button" variant="outline" onClick={requestClose} disabled={busy}>
+              {t('close')}
+            </Button>
+            <Button type="button" onClick={handleImport} disabled={ready === null || busy}>
+              {importLabel}
+            </Button>
+          </>
+        }
+      >
+        {loaded.state === 'loading' && (
+          <div className="flex items-center gap-2 py-8 text-sm text-gray-600 dark:text-gray-300">
+            <LoadingSpinner />
+            <span>{t('loading')}</span>
+          </div>
+        )}
+        {loaded.state === 'failed' && (
+          <div className="space-y-3 py-4">
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {getErrorMessage(loaded.error, t('loadFailed'))}
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void reload(refresh)}>
+              {t('retry')}
+            </Button>
+          </div>
+        )}
+        {ready && (
+          <ImportPreviewRuleTestProvider scope={ready}>
+            {ready.download && (
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                <p role="status">
+                  {t(ready.download.reused ? 'download.reused' : 'download.fresh', {
+                    time: formatDateTime(ready.download.fetchedAt),
                   })}
                 </p>
-              )}
-              {duplicateCount > 0 && (
-                <p>
-                  {t('duplicates.summary', {
-                    later: decided.laterCount,
-                    merge: decided.mergeKeys.length,
-                    keep: decided.keepKeys.length,
-                    replace: decided.replaceKeys.length,
-                    import: decided.importKeys.length,
-                    except: decided.excludeKeys.length,
-                  })}
-                </p>
-              )}
-            </div>
-          )}
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
-            {t('close')}
-          </Button>
-          <Button type="button" onClick={handleImport} disabled={ready === null || busy}>
-            {importLabel}
-          </Button>
-        </>
-      }
-    >
-      {loaded.state === 'loading' && (
-        <div className="flex items-center gap-2 py-8 text-sm text-gray-600 dark:text-gray-300">
-          <LoadingSpinner />
-          <span>{t('loading')}</span>
-        </div>
-      )}
-      {loaded.state === 'failed' && (
-        <div className="space-y-3 py-4">
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {getErrorMessage(loaded.error, t('loadFailed'))}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void reload(refresh)}>
-            {t('retry')}
-          </Button>
-        </div>
-      )}
-      {ready && (
-        <ImportPreviewRuleTestProvider scope={ready}>
-          {ready.download && (
-            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-              <p role="status">
-                {t(ready.download.reused ? 'download.reused' : 'download.fresh', {
-                  time: formatDateTime(ready.download.fetchedAt),
+                {/* A download seconds old is not worth another of the day's requests. */}
+                {ready.download.reused && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void reload(true)}
+                    disabled={busy}
+                  >
+                    {t('download.again')}
+                  </Button>
+                )}
+              </div>
+            )}
+            {ready.history && (
+              <p role="status" className="mb-3 text-sm">
+                {t(ready.history.remaining ? 'historyBatchRemaining' : 'historyBatch', {
+                  from: formatDate(ready.history.dateFrom),
+                  to: formatDate(ready.history.dateTo),
                 })}
               </p>
-              {/* A download seconds old is not worth another of the day's requests. */}
-              {ready.download.reused && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void reload(true)}
-                  disabled={busy}
-                >
-                  {t('download.again')}
-                </Button>
-              )}
-            </div>
-          )}
-          {ready.history && (
-            <p role="status" className="mb-3 text-sm">
-              {t(ready.history.remaining ? 'historyBatchRemaining' : 'historyBatch', {
-                from: formatDate(ready.history.dateFrom),
-                to: formatDate(ready.history.dateTo),
-              })}
-            </p>
-          )}
-          <BankSyncPreviewList
-            preview={ready}
-            filter={filter}
-            onFilterChange={setFilter}
-            selection={selection}
-            duplicates={duplicates}
-            removeKeys={removeKeys}
-            onRemoveKeysChange={setRemoveKeys}
-            onRemove={() => void handleRemove()}
-            busy={busy}
-            removing={removing}
-          />
-        </ImportPreviewRuleTestProvider>
-      )}
-    </Modal>
+            )}
+            <BankSyncPreviewList
+              preview={ready}
+              filter={filter}
+              onFilterChange={setFilter}
+              selection={selection}
+              duplicates={duplicates}
+              removeKeys={removeKeys}
+              onRemoveKeysChange={setRemoveKeys}
+              onRemove={() => void handleRemove()}
+              busy={busy}
+              removing={removing}
+            />
+          </ImportPreviewRuleTestProvider>
+        )}
+      </Modal>
+      {/* Beside the dialog, not inside it: a click in it must not reach this one. */}
+      <UnsavedChangesDialog
+        isOpen={askingToClose}
+        saveDisabledReason={saveDisabledReason}
+        onSave={() => {
+          setAskingToClose(false);
+          void handleImport();
+        }}
+        onDiscard={() => {
+          setAskingToClose(false);
+          onClose();
+        }}
+        onCancel={() => setAskingToClose(false)}
+      />
+    </>
   );
 }

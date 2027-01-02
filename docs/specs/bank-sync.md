@@ -528,6 +528,15 @@ fingerprint stays the whole plan's, so the write still refuses a changed
 bank answer; the write also refuses (400) a key that is not a `new` row of
 that plan. Exceptions and imports are written in the same transaction.
 
+**Closing with unsaved choices.** The choices live in the dialog only. Once
+one differs from what the preview opened with (a row unchecked, a possible
+duplicate decided, an exception ticked for removal), every way of closing
+(the Close button, Escape, the backdrop, Back) asks first with the
+unsaved-changes dialog. Saving there is the dialog's own confirmation, and is
+not offered while an exception is ticked for removal, which an import does not
+do. With nothing changed the dialog closes at once, and nothing asks after an
+import, or while one runs.
+
 **Payee mapping.** Each row reports how its payee resolves: `name` (an
 existing payee of that exact name), `alias` (with the matched pattern and
 the payee), `new` (a payee will be created), `rule` (a rule sets it), or

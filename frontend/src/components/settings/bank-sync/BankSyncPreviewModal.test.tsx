@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { BankSyncPreviewModal } from './BankSyncPreviewModal';
+import { __resetModalStateForTesting } from '@/components/ui/Modal';
 import type { BankSyncPreview, BankSyncPreviewRow, BankSyncResult } from '@/types/bank-sync';
 
 const mockPreviewAccount = vi.fn();
@@ -1096,6 +1097,161 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(headerBox());
         for (const payee of ['Alpha', 'Beta', 'Gamma']) expect(rowBox(payee)).toBeChecked();
       });
+    });
+  });
+
+  describe('closing with unsaved choices (issue #3495)', () => {
+    const TWO = () =>
+      preview({
+        rows: [
+          row({ externalKey: 'ref:a', payeeText: 'Alpha', payeeName: 'Alpha' }),
+          row({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:b',
+            payeeText: 'Beta',
+            payeeName: 'Beta',
+            duplicateActions: ['import', 'merge', 'keep', 'replace'],
+            existingTransaction: {
+              id: 't-1',
+              transactionDate: '2026-09-08',
+              amount: '-50.0000',
+              payeeName: 'Beta',
+              categoryName: null,
+              description: null,
+              referenceNumber: null,
+              status: 'UNRECONCILED',
+              isTransfer: false,
+              isSplit: false,
+              transferAccountName: null,
+            },
+          }),
+          row({ outcome: 'excluded', externalKey: 'ref:x', payeeText: 'Mistake', payeeName: null }),
+        ],
+        summary: { new: 1, possibleDuplicate: 1, duplicate: 0, excluded: 1, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+      });
+
+    const uncheckAlpha = () => {
+      fireEvent.click(tab('New (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+    };
+    const question = () => screen.queryByText('You have unsaved changes. What would you like to do?');
+    const footerClose = () => screen.getByRole('button', { name: 'Close' });
+    const previewDialog = () => screen.getByRole('dialog', { name: 'Preview import into Checking' });
+    const ways: [string, () => void][] = [
+      ['the Close button', () => fireEvent.click(footerClose())],
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      ['the backdrop', () => fireEvent.click(previewDialog().parentElement as HTMLElement)],
+      ['the Back button', () => window.dispatchEvent(new PopStateEvent('popstate'))],
+    ];
+
+    beforeEach(() => {
+      __resetModalStateForTesting();
+      vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      mockPreviewAccount.mockResolvedValue(TWO());
+    });
+
+    afterEach(() => {
+      vi.mocked(window.history.back).mockRestore();
+    });
+
+    it.each(ways)('asks first when closed by %s with a changed choice', async (_name, close) => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+
+      await act(async () => {
+        close();
+      });
+
+      expect(question()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each(ways)('closes at once by %s when nothing was changed', async (_name, close) => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+
+      await act(async () => {
+        close();
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('does not ask once the choices are back to what the preview opened with', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Merge/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /^Decide later/ }));
+      uncheckAlpha();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+
+      fireEvent.click(footerClose());
+
+      expect(onClose).toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('asks about a decision on a possible duplicate', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Merge/ }));
+
+      fireEvent.click(footerClose());
+
+      expect(question()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('keeps the choices on Cancel and closes on Discard, writing nothing', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      fireEvent.click(footerClose());
+
+      const asked = () => within(screen.getByText('Unsaved Changes').closest('[role="dialog"]') as HTMLElement);
+      await act(async () => {
+        fireEvent.click(asked().getByRole('button', { name: 'Cancel' }));
+      });
+      expect(question()).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Import Alpha' })).not.toBeChecked();
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.click(footerClose());
+      fireEvent.click(asked().getByRole('button', { name: 'Discard' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('confirms the choices on Save, and does not ask after the import', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 0 }));
+      const { onClose, onImported } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      fireEvent.click(footerClose());
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      });
+
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, expect.objectContaining({ importKeys: [] }));
+      expect(onImported).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('asks about an exception ticked for removal, and does not offer to save it', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('Exceptions (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Remove Mistake from the exceptions' }));
+
+      fireEvent.click(footerClose());
+
+      expect(question()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(screen.getByText(/Exceptions ticked for removal are not removed by saving/)).toBeInTheDocument();
     });
   });
 
