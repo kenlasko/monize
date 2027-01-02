@@ -1,4 +1,5 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useReducer } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@/test/render';
 import { Modal, __resetModalStateForTesting } from './Modal';
@@ -291,6 +292,34 @@ describe('Modal', () => {
 
       expect(onClose).toHaveBeenCalled();
       // Clean up: modal was closed via popstate, historyPushedRef is cleared
+    });
+
+    it('still hears Back when the page renders again inside the popstate event', () => {
+      // The router's own listener runs first and renders synchronously, which
+      // gives the dialog a new onClose while the event is being dispatched.
+      const closed = vi.fn();
+      let renderPage = () => {};
+      const routerListener = () => flushSync(() => renderPage());
+      window.addEventListener('popstate', routerListener);
+      function Page() {
+        const [version, bump] = useReducer((n: number) => n + 1, 0);
+        useEffect(() => {
+          renderPage = bump;
+        }, []);
+        return (
+          <Modal isOpen={true} onClose={() => closed(version)} pushHistory>
+            Content
+          </Modal>
+        );
+      }
+      render(<Page />);
+
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+
+      window.removeEventListener('popstate', routerListener);
+      expect(closed).toHaveBeenCalledTimes(1);
     });
 
     it('only topmost modal handles popstate when stacked', () => {
