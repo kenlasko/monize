@@ -256,6 +256,20 @@ describe('BankSyncPreviewModal', () => {
       expect(await screen.findByText(/Showing what was downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z/)).toBeInTheDocument();
     });
 
+    it('says which days the download lacks, only when it is shorter than the review', async () => {
+      const download = { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true };
+      mockPreviewAccount.mockResolvedValue(preview({ download: { ...download, coversFrom: '2026-09-22' } }));
+      const view = await loaded();
+      const sentence = /This download starts on .*2026-09-22.* shown as they were last stored/;
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+      view.unmount();
+
+      mockPreviewAccount.mockResolvedValue(preview({ download }));
+      await loaded();
+      expect(await screen.findByText(/Showing what was downloaded from SimpleFIN/)).toBeInTheDocument();
+      expect(screen.queryByText(/This download starts on/)).not.toBeInTheDocument();
+    });
+
     it('says when a new download was made', async () => {
       mockPreviewAccount.mockResolvedValue(
         preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: false } }),

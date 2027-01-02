@@ -31,8 +31,8 @@ interface BankSyncPreviewModalProps {
   accountName: string;
   /**
    * Download from the bank rather than reuse a stored SimpleFIN download: a
-   * manual "Sync now" is fresh, unless rows wait for a decision. Its retries are
-   * too.
+   * manual "Sync now" is always fresh (issue #3134), except when it goes back to
+   * rows that wait for a decision (issue #3491). Its retries are too.
    */
   refresh?: boolean;
   onClose: () => void;
@@ -288,6 +288,11 @@ export function BankSyncPreviewModal({
                 >
                   {t('download.again')}
                 </Button>
+              )}
+              {ready.download.coversFrom && (
+                <p className="w-full">
+                  {t('download.coversFrom', { date: formatDate(ready.download.coversFrom) })}
+                </p>
               )}
             </div>
           )}

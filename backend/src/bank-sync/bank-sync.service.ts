@@ -81,6 +81,7 @@ import type {
   BankSyncAccountView,
   BankSyncConnectionSyncEntry,
   BankSyncLinkDefaultsView,
+  BankSyncPreviewDownload,
   BankSyncPreviewView,
   BankSyncRemovedExceptionsView,
   BankSyncResult,
@@ -180,7 +181,7 @@ type ReadPurpose =
 interface PlannedRead {
   explained: ExplainedBankImport;
   balance: NormalizedBankBalance | null;
-  download: { fetchedAt: string; reused: boolean } | null;
+  download: BankSyncPreviewDownload | null;
   /** The dates the plan answers for: what was asked of the bank. */
   window: DateWindow;
   /** The dates a review would ask for if rows with these booking dates waited. */
@@ -890,6 +891,7 @@ export class BankSyncService {
       syncFromDate: link.syncFromDate ?? today,
       today,
     });
+    let shownDownload: BankSyncPreviewDownload | null = read.download ?? null;
     if (read.download?.reused && read.storedDays) {
       const download = {
         dateFrom: read.storedDays.dateFrom,
@@ -906,6 +908,8 @@ export class BankSyncService {
         window,
         download,
       );
+      if (download.dateFrom > window.dateFrom)
+        shownDownload = { ...read.download, coversFrom: download.dateFrom };
     }
     explained.plan.pending += pending;
     if (connection.provider === "simplefin")
@@ -918,7 +922,7 @@ export class BankSyncService {
     return {
       explained,
       balance,
-      download: read.download ?? null,
+      download: shownDownload,
       window,
       windowFor: (waitingDates) => readFor(waitingDates).windows[0],
       historyBatch: wanted.historyBatch,

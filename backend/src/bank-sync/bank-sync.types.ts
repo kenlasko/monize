@@ -321,6 +321,19 @@ export interface BankSyncPreviewRowView {
   duplicateActions: DuplicateAction[];
 }
 
+/** When the bank data of a preview was downloaded (SimpleFIN, issue #3134). */
+export interface BankSyncPreviewDownload {
+  fetchedAt: string;
+  /** Whether a stored download answered instead of a new request. */
+  reused: boolean;
+  /**
+   * The first day a stored download holds, set only when the review begins
+   * before it (issue #3491): the waiting rows it lacks are then shown from what
+   * was stored about them, and no other older row is listed.
+   */
+  coversFrom?: string;
+}
+
 /** `POST /bank-sync/accounts/:id/preview`: nothing in it was written. */
 export interface BankSyncPreviewView {
   history?: { dateFrom: string; dateTo: string; remaining: boolean };
@@ -367,5 +380,5 @@ export interface BankSyncPreviewView {
    * answered instead of a new request (SimpleFIN, issue #3134). Null for a
    * provider that is always read live.
    */
-  download: { fetchedAt: string; reused: boolean } | null;
+  download: BankSyncPreviewDownload | null;
 }

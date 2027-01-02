@@ -1691,6 +1691,22 @@ describe("BankSyncService", () => {
       expect(readAccount).toHaveBeenCalledTimes(1);
     });
 
+    it("names the first day the download holds only when the review begins before it", async () => {
+      const shown = () => previewer.build.mock.lastCall![0].download;
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(shown()).toEqual({ ...download, coversFrom: "2026-09-20" });
+
+      // The waiting row is dated in the sync's own days, which it holds whole.
+      holdsRows(waitingRow("b", "2026-09-27"));
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(shown()).toEqual(download);
+
+      holdsRows(waitingRow("b", "2026-08-20"));
+      download = { fetchedAt: FETCHED, reused: false };
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null, true);
+      expect(shown()).toEqual(download);
+    });
+
     it("confirms the same plan, from the download the preview names", async () => {
       await service.syncAccount(
         USER_ID,

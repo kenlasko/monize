@@ -323,11 +323,14 @@ export interface BankSyncPreview {
   /** Sent back with the sync so it imports exactly these rows. */
   planFingerprint: string;
   /**
-   * When the bank data shown was downloaded, and whether a stored download of
-   * the last 24 hours answered instead of a new request (SimpleFIN). Null, or
-   * absent from an older server, for a provider that is always read live.
+   * When the bank data shown was downloaded, and whether a stored download
+   * answered instead of a new request (SimpleFIN): one of the last 24 hours, or,
+   * while rows wait for a decision, of up to 30 days
+   * (`SIMPLEFIN_REVIEW_KEEP_DAYS`). `coversFrom` is the first day a stored
+   * download holds, set only when the review begins before it. Null, or absent
+   * from an older server, for a provider that is always read live.
    */
-  download?: { fetchedAt: string; reused: boolean } | null;
+  download?: { fetchedAt: string; reused: boolean; coversFrom?: string } | null;
 }
 
 /** The outcome of syncing one bank account (spec section 7). */
