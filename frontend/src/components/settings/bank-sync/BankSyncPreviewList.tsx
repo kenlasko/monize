@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { ImportPreviewCheckbox } from '@/components/import-preview/ImportPreviewCheckbox';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -24,7 +25,7 @@ import {
   type PreviewBalances,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
-import { duplicateChoiceOf } from '@/lib/import-duplicates';
+import { duplicateChoiceOf, mergeableUndecided } from '@/lib/import-duplicates';
 import { checkState } from '@/lib/import-preview';
 import type { BankSyncPreview, BankSyncPreviewRow } from '@/types/bank-sync';
 import { PreviewCard, PreviewRow, type PreviewRowControls } from './BankSyncPreviewRows';
@@ -154,9 +155,14 @@ export function BankSyncPreviewList({
           }
         : null;
 
-  const duplicateOptions = new Map(
-    duplicateRowsOf(preview.rows).map(({ key, options }) => [key, options]),
-  );
+  const duplicateRows = duplicateRowsOf(preview.rows);
+  const duplicateOptions = new Map(duplicateRows.map(({ key, options }) => [key, options]));
+  // Only the choices are set: nothing is written until the person confirms.
+  const mergeable = mergeableUndecided(duplicateRows, duplicates.choices);
+  const mergeAll = () => {
+    for (const key of mergeable.keys) duplicates.setChoice(key, 'merge');
+    toast.success(t('duplicates.mergeAllDone', { set: mergeable.keys.length, blocked: mergeable.blocked }));
+  };
   const controlsFor = (row: BankSyncPreviewRow): PreviewRowControls => {
     const key = row.externalKey;
     const options = key === null ? undefined : duplicateOptions.get(key);
@@ -270,7 +276,19 @@ export function BankSyncPreviewList({
         className="flex min-h-0 flex-1 flex-col"
       >
         {filter === 'possible_duplicate' && shown.length > 0 && (
-          <p className="mb-3 shrink-0 text-sm text-gray-600 dark:text-gray-300">{t('duplicates.intro')}</p>
+          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-gray-600 dark:text-gray-300">{t('duplicates.intro')}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={mergeAll}
+              disabled={busy || mergeable.keys.length + mergeable.blocked === 0}
+            >
+              {t('duplicates.mergeAll')}
+            </Button>
+          </div>
         )}
         {filter === 'excluded' && shown.length > 0 && (
           <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">

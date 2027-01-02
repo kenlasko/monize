@@ -2051,6 +2051,8 @@
       },
       "applyDecisions": "Apply decisions",
       "duplicates": {
+        "mergeAll": "Merge all exact matches",
+        "mergeAllDone": "{set, plural, =0 {Merge was set on no possible duplicate.} one {Merge was set on # possible duplicate. Nothing is written until you confirm.} other {Merge was set on # possible duplicates. Nothing is written until you confirm.}}{blocked, plural, =0 {} one { # cannot be merged: its transaction is reconciled.} other { # cannot be merged: their transactions are reconciled.}}",
         "intro": "These transactions look like ones already in the account. Nothing is written for them until you decide what to do with each one.",
         "summary": "Possible duplicates: {later} left for later, {merge} merged, {keep} kept, {replace} replaced, {import} imported, {except} added to exceptions"
       }

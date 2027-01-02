@@ -1198,6 +1198,104 @@ describe('BankSyncPreviewModal', () => {
     });
   });
 
+  describe('merge all exact matches (issue #3495)', () => {
+    const pair = (key: string, payee: string, date: string, status: 'UNRECONCILED' | 'RECONCILED') =>
+      row({
+        outcome: 'possible_duplicate',
+        externalKey: key,
+        payeeText: payee,
+        payeeName: payee,
+        duplicateActions: status === 'RECONCILED' ? ['import', 'keep'] : ['import', 'merge', 'keep', 'replace'],
+        existingTransaction: {
+          id: `t-${key}`,
+          transactionDate: date,
+          amount: '-50.0000',
+          payeeName: payee,
+          categoryName: null,
+          description: null,
+          referenceNumber: null,
+          status,
+          isTransfer: false,
+          isSplit: false,
+          transferAccountName: null,
+        },
+      });
+    const PAIRS = () =>
+      preview({
+        rows: [
+          pair('ref:a', 'Alpha', '2026-08-27', 'UNRECONCILED'),
+          pair('ref:b', 'Beta', '2026-09-08', 'UNRECONCILED'),
+          pair('ref:c', 'Gamma', '2026-09-09', 'UNRECONCILED'),
+          pair('ref:d', 'Delta', '2026-09-10', 'RECONCILED'),
+        ],
+        summary: { new: 0, possibleDuplicate: 4, duplicate: 0, excluded: 0, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+      });
+    const choiceFor = (payee: string, name: RegExp) =>
+      within(screen.getByRole('group', { name: `What to do with ${payee}` })).getByRole('radio', { name });
+    const mergeAll = () => screen.getByRole('button', { name: 'Merge all exact matches' });
+    const success = vi.spyOn(toast, 'success');
+
+    beforeEach(() => {
+      mockPreviewAccount.mockResolvedValue(PAIRS());
+    });
+
+    it('sets Merge on every undecided pair that allows it, leaves choices already made, and says both counts', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(choiceFor('Beta', /^Keep mine/));
+
+      fireEvent.click(mergeAll());
+
+      expect(choiceFor('Alpha', /^Merge/)).toBeChecked();
+      expect(choiceFor('Beta', /^Keep mine/)).toBeChecked();
+      expect(choiceFor('Gamma', /^Merge/)).toBeChecked();
+      expect(choiceFor('Delta', /^Decide later/)).toBeChecked();
+      expect(success).toHaveBeenCalledWith(
+        'Merge was set on 2 possible duplicates. Nothing is written until you confirm. 1 cannot be merged: its transaction is reconciled.',
+      );
+      expect(screen.getByText(/1 left for later, 2 merged, 1 kept/)).toBeInTheDocument();
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('can be changed afterwards, and sends the choices only when the person confirms', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 0 }));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      fireEvent.click(choiceFor('Gamma', /^Decide later/));
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+
+      expect(mockSyncAccount).toHaveBeenCalledWith(
+        'ba-1',
+        FINGERPRINT,
+        expect.objectContaining({ mergeKeys: ['ref:a', 'ref:b'] }),
+      );
+    });
+
+    it('writes nothing when followed by Close', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+
+      expect(onClose).toHaveBeenCalled();
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('shows the bank date and the date of the transaction already there without opening anything', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+
+      expect(screen.getAllByText('on 2026-09-10').length).toBeGreaterThan(0);
+      expect(screen.getByText('on 2026-08-27')).toBeInTheDocument();
+    });
+  });
+
   describe('closing with unsaved choices (issue #3495)', () => {
     const TWO = () =>
       preview({
