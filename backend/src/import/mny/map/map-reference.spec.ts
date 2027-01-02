@@ -339,6 +339,8 @@ describe("mapAccounts", () => {
             code: "investmentOpeningValueNotImported",
             count: 1,
             samples: ["Shares: 1500 USD"],
+            rows: [],
+            rowsTruncated: false,
           },
         ]);
       });
