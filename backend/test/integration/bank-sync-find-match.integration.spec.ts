@@ -3,7 +3,11 @@ import { TestingModule } from "@nestjs/testing";
 import { DataSource } from "typeorm";
 
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
-import type { HandPickAction } from "@/bank-sync/bank-sync-hand-picks";
+import {
+  checkHandPicks,
+  transactionVersion,
+  type HandPickAction,
+} from "@/bank-sync/bank-sync-hand-picks";
 import {
   BankSyncRegisterEntriesService,
   type RegisterEntriesQuery,
@@ -19,6 +23,7 @@ import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.i
 import { EnableBankingProvider } from "@/bank-sync/providers/enable-banking/enable-banking.client";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
 import { withUserContext } from "@/common/db/with-context";
+import type { TransactionStatus } from "@/transactions/entities/transaction.entity";
 
 import {
   cleanTables,
@@ -614,6 +619,49 @@ describe("Matching a bank row to the register by hand (integration)", () => {
       return error as BankSyncSelectionRefusedException;
     };
 
+    /**
+     * The version of a transaction as it is stored now, whoever owns it and
+     * whatever it has become: sent with a pick, it leaves the check a test is
+     * about as the only one that can refuse.
+     */
+    const versionNow = async (transactionId: string) => {
+      const [row] = await query<{
+        date: string;
+        amount: string;
+        reference_number: string | null;
+        status: TransactionStatus;
+        is_transfer: boolean;
+        is_split: boolean;
+        updated_at_epoch: string;
+      }>(
+        `SELECT TO_CHAR(transaction_date, 'YYYY-MM-DD') AS date,
+                amount::text AS amount, reference_number, status,
+                is_transfer, is_split,
+                EXTRACT(EPOCH FROM updated_at)::text AS updated_at_epoch
+           FROM transactions WHERE id = $1`,
+        [transactionId],
+      );
+      return transactionVersion({
+        transaction: {
+          id: transactionId,
+          transactionDate: row.date,
+          amount: Number(row.amount),
+          payeeName: null,
+          categoryName: null,
+          description: null,
+          referenceNumber: row.reference_number,
+          status: row.status,
+          isTransfer: row.is_transfer,
+          isSplit: row.is_split,
+          transferAccountName: null,
+          transferAccountId: null,
+          externalId: null,
+        },
+        updatedAtEpoch: row.updated_at_epoch,
+        sharedManaged: false,
+      });
+    };
+
     it.each<[string, () => Promise<unknown>]>([
       [
         "edited",
@@ -624,13 +672,26 @@ describe("Matching a bank row to the register by hand (integration)", () => {
           ),
       ],
       ["deleted", () => query(`DELETE FROM transactions WHERE id = $1`, [id])],
+    ])("an entry %s since it was shown", async (_what, change) => {
+      const picked = await pick(key, id, "merge");
+      await change();
+      const error = await refused({ handPicks: [picked] });
+      expect(error.getResponse()).toMatchObject({
+        errorCode: "BANK_SYNC_HAND_PICK_CHANGED",
+        errors: [{ key }],
+      });
+    });
+
+    // Every UPDATE moves updated_at (a trigger), and with it the version, so
+    // each of these is sent the version the entry has after the change.
+    it.each<[string, () => Promise<unknown>]>([
       [
-        "made VOID",
+        "VOID",
         () =>
           query(`UPDATE transactions SET status = 'VOID' WHERE id = $1`, [id]),
       ],
       [
-        "moved to another account",
+        "in another account",
         () =>
           query(`UPDATE transactions SET account_id = $2 WHERE id = $1`, [
             id,
@@ -638,19 +699,21 @@ describe("Matching a bank row to the register by hand (integration)", () => {
           ]),
       ],
       [
-        "made a split child",
+        "a split child",
         async () =>
           query(
             `UPDATE transactions SET parent_transaction_id = $2 WHERE id = $1`,
             [id, await entry("parent", -60, DAY, { is_split: true })],
           ),
       ],
-      ["made the cash leg of a trade", () => cashLegOfTrade(id)],
+      ["the cash leg of a trade", () => cashLegOfTrade(id)],
       ["matched to a bank row", () => matched(id, "ref:other")],
-    ])("an entry %s since it was shown", async (_what, change) => {
+    ])("an entry that is %s, whatever its version", async (_what, change) => {
       const picked = await pick(key, id, "merge");
       await change();
-      const error = await refused({ handPicks: [picked] });
+      const error = await refused({
+        handPicks: [{ ...picked, version: await versionNow(id) }],
+      });
       expect(error.getResponse()).toMatchObject({
         errorCode: "BANK_SYNC_HAND_PICK_CHANGED",
         errors: [{ key }],
@@ -663,7 +726,27 @@ describe("Matching a bank row to the register by hand (integration)", () => {
         user_id: bobId,
         account_id: bobAccountId,
       });
-      await refused({ handPicks: [{ ...picked, transactionId: theirs }] });
+      // Worked out here as the server does, so the version is not what refuses.
+      expect(await versionNow(id)).toBe(picked.version);
+      const pickOfTheirs = {
+        ...picked,
+        transactionId: theirs,
+        version: await versionNow(theirs),
+      };
+      const changed = {
+        errorCode: "BANK_SYNC_HAND_PICK_CHANGED",
+        errors: [{ key }],
+      };
+      const error = await refused({ handPicks: [pickOfTheirs] });
+      expect(error.getResponse()).toMatchObject(changed);
+      // Row-level security hides the row above. The owner's connection is exempt
+      // from it, and there the owner named in the query is what refuses.
+      await expect(
+        checkHandPicks(db.manager, aliceId, bobAccountId, [pickOfTheirs]),
+      ).rejects.toMatchObject({ response: changed });
+      await expect(
+        checkHandPicks(db.manager, bobId, bobAccountId, [pickOfTheirs]),
+      ).resolves.toHaveProperty("size", 1);
     });
 
     it("a merge into a reconciled entry", async () => {
