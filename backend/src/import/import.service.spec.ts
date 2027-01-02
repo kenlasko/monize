@@ -6406,6 +6406,27 @@ describe("ImportService", () => {
       );
     });
 
+    it("refuses a mapped security that is not the user's own", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(makeFullParseResult());
+      securitiesRepository.find.mockResolvedValue([]);
+      const beforeCommit = jest.fn();
+
+      await expect(
+        service.importQifMultiAccountFile(
+          userId,
+          {
+            ...baseDto,
+            securityMappings: [
+              { originalName: "XYZ", securityId: "another-users-security" },
+            ],
+          },
+          { beforeCommit },
+        ),
+      ).rejects.toThrow("invalid security");
+      expect(beforeCommit).not.toHaveBeenCalled();
+    });
+
     // #2931: the price backfill after an investment file is that file's own
     // securities, not every security the user owns.
     it("backfills the price history of the file's mapped securities only", async () => {
@@ -6446,6 +6467,8 @@ describe("ImportService", () => {
         saveIdx++;
         return Promise.resolve({ ...entity, id: `inv-${saveIdx}` });
       });
+
+      securitiesRepository.find.mockResolvedValue([{ id: "sec-xyz" }]);
 
       await service.importQifMultiAccountFile(userId, {
         ...baseDto,

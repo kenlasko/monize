@@ -570,6 +570,15 @@ export class ImportService {
         const { securityMap, securitiesToCreate } = this.buildSecurityMappings(
           dto.securityMappings,
         );
+        // The mapped ids come from the request; everything else this import
+        // resolves was looked up for this user.
+        await this.validateMappedEntities(
+          userId,
+          new Map(),
+          new Map(),
+          new Map(),
+          securityMap,
+        );
 
         // Create any new securities that the user requested
         if (securitiesToCreate.length > 0) {
