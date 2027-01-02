@@ -350,12 +350,31 @@ describe("ImportPostProcessingService", () => {
       );
       await expect(
         service.run(userId, true, new Set([accountA])),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ listingMismatches: [] });
       expect(
         warnSpy.mock.calls.some((c) =>
           String(c[0]).includes("bond price recompute failed"),
         ),
       ).toBe(true);
+    });
+
+    it("returns the symbols whose provider prices belong to another listing", async () => {
+      prices.backfillHistoricalPrices.mockResolvedValue({
+        results: [
+          { symbol: "IBTA", success: false, listingMismatch: true },
+          { symbol: "VTI", success: true },
+        ],
+      });
+
+      await expect(
+        service.run(
+          userId,
+          true,
+          new Set([accountA]),
+          new Set(),
+          new Set(["s"]),
+        ),
+      ).resolves.toEqual({ listingMismatches: ["IBTA"] });
     });
 
     it("warns rather than errors when a provider is down", async () => {
@@ -409,7 +428,7 @@ describe("ImportPostProcessingService", () => {
 
       await expect(
         service.run(userId, false, new Set([accountA])),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ listingMismatches: [] });
     });
   });
 
@@ -471,7 +490,7 @@ describe("ImportPostProcessingService", () => {
 
       await expect(
         service.run(userId, false, new Set([accountA])),
-      ).resolves.toBeUndefined();
+      ).resolves.toEqual({ listingMismatches: [] });
 
       // Released afterwards, so the fill leaves the pending set for the
       // cases after this one.
