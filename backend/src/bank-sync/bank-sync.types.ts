@@ -272,6 +272,21 @@ export type BankSyncPreviewRuleChanges = ImportPreviewRuleChanges;
 export type BankSyncPreviewRuleView = ImportPreviewRuleView;
 export type BankSyncPreviewLabels = ImportPreviewLabels;
 
+/**
+ * What the account's balance moves by for each decision that writes, as decimal
+ * strings (spec section 7a). A decision not listed (skip, leave for later, keep
+ * mine, exception) moves nothing. `merge` and `replace` are present on a
+ * possible duplicate that allows them.
+ */
+export interface BankSyncBalanceEffects {
+  /** Import, or import anyway: the row's amount, or zero for a later date. */
+  import: string;
+  /** Zero unless the merge moves the transaction across today. */
+  merge?: string;
+  /** Delete mine and import: the row's effect less the deleted transaction's. */
+  replace?: string;
+}
+
 /** One provider row as the preview lists it (spec section 7a). */
 export interface BankSyncPreviewRowView {
   outcome: BankSyncPreviewOutcome;
@@ -319,6 +334,8 @@ export interface BankSyncPreviewRowView {
   existingTransaction: DuplicateExistingView | null;
   /** What the person may decide about a `possible_duplicate` row; empty otherwise. */
   duplicateActions: DuplicateAction[];
+  /** Set for a `new` or `possible_duplicate` row; null otherwise. */
+  balanceEffects: BankSyncBalanceEffects | null;
 }
 
 /** When the bank data of a preview was downloaded (SimpleFIN, issue #3134). */
@@ -358,8 +375,9 @@ export interface BankSyncPreviewView {
   /** The Monize account's current balance, a decimal string. */
   monizeBalance: string;
   /**
-   * The balance after the new rows: the current balance plus their sum. A
-   * possible duplicate is left out: nothing is written for it by default.
+   * The balance after an import with nothing changed: the current balance plus
+   * what each new row adds (`balanceEffects.import`). A possible duplicate is
+   * left out: nothing is written for it by default.
    */
   balanceAfter: string;
   /** What the bank reported; null when it reported none. */

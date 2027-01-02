@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Verlaufsabschnitt: {from} bis {to}.",
       "historyBatchRemaining": "Verlaufsabschnitt: {from} bis {to}. Weiterer Verlauf ist vorhanden. Öffnen Sie nach diesem Import die Vorschau des nächsten Abschnitts.",
+      "unsaved": {
+        "removalPending": "Beim Speichern werden die zum Entfernen markierten Ausnahmen nicht entfernt. Brechen Sie ab und verwenden Sie „Aus den Ausnahmen entfernen“, oder verwerfen Sie die Änderungen.",
+        "notReady": "Die Vorschau wird noch gelesen oder geändert, daher kann noch nichts gespeichert werden.",
+        "readFailed": "Die Vorschau konnte nicht erneut gelesen werden, daher kann nichts gespeichert werden. Brechen Sie ab und versuchen Sie es erneut, oder verwerfen Sie die Änderungen."
+      },
       "applyDecisions": "Entscheidungen anwenden",
       "duplicates": {
+        "mergeAll": "Alle exakten Treffer zusammenführen",
+        "mergeAllDone": "{set, plural, =0 {Bei keinem möglichen Duplikat wurde „Zusammenführen“ gewählt.} one {Bei # möglichem Duplikat wurde „Zusammenführen“ gewählt. Nichts wird gespeichert, bis Sie bestätigen.} other {Bei # möglichen Duplikaten wurde „Zusammenführen“ gewählt. Nichts wird gespeichert, bis Sie bestätigen.}}{blocked, plural, =0 {} one { # kann nicht zusammengeführt werden: Die Buchung ist abgeglichen.} other { # können nicht zusammengeführt werden: Die Buchungen sind abgeglichen.}}",
         "intro": "Diese Buchungen ähneln solchen, die bereits im Konto sind. Für sie wird nichts gespeichert, bis Sie für jede entschieden haben, was geschehen soll.",
         "summary": "Mögliche Duplikate: {later} auf später verschoben, {merge} zusammengeführt, {keep} beibehalten, {replace} ersetzt, {import} importiert, {except} zu den Ausnahmen hinzugefügt"
       }

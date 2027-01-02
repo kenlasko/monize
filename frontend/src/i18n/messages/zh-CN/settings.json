@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "历史批次：{from} 至 {to}。",
       "historyBatchRemaining": "历史批次：{from} 至 {to}。 仍有更多历史记录。导入此批次后，请预览下一批次。",
+      "unsaved": {
+        "removalPending": "保存不会移除勾选待移除的例外。请取消后使用“从例外中移除”，或丢弃更改。",
+        "notReady": "预览仍在读取或更改中，暂时无法保存任何内容。",
+        "readFailed": "无法重新读取预览，因此无法保存任何内容。请取消后重试，或丢弃更改。"
+      },
       "applyDecisions": "应用决定",
       "duplicates": {
+        "mergeAll": "合并所有完全匹配项",
+        "mergeAllDone": "{set, plural, =0 {没有任何可能重复项被设为合并。} other {已将 # 条可能重复项设为合并。在您确认之前不会写入任何内容。}}{blocked, plural, =0 {} other {另有 # 条无法合并：对应的交易已对账。}}",
         "intro": "这些交易看起来与账户中已有的交易相似。在您决定如何处理每一条之前，不会为它们写入任何内容。",
         "summary": "可能重复：{later} 条留待稍后，{merge} 条已合并，{keep} 条已保留，{replace} 条已替换，{import} 条已导入，{except} 条已添加到例外"
       }

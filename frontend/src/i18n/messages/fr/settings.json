@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Lot d’historique : du {from} au {to}.",
       "historyBatchRemaining": "Lot d’historique : du {from} au {to}. Il reste de l’historique. Après cet import, ouvrez l’aperçu du lot suivant.",
+      "unsaved": {
+        "removalPending": "L’enregistrement ne retire pas les exceptions cochées pour être retirées. Annulez et utilisez « Retirer des exceptions », ou ignorez les modifications.",
+        "notReady": "L’aperçu est encore en cours de lecture ou de modification, rien ne peut donc être enregistré pour l’instant.",
+        "readFailed": "L’aperçu n’a pas pu être relu, rien ne peut donc être enregistré. Annulez et réessayez, ou ignorez les modifications."
+      },
       "applyDecisions": "Appliquer les décisions",
       "duplicates": {
+        "mergeAll": "Fusionner toutes les correspondances exactes",
+        "mergeAllDone": "{set, plural, =0 {Fusionner n’a été choisi pour aucun doublon possible.} one {Fusionner a été choisi pour # doublon possible. Rien n’est enregistré tant que vous n’avez pas confirmé.} many {Fusionner a été choisi pour # doublons possibles. Rien n’est enregistré tant que vous n’avez pas confirmé.} other {Fusionner a été choisi pour # doublons possibles. Rien n’est enregistré tant que vous n’avez pas confirmé.}}{blocked, plural, =0 {} one { # ne peut pas être fusionné : sa transaction est rapprochée.} many { # ne peuvent pas être fusionnés : leurs transactions sont rapprochées.} other { # ne peuvent pas être fusionnés : leurs transactions sont rapprochées.}}",
         "intro": "Ces transactions ressemblent à d'autres déjà présentes dans le compte. Rien n'est enregistré pour elles tant que vous n'avez pas décidé que faire de chacune.",
         "summary": "Doublons possibles : {later} laissés pour plus tard, {merge} fusionnés, {keep} gardés, {replace} remplacés, {import} importés, {except} ajoutés aux exceptions"
       }

@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Geschiedenisbatch: {from} tot {to}.",
       "historyBatchRemaining": "Geschiedenisbatch: {from} tot {to}. Er is meer geschiedenis. Open na deze import het voorbeeld van de volgende batch.",
+      "unsaved": {
+        "removalPending": "Opslaan verwijdert de uitzonderingen niet die je voor verwijderen hebt aangevinkt. Annuleer en gebruik ‘Uit uitzonderingen verwijderen’, of verwerp de wijzigingen.",
+        "notReady": "Het voorbeeld wordt nog gelezen of gewijzigd, dus er kan nog niets worden opgeslagen.",
+        "readFailed": "Het voorbeeld kon niet opnieuw worden gelezen, dus er kan niets worden opgeslagen. Annuleer en probeer het opnieuw, of verwerp de wijzigingen."
+      },
       "applyDecisions": "Beslissingen toepassen",
       "duplicates": {
+        "mergeAll": "Alle exacte overeenkomsten samenvoegen",
+        "mergeAllDone": "{set, plural, =0 {Bij geen enkel mogelijk duplicaat is Samenvoegen gekozen.} one {Bij # mogelijk duplicaat is Samenvoegen gekozen. Er wordt niets vastgelegd totdat je bevestigt.} other {Bij # mogelijke duplicaten is Samenvoegen gekozen. Er wordt niets vastgelegd totdat je bevestigt.}}{blocked, plural, =0 {} one { # kan niet worden samengevoegd: de transactie is afgestemd.} other { # kunnen niet worden samengevoegd: de transacties zijn afgestemd.}}",
         "intro": "Deze transacties lijken op transacties die al in de rekening staan. Er wordt niets voor vastgelegd totdat je voor elke transactie beslist wat ermee gebeurt.",
         "summary": "Mogelijke duplicaten: {later} voor later, {merge} samengevoegd, {keep} behouden, {replace} vervangen, {import} geïmporteerd, {except} toegevoegd aan uitzonderingen"
       }

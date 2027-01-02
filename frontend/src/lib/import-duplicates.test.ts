@@ -6,6 +6,7 @@ import {
   pruneDuplicateChoices,
   withDuplicateChoice,
   type DuplicateChoices,
+  mergeableUndecided,
 } from './import-duplicates';
 
 describe('duplicateOptions', () => {
@@ -74,5 +75,28 @@ describe('bankDuplicateLists', () => {
     expect(
       bankDuplicateLists([{ key: 'a', options: ['later', 'keep', 'import'] }], new Map([['a', 'replace']])),
     ).toMatchObject({ replaceKeys: [], laterCount: 1 });
+  });
+});
+
+describe('mergeableUndecided', () => {
+  const rows = [
+    { key: 'open', options: duplicateOptions(['import', 'merge', 'keep', 'replace'], ['later', 'except']) },
+    { key: 'decided', options: duplicateOptions(['import', 'merge', 'keep'], ['later', 'except']) },
+    { key: 'later', options: duplicateOptions(['import', 'merge', 'keep'], ['later', 'except']) },
+    { key: 'reconciled', options: duplicateOptions(['import', 'keep'], ['later', 'except']) },
+  ];
+
+  it('names the undecided pairs that can merge and counts the ones that cannot', () => {
+    expect(
+      mergeableUndecided(rows, new Map([['decided', 'keep'], ['later', 'later']])),
+    ).toEqual({ keys: ['open'], blocked: 1 });
+  });
+
+  it('treats a choice the row no longer offers as undecided', () => {
+    expect(mergeableUndecided(rows.slice(3), new Map([['reconciled', 'merge']]))).toEqual({ keys: [], blocked: 1 });
+  });
+
+  it('leaves a reconciled pair alone once it is decided', () => {
+    expect(mergeableUndecided(rows.slice(3), new Map([['reconciled', 'keep']]))).toEqual({ keys: [], blocked: 0 });
   });
 });

@@ -1,0 +1,28 @@
+---
+title: "The bank sync preview's live balance only adds up effects the server works out for each row"
+author: Node
+date: 2027-01-02
+branch: claude/issue-3495
+cost: { minutes: 14, tokens: 142241 }
+id: l-f83a7fcc
+scope: repo
+status: active
+src: agent
+touches:
+  - backend/src/bank-sync/bank-sync-balance-effects.ts
+  - frontend/src/lib/bank-sync-preview.ts
+  - backend/src/bank-sync/bank-sync-balance-cases.json
+---
+
+## Decided
+- The preview sends, for each new and possible-duplicate row, what each decision adds to the account balance. The dialog sums the effects of the keys it sends and works out no rule of its own. Issue #3495.
+- A row or an existing transaction dated after the person's day counts for nothing in the balance recompute, and only the server knows that day. So merging onto a transaction entered ahead moves the balance: the merge puts it on the bank's date, which starts counting it.
+- A rule cannot move the synced account's amount: a transfer it makes posts its other leg in another account.
+
+## Tried and ruled out
+- Adding up the row amounts in the dialog: the planner accepts a bank row dated the server's day plus one, so that sum is not the account balance after the import.
+
+## Watch out
+- The two layers are held to one shared case file, so a change to the rule starts there.
+
+In the code: `bankRowBalanceEffects` in `backend/src/bank-sync/bank-sync-balance-effects.ts`, `previewBalances` in `frontend/src/lib/bank-sync-preview.ts`, cases in `backend/src/bank-sync/bank-sync-balance-cases.json`.
