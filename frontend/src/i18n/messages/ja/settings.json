@@ -2070,6 +2070,7 @@
       "loadFailed": "ダウンロード済みの取引を読み込めませんでした",
       "downloadedAt": "{time} にダウンロードしました (対象期間: {from} から {to})。",
       "pending": "{count, plural, other {# 件の取引は銀行でまだ保留中でした。銀行が記帳すると一覧に表示されます。}}",
+      "noneBooked": "このダウンロードに記帳済みの取引はありません。",
       "filterAll": "すべて",
       "outcome": {
         "imported": "インポート済み",

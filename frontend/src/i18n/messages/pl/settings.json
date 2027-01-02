@@ -2070,6 +2070,7 @@
       "loadFailed": "Nie udało się wczytać pobranych transakcji",
       "downloadedAt": "Pobrano: {time}, za okres od {from} do {to}.",
       "pending": "{count, plural, one {# transakcja była jeszcze oczekująca w banku. Pojawi się na liście, gdy bank ją zaksięguje.} few {# transakcje były jeszcze oczekujące w banku. Pojawią się na liście, gdy bank je zaksięguje.} many {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.} other {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.}}",
+      "noneBooked": "Brak zaksięgowanych transakcji w tym pobraniu.",
       "filterAll": "Wszystkie",
       "outcome": {
         "imported": "Zaimportowana",

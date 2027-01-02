@@ -2070,6 +2070,7 @@
       "loadFailed": "Không thể tải các giao dịch đã tải xuống",
       "downloadedAt": "Đã tải xuống lúc {time}, cho các ngày từ {from} đến {to}.",
       "pending": "{count, plural, other {# giao dịch vẫn đang chờ xử lý tại ngân hàng. Chúng được liệt kê khi ngân hàng ghi sổ.}}",
+      "noneBooked": "Không có giao dịch đã ghi sổ nào trong lần tải xuống này.",
       "filterAll": "Tất cả",
       "outcome": {
         "imported": "Đã nhập",

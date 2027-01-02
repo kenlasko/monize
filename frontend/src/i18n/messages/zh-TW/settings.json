@@ -2070,6 +2070,7 @@
       "loadFailed": "無法載入已下載的交易",
       "downloadedAt": "下載時間：{time}，日期範圍：{from} 至 {to}。",
       "pending": "{count, plural, other {有 # 筆交易在銀行仍待處理。銀行入帳後會列在此處。}}",
+      "noneBooked": "此次下載中沒有已入帳的交易。",
       "filterAll": "全部",
       "outcome": {
         "imported": "已匯入",

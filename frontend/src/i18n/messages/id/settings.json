@@ -2070,6 +2070,7 @@
       "loadFailed": "Transaksi yang diunduh tidak dapat dimuat",
       "downloadedAt": "Diunduh pada {time}, untuk tanggal {from} sampai {to}.",
       "pending": "{count, plural, other {# transaksi masih tertunda di bank. Transaksi itu dicantumkan setelah dibukukan oleh bank.}}",
+      "noneBooked": "Tidak ada transaksi yang sudah dibukukan dalam unduhan ini.",
       "filterAll": "Semua",
       "outcome": {
         "imported": "Diimpor",

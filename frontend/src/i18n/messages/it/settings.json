@@ -2070,6 +2070,7 @@
       "loadFailed": "Impossibile caricare le transazioni scaricate",
       "downloadedAt": "Scaricato: {time}, per le date dal {from} al {to}.",
       "pending": "{count, plural, one {# transazione era ancora in sospeso presso la banca. Viene elencata quando la banca la contabilizza.} many {# transazioni erano ancora in sospeso presso la banca. Vengono elencate quando la banca le contabilizza.} other {# transazioni erano ancora in sospeso presso la banca. Vengono elencate quando la banca le contabilizza.}}",
+      "noneBooked": "Nessuna transazione contabilizzata in questo download.",
       "filterAll": "Tutte",
       "outcome": {
         "imported": "Importata",

@@ -2070,6 +2070,7 @@
       "loadFailed": "Die heruntergeladenen Buchungen konnten nicht geladen werden",
       "downloadedAt": "Heruntergeladen: {time}, für den Zeitraum {from} bis {to}.",
       "pending": "{count, plural, one {# Buchung war bei der Bank noch ausstehend. Sie wird aufgeführt, sobald die Bank sie verbucht.} other {# Buchungen waren bei der Bank noch ausstehend. Sie werden aufgeführt, sobald die Bank sie verbucht.}}",
+      "noneBooked": "Keine verbuchten Buchungen in diesem Download.",
       "filterAll": "Alle",
       "outcome": {
         "imported": "Importiert",

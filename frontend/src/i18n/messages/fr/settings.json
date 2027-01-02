@@ -2070,6 +2070,7 @@
       "loadFailed": "Impossible de charger les transactions téléchargées",
       "downloadedAt": "Téléchargé : {time}, pour les dates du {from} au {to}.",
       "pending": "{count, plural, one {# transaction était encore en attente à la banque. Elle sera listée une fois comptabilisée par la banque.} many {# transactions étaient encore en attente à la banque. Elles seront listées une fois comptabilisées par la banque.} other {# transactions étaient encore en attente à la banque. Elles seront listées une fois comptabilisées par la banque.}}",
+      "noneBooked": "Aucune transaction comptabilisée dans ce téléchargement.",
       "filterAll": "Toutes",
       "outcome": {
         "imported": "Importée",

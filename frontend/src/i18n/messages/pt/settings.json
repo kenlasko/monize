@@ -2070,6 +2070,7 @@
       "loadFailed": "Não foi possível carregar as transações transferidas",
       "downloadedAt": "Transferido em {time}, para as datas de {from} a {to}.",
       "pending": "{count, plural, one {# transação ainda estava pendente no banco. É listada quando o banco a contabilizar.} many {# transações ainda estavam pendentes no banco. São listadas quando o banco as contabilizar.} other {# transações ainda estavam pendentes no banco. São listadas quando o banco as contabilizar.}}",
+      "noneBooked": "Não há transações contabilizadas nesta transferência de dados.",
       "filterAll": "Todas",
       "outcome": {
         "imported": "Importada",

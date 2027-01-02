@@ -2070,6 +2070,7 @@
       "loadFailed": "다운로드한 거래를 불러올 수 없습니다",
       "downloadedAt": "{time}에 다운로드했습니다. 기간: {from} ~ {to}.",
       "pending": "{count, plural, other {거래 #건이 은행에서 아직 대기 중이었습니다. 은행에서 기장하면 목록에 표시됩니다.}}",
+      "noneBooked": "이 다운로드에는 기장된 거래가 없습니다.",
       "filterAll": "전체",
       "outcome": {
         "imported": "가져옴",

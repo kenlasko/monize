@@ -2070,6 +2070,7 @@
       "loadFailed": "İndirilen işlemler yüklenemedi",
       "downloadedAt": "İndirilme: {time}, tarih aralığı: {from} - {to}.",
       "pending": "{count, plural, one {# işlem bankada hâlâ beklemedeydi. Banka işleme aldığında listede görünür.} other {# işlem bankada hâlâ beklemedeydi. Banka işleme aldığında listede görünür.}}",
+      "noneBooked": "Bu indirmede bankanın işleme aldığı bir işlem yok.",
       "filterAll": "Tümü",
       "outcome": {
         "imported": "İçe aktarıldı",

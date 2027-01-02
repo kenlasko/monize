@@ -2070,6 +2070,7 @@
       "loadFailed": "Kan de gedownloade transacties niet laden",
       "downloadedAt": "Gedownload op {time}, voor de datums {from} tot en met {to}.",
       "pending": "{count, plural, one {# transactie was bij de bank nog in behandeling. Ze wordt vermeld zodra de bank haar boekt.} other {# transacties waren bij de bank nog in behandeling. Ze worden vermeld zodra de bank ze boekt.}}",
+      "noneBooked": "Geen geboekte transacties in deze download.",
       "filterAll": "Alle",
       "outcome": {
         "imported": "Geïmporteerd",
