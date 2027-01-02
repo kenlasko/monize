@@ -533,7 +533,11 @@ Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
                     decision names are row-locked and re-paired before the
                     check. Bank sync: planFingerprint covers the pairs, and
                     merge/keep/replace need it (400 otherwise). File: the
-                    decisions are re-checked against the pairs (409).
+                    decisions are re-checked against the pairs (409). Bank sync
+                    preview, on a re-read: keysWithSamePair
+                    (frontend/src/lib/bank-sync-preview.ts) drops a decision
+                    whose row is paired with another transaction, which the new
+                    fingerprint sent with it would not catch.
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
 Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
@@ -542,7 +546,9 @@ Required tests      Unit: possible-duplicates.spec.ts,
                     import.service specs. Integration: bank-sync.integration.spec.ts
                     "possible duplicates",
                     bank-sync-waiting-rows.integration.spec.ts,
-                    import-duplicates.integration.spec.ts.
+                    import-duplicates.integration.spec.ts. Frontend:
+                    bank-sync-preview.test.ts ("keysWithSamePair") and
+                    BankSyncPreviewModal.test.tsx, a decision across a re-read.
 Status              enforced
 ```
 
