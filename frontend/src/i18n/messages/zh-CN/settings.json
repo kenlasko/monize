@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "账户已创建并关联",
       "createdLinkFailed": "账户已创建，但无法关联",
-      "preview": "预览",
+      "downloadedTransactions": "已下载的交易",
       "firstSyncPreview": "首次导入需通过交易预览来确认。",
       "needsReview": "待审核：{count, number}",
       "review": "审核"
@@ -2051,6 +2051,54 @@
       "duplicates": {
         "intro": "这些交易看起来与账户中已有的交易相似。在您决定如何处理每一条之前，不会为它们写入任何内容。",
         "summary": "可能重复：{later} 条留待稍后，{merge} 条已合并，{keep} 条已保留，{replace} 条已替换，{import} 条已导入，{except} 条已添加到例外"
+      },
+      "review": {
+        "title": "审核 {account} 的交易",
+        "description": "这些交易正在等待您的决定。在您确认之前不会写入任何内容。",
+        "loadFailed": "无法读取待审核的交易",
+        "planChanged": "自打开此审核以来银行的数据已更改，因此没有写入任何内容。数据已重新读取：请检查后再次确认。",
+        "empty": "从银行读取的内容中没有任何等待决定的交易。",
+        "others": "{count, plural, other {另有 # 笔新交易无需决定，将在您确认时导入。}}",
+        "notListed": "{count, plural, other {银行已不再列出 # 笔等待决定的交易。确认后，这些交易将从审核中移除。}}",
+        "later": "{count, plural, other {另有 # 笔等待决定的交易不在此处读取的内容中。它们会留在审核中，待此处的交易决定后再显示。}}"
+      }
+    },
+    "downloads": {
+      "title": "{account} 的已下载交易",
+      "description": "上次从银行下载的内容，以及每笔交易的处理结果。打开此列表不会更改任何内容，也不会向银行发出请求。",
+      "loading": "正在加载上次下载...",
+      "loadFailed": "无法加载已下载的交易",
+      "downloadedAt": "下载时间：{time}，日期范围：{from} 至 {to}。",
+      "pending": "{count, plural, other {有 # 笔交易在银行仍待处理。银行入账后会列在此处。}}",
+      "filterAll": "全部",
+      "outcome": {
+        "imported": "已导入",
+        "merged": "已合并",
+        "kept": "已保留现有交易",
+        "replaced": "已替换现有交易",
+        "in_monize": "已在 Monize 中",
+        "excluded": "例外",
+        "waiting": "等待您的决定",
+        "not_imported": "尚未导入",
+        "refused": "已拒绝",
+        "before_cutoff": "早于开始日期"
+      },
+      "transactionDeleted": "对应的交易已在 Monize 中删除，即使后来撤销了删除也是如此。任何同步都不会再次导入它。",
+      "notImportedHint": "下次同步会导入它；如果它与账户中已有的交易相似，则会先询问您。",
+      "notImportedFirstHint": "您可在首次导入的预览中对它作出决定。",
+      "removeException": "从例外中移除",
+      "removeExceptionOf": "将 {payee} 从例外中移除",
+      "removed": "已从例外中移除。",
+      "removedWaiting": "已从例外中移除。该交易现在等待您的决定：请在账户上打开“审核”。",
+      "removedWaitingInactive": "已从例外中移除。该交易现在等待您的决定：请先续期授权，然后在账户上打开“审核”。",
+      "removedWaitingFirst": "已从例外中移除。该交易现在等待您的决定：请先确认首次导入，然后在账户上打开“审核”。",
+      "empty": {
+        "none": "此账户尚未保存任何下载",
+        "unreadable": "无法读取上次下载",
+        "noneHelp": "选择“立即同步”后，银行发送的内容将列在此处。Monize 开始保存此列表之前的下载不包含在内。",
+        "noneHelpInactive": "请先续期授权，然后选择“立即同步”，银行发送的内容将列在此处。",
+        "unreadableHelp": "它是用另一个加密密钥保存的。选择“立即同步”以用新的下载替换它。",
+        "unreadableHelpInactive": "它是用另一个加密密钥保存的。请先续期授权，然后选择“立即同步”以用新的下载替换它。"
       }
     },
     "simplefin": {

@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Envía autoSync, notifySuccess o tagOperationType para cambiar una conexión bancaria.",
     "waitingRowNotFound": "Ninguna transacción del banco con ID {{ id }} espera una decisión.",
     "rowNotWaiting": "Esta transacción del banco ya no espera una decisión. No se cambió nada.",
-    "rowPairChanged": "Tu transacción o la del banco cambió desde que se hizo la propuesta. No se cambió nada; descarta la propuesta y decide en la vista previa de la sincronización bancaria.",
+    "rowPairChanged": "Tu transacción o la del banco cambió desde que se hizo la propuesta. No se cambió nada; descarta la propuesta y decide en la revisión de la cuenta bancaria.",
     "rowDecisionNotAllowed": "Una transacción conciliada no se puede fusionar. Consérvala o añade la transacción del banco a las excepciones.",
     "rowAlreadyProposed": "Ya hay una propuesta para esta transacción del banco en la bandeja de revisión de IA.",
-    "rowNoLongerPairs": "Esta transacción del banco ya no se parece a ninguna que hayas introducido. Abre la vista previa de la cuenta bancaria para decidir sobre ella.",
+    "rowNoLongerPairs": "Esta transacción del banco ya no se parece a ninguna que hayas introducido. Abre la revisión de la cuenta bancaria para decidir sobre ella.",
     "decisionNotFound": "Decisión de sincronización bancaria con ID {{ id }} no encontrada",
     "decisionAccountClosed": "La cuenta está cerrada. Reábrela primero; no se cambió nada.",
     "decisionUndone": "Esta decisión ya se deshizo.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Una transacción solo puede tener una decisión: importarla, añadirla a las excepciones, fusionarla, conservar la tuya o reemplazar la tuya.",
     "duplicateNeedsPreview": "Una decisión sobre un posible duplicado necesita la vista previa que lo mostró. No se importó nada; vuelve a generar la vista previa.",
     "selectionNotDuplicate": "Una transacción elegida para fusionar, conservar o reemplazar ya no es un posible duplicado. No se importó nada; vuelve a generar la vista previa.",
-    "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada; consérvala o importa la fila del banco junto a ella."
+    "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada; consérvala o importa la fila del banco junto a ella.",
+    "exceptionNotInList": "La lista de la última descarga cambió desde que la abriste. No se quitó nada; vuelve a mirar la lista."
   },
   "warranties": {
     "notFound": "Garantía con ID {{ id }} no encontrada",

@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "口座を作成してリンクしました",
       "createdLinkFailed": "口座は作成されましたが、リンクできませんでした",
-      "preview": "プレビュー",
+      "downloadedTransactions": "ダウンロード済みの取引",
       "firstSyncPreview": "最初のインポートは、取引のプレビューで確認します。",
       "needsReview": "要確認：{count, number}",
       "review": "確認"
@@ -2051,6 +2051,54 @@
       "duplicates": {
         "intro": "これらの取引は、この勘定科目に既にある取引と同じようです。それぞれの扱いを決めるまで、何も書き込まれません。",
         "summary": "重複の可能性: 後で決める {later}、マージ {merge}、保持 {keep}、置き換え {replace}、インポート {import}、例外に追加 {except}"
+      },
+      "review": {
+        "title": "{account} の取引を確認",
+        "description": "これらの取引はあなたの判断を待っています。確定するまで何も書き込まれません。",
+        "loadFailed": "確認する取引を読み取れませんでした",
+        "planChanged": "この確認画面を開いた後に銀行のデータが変わったため、何も書き込まれませんでした。データを読み込み直しました。内容を確認して、もう一度確定してください。",
+        "empty": "銀行から読み取った内容に、判断待ちの取引は含まれていません。",
+        "others": "{count, plural, other {ほかの新しい取引 # 件は判断が不要で、確定するとインポートされます。}}",
+        "notListed": "{count, plural, other {判断待ちの取引 # 件は、銀行の一覧にもうありません。確定すると確認の対象から外れます。}}",
+        "later": "{count, plural, other {ほかに # 件の判断待ちの取引が、ここで読み取った内容に含まれていません。これらは確認の対象に残り、ここにある取引を判断した後に表示されます。}}"
+      }
+    },
+    "downloads": {
+      "title": "{account} のダウンロード済みの取引",
+      "description": "銀行からの前回のダウンロードの内容と、各取引がどう処理されたかを示します。この一覧を開いても何も変更されず、銀行への問い合わせも行われません。",
+      "loading": "前回のダウンロードを読み込んでいます...",
+      "loadFailed": "ダウンロード済みの取引を読み込めませんでした",
+      "downloadedAt": "{time} にダウンロードしました (対象期間: {from} から {to})。",
+      "pending": "{count, plural, other {# 件の取引は銀行でまだ保留中でした。銀行が記帳すると一覧に表示されます。}}",
+      "filterAll": "すべて",
+      "outcome": {
+        "imported": "インポート済み",
+        "merged": "マージ済み",
+        "kept": "既存の取引を保持",
+        "replaced": "既存の取引を置き換え",
+        "in_monize": "すでに Monize にあります",
+        "excluded": "例外",
+        "waiting": "判断待ち",
+        "not_imported": "未インポート",
+        "refused": "拒否",
+        "before_cutoff": "開始日より前"
+      },
+      "transactionDeleted": "この取引は Monize で削除されました (後で削除を元に戻した場合も含みます)。同期で再びインポートされることはありません。",
+      "notImportedHint": "次回の同期でインポートされます。口座にすでにある取引と似ている場合は、先に確認を求めます。",
+      "notImportedFirstHint": "最初のインポートのプレビューで判断します。",
+      "removeException": "例外から削除",
+      "removeExceptionOf": "{payee} を例外から削除",
+      "removed": "例外から削除しました。",
+      "removedWaiting": "例外から削除しました。この取引は判断待ちになりました。口座の「確認」を開いてください。",
+      "removedWaitingInactive": "例外から削除しました。この取引は判断待ちになりました。同意を更新してから、口座の「確認」を開いてください。",
+      "removedWaitingFirst": "例外から削除しました。この取引は判断待ちになりました。最初のインポートを確定してから、口座の「確認」を開いてください。",
+      "empty": {
+        "none": "この口座のダウンロードはまだ保存されていません",
+        "unreadable": "前回のダウンロードを読み取れません",
+        "noneHelp": "「今すぐ同期」を選ぶと、銀行から送られた内容がここに表示されます。Monize がこの一覧を保存し始める前のダウンロードは含まれません。",
+        "noneHelpInactive": "同意を更新してから「今すぐ同期」を選ぶと、銀行から送られた内容がここに表示されます。",
+        "unreadableHelp": "別の暗号化キーで保存されています。「今すぐ同期」を選ぶと、新しいダウンロードに置き換わります。",
+        "unreadableHelpInactive": "別の暗号化キーで保存されています。同意を更新してから「今すぐ同期」を選ぶと、新しいダウンロードに置き換わります。"
       }
     },
     "simplefin": {

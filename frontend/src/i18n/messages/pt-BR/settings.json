@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Conta criada e vinculada",
       "createdLinkFailed": "A conta foi criada, mas não foi possível vinculá-la",
-      "preview": "Pré-visualização",
+      "downloadedTransactions": "Transações baixadas",
       "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações.",
       "needsReview": "Para revisar: {count, number}",
       "review": "Revisar"
@@ -2051,6 +2051,54 @@
       "duplicates": {
         "intro": "Estas transações parecem outras que já estão na conta. Nada é gravado para elas até você decidir o que fazer com cada uma.",
         "summary": "Possíveis transações duplicadas: {later} para depois, {merge} mescladas, {keep} mantidas, {replace} substituídas, {import} importadas, {except} adicionadas às exceções"
+      },
+      "review": {
+        "title": "Revisar transações de {account}",
+        "description": "Estas transações aguardam sua decisão. Nada é gravado até você confirmar.",
+        "loadFailed": "Não foi possível ler as transações para revisar",
+        "planChanged": "Os dados do banco mudaram desde que esta revisão foi aberta, por isso nada foi gravado. Eles foram lidos novamente: confira e confirme mais uma vez.",
+        "empty": "Nenhuma das transações em espera está no que foi lido do banco.",
+        "others": "{count, plural, one {# outra transação nova não precisa de decisão e é importada quando você confirma.} many {# outras transações novas não precisam de decisão e são importadas quando você confirma.} other {# outras transações novas não precisam de decisão e são importadas quando você confirma.}}",
+        "notListed": "{count, plural, one {# transação em espera não é mais listada pelo banco. Ao confirmar, ela sai da revisão.} many {# transações em espera não são mais listadas pelo banco. Ao confirmar, elas saem da revisão.} other {# transações em espera não são mais listadas pelo banco. Ao confirmar, elas saem da revisão.}}",
+        "later": "{count, plural, one {Mais # transação em espera não está no que foi lido aqui. Ela continua na revisão e é mostrada quando as que estão aqui forem decididas.} many {Mais # transações em espera não estão no que foi lido aqui. Elas continuam na revisão e são mostradas quando as que estão aqui forem decididas.} other {Mais # transações em espera não estão no que foi lido aqui. Elas continuam na revisão e são mostradas quando as que estão aqui forem decididas.}}"
+      }
+    },
+    "downloads": {
+      "title": "Transações baixadas de {account}",
+      "description": "O que havia no último download do banco e o que aconteceu com cada transação. Abrir esta lista não altera nada nem consulta o banco.",
+      "loading": "Carregando o último download...",
+      "loadFailed": "Não foi possível carregar as transações baixadas",
+      "downloadedAt": "Baixado em {time}, para as datas de {from} a {to}.",
+      "pending": "{count, plural, one {# transação ainda estava pendente no banco. Ela será listada quando o banco a contabilizar.} many {# transações ainda estavam pendentes no banco. Elas serão listadas quando o banco as contabilizar.} other {# transações ainda estavam pendentes no banco. Elas serão listadas quando o banco as contabilizar.}}",
+      "filterAll": "Todas",
+      "outcome": {
+        "imported": "Importada",
+        "merged": "Mesclada",
+        "kept": "Existente mantida",
+        "replaced": "Existente substituída",
+        "in_monize": "Já no Monize",
+        "excluded": "Exceção",
+        "waiting": "Aguarda sua decisão",
+        "not_imported": "Ainda não importada",
+        "refused": "Recusada",
+        "before_cutoff": "Antes da data de início"
+      },
+      "transactionDeleted": "A transação correspondente foi excluída no Monize, mesmo que a exclusão tenha sido desfeita depois. Nenhuma sincronização a importa de novo.",
+      "notImportedHint": "A próxima sincronização a importa, ou pergunta a você antes se ela for parecida com uma transação que já está na conta.",
+      "notImportedFirstHint": "Você decide sobre ela na pré-visualização da primeira importação.",
+      "removeException": "Remover das exceções",
+      "removeExceptionOf": "Remover {payee} das exceções",
+      "removed": "Removida das exceções.",
+      "removedWaiting": "Removida das exceções. Agora ela aguarda sua decisão: abra Revisar na conta.",
+      "removedWaitingInactive": "Removida das exceções. Agora ela aguarda sua decisão: renove a autorização e depois abra Revisar na conta.",
+      "removedWaitingFirst": "Removida das exceções. Agora ela aguarda sua decisão: confirme a primeira importação e depois abra Revisar na conta.",
+      "empty": {
+        "none": "Ainda não há download guardado para esta conta",
+        "unreadable": "Não é possível ler o último download",
+        "noneHelp": "Escolha Sincronizar agora: o que o banco enviar será listado aqui. Os downloads feitos antes de o Monize guardar esta lista não estão incluídos.",
+        "noneHelpInactive": "Renove a autorização e depois escolha Sincronizar agora: o que o banco enviar será listado aqui.",
+        "unreadableHelp": "Ele foi salvo com outra chave de criptografia. Escolha Sincronizar agora para substituí-lo por um novo download.",
+        "unreadableHelpInactive": "Ele foi salvo com outra chave de criptografia. Renove a autorização e depois escolha Sincronizar agora para substituí-lo por um novo download."
       }
     },
     "simplefin": {

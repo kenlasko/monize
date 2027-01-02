@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Stuur autoSync, notifySuccess of tagOperationType om een bankkoppeling te wijzigen.",
     "waitingRowNotFound": "Er wacht geen banktransactie met ID {{ id }} op een beslissing.",
     "rowNotWaiting": "Deze banktransactie wacht niet meer op een beslissing. Er is niets gewijzigd.",
-    "rowPairChanged": "Jouw transactie of die van de bank is gewijzigd sinds dit werd voorgesteld. Er is niets gewijzigd; negeer het voorstel en beslis in het voorbeeld van de banksynchronisatie.",
+    "rowPairChanged": "Jouw transactie of die van de bank is gewijzigd sinds dit werd voorgesteld. Er is niets gewijzigd; negeer het voorstel en beslis in de controle van de bankrekening.",
     "rowDecisionNotAllowed": "Een afgestemde transactie kan niet worden samengevoegd. Houd haar, of voeg de banktransactie toe aan de uitzonderingen.",
     "rowAlreadyProposed": "Er wacht al een voorstel voor deze banktransactie in het AI-controlepostvak.",
-    "rowNoLongerPairs": "Deze banktransactie lijkt niet meer op een transactie die je hebt ingevoerd. Open het voorbeeld van de bankrekening om erover te beslissen.",
+    "rowNoLongerPairs": "Deze banktransactie lijkt niet meer op een transactie die je hebt ingevoerd. Open de controle van de bankrekening om erover te beslissen.",
     "decisionNotFound": "Beslissing van de banksynchronisatie met ID {{ id }} niet gevonden",
     "decisionAccountClosed": "De rekening is gesloten. Heropen haar eerst; er is niets gewijzigd.",
     "decisionUndone": "Deze beslissing is al ongedaan gemaakt.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Een transactie kan maar één beslissing hebben: importeren, toevoegen aan uitzonderingen, samenvoegen, die van jou houden of die van jou vervangen.",
     "duplicateNeedsPreview": "Een beslissing over een mogelijk duplicaat heeft het voorbeeld nodig waarin het werd getoond. Er is niets geïmporteerd; bekijk het voorbeeld opnieuw.",
     "selectionNotDuplicate": "Een transactie die is gekozen om samen te voegen, te houden of te vervangen, is geen mogelijk duplicaat meer. Er is niets geïmporteerd; bekijk het voorbeeld opnieuw.",
-    "duplicateActionNotAllowed": "Een afgestemde transactie kan niet worden samengevoegd of vervangen, en een overboeking of een gesplitste transactie kan niet worden vervangen. Er is niets geïmporteerd; houd je transactie of importeer de regel van de bank ernaast."
+    "duplicateActionNotAllowed": "Een afgestemde transactie kan niet worden samengevoegd of vervangen, en een overboeking of een gesplitste transactie kan niet worden vervangen. Er is niets geïmporteerd; houd je transactie of importeer de regel van de bank ernaast.",
+    "exceptionNotInList": "De lijst van de laatste download is gewijzigd sinds je hem opende. Er is niets verwijderd; bekijk de lijst opnieuw."
   },
   "warranties": {
     "notFound": "Garantie met ID {{ id }} niet gevonden",

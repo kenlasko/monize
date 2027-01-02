@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Đã tạo và liên kết tài khoản",
       "createdLinkFailed": "Đã tạo tài khoản nhưng không thể liên kết",
-      "preview": "Xem trước",
+      "downloadedTransactions": "Giao dịch đã tải xuống",
       "firstSyncPreview": "Lần nhập đầu tiên được xác nhận từ bản xem trước các giao dịch.",
       "needsReview": "Cần xem xét: {count, number}",
       "review": "Xem xét"
@@ -2051,6 +2051,54 @@
       "duplicates": {
         "intro": "Các giao dịch này trông giống những giao dịch đã có trong tài khoản. Không có gì được ghi cho chúng cho đến khi bạn quyết định làm gì với từng giao dịch.",
         "summary": "Có thể trùng lặp: {later} để sau, {merge} đã gộp, {keep} đã giữ, {replace} đã thay thế, {import} đã nhập, {except} đã thêm vào ngoại lệ"
+      },
+      "review": {
+        "title": "Xem xét giao dịch của {account}",
+        "description": "Các giao dịch này đang chờ quyết định của bạn. Không có gì được ghi cho đến khi bạn xác nhận.",
+        "loadFailed": "Không thể đọc các giao dịch cần xem xét",
+        "planChanged": "Dữ liệu của ngân hàng đã thay đổi kể từ khi phần xem xét này được mở, nên chưa có gì được ghi. Dữ liệu đã được đọc lại: hãy kiểm tra và xác nhận lần nữa.",
+        "empty": "Không có giao dịch đang chờ nào trong dữ liệu đã đọc từ ngân hàng.",
+        "others": "{count, plural, other {# giao dịch mới khác không cần quyết định và được nhập khi bạn xác nhận.}}",
+        "notListed": "{count, plural, other {# giao dịch đang chờ không còn được ngân hàng liệt kê. Khi bạn xác nhận, chúng sẽ rời khỏi phần xem xét.}}",
+        "later": "{count, plural, other {# giao dịch đang chờ khác không có trong dữ liệu đã đọc ở đây. Chúng vẫn ở trong phần xem xét và được hiển thị sau khi các giao dịch ở đây đã được quyết định.}}"
+      }
+    },
+    "downloads": {
+      "title": "Giao dịch đã tải xuống của {account}",
+      "description": "Nội dung của lần tải xuống gần nhất từ ngân hàng và điều gì đã xảy ra với từng giao dịch. Mở danh sách này không thay đổi gì và không gửi yêu cầu nào đến ngân hàng.",
+      "loading": "Đang tải lần tải xuống gần nhất...",
+      "loadFailed": "Không thể tải các giao dịch đã tải xuống",
+      "downloadedAt": "Đã tải xuống lúc {time}, cho các ngày từ {from} đến {to}.",
+      "pending": "{count, plural, other {# giao dịch vẫn đang chờ xử lý tại ngân hàng. Chúng được liệt kê khi ngân hàng ghi sổ.}}",
+      "filterAll": "Tất cả",
+      "outcome": {
+        "imported": "Đã nhập",
+        "merged": "Đã gộp",
+        "kept": "Đã giữ giao dịch hiện có",
+        "replaced": "Đã thay giao dịch hiện có",
+        "in_monize": "Đã có trong Monize",
+        "excluded": "Ngoại lệ",
+        "waiting": "Đang chờ quyết định của bạn",
+        "not_imported": "Chưa nhập",
+        "refused": "Bị từ chối",
+        "before_cutoff": "Trước ngày bắt đầu"
+      },
+      "transactionDeleted": "Giao dịch tương ứng đã bị xóa trong Monize, ngay cả khi việc xóa được hoàn tác sau đó. Không lần đồng bộ nào nhập lại giao dịch này.",
+      "notImportedHint": "Lần đồng bộ tiếp theo sẽ nhập giao dịch này, hoặc hỏi bạn trước nếu nó giống một giao dịch đã có trong tài khoản.",
+      "notImportedFirstHint": "Bạn quyết định về giao dịch này trong bản xem trước của lần nhập đầu tiên.",
+      "removeException": "Bỏ khỏi ngoại lệ",
+      "removeExceptionOf": "Bỏ {payee} khỏi ngoại lệ",
+      "removed": "Đã bỏ khỏi ngoại lệ.",
+      "removedWaiting": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: mở Xem xét ở tài khoản.",
+      "removedWaitingInactive": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: gia hạn sự đồng ý, rồi mở Xem xét ở tài khoản.",
+      "removedWaitingFirst": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: xác nhận lần nhập đầu tiên, rồi mở Xem xét ở tài khoản.",
+      "empty": {
+        "none": "Chưa có lần tải xuống nào được lưu cho tài khoản này",
+        "unreadable": "Không thể đọc lần tải xuống gần nhất",
+        "noneHelp": "Chọn Đồng bộ ngay: những gì ngân hàng gửi sẽ được liệt kê ở đây. Danh sách không có các lần tải xuống trước khi Monize lưu danh sách này.",
+        "noneHelpInactive": "Gia hạn sự đồng ý, rồi chọn Đồng bộ ngay: những gì ngân hàng gửi sẽ được liệt kê ở đây.",
+        "unreadableHelp": "Dữ liệu này được lưu bằng một khóa mã hóa khác. Chọn Đồng bộ ngay để thay bằng một lần tải xuống mới.",
+        "unreadableHelpInactive": "Dữ liệu này được lưu bằng một khóa mã hóa khác. Gia hạn sự đồng ý, rồi chọn Đồng bộ ngay để thay bằng một lần tải xuống mới."
       }
     },
     "simplefin": {
