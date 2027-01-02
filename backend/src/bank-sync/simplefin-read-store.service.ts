@@ -57,11 +57,13 @@ export interface SimplefinReadRange {
 export interface StoredReadLookup {
   /**
    * The bank account has rows waiting for a decision, all of which can be shown
-   * from what was stored about them, so any read of the unread days will do:
-   * one up to `SIMPLEFIN_REVIEW_KEEP_DAYS` old, and one a newer, shorter read
-   * overlaps.
+   * from what was stored about them, so a read of these days, the unread ones,
+   * will do as well as one of the whole range: one up to
+   * `SIMPLEFIN_REVIEW_KEEP_DAYS` old, and one a newer, shorter read overlaps.
+   * The whole range still counts, because a review of rows too old to reach
+   * from today ends before the unread days, and so does its own download.
    */
-  review?: boolean;
+  review?: DateWindow;
   /** The confirmation of a preview, which reads what the preview read. */
   confirmation?: boolean;
   /**
@@ -139,8 +141,8 @@ export class SimplefinReadStoreService {
    * 24 hours, and it does not answer a preview when a newer read that runs up to
    * the present covers part of the range: a daily sync reads a few days and a
    * review many more, and the older, wider read lacks what the sync found since.
-   * A review asks for the unread days alone, so the newest one that has them is
-   * the one. A read that cannot be looked up or decrypted is null too: the
+   * A review needs the unread days alone, so the newest one that has them, or the
+   * whole range, is the one. A read that cannot be looked up or decrypted is null too: the
    * caller downloads instead.
    */
   async find(
@@ -150,7 +152,16 @@ export class SimplefinReadStoreService {
   ): Promise<SimplefinStoredRead | null> {
     this.assertOutsideTransaction();
     let rows: StoredRow[];
-    const review = lookup.review === true;
+    const { review } = lookup;
+    const today = todayYMD();
+    // `present`: the days run up to today. The day a read was fetched is only
+    // half read (`reachesEnd`).
+    const covers = (from: string, to: string, present: string) =>
+      `(r.date_from <= ${from}::date
+                  AND CASE WHEN ${present}::boolean
+                           THEN r.reaches_present OR r.date_to >= ${to}::date
+                           ELSE r.date_to > ${to}::date
+                             OR (r.date_to = ${to}::date AND NOT r.reaches_present) END)`;
     // The preview names its read to the millisecond, as the API carries it.
     const fetched = "date_trunc('milliseconds', r.fetched_at)";
     try {
@@ -164,11 +175,7 @@ export class SimplefinReadStoreService {
                FROM bank_sync_simplefin_reads r
               WHERE r.user_id = $1 AND r.credential_id = $2 AND r.access_url_hash = $3
                 AND r.fetched_at > clock_timestamp() - make_interval(hours => $6)
-                AND r.date_from <= $4::date
-                AND CASE WHEN $9::boolean
-                         THEN r.reaches_present OR r.date_to >= $5::date
-                         ELSE r.date_to > $5::date
-                           OR (r.date_to = $5::date AND NOT r.reaches_present) END
+                AND (${covers("$4", "$5", "$9")} OR ${covers("$12", "$13", "$14")})
                 AND (r.padded OR NOT $7::boolean)
                 AND ($10::timestamptz IS NULL OR ${fetched} >= $10::timestamptz)
                 AND ($11::timestamptz IS NULL OR ${fetched} < $11::timestamptz)
@@ -193,11 +200,14 @@ export class SimplefinReadStoreService {
                 ? SIMPLEFIN_REVIEW_KEEP_DAYS * 24
                 : SIMPLEFIN_READ_REUSE_HOURS,
               range.padded,
-              review || lookup.confirmation === true,
-              // The day a read was fetched is only half read (`reachesEnd`).
-              range.dateTo >= todayYMD(),
+              review !== undefined || lookup.confirmation === true,
+              range.dateTo >= today,
               lookup.shown ?? null,
               lookup.before ?? null,
+              // No unread days are asked for: null covers nothing.
+              review?.dateFrom ?? null,
+              review?.dateTo ?? null,
+              review !== undefined && review.dateTo >= today,
             ],
           ) as Promise<StoredRow[]>,
       );

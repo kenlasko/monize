@@ -149,7 +149,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         accessUrlHash: hashToken(creds.accessUrl),
       },
       storedRange(),
-      { review: false },
+      {},
     );
     expect(client.accounts).not.toHaveBeenCalled();
     expect(budget.reserve).not.toHaveBeenCalled();
@@ -254,16 +254,16 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         },
       );
 
-    it("asks for the unread days alone, and says which days answered", async () => {
+    it("takes a download of the unread days alone, and says which days answered", async () => {
       store.find.mockResolvedValue(
         stored("2026-10-17T08:00:00.000Z", payload()),
       );
       const read = await review(service());
       expect(store.find).toHaveBeenCalledWith(
         expect.anything(),
-        { ...unread, padded: simplefinWindowsPadded() },
+        storedRange(),
         {
-          review: true,
+          review: unread,
           confirmation: true,
           shown: "2026-10-17T08:00:00.000Z",
         },

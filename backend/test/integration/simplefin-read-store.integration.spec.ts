@@ -169,7 +169,7 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     ).resolves.not.toBeNull();
     // So does a review, which shows from elsewhere what the newer read found.
     await expect(
-      scoped(alice, () => store.find(key, OCTOBER, { review: true })),
+      scoped(alice, () => store.find(key, OCTOBER, { review: lastWeek })),
     ).resolves.not.toBeNull();
     // The days before it have no newer answer than the older read's.
     await expect(
@@ -289,12 +289,13 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
         "UPDATE bank_sync_simplefin_reads SET fetched_at = clock_timestamp() - make_interval(days => $1)",
         [days],
       );
-    const review = (dateTo: string) =>
+    // The rows that wait are older than the read: only the unread days count.
+    const review = (dateTo: string, rowsFrom = "2026-09-01") =>
       scoped(alice, () =>
         store.find(
           key,
-          { dateFrom: "2026-10-05", dateTo, padded: true },
-          { review: true },
+          { dateFrom: rowsFrom, dateTo, padded: true },
+          { review: { dateFrom: "2026-10-05", dateTo } },
         ),
       );
     jest.setSystemTime(new Date("2026-11-29T12:00:00.000Z"));
@@ -306,6 +307,25 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     await expect(review("2026-10-31")).resolves.toBeNull();
     await aged(31);
     await expect(review("2026-11-29")).resolves.toBeNull();
+  });
+
+  it("answers a review whose rows are too old to reach from today from its own download", async () => {
+    const old = {
+      dateFrom: "2026-05-01",
+      dateTo: "2026-07-20",
+      padded: true,
+    };
+    await scoped(alice, () => store.save(key, old, false, [PAYLOAD]));
+    const unread = { dateFrom: "2026-10-20", dateTo: "2026-10-31" };
+    await expect(
+      scoped(alice, () => store.find(key, old, { review: unread })),
+    ).resolves.toMatchObject({ dateTo: "2026-07-20" });
+    // It answers nothing but that.
+    await expect(
+      scoped(alice, () =>
+        store.find(key, { ...old, dateTo: "2026-07-21" }, { review: unread }),
+      ),
+    ).resolves.toBeNull();
   });
 
   it("does not bring back a download of an access URL replaced while it was in flight", async () => {

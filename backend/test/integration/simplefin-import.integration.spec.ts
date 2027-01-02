@@ -753,6 +753,38 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         expect(client.accounts).not.toHaveBeenCalled();
       });
 
+      it("is answered from its own download when the row is older than a review reaches", async () => {
+        await linkFrom(130);
+        bankHolds(posted("old", 120, "-30.00"));
+        for (let batch = 0; batch < 3; batch++) await confirmOnly();
+        expect(await state()).toEqual({
+          backfill_through: null,
+          waiting_row_count: 1,
+          current: true,
+        });
+        // No daily sync ran, and every download is gone.
+        await daysPass(31);
+        expect(await reads()).toBe(0);
+
+        const first = await open();
+        expect(first.download!.reused).toBe(false);
+        expect(first.history?.dateTo).toBe(addDaysYMD(today, -113));
+        const spent = await requests();
+        // Its days follow the row, not today: only its age changes.
+        await harness.owner.query(
+          "UPDATE bank_sync_simplefin_reads SET fetched_at = fetched_at - INTERVAL '2 days'",
+        );
+        await daysPass(0);
+        const again = await open();
+        expect(shownRows(again)).toEqual(shownRows(first));
+        expect(shownRows(again)).toEqual([
+          ["new", addDaysYMD(today, -120), -30],
+        ]);
+        await scope(() => confirmShown(again));
+        expect(await requests()).toBe(spent);
+        expect((await state()).waiting_row_count).toBe(1);
+      });
+
       it("does not hand an old download to an account with nothing to review", async () => {
         const found = await scope(() => discovery.discover(userId));
         const other = found.connections[0].accounts.find(

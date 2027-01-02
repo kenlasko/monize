@@ -51,17 +51,7 @@ interface AccountRead {
   storedDays?: DateWindow;
 }
 /** Which stored downloads may answer an operation (`withStoredReads`). */
-export interface StoredReadUse extends Pick<
-  StoredReadLookup,
-  "confirmation" | "shown"
-> {
-  /**
-   * Set for a bank account whose waiting rows can all be shown from what was
-   * stored about them: the days a download has to hold itself, which is less than
-   * the review covers. One kept for longer than a day then answers too.
-   */
-  review?: DateWindow;
-}
+export type StoredReadUse = Omit<StoredReadLookup, "before">;
 interface StoredRead extends AccountRead {
   blocked: boolean;
   /** What SimpleFIN said about the account when it blocked it (redacted). */
@@ -270,7 +260,7 @@ export class SimplefinProvider {
     userId: string,
     credentials: SimplefinCredentials,
     range: { dateFrom: string; dateTo: string },
-    use: (StoredReadUse & Pick<StoredReadLookup, "before">) | null,
+    use: StoredReadLookup | null,
   ): Promise<CompleteRead> {
     const key = {
       userId,
@@ -279,12 +269,7 @@ export class SimplefinProvider {
     };
     const storedRange = { ...range, padded: simplefinWindowsPadded() };
     if (use) {
-      const { review, ...lookup } = use;
-      const stored = await this.store.find(
-        key,
-        review ? { ...storedRange, ...review } : storedRange,
-        { ...lookup, review: review !== undefined },
-      );
+      const stored = await this.store.find(key, storedRange, use);
       if (stored) {
         const set = this.accountSet(credentials);
         for (const payload of stored.payloads) set.add(payload);
