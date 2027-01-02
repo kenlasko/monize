@@ -182,7 +182,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
       async (_label, current) => {
         linkRepo.findOne.mockResolvedValue(current);
         await service.record(download());
-        expect(manager.query).not.toHaveBeenCalled();
+        expect(writes()).toEqual([]);
       },
     );
 
@@ -191,7 +191,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
         connectionRow({ status: "revoked" }),
       );
       await service.record(download());
-      expect(manager.query).not.toHaveBeenCalled();
+      expect(writes()).toEqual([]);
     });
 
     it("never fails the sync it belongs to, and logs no bank data", async () => {
@@ -465,7 +465,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
         bankAccountRow({ accountId: null }),
       );
       await expect(take("ref:a")).rejects.toBeInstanceOf(ConflictException);
-      expect(manager.query).not.toHaveBeenCalled();
+      expect(writes()).toEqual([]);
     });
   });
 });

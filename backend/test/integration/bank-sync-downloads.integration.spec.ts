@@ -1,5 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { TestingModule } from "@nestjs/testing";
+import { Client } from "pg";
 import { DataSource } from "typeorm";
 
 import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
@@ -20,6 +21,7 @@ import {
   createTestUserDirect,
   EnforcedIntegrationHarness,
 } from "../helpers/integration-setup";
+import { waitForLockWaiters } from "../helpers/race";
 import { createTestAccount } from "../helpers/test-factories";
 
 /**
@@ -412,6 +414,78 @@ describe("Downloaded transactions of a bank account (integration)", () => {
     await record(fetchedAt, daysAgo(40), daysAgo(0));
     expect(await rows()).toBe(0);
   });
+
+  /**
+   * SimpleFIN discovery holds the users row FOR UPDATE and then updates each bank
+   * account. A write that locked the bank account first, and reached the users
+   * row only through its INSERT's foreign key, closed a cycle with it: 40P01 on
+   * either side.
+   */
+  it.each([
+    [
+      "stores a first list",
+      async () => {
+        await db.query(`DELETE FROM bank_sync_last_downloads`);
+        return async () => {
+          await downloads.record({
+            link: { id: bankAccountId, userId: aliceId, accountId },
+            explained: explainBankImport([], {
+              accountCurrencyCode: "PLN",
+              syncFromDate: daysAgo(30),
+              today: daysAgo(0),
+            }),
+            pending: 0,
+            window: { dateFrom: daysAgo(7), dateTo: daysAgo(0) },
+            fetchedAt: new Date().toISOString(),
+          });
+          // A failure to store is logged, never thrown.
+          return storedLists();
+        };
+      },
+      1,
+    ],
+    [
+      "makes an exception taken back wait",
+      async () => {
+        const keys = (await list()).download!.rows.flatMap(
+          (r) => r.exceptionKey ?? [],
+        );
+        return () => downloads.removeExceptions(aliceId, bankAccountId, keys);
+      },
+      { removed: 1, waiting: 1 },
+    ],
+  ])(
+    "%s without deadlocking with a SimpleFIN discovery",
+    async (_label, prepare, expected) => {
+      const write = await prepare();
+      const discovery = new Client({
+        host: process.env.DATABASE_HOST,
+        port: Number(process.env.DATABASE_PORT),
+        user: process.env.DATABASE_USER,
+        password: process.env.DATABASE_PASSWORD,
+        database: process.env.DATABASE_NAME,
+      });
+      await discovery.connect();
+      try {
+        await discovery.query("BEGIN");
+        await discovery.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [
+          aliceId,
+        ]);
+        const writing = asAlice<unknown>(write);
+        writing.catch(() => undefined);
+        await waitForLockWaiters(db, 1);
+        await discovery.query(
+          "UPDATE bank_sync_accounts SET display_name = 'Found' WHERE id = $1",
+          [bankAccountId],
+        );
+        await discovery.query("COMMIT");
+        await expect(writing).resolves.toEqual(expected);
+      } finally {
+        await discovery.query("ROLLBACK").catch(() => undefined);
+        await discovery.end();
+      }
+    },
+  );
 
   it("is the owner's alone", async () => {
     await expect(

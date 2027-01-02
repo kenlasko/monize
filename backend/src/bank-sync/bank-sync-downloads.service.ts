@@ -126,6 +126,7 @@ export class BankSyncDownloadsService {
         JSON.stringify(storedRowsOf(explained)),
       );
       await withScopedDb(this.dataSource, async (m) => {
+        await lockOwner(m, link.userId);
         const current = await m.getRepository(BankSyncAccount).findOne({
           where: { id: link.id, userId: link.userId },
           lock: { mode: "pessimistic_write" },
@@ -249,6 +250,7 @@ export class BankSyncDownloadsService {
     keys: readonly string[],
   ): Promise<BankSyncRemovedExceptionsView> {
     return withScopedDb(this.dataSource, async (m) => {
+      await lockOwner(m, userId);
       const link = await m.getRepository(BankSyncAccount).findOne({
         where: { id: bankAccountId, userId },
         lock: { mode: "pessimistic_write" },
@@ -385,6 +387,17 @@ export class BankSyncDownloadsService {
       return null;
     }
   }
+}
+
+/**
+ * The owner row before the bank account's: the order SimpleFIN discovery takes
+ * them. Storing a first list or a waiting row takes FOR KEY SHARE on the users
+ * row through its foreign key anyway; taken only there, after the bank account,
+ * it waited on a discovery holding the user FOR UPDATE while that discovery
+ * waited on the bank account, and PostgreSQL broke the cycle with 40P01.
+ */
+async function lockOwner(m: EntityManager, userId: string): Promise<void> {
+  await m.query("SELECT id FROM users WHERE id = $1 FOR KEY SHARE", [userId]);
 }
 
 /**
