@@ -144,7 +144,7 @@ const axiosFailure = (status?: number, message = `Server said ${status}`) =>
         },
   );
 
-function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
+function renderModal(over: { strict?: boolean } = {}) {
   const props = {
     onClose: vi.fn(),
     onImported: vi.fn(),
@@ -155,7 +155,6 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
       isOpen
       bankAccountId="ba-1"
       accountName="Checking"
-      refresh={over.refresh}
       {...props}
     />
   );
@@ -163,7 +162,7 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
   return { ...props, ...view };
 }
 
-const loaded = async (over: { strict?: boolean; refresh?: boolean } = {}) => {
+const loaded = async (over: { strict?: boolean } = {}) => {
   let view!: ReturnType<typeof renderModal>;
   await act(async () => {
     view = renderModal(over);
@@ -297,17 +296,6 @@ describe('BankSyncPreviewModal', () => {
       await loaded();
       expect(await screen.findByText('Downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z.')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Download again' })).not.toBeInTheDocument();
-    });
-
-    it('downloads fresh when opened for a manual sync, and retries fresh too', async () => {
-      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503, 'SimpleFIN is down.'));
-      await loaded({ refresh: true });
-      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true });
-      await act(async () => {
-        fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-      });
-      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
-      expect(mockPreviewAccount).toHaveBeenLastCalledWith('ba-1', { refresh: true });
     });
 
     it('says nothing about a download for a provider read live', async () => {

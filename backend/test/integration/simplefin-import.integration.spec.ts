@@ -188,7 +188,7 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     expect(await count("bank_sync_imported_transactions")).toBe(1);
   });
 
-  it("confirms a preview from the preview's own download, spending no second request", async () => {
+  it("opens a first preview again and confirms it from its own download, spending no second request", async () => {
     jest.mocked(client.accounts).mockClear();
     const reservations = await count("bank_sync_provider_requests");
     const preview = await scope(() =>
@@ -197,6 +197,14 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     expect(preview.download).toMatchObject({ reused: false });
     const spent = jest.mocked(client.accounts).mock.calls.length;
     expect(spent).toBeGreaterThan(0);
+    // Only ordinary new rows: nothing is stored as waiting (issue #3491).
+    expect(await count("bank_sync_waiting_rows")).toBe(0);
+    const again = await scope(() => sync.previewAccount(userId, bankId, null));
+    expect(again.download).toEqual({
+      fetchedAt: preview.download!.fetchedAt,
+      reused: true,
+    });
+    expect(again.planFingerprint).toBe(preview.planFingerprint);
     expect(
       await scope(() =>
         sync.syncAccount(userId, bankId, null, preview.planFingerprint),
@@ -316,8 +324,14 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
     });
     /** The balance the bank reports for the checking account, and since when. */
     let balance: { amount: string; daysBack: number };
-    beforeEach(() => {
+    beforeEach(async () => {
       balance = { amount: "1200.5000", daysBack: 0 };
+      // The daily sync reads in the zone the page last sent; here the host's,
+      // as the reviews below do. A UTC read cannot answer another zone.
+      await harness.owner.query(
+        "INSERT INTO user_preferences(user_id, last_client_timezone) VALUES($1, $2) ON CONFLICT(user_id) DO UPDATE SET last_client_timezone = EXCLUDED.last_client_timezone",
+        [userId, Intl.DateTimeFormat().resolvedOptions().timeZone],
+      );
     });
     /** The bank holds `rows` on the checking account, and answers by date. */
     const bankHolds = (...rows: ReturnType<typeof posted>[]) =>

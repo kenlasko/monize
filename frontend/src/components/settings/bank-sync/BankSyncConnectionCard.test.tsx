@@ -1834,27 +1834,18 @@ describe('BankSyncConnectionCard', () => {
       await click('Sync now');
 
       expect(mockSyncAccount).not.toHaveBeenCalled();
-      // A manual sync is always fresh: the preview it opens downloads (issue #3134).
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true }));
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
-    it('is fresh each time it is opened while nothing waits, and goes back to the download once rows do', async () => {
+    it('asks for no new download when it is closed and opened again (issue #3491)', async () => {
       mockPreviewAccount.mockResolvedValue(preview());
-      const openAndClose = async () => {
-        await click('Sync now');
-        expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
-        await click('Close');
-      };
-      const first = renderCard(linked({ needsPreview: true }));
-      await openAndClose();
-      await openAndClose();
-      first.unmount();
-      renderCard(linked({ needsPreview: true, needsReview: true, waitingRowCount: 1 }));
-      await openAndClose();
+      renderCard(linked({ needsPreview: true }));
+      await click('Sync now');
+      await click('Close');
+      await click('Sync now');
       expect(mockPreviewAccount.mock.calls.map(([, options]) => options)).toEqual([
-        { refresh: true },
-        { refresh: true },
+        { refresh: false },
         { refresh: false },
       ]);
     });

@@ -105,15 +105,6 @@ export function BankSyncAccountRow({
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  // A manual sync is always fresh (the maintainer's decision, issue #3134), so the
-  // preview "Sync now" opens downloads, each time it is opened. "Preview", and
-  // going back to rows that wait for a decision (issue #3491), may reuse a stored
-  // download.
-  const [previewFresh, setPreviewFresh] = useState(false);
-  const openPreview = (fresh: boolean) => {
-    setPreviewFresh(fresh);
-    setPreviewOpen(true);
-  };
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
@@ -219,7 +210,9 @@ export function BankSyncAccountRow({
 
   const handleSync = async () => {
     if (bankAccount.needsPreview) {
-      openPreview(!bankAccount.needsReview);
+      // It may show a stored SimpleFIN download: opening it again spends none of
+      // the day's requests, and it offers "Download again" (issue #3491).
+      setPreviewOpen(true);
       return;
     }
     setSyncing(true);
@@ -390,7 +383,7 @@ export function BankSyncAccountRow({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => openPreview(false)}
+                onClick={() => setPreviewOpen(true)}
                 disabled={controlsDisabled}
               >
                 {t("preview")}
@@ -543,7 +536,6 @@ export function BankSyncAccountRow({
           isOpen
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
-          refresh={previewFresh}
           onClose={() => {
             setPreviewOpen(false);
             // A failed preview can have recorded a lapsed consent on the connection.

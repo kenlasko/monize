@@ -110,6 +110,8 @@ downloads"):
 15. Confirming sets `last_success_at` to when the data was downloaded, so the next
     sync reads the days since.
 16. The confirmation names the download its preview showed (`downloadedAt`).
+17. The preview "Sync now" opens (a first import, the next history batch) may
+    show a stored download too. Only a sync that imports directly is always fresh.
 
 ## 4. What the later tasks must keep
 
