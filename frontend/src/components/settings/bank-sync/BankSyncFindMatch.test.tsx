@@ -252,9 +252,12 @@ describe('Find a Match', () => {
       expect(says(/Transfer/)).toContain('so Merge leaves its date at on 2026-09-09');
     });
 
-    it('only keeps a reconciled transaction, and says why', async () => {
+    it('only keeps a reconciled or a shared transaction, and says why', async () => {
       api.listRegisterEntries.mockResolvedValue(
-        page([entry('Closed', { status: 'RECONCILED', actions: ['keep'], mergeBalanceEffect: null })]),
+        page([
+          entry('Closed', { status: 'RECONCILED', actions: ['keep'], mergeBalanceEffect: null }),
+          entry('Dinner', { actions: ['keep'], mergeBalanceEffect: null }),
+        ]),
       );
       await openPreview();
       const dialog = await openDialog('Alpha');
@@ -262,6 +265,8 @@ describe('Find a Match', () => {
       expect(within(dialog).getByRole('status')).toHaveTextContent('Your transaction is reconciled');
       expect(within(dialog).getByRole('button', { name: 'Merge' })).toBeDisabled();
       expect(within(dialog).getByRole('button', { name: 'Keep Mine' })).toBeEnabled();
+      fireEvent.click(within(dialog).getByRole('radio', { name: /Dinner/ }));
+      expect(within(dialog).getByRole('status')).toHaveTextContent('booked in Shared expenses');
     });
   });
 
@@ -405,6 +410,19 @@ describe('a row matched by hand', () => {
     expect(api.previewAccount).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Matched by hand: 1 merged, 0 kept, 1 to match again')).toBeInTheDocument();
   });
+});
+
+it('stays on the list of a review when a new read finds the row needs no decision any more', async () => {
+  const waiting = ROWS().map((each) => ({ ...each, needsDecision: true }));
+  api.previewAccount.mockResolvedValue(preview(waiting));
+  api.syncAccount.mockRejectedValueOnce(refusal(409, { message: 'Plan changed.' }));
+  await openPreview('review');
+  await pickIn(await openDialog('Alpha'), /Rent/, 'Merge');
+  api.previewAccount.mockResolvedValue(preview(waiting.map((each) => ({ ...each, needsDecision: false }))));
+  await confirm();
+  expect(screen.getByText('You matched it to this transaction')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove Match' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Find a match for Beta' })).not.toBeInTheDocument();
 });
 
 it('is offered in a review and on a phone card, where the match shows its decision too', async () => {

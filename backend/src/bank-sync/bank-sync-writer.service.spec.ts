@@ -2707,6 +2707,7 @@ describe("BankSyncWriterService", () => {
           externalId: null,
         },
         updatedAtEpoch: record.updated_at_epoch,
+        sharedManaged: false,
       });
     const pick = (
       key: string,

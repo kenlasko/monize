@@ -182,6 +182,7 @@ function toView(
   bank: Pick<RegisterEntriesQuery, "date" | "amount">,
 ): BankSyncRegisterEntryView {
   const { transaction } = entry;
+  const actions = handPickActions(entry);
   const effects = bankRowBalanceEffects(
     {
       amount: bank.amount.toFixed(BANK_SYNC_MONEY_DECIMALS),
@@ -192,8 +193,10 @@ function toView(
   return {
     ...toDuplicateExistingView(transaction, BANK_SYNC_MONEY_DECIMALS),
     version: transactionVersion(entry),
-    actions: handPickActions(transaction),
+    actions,
     mergeMovesDate: mergeMovesDate(transaction),
-    mergeBalanceEffect: effects?.merge ?? null,
+    mergeBalanceEffect: actions.includes("merge")
+      ? (effects?.merge ?? null)
+      : null,
   };
 }

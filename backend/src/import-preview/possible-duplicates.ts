@@ -267,6 +267,7 @@ interface CandidateRecord {
   transfer_account_id: string | null;
   external_id: string | null;
   updated_at_epoch: string;
+  shared_managed: boolean | null;
 }
 
 const CANDIDATE_SELECT = `
@@ -283,7 +284,8 @@ const CANDIDATE_SELECT = `
               la.name AS transfer_account_name,
               lt.account_id AS transfer_account_id,
               t.external_id,
-              EXTRACT(EPOCH FROM t.updated_at)::text AS updated_at_epoch
+              EXTRACT(EPOCH FROM t.updated_at)::text AS updated_at_epoch,
+              (t.shared_expense_posting_id IS NOT NULL) AS shared_managed
          FROM transactions t
          LEFT JOIN payees p ON p.id = t.payee_id
          LEFT JOIN categories c ON c.id = t.category_id
@@ -383,6 +385,11 @@ export interface PairableTransaction {
   transaction: DuplicateCandidate;
   /** When it was last written, to the database's own precision. */
   updatedAtEpoch: string;
+  /**
+   * Booked by Shared expenses, which owns its date and reference: the database
+   * refuses a merge into it (`shared_protect_ledger_transaction`).
+   */
+  sharedManaged: boolean;
 }
 
 /**
@@ -412,7 +419,11 @@ export async function loadPairableTransactions(
   return new Map(
     rows.map((row) => [
       row.id,
-      { transaction: toCandidate(row), updatedAtEpoch: row.updated_at_epoch },
+      {
+        transaction: toCandidate(row),
+        updatedAtEpoch: row.updated_at_epoch,
+        sharedManaged: row.shared_managed === true,
+      },
     ]),
   );
 }

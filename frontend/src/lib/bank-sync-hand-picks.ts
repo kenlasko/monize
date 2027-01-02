@@ -1,4 +1,4 @@
-import { previewAmount, type PossibleDuplicateRow } from '@/lib/bank-sync-preview';
+import { previewAmount, undecidedRows, type PossibleDuplicateRow } from '@/lib/bank-sync-preview';
 import { duplicateChoiceOf, type DuplicateChoices } from '@/lib/import-duplicates';
 import type {
   BankSyncHandPick,
@@ -42,6 +42,21 @@ export function matchableRow(row: BankSyncPreviewRow): MatchableRow | null {
   return previewAmount(row.amount) === null
     ? null
     : { key: row.externalKey, date: row.transactionDate, amount: row.amount };
+}
+
+/**
+ * The rows a review lists: the undecided ones, and any row matched by hand. A
+ * new read can find that one needs no decision any more, and a match that is
+ * sent is never one the person cannot see.
+ */
+export function reviewRows(
+  rows: readonly BankSyncPreviewRow[],
+  picks: HandPicks,
+): BankSyncPreviewRow[] {
+  const undecided = new Set(undecidedRows(rows));
+  return rows.filter(
+    (row) => undecided.has(row) || (row.externalKey !== null && picks.has(row.externalKey)),
+  );
 }
 
 /** The rows without a match made by hand, which their own checkbox or decision still speaks for. */

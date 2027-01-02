@@ -58,7 +58,9 @@ export function HandPickConsequences({
           {entry.mergeMovesDate ? t(days > 0 ? 'movesLater' : 'movesEarlier', dates) : t('dateStays', dates)}
         </li>
       )}
-      {!mergeable && <li>{t('onlyKeep')}</li>}
+      {!mergeable && (
+        <li>{t(entry.status === 'RECONCILED' ? 'onlyKeepReconciled' : 'onlyKeepShared')}</li>
+      )}
     </ul>
   );
 }

@@ -25,6 +25,7 @@ const shown: PairableTransaction = {
     externalId: null,
   },
   updatedAtEpoch: "1788000000.123456",
+  sharedManaged: false,
 };
 const changed = (
   over: Partial<PairableTransaction["transaction"]>,
@@ -62,16 +63,20 @@ describe("transactionVersion", () => {
 
 describe("handPickActions", () => {
   it("offers merge and keep, and only keep for a reconciled transaction", () => {
-    expect(handPickActions(shown.transaction)).toEqual(["merge", "keep"]);
-    expect(handPickActions(changed({ isTransfer: true }).transaction)).toEqual([
+    expect(handPickActions(shown)).toEqual(["merge", "keep"]);
+    expect(handPickActions(changed({ isTransfer: true }))).toEqual([
       "merge",
       "keep",
     ]);
     expect(
-      handPickActions(
-        changed({ status: TransactionStatus.RECONCILED }).transaction,
-      ),
+      handPickActions(changed({ status: TransactionStatus.RECONCILED })),
     ).toEqual(["keep"]);
+  });
+
+  it("offers only keep for one booked in Shared expenses", () => {
+    expect(handPickActions({ ...shown, sharedManaged: true })).toEqual([
+      "keep",
+    ]);
   });
 });
 

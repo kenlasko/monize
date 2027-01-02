@@ -139,6 +139,39 @@ describe("Matching a bank row to the register by hand (integration)", () => {
       [aliceId, accountId, key, transactionId, DAY],
     );
 
+  /**
+   * Gives the transaction a posting, as a booking from Shared expenses does.
+   * One statement batch, so the restore scope the trigger honours ends with it.
+   */
+  const bookInSharedExpenses = (transactionId: string) =>
+    db.query(`
+      SET LOCAL app.preserve_timestamps = 'on';
+      WITH g AS (INSERT INTO shared_groups (owner_user_id, name, currency_code)
+                 VALUES ('${aliceId}', 'Trip', 'PLN') RETURNING id),
+           me AS (INSERT INTO shared_participants (group_id, name)
+                  SELECT id, 'Me' FROM g RETURNING id, group_id),
+           friend AS (INSERT INTO shared_participants (group_id, name)
+                      SELECT id, 'Friend' FROM g RETURNING id),
+           e AS (INSERT INTO shared_entries
+                   (group_id, type, title, entry_date, original_amount,
+                    original_currency_code, group_amount, fx_rate, rounding_seed,
+                    from_participant_id, to_participant_id)
+                 SELECT me.group_id, 'REPAYMENT', 'Settle up', '${DAY}',
+                        23, 'PLN', 23, 1, 'seed', me.id, friend.id
+                   FROM me, friend RETURNING id),
+           i AS (INSERT INTO shared_integrations
+                   (user_id, group_id, participant_id, account_id)
+                 SELECT '${aliceId}', me.group_id, me.id, '${accountId}'
+                   FROM me RETURNING id),
+           p AS (INSERT INTO shared_postings
+                   (user_id, group_id, entry_id, integration_id,
+                    accepted_revision, input_fingerprint, accepted_snapshot)
+                 SELECT '${aliceId}', g.id, e.id, i.id, 1, 'fp', '{}'
+                   FROM g, e, i RETURNING id)
+      UPDATE transactions SET shared_expense_posting_id = (SELECT id FROM p)
+       WHERE id = '${transactionId}';
+    `);
+
   const list = (over: Partial<RegisterEntriesQuery> = {}) =>
     asAlice(() =>
       register.list(aliceId, bankAccountId, {
@@ -629,6 +662,14 @@ describe("Matching a bank row to the register by hand (integration)", () => {
         [id],
       );
       await refused({ handPicks: [await pick(key, id, "merge")] });
+    });
+
+    it("a merge into an entry booked in Shared expenses, which can be kept", async () => {
+      await bookInSharedExpenses(id);
+      await refused({ handPicks: [await pick(key, id, "merge")] });
+      await confirm(view.planFingerprint, {
+        handPicks: [await pick(key, id, "keep")],
+      });
     });
 
     it("an entry used for two bank rows", async () => {

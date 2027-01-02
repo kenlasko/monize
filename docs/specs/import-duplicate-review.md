@@ -250,7 +250,9 @@ has section 3's fields and `version`, `actions` (of merge and keep),
 `mergeMovesDate` and `mergeBalanceEffect`.
 
 **What can be done with a pick.** Merge or Keep mine, as section 3 defines
-them; a Reconciled transaction can only be kept. Nothing is imported or deleted.
+them. A Reconciled transaction can only be kept, and so can one booked in Shared
+expenses, whose date and reference are changed there alone
+(`shared_protect_ledger_transaction`). Nothing is imported or deleted.
 
 **The amount may differ.** The dialog then shows both amounts and the difference
 and says that the register's stays as it is. No merge changes an amount. What a
@@ -285,7 +287,7 @@ write (`checkHandPicks`):
 | The bank row is not a `new` row of the plan, or is in another list too | the same refusal as for any other key |
 | One transaction picked for two rows, or picked for one and merged, kept or replaced as another's pair | `transactionPickedTwice` |
 | The transaction is another user's, in another account, VOID, a split's child line, an investment's cash leg, already matched to a bank row, deleted, or changed since it was listed | `handPickChanged`, `errorCode: BANK_SYNC_HAND_PICK_CHANGED`, `errors: [{ key }]` naming the bank rows |
-| A merge into a Reconciled transaction | `handPickNotMergeable` |
+| A merge into a Reconciled transaction, or one booked in Shared expenses | `handPickNotMergeable` |
 
 One refused pick refuses the whole write. A refusal is not recorded as a failed
 sync. A pick that passes claims the ledger key for the transaction exactly as
@@ -296,7 +298,8 @@ back (INV-BANKSYNC-001).
 changed: removing the match brings it back, and closing Find a Match without a
 decision changes nothing. A row whose match the server refused, or whose date or
 amount the bank changed when it is read again, is marked "match again": nothing
-is sent for it, so it waits and is not imported in its place.
+is sent for it, so it waits and is not imported in its place. A review lists a
+matched row even when a new read finds that it needs no decision any more.
 
 ## 5. File import
 

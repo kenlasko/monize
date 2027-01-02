@@ -15,7 +15,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { DuplicateChoicesApi } from '@/hooks/useDuplicateChoices';
 import type { BankSyncHandPicksApi } from '@/hooks/useBankSyncHandPicks';
 import type { ImportPreviewSelectionApi } from '@/hooks/useImportPreviewSelection';
-import { matchableRow, pickedTransactionIds, rowsWithoutPick } from '@/lib/bank-sync-hand-picks';
+import { matchableRow, pickedTransactionIds, reviewRows, rowsWithoutPick } from '@/lib/bank-sync-hand-picks';
 import {
   PREVIEW_FILTERS,
   REVIEW_FILTERS,
@@ -26,7 +26,6 @@ import {
   previewAmount,
   previewFilterCounts,
   selectableKeys,
-  undecidedRows,
   type PreviewBalances,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
@@ -126,7 +125,7 @@ export function BankSyncPreviewList({
   // selects a presentation, not a different answer.
   const isPhone = useIsMobile();
 
-  const rows = review ? duplicatesFirst(undecidedRows(preview.rows)) : preview.rows;
+  const rows = review ? duplicatesFirst(reviewRows(preview.rows, handPicks.picks)) : preview.rows;
   const counts = previewFilterCounts(rows);
   const segments = (review ? REVIEW_FILTERS : PREVIEW_FILTERS).map((key) => ({
     key,

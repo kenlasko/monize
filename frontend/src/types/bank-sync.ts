@@ -419,7 +419,7 @@ export interface BankSyncHandPick {
 /** A transaction of the account a bank row can be matched to by hand. */
 export interface BankSyncRegisterEntry extends ImportDuplicateExisting {
   version: string;
-  /** What can be done with it; a reconciled one can only be kept. */
+  /** What can be done with it; one reconciled or booked in Shared expenses can only be kept. */
   actions: BankSyncHandPickAction[];
   /** Whether a merge gives it the bank's date (not a transfer leg or a split). */
   mergeMovesDate: boolean;

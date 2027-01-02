@@ -40,12 +40,20 @@ export interface CheckedHandPick {
 /** The code of a refusal whose `errors` name the bank rows to match again. */
 export const HAND_PICK_CHANGED = "BANK_SYNC_HAND_PICK_CHANGED";
 
-/** The actions section 3 allows for a transaction, of the ones a hand pick offers. */
-export function handPickActions(
-  existing: DuplicateCandidate,
-): HandPickAction[] {
-  const allowed = allowedDuplicateActions(existing);
-  return HAND_PICK_ACTIONS.filter((action) => allowed.includes(action));
+/**
+ * The actions section 3 allows for a transaction, of the ones a hand pick
+ * offers. One booked in Shared expenses can only be kept: a merge writes its
+ * date and reference, which are changed there and nowhere else.
+ */
+export function handPickActions({
+  transaction,
+  sharedManaged,
+}: PairableTransaction): HandPickAction[] {
+  const allowed = allowedDuplicateActions(transaction);
+  return HAND_PICK_ACTIONS.filter(
+    (action) =>
+      allowed.includes(action) && !(action === "merge" && sharedManaged),
+  );
 }
 
 /**
@@ -95,12 +103,14 @@ export async function checkHandPicks(
   );
   const checked = new Map<string, CheckedHandPick>();
   const changed: string[] = [];
+  let refused = false;
   for (const { key, transactionId, version, action } of picks) {
     const now = found.get(transactionId);
     if (now === undefined || transactionVersion(now) !== version) {
       changed.push(key);
     } else {
       checked.set(key, { action, existing: now.transaction });
+      refused ||= !handPickActions(now).includes(action);
     }
   }
   if (changed.length > 0) {
@@ -113,15 +123,13 @@ export async function checkHandPicks(
       errors: changed.map((key) => ({ key })),
     });
   }
-  for (const { action, existing } of checked.values()) {
-    if (!handPickActions(existing).includes(action)) {
-      throw new BankSyncSelectionRefusedException(
-        tr(
-          "errors.bankSync.handPickNotMergeable",
-          "A reconciled transaction cannot be merged. Nothing was imported; keep yours instead.",
-        ),
-      );
-    }
+  if (refused) {
+    throw new BankSyncSelectionRefusedException(
+      tr(
+        "errors.bankSync.handPickNotMergeable",
+        "A transaction that is reconciled or booked in Shared expenses cannot be merged. Nothing was imported; keep yours instead.",
+      ),
+    );
   }
   return checked;
 }

@@ -21,6 +21,7 @@ import {
   pickBalanceEffects,
   pickedTransactionIds,
   refusedPickKeys,
+  reviewRows,
   rowsWithoutPick,
   transactionsInUse,
 } from '@/lib/bank-sync-hand-picks';
@@ -32,7 +33,6 @@ import {
   keysWithSamePair,
   previewBalances,
   selectableKeys,
-  undecidedRows,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
 import { bankDuplicateLists } from '@/lib/import-duplicates';
@@ -186,7 +186,7 @@ export function BankSyncPreviewModal({
   const closeMatching = useCallback(() => setMatching(null), []);
 
   const ready = loaded.state === 'ready' ? loaded.preview : null;
-  const listed = ready ? (review ? undecidedRows(ready.rows) : ready.rows) : [];
+  const listed = ready ? (review ? reviewRows(ready.rows, handPicks.picks) : ready.rows) : [];
   // A row matched by hand is spoken for by its match alone.
   const { picks } = handPicks;
   const unmatched = rowsWithoutPick(listed, picks);
