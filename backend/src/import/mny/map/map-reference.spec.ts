@@ -53,9 +53,49 @@ describe("currencyCodesByHandle", () => {
 
     expect(map.size).toBe(0);
   });
+
+  it("reads Money 99's BRC as BRL when the row is named as the real", () => {
+    const map = currencyCodesByHandle(
+      referenceData({
+        currencies: [
+          mnyCurrency({ handle: 1, isoCode: "BRC", name: "Real brasileiro" }),
+          mnyCurrency({ handle: 2, isoCode: "brc", name: "Brazilian Real" }),
+        ],
+      }),
+    );
+
+    expect([...map.values()]).toEqual(["BRL", "BRL"]);
+  });
+
+  it("keeps BRC for a row not named as the real", () => {
+    // BRC was the cruzado's own code until 1989.
+    const map = currencyCodesByHandle(
+      referenceData({
+        currencies: [
+          mnyCurrency({ handle: 1, isoCode: "BRC", name: "Cruzado" }),
+        ],
+      }),
+    );
+
+    expect(map.get(1)).toBe("BRC");
+  });
 });
 
 describe("resolveBaseCurrency", () => {
+  it("names the real BRL when Money 99 makes it the file's default", () => {
+    expect(
+      resolveBaseCurrency(
+        referenceData({
+          currencies: [
+            mnyCurrency({ handle: 5, isoCode: "BRC", name: "Real brasileiro" }),
+          ],
+          defaults: mnyDefaults({ defaultCurrency: 5 }),
+        }),
+        "USD",
+      ),
+    ).toBe("BRL");
+  });
+
   it("takes the file's own default currency", () => {
     expect(
       resolveBaseCurrency(

@@ -104,6 +104,10 @@ The second test file's author imported their own Money 99 file and rebuilt each 
 - **A trade the file cannot convert takes the market rate.** `CRNC_EXCHG` holds one rate per pair, dated when it was last edited, so a trade of a foreign-quoted security before that date has no rate on or before it (`resolveFxRate`); 101 rows in the real file stayed in the account's currency. `MnyMarketRateService` now looks each pair and date up in Monize's rate history and, for what that lacks, one provider window per pair, and re-parses with the answers (`crossCurrencyTradeMarketRate`). A trade neither source covers still stays unconverted.
 - **Not changed:** a loan payment with two or more non-principal category legs still leaves the interest category unset (`loanInterestCategoryUnclear`); the third file's split payment names one, so the real file's shape is not yet known. The real file's `act` 12 and 14 rows were reported as `unconfirmedInvestmentAction`, which no Money 99 code raises on `main`.
 
+## The Brazilian edition (issue #3519)
+
+- **The real is stored as `BRC`.** A Brazilian Portuguese Money 99 file's `CRNC` row for it has `szIsoCode` `BRC` and `szName` `Real brasileiro`; the ISO 4217 code is `BRL`. `currencyCodesByHandle` reads it as `BRL`, only when the row's name contains the word "real", because ISO once gave `BRC` to the cruzado.
+
 ## Out of scope
 
 Budgets (Monize does not import them from any `.mny`), stripping a leading `_` from security names (one user's naming habit), the converter's account merge and link options, and a password-protected Money 99 file (the converter's author reports the password encrypts nothing; untested).
