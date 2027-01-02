@@ -498,6 +498,8 @@ A split transaction distributes a single payment across multiple categories. For
 5. The split amounts must total the transaction amount. The footer shows what remains; **Distribute Evenly** and **Distribute Proportionally** spread the remainder for you, and a row's button adds the remainder to that row. If you save while an amount is still unassigned, Monize asks what to do with it: go back to the split rows (the default), change the transaction amount to what the rows add up to, or spread the unassigned amount across the rows in proportion to their amounts. A split is never saved with part of its amount unassigned. **Cancel** leaves everything as you entered it. Changing the transaction amount is not offered while the amount is entered in another currency (change it in that currency instead) or while the rows add up to zero; spreading is not offered while a row is a brokerage transaction or a transfer to an account in another currency, since those rows' amounts are tied to the trade or to what arrives. The dialog says which applies
 6. Click **Create Transaction**
 
+Category pickers in the transaction form and split editor show the full available category hierarchy, wrapping long labels when needed. Split memo fields grow with their contents, including saved multiline notes.
+
 ![The split editor](images/split-transaction.png)
 
 Removing the second-to-last row turns the transaction back into a regular one. Split transactions show their categories in the category column of the transaction list. Click on the transaction to see the full breakdown.

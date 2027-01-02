@@ -64,15 +64,8 @@ export function getCategorySelectOptions(
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
 
   // Get full path label for a category (e.g., "Parent: Child")
-  const getFullLabel = (category: Category): string => {
-    if (category.parentId) {
-      const parent = categoryMap.get(category.parentId);
-      if (parent) {
-        return `${parent.name}: ${category.name}`;
-      }
-    }
-    return category.name;
-  };
+  const getFullLabel = (category: Category): string =>
+    categoryPathLabel(categoryMap, category.id) ?? category.name;
 
   const tree = buildCategoryTree(categories, excludeIds);
 
@@ -142,8 +135,7 @@ export function buildCategoryPickerOptions<T>(
   const byId = new Map(categories.map((c) => [c.id, c]));
   const group = (list: Category[]) =>
     buildCategoryTree(list).map(({ category }) => {
-      const parent = category.parentId ? byId.get(category.parentId) : undefined;
-      const option = toOption(category, parent ? `${parent.name}: ${category.name}` : category.name);
+      const option = toOption(category, categoryPathLabel(byId, category.id) ?? category.name);
       // A picker that maps to something other than an option object (a bare
       // label) has nowhere to carry the abbreviation.
       return category.abbreviation && typeof option === 'object' && option !== null
@@ -155,12 +147,17 @@ export function buildCategoryPickerOptions<T>(
   return [...group(fitting.filter(isTransferCategory)), ...group(fitting.filter((c) => !isTransferCategory(c)))];
 }
 
-/** "Parent: Child" for a category by id, read from the whole list. */
-function categoryPathLabel(byId: ReadonlyMap<string, Category>, id: string): string | undefined {
-  const category = byId.get(id);
-  if (!category) return undefined;
-  const parent = category.parentId ? byId.get(category.parentId) : undefined;
-  return parent ? `${parent.name}: ${category.name}` : category.name;
+/** Walk the full ancestry, keeping the known suffix for incomplete lists. */
+function categoryPathLabel(byId: ReadonlyMap<string, NamedCategory>, id: string): string | undefined {
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let current = byId.get(id);
+  while (current && !seen.has(current.id)) {
+    seen.add(current.id);
+    names.push(current.name);
+    current = current.parentId ? byId.get(current.parentId) : undefined;
+  }
+  return names.length ? names.reverse().join(': ') : undefined;
 }
 
 /**
@@ -201,10 +198,7 @@ export function buildCategoryLabelMap(
 ): Map<string, string> {
   const byId = new Map(categories.map((c) => [c.id, c]));
   return new Map(
-    categories.map((c) => {
-      const parent = c.parentId ? byId.get(c.parentId) : null;
-      return [c.id, parent ? `${parent.name}: ${c.name}` : c.name];
-    }),
+    categories.map((c) => [c.id, categoryPathLabel(byId, c.id) ?? c.name]),
   );
 }
 

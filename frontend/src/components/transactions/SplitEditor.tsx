@@ -3,7 +3,9 @@
 import { signByCategoryType } from '@/lib/category-type';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { Input } from '@/components/ui/Input';
+import type { TextareaHTMLAttributes } from 'react';
+import { inputBaseClasses } from '@/lib/utils';
+import { fitTextareaToContent, useAutoGrowTextarea } from '@/hooks/useAutoGrowTextarea';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Combobox } from '@/components/ui/Combobox';
@@ -67,6 +69,34 @@ import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 
 export type { SplitType, SplitRow } from './split-rows';
 export { createEmptySplits, toSplitRows, toCreateSplitData } from './split-rows';
+
+function SplitMemo({ value, className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
+  const attach = useAutoGrowTextarea(value);
+  const area = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (!el.isConnected || width === el.clientWidth) return;
+      width = el.clientWidth;
+      if (width > 0) fitTextareaToContent(el);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <textarea
+      {...props}
+      ref={(el) => { area.current = el; attach(el); }}
+      aria-label={props.placeholder}
+      rows={1}
+      wrap="soft"
+      value={value}
+      className={`${inputBaseClasses} border px-3 py-2 focus-visible:ring-1 focus:outline-none resize-y min-w-0 [overflow-wrap:anywhere] ${className ?? ''}`}
+    />
+  );
+}
 
 interface SplitEditorProps {
   splits: SplitRow[];
@@ -547,7 +577,7 @@ export function SplitEditor({
     <Combobox
       aria-label={t('splitEditor.transferCategoryForSplit', { number: index + 1 })}
       placeholder={t('splitEditor.transferCategoryPlaceholder')}
-      options={transferCategoryOptions}
+      wrapLabels options={transferCategoryOptions}
       value={split.categoryId || ''}
       initialDisplayValue={currentCategory?.name || ''}
       onChange={(categoryId) => handleSplitChange(index, 'categoryId', categoryId || undefined)}
@@ -792,7 +822,7 @@ export function SplitEditor({
                   // appears only where the surface can actually create one.
                   <Combobox
                     placeholder={t('splitEditor.selectCategory')}
-                    options={categoryOptions}
+                    wrapLabels options={categoryOptions}
                     value={split.categoryId || ''}
                     initialDisplayValue={currentCategory?.name || ''}
                     onChange={(categoryId) =>
@@ -827,8 +857,7 @@ export function SplitEditor({
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   {renderAmountFields(split, index)}
-                  <Input
-                    type="text"
+                  <SplitMemo
                     value={split.memo || ''}
                     onChange={(e) => handleSplitChange(index, 'memo', e.target.value)}
                     placeholder={t('splitEditor.mobileMemoPlaceholder')}
@@ -941,7 +970,7 @@ export function SplitEditor({
                     // appears only where the surface can actually create one.
                     <Combobox
                       placeholder={t('splitEditor.selectCategory')}
-                      options={categoryOptions}
+                      wrapLabels options={categoryOptions}
                       value={split.categoryId || ''}
                       initialDisplayValue={currentCategory?.name || ''}
                       onChange={(categoryId) =>
@@ -979,8 +1008,7 @@ export function SplitEditor({
                   {renderAmountFields(split, index)}
                 </td>
                 <td className="px-1 py-2">
-                  <Input
-                    type="text"
+                  <SplitMemo
                     value={split.memo || ''}
                     onChange={(e) => handleSplitChange(index, 'memo', e.target.value)}
                     placeholder={t('splitEditor.memoPlaceholder')}

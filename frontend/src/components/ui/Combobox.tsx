@@ -33,6 +33,8 @@ interface ComboboxOption {
 }
 
 interface ComboboxProps {
+  /** Wrap long option and selected labels without changing the value. */
+  wrapLabels?: boolean;
   label?: string;
   placeholder?: string;
   options: ComboboxOption[];
@@ -163,6 +165,7 @@ function sortByPriority(options: ComboboxOption[], priorityValues: string[] | un
 const LIST_MAX_HEIGHT = 240;
 
 export function Combobox({
+  wrapLabels = false,
   label,
   placeholder,
   options,
@@ -417,7 +420,7 @@ export function Combobox({
   useLayoutEffect(() => {
     if (!isOpen) tallestRef.current = 0;
     else updateDropdownPos();
-  }, [isOpen, totalItems, updateDropdownPos]);
+  }, [isOpen, totalItems, updateDropdownPos, wrapLabels, isTyping, inputValue]);
 
   // Find index of currently selected option to highlight it
   const selectedOptionIndex = filteredOptions.findIndex(opt => opt.value === value);
@@ -578,6 +581,7 @@ export function Combobox({
     return picked?.icon != null && inputValue === picked.label ? picked.icon : null;
   })();
 
+  const showPath = wrapLabels && !isTyping && !!inputValue;
   const dropdownContent = (
     <div
       ref={listRef}
@@ -636,7 +640,7 @@ export function Combobox({
                 {abbreviationsOf(option).length > 0 ? (
                   <div className="flex items-baseline gap-2 min-w-0">
                     <span className={cn(
-                      'block truncate dark:text-gray-100',
+                      wrapLabels ? 'block min-w-0 whitespace-normal [overflow-wrap:anywhere] dark:text-gray-100' : 'block truncate dark:text-gray-100',
                       isSelected ? 'font-semibold' : 'font-medium'
                     )}>
                       {option.label}
@@ -648,7 +652,7 @@ export function Combobox({
                   </div>
                 ) : (
                   <span className={cn(
-                    'block truncate dark:text-gray-100',
+                    wrapLabels ? 'block min-w-0 whitespace-normal [overflow-wrap:anywhere] dark:text-gray-100' : 'block truncate dark:text-gray-100',
                     isSelected ? 'font-semibold' : 'font-medium'
                   )}>
                     {option.label}
@@ -743,12 +747,15 @@ export function Combobox({
           <span
             aria-hidden="true"
             data-testid="combobox-picked-icon"
+            style={showPath ? { zIndex: 1 } : undefined}
             className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5"
           >
             {pickedIcon}
           </span>
         )}
         <input
+          title={wrapLabels ? inputValue : undefined}
+          style={showPath ? { position: 'absolute', inset: 0, height: '100%' } : undefined}
           ref={inputRef}
           type="text"
           value={inputValue}
@@ -764,11 +771,19 @@ export function Combobox({
           // the label under the picked icon and `pr-8` under the clear button.
           className={cn(
             inputBaseClasses,
+            showPath && 'peer text-transparent! focus:text-gray-900! dark:focus:text-gray-100!',
             error && inputErrorClasses,
             inputValue && !disabled && 'pr-8!',
             pickedIcon != null && 'pl-9!'
           )}
         />
+        {showPath && (
+          <span aria-hidden="true"
+            className="pointer-events-none relative block peer-focus:invisible peer-disabled:opacity-50 py-2 pr-9 text-sm leading-5 text-gray-900 dark:text-gray-100"
+            style={{ paddingLeft: pickedIcon != null ? 36 : 12, overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
+            {inputValue}
+          </span>
+        )}
         {inputValue && !disabled && (
           <button
             type="button"

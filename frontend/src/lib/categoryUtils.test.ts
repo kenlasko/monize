@@ -431,3 +431,42 @@ describe('category abbreviations on picker options', () => {
     ]);
   });
 });
+
+describe('complete category paths', () => {
+  const root = makeCategory({ id: 'root', name: 'Home' });
+  const middle = makeCategory({
+    id: 'middle', name: 'Maintenance', parentId: 'root',
+  });
+  const leaf = makeCategory({
+    id: 'leaf', name: 'Heating', parentId: 'middle',
+  });
+  const categories = [root, middle, leaf];
+
+  it('preserves every ancestor in category selectors', () => {
+    const label = 'Home: Maintenance: Heating';
+
+    expect(getCategorySelectOptions(categories).find(
+      (option) => option.value === 'leaf',
+    )?.label).toBe(label);
+
+    expect(buildCategoryPickerOptions(
+      categories, 'category', (category, name) => ({
+        value: category.id, label: name,
+      }),
+    ).find((option) => option.value === 'leaf')?.label).toBe(label);
+
+    expect(buildCategoryLabelMap(categories).get('leaf')).toBe(label);
+  });
+
+  it('keeps the known path when an ancestor is missing', () => {
+    expect(buildCategoryLabelMap([middle, leaf]).get('leaf'))
+      .toBe('Maintenance: Heating');
+  });
+
+  it('terminates when the ancestry contains a cycle', () => {
+    const a = makeCategory({ id: 'a', name: 'A', parentId: 'b' });
+    const b = makeCategory({ id: 'b', name: 'B', parentId: 'a' });
+
+    expect(buildCategoryLabelMap([a, b]).get('a')).toBe('B: A');
+  });
+});
