@@ -80,6 +80,7 @@ export type RuleConditionNode = RuleConditionGroup | RuleConditionLeaf;
 
 export interface AddTagsAction {
   readonly type: 'add_tags';
+  readonly applyToSplits?: boolean;
   readonly tagIds: readonly string[];
 }
 
@@ -128,6 +129,7 @@ export interface ConvertToTransferAction {
   readonly toAccountId?: string;
   readonly fromAccountId?: string;
   readonly clearCategory: boolean;
+  readonly clearPayee?: boolean;
   /** The category both legs take, of any type (a transfer accepts all three). */
   readonly categoryId?: string;
   readonly payeeId?: string;
@@ -135,6 +137,7 @@ export interface ConvertToTransferAction {
 
 /** One part of a `split`: `amount` is `"{capture}"`, a fixed amount (`"120.5"`), a percentage (`"25%"`) or `"rest"`. */
 export interface SplitActionPart {
+  readonly tagIds?: readonly string[];
   readonly amount: string;
   readonly categoryId?: string;
   readonly transferAccountId?: string;

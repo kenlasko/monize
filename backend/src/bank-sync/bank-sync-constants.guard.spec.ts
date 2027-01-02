@@ -5,6 +5,7 @@ import {
   REQUEST_TIMEOUT_MS,
 } from "./providers/enable-banking/enable-banking.client";
 import {
+  BANK_ROW_OUTCOMES,
   BANK_SYNC_CONNECTION_STATUSES,
   BANK_SYNC_DEFAULT_NOTIFY_SUCCESS,
   BANK_SYNC_DEFAULT_TAG_OPERATION_TYPE,
@@ -14,6 +15,10 @@ import {
   BANK_SYNC_PSU_TYPES,
   SYNC_LEASE_TTL_MS,
 } from "./bank-sync.constants";
+import {
+  BANK_ROW_DECISIONS,
+  BANK_ROW_SOURCES,
+} from "./bank-row-decisions.types";
 
 /**
  * `bank-sync.constants.ts` documents each list as written once, and each is also
@@ -121,6 +126,32 @@ describe("bank-sync constants match the database CHECK constraints", () => {
   });
 });
 
+describe("the lists of the decision log", () => {
+  const LOG_MIGRATION_FILES = readdirSync(join(DATABASE, "migrations")).filter(
+    (name) => name.endsWith("_bank_sync_assistant_matches.sql"),
+  );
+  const LOG_MIGRATION = LOG_MIGRATION_FILES.map((name) =>
+    readFileSync(join(DATABASE, "migrations", name), "utf8"),
+  ).join("\n");
+
+  it("finds the migration it is checking", () => {
+    expect(LOG_MIGRATION_FILES).toHaveLength(1);
+  });
+
+  it.each([
+    ["schema.sql", SCHEMA],
+    ["the migration", LOG_MIGRATION],
+  ])(
+    "%s lists exactly BANK_ROW_DECISIONS and BANK_ROW_SOURCES",
+    (_label, sql) => {
+      const listed = (column: string) =>
+        checkList(sql, "bank_sync_decision_log", column).sort();
+      expect(listed("decision")).toEqual([...BANK_ROW_DECISIONS].sort());
+      expect(listed("assistant_source")).toEqual([...BANK_ROW_SOURCES].sort());
+    },
+  );
+});
+
 describe("the notify_success mode list", () => {
   // The column arrives in its own migration, so it is read from that file and
   // from the schema, and both must list exactly BANK_SYNC_NOTIFY_SUCCESS_MODES.
@@ -220,6 +251,30 @@ describe("the columns of the preview details (spec section 7b)", () => {
       /ADD COLUMN IF NOT EXISTS tag_operation_type BOOLEAN NOT NULL DEFAULT true;/,
     );
     expect(DETAILS_MIGRATION).not.toMatch(/\b(DROP|RENAME)\b\s+(COLUMN|TO)/i);
+  });
+});
+
+describe("the outcome of an imported bank row (spec section 7c)", () => {
+  const OUTCOME_MIGRATION_FILES = readdirSync(
+    join(DATABASE, "migrations"),
+  ).filter((name) => name.endsWith("_bank_sync_downloaded_transactions.sql"));
+  const OUTCOME_MIGRATION = OUTCOME_MIGRATION_FILES.map((name) =>
+    readFileSync(join(DATABASE, "migrations", name), "utf8"),
+  ).join("\n");
+
+  it("finds the migration it is checking", () => {
+    expect(OUTCOME_MIGRATION_FILES).toHaveLength(1);
+  });
+
+  it.each([
+    ["schema.sql", tableBody(SCHEMA, "bank_sync_imported_transactions")],
+    ["the migration", OUTCOME_MIGRATION],
+  ])("%s lists exactly BANK_ROW_OUTCOMES, in a nullable column", (_l, sql) => {
+    const match = /CHECK \(outcome IN \(([^)]*)\)\)/.exec(sql);
+    expect(
+      match?.[1].split(",").map((value) => value.trim().replace(/'/g, "")),
+    ).toEqual([...BANK_ROW_OUTCOMES]);
+    expect(sql).toMatch(/outcome VARCHAR\(10\)(?!\s+NOT NULL)/);
   });
 });
 

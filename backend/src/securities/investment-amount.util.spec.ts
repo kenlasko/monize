@@ -258,6 +258,27 @@ describe("investment-amount.util", () => {
       });
     });
 
+    // A purchase recorded at 1005 with no fee, to which the person adds the
+    // missing 5 and then takes 10 x 100 + 5 as its total (issue #3427).
+    it("keeps a stated total the new charges reproduce, equal to the stored one or not", () => {
+      const prior = {
+        action: InvestmentAction.BUY,
+        quantity: 10,
+        price: 100,
+        commission: 0,
+        totalAmount: 1005,
+      };
+      const edit = (totalAmount?: number) =>
+        resolveEditedInvestmentAmounts({
+          prior,
+          next: { ...prior, commission: 5 },
+          stated: { quantity: 10, price: 100, totalAmount },
+        });
+
+      expect(edit(1005)).toMatchObject({ totalAmount: 1005, price: 100 });
+      expect(edit()).toMatchObject({ totalAmount: 1010, price: 100 });
+    });
+
     it("compares the commission at the column's scale, not a request's", () => {
       const prior = { ...sell, commission: 1.23456789 };
       expect(

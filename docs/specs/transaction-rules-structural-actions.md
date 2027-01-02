@@ -92,6 +92,8 @@ Stored:
 Exactly one of `toAccountId` (for an expense, the money goes there) and
 `fromAccountId` (for an income, the money came from there). `clearCategory`
 defaults to `true`. `payeeId` is optional and sets the payee of both legs.
+The optional `clearPayee` flag defaults to `false`. When enabled, it clears the
+payee ID and name on both legs, preserves the description and excludes `payeeId`.
 Name form (assistant, MCP): `toAccountName` / `fromAccountName`, `payeeName`.
 
 ### 3.4 `split`
@@ -133,11 +135,13 @@ Stored:
   of the counterpart leg in the target account. A split line has no payee
   column, so the payee of a category line is the parent row's payee (the
   action's own `payeeId`, or the row's payee).
+- `tagIds` is optional and accepts up to 20 tag IDs per part. Repeated IDs
+  on one part resolve to a single tag.
 - `description` (1..200 characters) becomes the split line's memo, and the
   counterpart's description for a transfer part.
 
-Name form: `categoryName`, `transferTo` (an account name), `payeeName` on a
-part; `payeeName` on the action.
+The name form uses `categoryName`, `transferTo` (an account name), `payeeName`
+and `tagNames` (a list of tag names) on a part. The action accepts `payeeName`.
 
 ### 3.5 Amount parsing (Polish format)
 
@@ -253,7 +257,10 @@ as today, then the structure, on the caller's manager:
 - **Split.** `TransactionSplitService.validateSplits` then `createSplits` (the
   path `PUT /transactions/:id/splits` uses), joined to the caller's
   transaction; then `isSplit = true`, `categoryId = null`; a part's payee is
-  written on its counterpart leg.
+  written on its counterpart leg. Each part can specify optional `tagIds`.
+  The rule validates these references against the owner's tags and writes
+  the selected tags to that split line and its transfer counterpart, if any.
+  Parent transaction tags are independent of line tags.
 
 `convertRowToTransfer` refuses (rolling the transaction back) a row whose
 locked amount is no longer the planned counterpart `amount`, and a target

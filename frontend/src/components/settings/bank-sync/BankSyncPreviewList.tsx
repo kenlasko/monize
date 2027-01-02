@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import toast from 'react-hot-toast';
 import { ImportPreviewCheckbox } from '@/components/import-preview/ImportPreviewCheckbox';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -12,18 +13,23 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { DuplicateChoicesApi } from '@/hooks/useDuplicateChoices';
+import type { BankSyncHandPicksApi } from '@/hooks/useBankSyncHandPicks';
 import type { ImportPreviewSelectionApi } from '@/hooks/useImportPreviewSelection';
+import { matchableRow, pickedTransactionIds, reviewRows, rowsWithoutPick } from '@/lib/bank-sync-hand-picks';
 import {
   PREVIEW_FILTERS,
+  REVIEW_FILTERS,
   duplicateRowsOf,
+  duplicatesFirst,
   exceptionKeys,
   filterPreviewRows,
   previewAmount,
   previewFilterCounts,
   selectableKeys,
+  type PreviewBalances,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
-import { duplicateChoiceOf } from '@/lib/import-duplicates';
+import { duplicateChoiceOf, mergeableUndecided } from '@/lib/import-duplicates';
 import { checkState } from '@/lib/import-preview';
 import type { BankSyncPreview, BankSyncPreviewRow } from '@/types/bank-sync';
 import { PreviewCard, PreviewRow, type PreviewRowControls } from './BankSyncPreviewRows';
@@ -44,12 +50,19 @@ const STICKY_TH_CLASS =
 
 interface PreviewListProps {
   preview: BankSyncPreview;
+  /** List only the rows that need a decision. */
+  review: boolean;
+  /** The balance after the import and the difference, as the choices stand. */
+  balances: PreviewBalances;
   filter: PreviewFilter;
   onFilterChange: (filter: PreviewFilter) => void;
   /** The person's choices about the new rows: which are unchecked, and what each of them does. */
   selection: ImportPreviewSelectionApi;
   /** The person's decisions about the possible duplicates; each is left for later until decided. */
   duplicates: DuplicateChoicesApi;
+  /** The rows matched to a transaction by hand. */
+  handPicks: BankSyncHandPicksApi;
+  onFindMatch: (row: BankSyncPreviewRow) => void;
   /** The exceptions picked for removal. */
   removeKeys: ReadonlySet<string>;
   onRemoveKeysChange: (keys: ReadonlySet<string>) => void;
@@ -91,10 +104,14 @@ function SummaryItem({
  */
 export function BankSyncPreviewList({
   preview,
+  review,
+  balances,
   filter,
   onFilterChange,
   selection,
   duplicates,
+  handPicks,
+  onFindMatch,
   removeKeys,
   onRemoveKeysChange,
   onRemove,
@@ -108,12 +125,13 @@ export function BankSyncPreviewList({
   // selects a presentation, not a different answer.
   const isPhone = useIsMobile();
 
-  const counts = previewFilterCounts(preview.rows);
-  const segments = PREVIEW_FILTERS.map((key) => ({
+  const rows = review ? duplicatesFirst(reviewRows(preview.rows, handPicks.picks)) : preview.rows;
+  const counts = previewFilterCounts(rows);
+  const segments = (review ? REVIEW_FILTERS : PREVIEW_FILTERS).map((key) => ({
     key,
     label: t('filter.withCount', { label: t(`filter.${key}`), count: counts[key] }),
   }));
-  const shown = filterPreviewRows(preview.rows, filter);
+  const shown = filterPreviewRows(rows, filter);
 
   const money = (amount: string) => {
     const value = previewAmount(amount);
@@ -121,13 +139,13 @@ export function BankSyncPreviewList({
   };
   const bank = preview.bankBalance;
   const bankAmount = bank ? previewAmount(bank.amount) : null;
-  const differenceAmount = previewAmount(preview.difference);
   const currenciesDiffer =
     bank !== null && bankAmount !== null && bank.currencyCode !== preview.currencyCode;
 
   // The header box means "import" over the new rows of the list, and "remove"
   // over the exceptions of the Exceptions tab; the other tabs have none.
-  const importKeys = filter === 'all' || filter === 'new' ? selectableKeys(shown) : [];
+  const importKeys =
+    filter === 'all' || filter === 'new' ? selectableKeys(rowsWithoutPick(shown, handPicks.picks)) : [];
   const exceptionKeysShown = filter === 'excluded' ? exceptionKeys(shown) : [];
   const headerBox =
     importKeys.length > 0
@@ -151,13 +169,44 @@ export function BankSyncPreviewList({
           }
         : null;
 
-  const duplicateOptions = new Map(
-    duplicateRowsOf(preview.rows).map(({ key, options }) => [key, options]),
+  const duplicateRows = duplicateRowsOf(
+    rowsWithoutPick(rows, handPicks.picks),
+    pickedTransactionIds(handPicks.picks),
   );
+  const duplicateRowByKey = new Map(duplicateRows.map((each) => [each.key, each]));
+  // Only the choices are set: nothing is written until the person confirms.
+  const mergeable = mergeableUndecided(
+    duplicateRows.filter(({ taken }) => !taken),
+    duplicates.choices,
+  );
+  const mergeAll = () => {
+    for (const key of mergeable.keys) duplicates.setChoice(key, 'merge');
+    toast.success(t('duplicates.mergeAllDone', { set: mergeable.keys.length, blocked: mergeable.blocked }));
+  };
   const controlsFor = (row: BankSyncPreviewRow): PreviewRowControls => {
     const key = row.externalKey;
-    const options = key === null ? undefined : duplicateOptions.get(key);
-    if (key !== null && options !== undefined) {
+    const match: PreviewRowControls['match'] =
+      key === null || matchableRow(row) === null
+        ? undefined
+        : {
+            pick: handPicks.picks.get(key) ?? null,
+            onFind: () => onFindMatch(row),
+            onActionChange: (action) => handPicks.setAction(key, action),
+            onRemove: () => handPicks.remove(key),
+          };
+    if (match?.pick) {
+      return {
+        boxed: false,
+        checked: false,
+        choice: 'skip',
+        onCheckedChange: () => undefined,
+        onChoiceChange: () => undefined,
+        disabled: busy,
+        match,
+      };
+    }
+    const duplicate = key === null ? undefined : duplicateRowByKey.get(key);
+    if (key !== null && duplicate !== undefined) {
       return {
         boxed: false,
         checked: false,
@@ -166,10 +215,12 @@ export function BankSyncPreviewList({
         onChoiceChange: () => undefined,
         disabled: busy,
         duplicate: {
-          options,
-          choice: duplicateChoiceOf(duplicates.choices, key, 'later', options),
+          options: duplicate.options,
+          choice: duplicateChoiceOf(duplicates.choices, key, 'later', duplicate.options),
           onChange: (choice) => duplicates.setChoice(key, choice),
+          taken: duplicate.taken,
         },
+        match,
       };
     }
     if (key !== null && row.outcome === 'new') {
@@ -180,6 +231,7 @@ export function BankSyncPreviewList({
         onCheckedChange: (checked) => selection.setChecked(key, checked),
         onChoiceChange: (choice) => selection.setChoice(key, choice),
         disabled: busy,
+        match,
       };
     }
     const isException = key !== null && row.outcome === 'excluded' && filter === 'excluded';
@@ -206,7 +258,7 @@ export function BankSyncPreviewList({
         <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
           <SummaryItem label={t('monizeBalance')}>{money(preview.monizeBalance)}</SummaryItem>
           <SummaryItem label={t('balanceAfter')} strong>
-            {money(preview.balanceAfter)}
+            {balances.after === null ? t('amountUnknown') : formatCurrency(balances.after, preview.currencyCode)}
           </SummaryItem>
           <SummaryItem label={t('bankBalance')}>
             {bank !== null && bankAmount !== null
@@ -218,7 +270,7 @@ export function BankSyncPreviewList({
                 : formatCurrency(bankAmount, bank.currencyCode)
               : t('bankBalanceNotReported')}
           </SummaryItem>
-          {differenceAmount !== null && (
+          {balances.difference !== null && (
             <SummaryItem
               label={
                 <>
@@ -227,7 +279,7 @@ export function BankSyncPreviewList({
                 </>
               }
             >
-              {formatCurrency(differenceAmount, preview.currencyCode)}
+              {formatCurrency(balances.difference, preview.currencyCode)}
             </SummaryItem>
           )}
         </dl>
@@ -267,7 +319,19 @@ export function BankSyncPreviewList({
         className="flex min-h-0 flex-1 flex-col"
       >
         {filter === 'possible_duplicate' && shown.length > 0 && (
-          <p className="mb-3 shrink-0 text-sm text-gray-600 dark:text-gray-300">{t('duplicates.intro')}</p>
+          <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-gray-600 dark:text-gray-300">{t('duplicates.intro')}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={mergeAll}
+              disabled={busy || mergeable.keys.length + mergeable.blocked === 0}
+            >
+              {t('duplicates.mergeAll')}
+            </Button>
+          </div>
         )}
         {filter === 'excluded' && shown.length > 0 && (
           <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-2">
@@ -284,7 +348,11 @@ export function BankSyncPreviewList({
           </div>
         )}
         {shown.length === 0 ? (
-          <EmptyState title={filter === 'all' ? t('empty.all') : t('empty.filtered')} />
+          <EmptyState
+            title={
+              filter === 'all' ? t(review ? 'review.empty' : 'empty.all') : t('empty.filtered')
+            }
+          />
         ) : isPhone ? (
           <>
             {headerBox && (

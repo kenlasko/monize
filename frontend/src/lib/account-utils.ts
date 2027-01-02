@@ -1,4 +1,6 @@
-import { Account, AccountType } from '@/types/account';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
+import { PAIR_SUFFIX_WORDS } from '@/lib/pair-suffix-words';
+import { Account, AccountSubType, AccountType } from '@/types/account';
 
 /**
  * The value of the disabled rule a picker draws between favourites and the
@@ -246,18 +248,28 @@ export const isInvestmentCashHalf = (account: Account): boolean => {
 };
 
 /**
+ * Strips an investment pair's suffix from an account name. Pass the account's
+ * own `accountSubType` wherever the caller holds the account.
+ */
+export type StripAccountName = (name: string, subType?: AccountSubType) => string;
+
+/**
  * The main account name, with any " - Brokerage"/" - Cash" suffix stripped.
  *
- * Investment pair names are generated server-side with a localized suffix, so
- * callers should pass the user's translated "Brokerage"/"Cash" words via
- * `localizedSuffixes` to strip them too. The English words are always stripped
- * as well so accounts created before localization (or in English) still match.
+ * The suffix was stored in the language and the release that wrote the name.
+ * Given the `subType` of an account that is half of a pair, every word ever
+ * shipped is recognised (`PAIR_SUFFIX_WORDS`), so a language switch or a
+ * reworded translation does not expose the suffix. Without it, only the English
+ * words and the reader's own (`localizedSuffixes`) are: "Comdirect - Depot" on
+ * an account that is no pair half is the name the user chose.
  */
 export const getMainAccountName = (
   name: string,
   localizedSuffixes: string[] = [],
+  subType?: AccountSubType,
 ): string => {
-  const suffixes = [...new Set(['Brokerage', 'Cash', ...localizedSuffixes])]
+  const everShipped = subType ? [...PAIR_SUFFIX_WORDS.brokerage, ...PAIR_SUFFIX_WORDS.cash] : [];
+  const suffixes = [...new Set(['Brokerage', 'Cash', ...localizedSuffixes, ...everShipped])]
     .filter(Boolean)
     .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return name.replace(new RegExp(` - (${suffixes.join('|')})$`), '');
@@ -301,6 +313,10 @@ export function buildAccountFilterLabel(
   const allAccounts = () => (t ? t('accountFilter.allAccounts') : 'All Accounts');
   if (availableAccounts.length === 0 || selectedIds.length === 0) {
     return allAccounts();
+  }
+  // Criteria that match no account cover none, which is not every one.
+  if (selectedIds.includes(NO_ACCOUNT_ID)) {
+    return t ? t('accountPicker.noAccounts') : 'No accounts';
   }
 
   const selectedSet = new Set(selectedIds);

@@ -1371,6 +1371,10 @@ describe("SecurityPriceService", () => {
   });
 
   describe("backfillHistoricalPrices", () => {
+    /** A first transaction inside the one-year window, whatever today is. */
+    const withinTheYear = (daysAgo: number): string =>
+      new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+
     it("handles no active securities", async () => {
       securitiesRepository.find.mockResolvedValue([]);
       dataSourceMock.query.mockResolvedValueOnce([]);
@@ -1578,7 +1582,7 @@ describe("SecurityPriceService", () => {
     it("tries alternate symbols when primary fails for backfill", async () => {
       securitiesRepository.find.mockResolvedValue([mockSecurityNoExchange]);
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-3", earliest: "2026-01-01" },
+        { security_id: "sec-3", earliest: withinTheYear(180) },
       ]);
 
       const fetchMock = jest
@@ -1614,8 +1618,8 @@ describe("SecurityPriceService", () => {
       securitiesRepository.find.mockResolvedValue([sec1, sec2]);
 
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-1", earliest: "2026-01-01" },
-        { security_id: "sec-10", earliest: "2026-02-01" },
+        { security_id: "sec-1", earliest: withinTheYear(180) },
+        { security_id: "sec-10", earliest: withinTheYear(150) },
       ]);
 
       const historicalData = makeYahooHistoricalResponse({
@@ -3395,6 +3399,7 @@ describe("SecurityPriceService", () => {
   describe("upsertTransactionPrice", () => {
     it("should create a price row from transaction data", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "150.500000", latest_action: "BUY" },
         ])
@@ -3402,8 +3407,8 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(2);
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[0]).toContain("INSERT INTO security_prices");
       expect(upsertCall[1]).toEqual([
         "sec-1",
@@ -3434,19 +3439,20 @@ describe("SecurityPriceService", () => {
     });
 
     it("should delete transaction-sourced price when no transactions remain", async () => {
-      dataSourceMock.query.mockResolvedValueOnce([
-        { avg_price: null, latest_action: null },
-      ]);
+      dataSourceMock.query
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ avg_price: null, latest_action: null }]);
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(2);
-      const deleteCall = dataSourceMock.query.mock.calls[1];
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
+      const deleteCall = dataSourceMock.query.mock.calls[2];
       expect(deleteCall[0]).toContain("DELETE FROM security_prices");
     });
 
     it("should use most recent transaction action as source", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "160.000000", latest_action: "SELL" },
         ])
@@ -3454,12 +3460,13 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[1][3]).toBe("sell");
     });
 
     it("should round price to 6 decimal places", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([
           { avg_price: "150.1234567", latest_action: "BUY" },
         ])
@@ -3467,7 +3474,7 @@ describe("SecurityPriceService", () => {
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const upsertCall = dataSourceMock.query.mock.calls[1];
+      const upsertCall = dataSourceMock.query.mock.calls[2];
       expect(upsertCall[1][2]).toBe(150.123457);
     });
 
@@ -3476,12 +3483,13 @@ describe("SecurityPriceService", () => {
     // test/integration/transaction-price-currency.integration.spec.ts runs it.
     it("averages and names its source from rows in the security's currency only", async () => {
       dataSourceMock.query
+        .mockResolvedValueOnce([])
         .mockResolvedValueOnce([{ avg_price: null, latest_action: null }])
         .mockResolvedValueOnce(undefined);
 
       await service.upsertTransactionPrice("sec-1", "2025-06-01");
 
-      const [readSql] = dataSourceMock.query.mock.calls[0];
+      const [readSql] = dataSourceMock.query.mock.calls[1];
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
     });
@@ -3984,30 +3992,48 @@ describe("SecurityPriceService", () => {
 
   describe("backfillTransactionPrices", () => {
     it("should process all transaction pairs", async () => {
+      const days = [
+        {
+          security_id: "sec-1",
+          transaction_date: "2025-06-01",
+          avg_price: "150.000000",
+          latest_action: "BUY",
+        },
+        {
+          security_id: "sec-1",
+          transaction_date: "2025-06-02",
+          avg_price: "155.000000",
+          latest_action: "SELL",
+        },
+      ];
       dataSourceMock.query
-        .mockResolvedValueOnce([
-          {
-            security_id: "sec-1",
-            transaction_date: "2025-06-01",
-            avg_price: "150.000000",
-            latest_action: "BUY",
-          },
-          {
-            security_id: "sec-1",
-            transaction_date: "2025-06-02",
-            avg_price: "155.000000",
-            latest_action: "SELL",
-          },
-        ])
+        .mockResolvedValueOnce(
+          days.map(({ security_id, transaction_date }) => ({
+            security_id,
+            transaction_date,
+          })),
+        )
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(days)
         .mockResolvedValueOnce({ rowCount: 2 });
 
       const result = await service.backfillTransactionPrices();
 
       expect(result.processed).toBe(2);
-      // The read, one insert batch, and the INV-PRICE-001 cleanup.
-      expect(dataSourceMock.query).toHaveBeenCalledTimes(3);
-      const insertCall = dataSourceMock.query.mock.calls[1];
+      // The scan, one batch (its lock, its read, its insert), and the
+      // INV-PRICE-001 cleanup.
+      expect(dataSourceMock.query).toHaveBeenCalledTimes(5);
+      const [lockSql, lockParams] = dataSourceMock.query.mock.calls[1];
+      expect(lockSql).toContain("FOR KEY SHARE");
+      expect(lockParams).toEqual([["sec-1"]]);
+      const insertCall = dataSourceMock.query.mock.calls[3];
       expect(insertCall[0]).toContain("INSERT INTO security_prices");
+      expect(insertCall[1].slice(0, 4)).toEqual([
+        "sec-1",
+        "2025-06-01",
+        150,
+        "buy",
+      ]);
     });
 
     it("should return zeros when no transactions exist", async () => {
@@ -4020,11 +4046,18 @@ describe("SecurityPriceService", () => {
     });
 
     it("averages and names its source from rows in the security's currency only", async () => {
-      dataSourceMock.query.mockResolvedValueOnce([]);
+      dataSourceMock.query
+        .mockResolvedValueOnce([
+          { security_id: "sec-1", transaction_date: "2025-06-01" },
+        ])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([]);
 
       await service.backfillTransactionPrices();
 
-      const [readSql] = dataSourceMock.query.mock.calls[0];
+      const [scanSql] = dataSourceMock.query.mock.calls[0];
+      expect(scanSql).toContain(tradePriceInSecurityCurrencySql("it"));
+      const [readSql] = dataSourceMock.query.mock.calls[2];
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it"));
       expect(readSql).toContain(tradePriceInSecurityCurrencySql("it2"));
     });
@@ -4830,12 +4863,26 @@ describe("SecurityPriceService", () => {
   // INV-BOND-005: the bond engine is a linked security's only automatic price
   // source. Each path below fetches from a provider for some other security
   // class; none may fetch for this one. provider-priced.guard.spec.ts holds that
-  // every such path consults the predicate; these hold what it does.
-  describe("a bond-linked security is never priced by a quote provider", () => {
+  // every such path consults the predicate; these hold what it does. A GIC has
+  // no market price at all, so the same paths leave it alone (INV-GIC-003).
+  describe.each([
+    [
+      "a bond-linked security",
+      {
+        symbol: "TOS1029",
+        bondProgramId: "11111111-1111-5111-8111-111111111111",
+      },
+      /priced by the bond engine/,
+    ],
+    [
+      "a GIC",
+      { symbol: "GIC-1", securityType: "GIC", bondProgramId: null },
+      /no market price/,
+    ],
+  ])("%s is never priced by a quote provider", (_what, shape, reason) => {
     const linked = {
       ...mockSecurity,
-      symbol: "TOS1029",
-      bondProgramId: "11111111-1111-5111-8111-111111111111",
+      ...shape,
       // The strongest opt-in a user can give a provider: an explicit override.
       quoteProvider: "yahoo",
       skipPriceUpdates: false,
@@ -4896,7 +4943,7 @@ describe("SecurityPriceService", () => {
           range,
         );
         expect(result.success).toBe(false);
-        expect(result.error).toMatch(/priced by the bond engine/);
+        expect(result.error).toMatch(reason);
       }
       expect(global.fetch).not.toHaveBeenCalled();
     });

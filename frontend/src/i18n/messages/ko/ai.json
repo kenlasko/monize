@@ -83,7 +83,8 @@
       "categorize_transaction": "거래 분류",
       "manage_payees": "수취인 관리",
       "manage_securities": "유가증권 관리",
-      "lookup_securities": "유가증권 조회"
+      "lookup_securities": "유가증권 조회",
+      "bank_sync_matches": "은행 동기화 일치 항목"
     }
   },
   "confirmAction": {
@@ -220,6 +221,7 @@
     "activeState": "상태",
     "activeStateActive": "활성",
     "activeStateInactive": "비활성",
+    "deletesTermDeposit": "유형을 변경하면 이 GIC의 계약 조건(이율, 날짜, 계약 번호 등)이 삭제됩니다. 실행 취소하면 복원됩니다.",
     "updateSecurityTitle": "이 증권을 수정하시겠습니까?",
     "deleteSecurityTitle": "이 증권을 삭제하시겠습니까?",
     "updatedSecurity": "증권이 수정되었습니다",
@@ -485,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "태그 추가: {tags}",
     "bulkTagsRemoved": "태그 제거: {tags}",
-    "marksPaidDue": "{name} (만기 {date})"
+    "marksPaidDue": "{name} (만기 {date})",
+    "bankRow": {
+      "title": {
+        "merge": "은행 거래와 병합",
+        "keep": "내 거래 유지",
+        "except": "은행 거래를 예외에 추가"
+      },
+      "bank": "은행 거래",
+      "entry": "내 거래",
+      "effect": "처리 내용",
+      "proposedBy": "제안자",
+      "monizeAssistant": "Monize의 AI 어시스턴트",
+      "unnamedConnection": "이름 없는 연결",
+      "done": {
+        "merge": "거래를 병합했습니다",
+        "keep": "내 거래를 유지했습니다",
+        "except": "예외에 추가했습니다"
+      },
+      "effects": {
+        "merge": "내 거래의 수취인, 카테고리, 메모는 유지되고 은행의 날짜, 참조 번호, 정리됨 상태를 가져옵니다.",
+        "mergeKeepsDate": "내 거래의 날짜, 수취인, 카테고리, 메모는 유지되고 은행의 참조 번호와 정리됨 상태를 가져옵니다.",
+        "keep": "내 거래는 그대로 유지되고 은행 거래는 가져오지 않습니다.",
+        "except": "예외에서 제거할 때까지 은행 거래를 가져오지 않습니다."
+      },
+      "transfer": "이체",
+      "transferWith": "{account}와(과) 이체",
+      "split": "분할"
+    }
   },
   "table": {
     "downloadTitle": "CSV로 표 다운로드",

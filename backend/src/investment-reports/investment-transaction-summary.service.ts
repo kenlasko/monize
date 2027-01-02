@@ -6,6 +6,7 @@ import { FxAggregate } from "../common/fx-aggregate";
 import { resolveUserDefaultCurrency } from "../common/default-currency.util";
 import { ExchangeRateService } from "../currencies/exchange-rate.service";
 import { InvestmentAction } from "../securities/entities/investment-transaction.entity";
+import { disposalCashAmount } from "../securities/accrued-interest.util";
 import { AccountSubType } from "../accounts/entities/account.entity";
 import { investmentRowHasEffect } from "../securities/investment-row-effects.util";
 import {
@@ -27,6 +28,8 @@ interface SummaryRow {
   status: string;
   transaction_date: string;
   total_amount: string;
+  /** The interest a redemption paid with its proceeds; null on any other row. */
+  accrued_interest: string | null;
   commission: string | null;
   currency_code: string | null;
   symbol: string | null;
@@ -147,7 +150,9 @@ export class InvestmentTransactionSummaryService {
       // The report reads volume, so the magnitude: a sale and a purchase of the
       // same size are two thousand of activity, not zero.
       // A cash distribution's total is the net deposited; what the summary
-      // reports for it is the gross it paid (INV-CHARGE-002).
+      // reports for it is the gross it paid (INV-CHARGE-002). A redemption's
+      // interest has no row of its own here, so its row counts both, as the
+      // table prints it.
       const amount = Math.abs(
         CASH_INCOME_ACTIONS.includes(row.action)
           ? investmentIncomeAmount({
@@ -155,7 +160,7 @@ export class InvestmentTransactionSummaryService {
               totalAmount: row.total_amount,
               commission: row.commission,
             })
-          : Number(row.total_amount),
+          : disposalCashAmount(row.total_amount, row.accrued_interest),
       );
       const from = row.currency_code;
 
@@ -349,6 +354,7 @@ export class InvestmentTransactionSummaryService {
                 it.status AS status,
                 TO_CHAR(it.transaction_date, 'YYYY-MM-DD') AS transaction_date,
                 it.total_amount::text AS total_amount,
+                companion.total_amount::text AS accrued_interest,
                 it.commission::text AS commission,
                 COALESCE(s.currency_code, a.currency_code) AS currency_code,
                 it.exchange_rate::text AS exchange_rate,
@@ -363,6 +369,13 @@ export class InvestmentTransactionSummaryService {
            LEFT JOIN accounts cash
              ON cash.id = a.linked_account_id
             AND a.account_sub_type = $4${SPLIT_PARENT_JOINS}
+           -- includes VOID: the interest follows its redemption's status, and
+           -- a VOID redemption is dropped from the volume with its interest.
+           LEFT JOIN investment_transactions companion
+             ON it.action = $3
+            AND companion.id = it.linked_transaction_id
+            AND companion.user_id = it.user_id
+            AND companion.action = $2
           WHERE it.user_id = $1
             AND NOT (it.action = $2 AND EXISTS (
                   -- The parent is looked up as a record (includes VOID): what

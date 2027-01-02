@@ -3,7 +3,7 @@
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import React, { useRef } from 'react';
 import { useTranslations } from 'next-intl';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, type StartingBalanceBasis } from '@/types/transaction';
 import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { MoneyFigure } from '@/components/ui/MoneyFigure';
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
@@ -68,6 +68,8 @@ export interface PebbleRegisterProps {
   locale: string;
   todayDividerIndex: number;
   showRunningBalance: boolean;
+  /** Whether that balance is an account's, or the total of the filtered rows. */
+  balanceBasis?: StartingBalanceBasis;
   runningBalances: ReadonlyMap<string, number>;
   displayAmounts: ReadonlyMap<string, number>;
   /** Each day's net, in the currency it names. */
@@ -581,7 +583,7 @@ function Inspector({ tx, p }: { tx: Transaction; p: PebbleRegisterProps }) {
           </PebbleInspectorRow>
         )}
         {p.showRunningBalance && balance !== undefined && (
-          <PebbleInspectorRow label={t('list.pebble.balanceAfter')}>
+          <PebbleInspectorRow label={t(p.balanceBasis === 'filtered' ? 'list.pebble.filteredTotalAfter' : 'list.pebble.balanceAfter')}>
             {formatCurrency(balance, tx.currencyCode)}
           </PebbleInspectorRow>
         )}
@@ -722,6 +724,7 @@ export function PebbleRegister(p: PebbleRegisterProps) {
               closing={p.dayBalance}
               currencyCode={closingCurrency}
               direction={p.registerDirection}
+              basis={p.balanceBasis}
             />
           )}
         </div>

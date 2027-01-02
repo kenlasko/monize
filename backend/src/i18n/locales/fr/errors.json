@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Les conditions d'un CPG ne peuvent être définies que sur un titre de type « CPG / Dépôt à terme ».",
+    "maturityNotAfterIssue": "La date d'échéance doit être postérieure à la date d'émission.",
+    "paymentDayAtMaturity": "Un jour de versement ne s'applique que si les intérêts sont versés pendant la durée du placement. Effacez le jour de versement ou choisissez la fréquence de versement des intérêts.",
+    "previousNotFound": "Le placement que ce CPG renouvelle est introuvable.",
+    "previousLoops": "Un CPG ne peut pas se renouveler lui-même ni renouveler un placement qui lui est postérieur."
+  },
   "params": {
     "mustBeCalendarDate": "La valeur de \"{{ param }}\" doit être une date au format YYYY-MM-DD",
     "requiredCalendarDate": "Une valeur pour \"{{ param }}\" est requise, sous forme de date au format YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Le virement de {{ amount }} de « {{ from }} » vers « {{ to }} » du {{ date }} n'a pas été importé : il n'a pas pu être associé à l'un des virements déjà enregistrés entre ces comptes ce jour-là. Corrigez le montant du virement auquel il correspond ou, s'il s'agit d'un virement distinct, saisissez-le à la main.",
     "duplicatesChanged": "Les doublons possibles ont changé depuis leur vérification. Rien n'a été importé ; vérifiez de nouveau.",
     "duplicateDecisionRepeated": "Une ligne du fichier ne peut avoir qu'une seule décision sur son doublon possible.",
+    "scheduledPostRepeated": "Une ligne du fichier ne peut régler qu'une seule transaction récurrente.",
+    "scheduledPostOutOfOrder": "Une transaction récurrente enregistre ses occurrences dans l'ordre. Enregistrez aussi la précédente, ou laissez les deux.",
+    "scheduledPostLines": "Les lignes de répartition ne correspondent pas à la transaction récurrente ou leur total n'est pas le montant de la banque. Rien n'a été importé.",
+    "scheduledEarlierNotPosted": "Une occurrence précédente de cette transaction récurrente n'a pas pu être enregistrée ; celle-ci ne l'a donc pas été non plus.",
+    "scheduledMatchesChanged": "Les transactions récurrentes ont changé depuis leur vérification. Rien n'a été importé ; vérifiez de nouveau.",
     "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Cette occurrence a déjà été enregistrée.",
     "noOccurrencesLeft": "Cette planification n'a plus d'occurrence à enregistrer ou à ignorer.",
     "changedConcurrently": "La transaction récurrente a été modifiée pendant l'opération. Rechargez-la et réessayez.",
+    "bankRowOverDeductionMaximum": "Une retenue de cette transaction récurrente a atteint son maximum annuel. Enregistrez-la depuis Factures et dépôts.",
+    "whatIfSlotNotPending": "Le paiement du {{ date }} ne fait pas partie des paiements à venir de cette planification",
+    "whatIfNeedsEditor": "Le nouveau montant de « {{ name }} » doit être saisi dans son propre éditeur",
+    "whatIfNotYet": "Cette modification de « {{ name }} » ne peut être enregistrée que lorsque son paiement est le prochain",
+    "whatIfContradiction": "Le plan modifie deux fois le même paiement ou mentionne une planification qui n'a pas été vérifiée",
+    "whatIfEmptyChange": "Cette modification est vide",
     "fxPlainOnly": "Une devise différente n'est possible que sur une transaction récurrente simple, pas sur une transaction fractionnée, un virement ou un investissement",
     "fxRateUnavailable": "Aucun taux de change n'est disponible de {{ from }} vers {{ to }} le {{ date }}. Saisissez le montant en {{ to }} pour l'enregistrer.",
     "investmentActionRequired": "Une action d'investissement est requise pour les transactions d'investissement récurrentes",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Ce titre est le sous-jacent de l'option {{ symbol }}, il ne peut donc pas devenir lui-même une option.",
     "strikePriceOutOfRange": "Le prix d'exercice doit être supérieur à 0 et au plus {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} ne peut pas changer sur une option qui a été exercée ou affectée, car ses transactions sur actions ont été créées à partir d'elle. Supprimez les exercices et les affectations, modifiez l'option, puis enregistrez-les de nouveau.",
+    "gicNotQuoted": "Un CPG n'a pas de prix de marché ; aucun fournisseur de cours n'est donc interrogé. Son prix provient de ses transactions, ou vous pouvez en saisir un vous-même.",
     "lookupQueryRequired": "Indiquez un symbole boursier ou le nom d'un titre à rechercher.",
     "lookupNotFound": "Aucun titre ne correspond à « {{ query }} ». Vérifiez le symbole ou le nom, ou précisez une place boursière.",
     "lookupAmbiguous": "« {{ query }} » correspond à plusieurs titres : {{ list }}. Relancez la recherche en précisant une place boursière.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Une transaction sélectionnée n'est pas une nouvelle ligne des données de la banque. Rien n'a été importé ; relancez l'aperçu.",
     "selectionOverlap": "Une transaction ne peut pas être à la fois importée et ajoutée aux exceptions.",
     "nothingToUpdate": "Envoyez autoSync, notifySuccess ou tagOperationType pour modifier une connexion bancaire.",
+    "waitingRowNotFound": "Aucune transaction de la banque avec l'ID {{ id }} n'attend de décision.",
+    "rowNotWaiting": "Cette transaction de la banque n'attend plus de décision. Rien n'a été modifié.",
+    "rowPairChanged": "Votre transaction ou celle de la banque a changé depuis la proposition. Rien n'a été modifié ; rejetez la proposition et décidez dans la vérification du compte bancaire.",
+    "rowDecisionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée. Gardez-la, ou ajoutez la transaction de la banque aux exceptions.",
+    "rowAlreadyProposed": "Une proposition pour cette transaction de la banque attend déjà dans la boîte de révision par l'IA.",
+    "rowNoLongerPairs": "Cette transaction de la banque ne ressemble plus à l'une de celles que vous avez saisies. Ouvrez la vérification du compte bancaire pour décider.",
+    "decisionNotFound": "Décision de synchronisation bancaire avec l'ID {{ id }} introuvable",
+    "decisionAccountClosed": "Le compte est fermé. Rouvrez-le d'abord ; rien n'a été modifié.",
+    "decisionUndone": "Cette décision a déjà été annulée.",
+    "undoTransactionDeleted": "La transaction a été supprimée, cette fusion ne peut donc pas être annulée.",
+    "undoTransactionReconciled": "La transaction a été rapprochée depuis, cette fusion ne peut donc pas être annulée. Annulez d'abord le rapprochement.",
+    "undoTransactionChanged": "La transaction a été modifiée depuis : sa date, sa référence, son statut ou son compte, ou elle est devenue une ventilation ou un virement. Cette fusion ne peut pas être annulée.",
+    "undoKeyReleased": "Cette décision n'est plus en vigueur : la transaction de la banque a été proposée de nouveau depuis. Il n'y a rien à annuler.",
     "simplefinCredentialsMissing": "Connectez SimpleFIN avant de synchroniser les comptes.",
     "simplefinAccessInvalid": "SimpleFIN a renvoyé une URL d’accès non valide. Générez un nouveau jeton de configuration dans SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Ce serveur ne peut pas enregistrer les identifiants SimpleFIN. Demandez à un administrateur de configurer ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Une transaction ne peut avoir qu'une seule décision : l'importer, l'ajouter aux exceptions, la fusionner, garder la vôtre ou remplacer la vôtre.",
     "duplicateNeedsPreview": "Une décision sur un doublon possible nécessite l'aperçu qui l'a affiché. Rien n'a été importé ; générez de nouveau l'aperçu.",
     "selectionNotDuplicate": "Une transaction choisie pour être fusionnée, gardée ou remplacée n'est plus un doublon possible. Rien n'a été importé ; générez de nouveau l'aperçu.",
-    "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé ; gardez-la ou importez la ligne de la banque à côté."
+    "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé ; gardez-la ou importez la ligne de la banque à côté.",
+    "exceptionNotInList": "La liste du dernier téléchargement a changé depuis que vous l'avez ouverte. Rien n'a été retiré ; consultez de nouveau la liste.",
+    "transactionPickedTwice": "Une de vos transactions est associée à deux transactions de la banque. Rien n'a été importé ; associez-la à une seule.",
+    "handPickChanged": "Une transaction que vous avez choisie a été modifiée, supprimée ou associée depuis. Rien n'a été importé ; trouvez-lui de nouveau une correspondance.",
+    "handPickNotMergeable": "Une transaction rapprochée ou enregistrée dans Dépenses partagées ne peut pas être fusionnée. Rien n'a été importé ; gardez plutôt la vôtre."
   },
   "warranties": {
     "notFound": "Garantie avec l'ID {{ id }} introuvable",

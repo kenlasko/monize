@@ -1025,6 +1025,73 @@ describe("McpInvestmentsTools", () => {
       );
     });
 
+    it.each([
+      ["one edit", 1, "bulk"],
+      ["a batch", 2, "bulk"],
+      ["a batch asked one by one", 2, "individual"],
+    ])(
+      "warns that a GIC loses its terms before %s is approved",
+      async (_name, count, approvalMode) => {
+        server.server.getClientCapabilities.mockReturnValue({
+          elicitation: { form: {} },
+        });
+        elicitInput.mockResolvedValue({ action: "accept" });
+        ctx.setUser({ userId: "u1", scopes: "write" });
+        const preview = {
+          securityId: "sec-1",
+          symbol: "SAMPLE-1",
+          name: "Sample GIC",
+          securityType: "ETF",
+          exchange: null,
+          currencyCode: "CAD",
+          isFavourite: false,
+          countryWeightings: null,
+          assetWeightings: null,
+          deletesTermDeposit: true,
+        };
+        const kept = {
+          ...preview,
+          securityId: "sec-2",
+          symbol: "KEPT",
+          deletesTermDeposit: undefined,
+        };
+        securityPrepService.prepareUpdateSecuritySingle.mockResolvedValue(
+          preview,
+        );
+        securityPrepService.prepareUpdateSecurities.mockResolvedValue({
+          okPreviews: [preview, kept],
+          okRows: [],
+          previewRows: [],
+          okIndex: [0, 1],
+          skipped: [],
+        });
+        // The builder is mocked here; its own spec holds that it copies the flag.
+        for (const { symbol, deletesTermDeposit } of [preview, kept]) {
+          actionBuilderRef.buildUpdateSecurity.mockReturnValueOnce({
+            type: "update_security",
+            descriptor: { type: "update_security", securityId: symbol },
+            preview: { symbol, securityCurrency: "CAD", deletesTermDeposit },
+          });
+        }
+
+        await handlers["manage_securities"](
+          {
+            operation: "update",
+            approvalMode,
+            items: [
+              { symbol: "SAMPLE-1", securityType: "ETF" },
+              { symbol: "KEPT", securityType: "ETF" },
+            ].slice(0, count),
+          },
+          ctx,
+        );
+
+        const asked = JSON.stringify(elicitInput.mock.calls);
+        expect(asked).toMatch(/Warning: this deletes the/);
+        expect(asked.match(/Warning/g)).toHaveLength(1);
+      },
+    );
+
     it("leaves the active state alone when the update does not name it", async () => {
       ctx.setUser({ userId: "u1", scopes: "write" });
       await handlers["manage_securities"](

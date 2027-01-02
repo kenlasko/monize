@@ -224,4 +224,44 @@ describe('SecurityAboutCard option details', () => {
     expect(screen.queryByText('Strike price')).not.toBeInTheDocument();
     expect(screen.queryByText('Underlying')).not.toBeInTheDocument();
   });
+
+  describe('GIC terms', () => {
+    const terms = {
+      id: 'term-1',
+      previousId: null,
+      nextIds: [],
+      contractNumber: 'EXAMPLE-001',
+      annualRate: 3.5,
+      issueDate: '2025-09-24',
+      maturityDate: '2026-09-24',
+      paymentFrequency: 'MONTHLY',
+      paymentDay: 'MONTH_END',
+      compounding: null,
+      dayCount: null,
+    } as const;
+    const show = (overrides: Partial<Security>) =>
+      render(<SecurityAboutCard security={security({ securityType: 'GIC', ...overrides })} />);
+
+    it('shows each term the contract states and drops the rest', () => {
+      show({ termDeposit: { ...terms, nextIds: [] } });
+      expect(screen.getByText('Annual rate').nextElementSibling).toHaveTextContent('3.5%');
+      expect(screen.getByText('Issue date')).toBeInTheDocument();
+      expect(screen.getByText('Maturity date')).toBeInTheDocument();
+      expect(screen.getByText('Monthly')).toBeInTheDocument();
+      expect(screen.getByText('Last day of the month')).toBeInTheDocument();
+      expect(screen.getByText('EXAMPLE-001')).toBeInTheDocument();
+      expect(screen.queryByText('Compounding')).not.toBeInTheDocument();
+      expect(screen.queryByText('Day count')).not.toBeInTheDocument();
+    });
+
+    it('shows a rate of zero as a rate', () => {
+      show({ termDeposit: { ...terms, nextIds: [], annualRate: 0 } });
+      expect(screen.getByText('Annual rate').nextElementSibling).toHaveTextContent('0%');
+    });
+
+    it('shows no term rows for a GIC without terms', () => {
+      show({ termDeposit: null });
+      expect(screen.queryByText('Annual rate')).not.toBeInTheDocument();
+    });
+  });
 });

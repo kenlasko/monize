@@ -1,33 +1,33 @@
 {
-  "loading": "Carregando o beneficiário...",
-  "notFound": "Beneficiário não encontrado",
-  "loadFailed": "Não foi possível carregar este beneficiário",
-  "backToPayees": "Beneficiários",
+  "loading": "Carregando a contraparte...",
+  "notFound": "Contraparte não encontrada",
+  "loadFailed": "Não foi possível carregar esta contraparte",
+  "backToPayees": "Voltar para Contrapartes",
   "error": {
     "retry": "Tentar novamente"
   },
   "header": {
-    "inactiveBadge": "Inativo",
+    "inactiveBadge": "Inativa",
     "edit": "Editar",
-    "merge": "Unir",
+    "merge": "Mesclar",
     "deactivate": "Desativar",
     "reactivate": "Reativar",
     "viewTransactions": "Ver transações",
-    "switchPayee": "Mudar para outro beneficiário",
-    "switchPlaceholder": "Filtrar beneficiários...",
-    "switchNoMatches": "Nenhum beneficiário corresponde",
+    "switchPayee": "Mudar para outra contraparte",
+    "switchPlaceholder": "Filtrar contrapartes...",
+    "switchNoMatches": "Nenhuma contraparte encontrada",
     "visitWebsite": "Abrir o site de {name} em uma nova aba",
-    "since": "Beneficiário desde {date}"
+    "since": "Contraparte desde {date}"
   },
   "toasts": {
-    "deactivated": "{name} desativado",
-    "deactivateFailed": "Não foi possível desativar o beneficiário",
-    "reactivated": "{name} reativado",
-    "reactivateFailed": "Não foi possível reativar o beneficiário"
+    "deactivated": "Contraparte {name} desativada",
+    "deactivateFailed": "Não foi possível desativar a contraparte",
+    "reactivated": "{name} reativada",
+    "reactivateFailed": "Não foi possível reativar a contraparte"
   },
   "deactivate": {
-    "confirmTitle": "Desativar beneficiário",
-    "confirmMessage": "Desativar {name}? O histórico é mantido, mas o beneficiário deixa de aparecer nas sugestões. Você pode reativá-lo a qualquer momento.",
+    "confirmTitle": "Desativar contraparte",
+    "confirmMessage": "Desativar {name}? O histórico será mantido e a contraparte deixará de aparecer nas sugestões. Você pode reativá-la a qualquer momento.",
     "confirmButton": "Desativar"
   },
   "summary": {
@@ -35,14 +35,14 @@
     "receivedThisYear": "Recebido este ano",
     "vsLastYear": "{percent} em relação ao mesmo período do ano anterior",
     "vsLastYearNew": "Nada neste período no ano anterior",
-    "averageTransaction": "Transação média",
+    "averageTransaction": "Valor médio por transação",
     "transactions": "Transações",
     "sinceYear": "Desde {year}",
     "lastTransaction": "Última transação",
     "recurring": "Recorrente",
     "recurringValue": "{cadence} · ~{amount}",
     "priceUp": "Subiu de {amount}",
-    "priceDown": "Desceu de {amount}",
+    "priceDown": "Caiu de {amount}",
     "uncategorized": "Sem categoria",
     "uncategorizedApply": "Clique para aplicar a categoria padrão",
     "uncategorizedSetDefault": "Clique para definir uma categoria padrão",
@@ -60,41 +60,41 @@
     "subtitle": "Últimos 12 meses",
     "empty": "Sem despesas nos últimos 12 meses",
     "uncategorized": "Sem categoria",
-    "subtitleAllTime": "Todo o histórico",
-    "emptyAllTime": "Sem gastos registrados para este beneficiário",
+    "subtitleAllTime": "Todo o período",
+    "emptyAllTime": "Sem gastos registrados para esta contraparte",
     "range12m": "12 meses",
-    "rangeAll": "Tudo"
+    "rangeAll": "Todo o período"
   },
   "accountsPanel": {
-    "title": "Pago a partir das contas",
-    "subtitle": "Todo o histórico",
+    "title": "Contas utilizadas para pagamento",
+    "subtitle": "Todo o período",
     "empty": "Ainda sem transações"
   },
   "recurringPanel": {
-    "title": "Faturas e recorrências",
+    "title": "Pagamentos e recorrências",
     "empty": "Nenhum padrão recorrente detectado nos últimos 12 meses",
     "detectedTooltip": "Detectado a partir de cobranças repetidas nos últimos 12 meses.",
     "frequencyValue": "{cadence} · {amount}",
     "wasAmount": "antes {amount}",
     "usualDay": "Normalmente por volta do dia {day} do mês",
-    "nextBill": "Próxima fatura",
-    "nextBillLoadFailed": "Não foi possível carregar a próxima conta.",
-    "viewBills": "Ver em Faturas e Depósitos"
+    "nextBill": "Próximo pagamento",
+    "nextBillLoadFailed": "Não foi possível carregar o próximo pagamento.",
+    "viewBills": "Ver em Agendamentos"
   },
   "keyInfo": {
     "title": "Informações principais",
     "defaultCategory": "Categoria padrão",
     "status": "Status",
-    "active": "Ativo",
-    "inactive": "Inativo",
-    "created": "Adicionado",
+    "active": "Ativa",
+    "inactive": "Inativa",
+    "created": "Adicionada",
     "firstTransaction": "Primeira transação",
     "lastTransaction": "Última transação",
-    "aliases": "Apelidos",
+    "aliases": "Nomes alternativos",
     "largestTransaction": "Maior transação",
     "largestValue": "{amount} em {date}",
     "largestUnknownRates": "Desconhecido: não há taxa de câmbio de {currencies} para {reportingCurrency}. Adicione ou atualize as taxas na página Moedas.",
-    "overpaymentFor": "Beneficiário de amortização extra de",
+    "overpaymentFor": "Contraparte de amortização adicional de",
     "website": "Site",
     "address": "Endereço",
     "phone": "Telefone",
@@ -102,53 +102,53 @@
     "notes": "Notas"
   },
   "tabs": {
-    "ariaLabel": "Seções do beneficiário",
+    "ariaLabel": "Seções da contraparte",
     "overview": "Visão geral",
     "transactions": "Transações",
-    "aliases": "Apelidos"
+    "aliases": "Nomes alternativos"
   },
   "transactionsTab": {
     "title": "Transações",
-    "empty": "Este beneficiário ainda não tem transações",
+    "empty": "Esta contraparte ainda não tem transações",
     "loadFailed": "Não foi possível carregar as transações",
     "titleWithCount": "Transações ({count})",
-    "openInRegister": "Abrir no registro"
+    "openInRegister": "Abrir nos lançamentos"
   },
   "aliasesTab": {
-    "description": "Os apelidos associam os nomes das transações importadas a este beneficiário. Curingas são permitidos, por exemplo STARBUCKS*."
+    "description": "Os apelidos associam os nomes das transações importadas a esta contraparte. Curingas são permitidos, por exemplo STARBUCKS*."
   },
   "applyDefault": {
     "confirmTitle": "Aplicar categoria padrão",
-    "confirmMessage": "Atribuir {category} a {count, plural, one {# transação sem categoria} other {# transações sem categoria}} de {name}? As transações categorizadas manualmente ficam inalteradas.",
+    "confirmMessage": "Atribuir {category} a {count, plural, one {# transação sem categoria} other {# transações sem categoria} =0 {# transações sem categoria}} de {name}? As transações categorizadas manualmente ficam inalteradas.",
     "confirmButton": "Aplicar",
-    "applied": "{count, plural, one {# transação categorizada} other {# transações categorizadas}}",
+    "applied": "{count, plural, one {# transação categorizada} other {# transações categorizadas} =0 {# transações categorizadas}}",
     "failed": "Não foi possível aplicar a categoria padrão"
   },
   "seasonality": {
     "title": "Sazonalidade",
-    "tooltip": "Quanto custa um mês típico com este beneficiário, em média ao longo de todos os anos de histórico.",
+    "tooltip": "Quanto custa um mês típico com esta contraparte, em média ao longo de todos os anos de histórico.",
     "peak": "Os gastos se concentram em {month}.",
     "even": "Os gastos estão distribuídos uniformemente ao longo do ano.",
     "needsMoreHistory": "São necessários pelo menos {years} anos de histórico para distinguir um padrão sazonal do acaso.",
     "empty": "Ainda não há gastos para dividir por mês",
-    "monthTooltip": "{month}: {amount} em média em {years, plural, one {# ano} other {# anos}}"
+    "monthTooltip": "{month}: {amount} em média em {years, plural, one {# ano} other {# anos} =0 {# anos}}"
   },
   "contactLookup": {
     "button": "Buscar dados de contato",
     "inProgress": "Buscando...",
     "nothingNew": "Nenhum dado de contato novo foi encontrado.",
-    "noProvider": "Configure uma fonte nas configurações de busca de favorecidos para encontrar dados de contato.",
+    "noProvider": "Configure uma fonte nas configurações de busca de contrapartes para encontrar dados de contato.",
     "failed": "Não foi possível concluir a busca. Tente novamente mais tarde.",
     "dialogTitle": "Confirmar os dados de contato",
     "dialogSubtitle": "Nada é salvo para {name} até você confirmar.",
-    "pickMatch": "Esse nome corresponde a {count, plural, one {# empresa} other {# empresas}}. Escolha aquela para quem você paga:",
+    "pickMatch": "Esse nome corresponde a {count, plural, one {# empresa} other {# empresas} =0 {# empresas}}. Escolha aquela à qual você paga:",
     "unlabelledMatch": "Correspondência sem nome",
     "willAdd": "Adicionar",
     "willReplace": "Substituir",
     "cancel": "Cancelar",
-    "confirm": "{count, plural, one {Salvar # alteração} other {Salvar # alterações}}",
-    "applied": "{count, plural, one {# dado de contato salvo} other {# dados de contato salvos}}",
+    "confirm": "{count, plural, one {Salvar # alteração} other {Salvar # alterações} =0 {Salvar # alterações}}",
+    "applied": "{count, plural, one {# dado de contato salvo} other {# dados de contato salvos} =0 {# dados de contato salvos}}",
     "applyFailed": "Não foi possível salvar os dados de contato",
-    "quotaExceeded": "As buscas do Google Places deste mês acabaram. Aumente o limite nas configurações de busca de favorecidos ou espere até o próximo mês."
+    "quotaExceeded": "As buscas do Google Places deste mês acabaram. Aumente o limite nas configurações de busca de contrapartes ou espere até o próximo mês."
   }
 }

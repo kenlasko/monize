@@ -157,6 +157,8 @@ export const KMY_WARNING_CODES: readonly string[] = [
   'loanTermsNotImported',
   'investmentCategoryNotHeld',
   'kmySyncTransferPartnerSynced',
+  'securityCurrencyConflict',
+  'kmySyncSecurityCurrencyDiffers',
 ];
 
 /**

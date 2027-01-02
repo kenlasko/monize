@@ -106,12 +106,14 @@ const mockCreateCategory = vi.fn();
 const mockGetAllAccounts = vi.fn();
 const mockGetOverrides = vi.fn();
 const mockGetOverrideByDate = vi.fn();
+const mockGetLoanOccurrences = vi.fn();
 
 vi.mock('@/lib/scheduled-transactions', () => ({
   scheduledTransactionsApi: {
     getAll: (...args: any[]) => mockGetAll(...args),
     getOverrides: (...args: any[]) => mockGetOverrides(...args),
     getOverrideByDate: (...args: any[]) => mockGetOverrideByDate(...args),
+    getLoanOccurrences: (...args: any[]) => mockGetLoanOccurrences(...args),
   },
 }));
 
@@ -126,6 +128,11 @@ vi.mock('@/lib/accounts', () => ({
   accountsApi: {
     getAll: (...args: any[]) => mockGetAllAccounts(...args),
   },
+}));
+
+const mockGetAllInstitutions = vi.fn();
+vi.mock('@/lib/institutions', () => ({
+  institutionsApi: { getAll: () => mockGetAllInstitutions() },
 }));
 
 const mockGetAllTransactions = vi.fn();
@@ -273,8 +280,13 @@ vi.mock('@/components/ui/ErrorBoundary', () => ({
   ErrorBoundary: ({ children }: any) => <>{children}</>,
 }));
 
+// What the page hands the What If planner, whose own tests are beside it.
+const whatIf = vi.hoisted(() => ({ actions: null as any }));
 vi.mock('@/components/bills/CashFlowForecastChart', () => ({
-  CashFlowForecastChart: () => <div data-testid="cash-flow-chart">CashFlowForecastChart</div>,
+  CashFlowForecastChart: ({ whatIfActions }: any) => {
+    whatIf.actions = whatIfActions;
+    return <div data-testid="cash-flow-chart">CashFlowForecastChart</div>;
+  },
 }));
 
 // The due list names bills the list names too; what it draws is DueBills.test.tsx.
@@ -287,7 +299,13 @@ vi.mock('@/components/scheduled-transactions/DueBills', () => ({
 }));
 
 vi.mock('@/components/scheduled-transactions/ScheduledTransactionForm', () => ({
-  ScheduledTransactionForm: () => <div data-testid="scheduled-transaction-form">Form</div>,
+  ScheduledTransactionForm: ({ prefill, onSuccess, onCancel }: any) => (
+    <div data-testid="scheduled-transaction-form" data-prefill={JSON.stringify(prefill)}>
+      Form
+      <button data-testid="form-success" onClick={onSuccess}>Saved</button>
+      <button data-testid="form-cancel" onClick={onCancel}>Cancelled</button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/scheduled-transactions/ScheduledTransactionList', () => ({
@@ -306,10 +324,15 @@ vi.mock('@/components/scheduled-transactions/ScheduledTransactionList', () => ({
 }));
 
 vi.mock('@/components/scheduled-transactions/OverrideEditorDialog', () => ({
-  OverrideEditorDialog: ({ isOpen, onClose, onSave }: any) => isOpen ? (
-    <div data-testid="override-editor">
+  OverrideEditorDialog: ({ isOpen, scheduledTransaction, onClose, onSave, onDeleted, overrideDate, prefillAmount, prefillDate, existingOverride, loanOccurrence }: any) => isOpen ? (
+    <div
+      data-testid="override-editor"
+      data-lines={(scheduledTransaction?.splits ?? []).map((split: any) => split.id).join()}
+      data-opened={JSON.stringify({ overrideDate, prefillAmount, prefillDate, override: existingOverride?.id, loan: loanOccurrence?.occurrence.originalDate })}
+    >
       <button data-testid="override-close" onClick={onClose}>Close</button>
       <button data-testid="override-save" onClick={onSave}>Save</button>
+      <button data-testid="override-delete" onClick={onDeleted}>Reset</button>
     </div>
   ) : null,
 }));
@@ -369,7 +392,7 @@ describe('BillsPage', () => {
     // The All / Bills / Deposits choice lives in the filter panel; start with
     // that section open so the type cases can reach it. The closed panel has
     // its own cases below.
-    useFilterPanelStore.setState({ open: true, section: 'type' });
+    useFilterPanelStore.setState({ open: true, sections: ['type'] });
     // The Table / Calendar choice lives in the shared view-mode store, which
     // outlives a render: start every case on the list.
     useViewModeStore.getState().setView('bills', 'table');
@@ -380,6 +403,7 @@ describe('BillsPage', () => {
     mockGetAllCategories.mockResolvedValue([]);
     mockCreateCategory.mockReset();
     mockGetAllAccounts.mockResolvedValue([]);
+    mockGetAllInstitutions.mockResolvedValue([]);
     mockGetAllTransactions.mockResolvedValue({ data: [], total: 0 });
     mockGetOverrides.mockResolvedValue([]);
     mockGetOverrideByDate.mockResolvedValue(null);
@@ -388,6 +412,103 @@ describe('BillsPage', () => {
   afterEach(() => {
     vi.useRealTimers();
     mockTimezone.current = undefined;
+  });
+
+  describe('a What If change finished in its own editor', () => {
+    const request = (fields: object) => ({
+      schedule: mockScheduledTransactions[0], slot: '2026-03-15', amount: -900, date: '2026-03-17', frequency: null,
+      onSaved: vi.fn(), ...fields,
+    });
+
+    /** Fetch, then open, as the planner does once its dialog has closed. */
+    const openEditor = (of: object) => act(async () => (await whatIf.actions.onOpenEditor(of))?.());
+
+    it('opens the payment by its slot, with its own edit under the new figures', async () => {
+      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15' });
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const payment = request({ editor: 'payment' });
+      await openEditor(payment);
+      expect(mockGetOverrideByDate).toHaveBeenCalledWith('st-1', '2026-03-15');
+      expect(JSON.parse(screen.getByTestId('override-editor').dataset.opened as string)).toEqual({
+        overrideDate: '2026-03-15', prefillAmount: -900, prefillDate: '2026-03-17', override: 'ov-1',
+      });
+      expect(payment.onSaved).not.toHaveBeenCalled();
+      await act(async () => fireEvent.click(screen.getByTestId('override-save')));
+      expect(payment.onSaved).toHaveBeenCalledTimes(1);
+      expect(mockGetAll).toHaveBeenCalledTimes(2);
+    });
+
+    it("opens a loan's payment on its own interest and principal, or not at all", async () => {
+      const loan = { ...mockScheduledTransactions[0], transferAccount: { accountType: 'MORTGAGE' } };
+      mockGetAll.mockResolvedValue([loan]);
+      mockGetLoanOccurrences.mockRejectedValueOnce(new Error('down')).mockResolvedValue({
+        status: 'priced', loanAccountId: 'l', occurrences: [{ originalDate: '2026-02-15' }, { originalDate: '2026-03-15' }],
+      });
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const payment = request({ editor: 'payment', schedule: loan });
+      await openEditor(payment);
+      expect(screen.queryByTestId('override-editor')).toBeNull();
+      await openEditor(payment);
+      expect(JSON.parse(screen.getByTestId('override-editor').dataset.opened as string)).toMatchObject({
+        prefillAmount: -900, loan: '2026-03-15',
+      });
+    });
+
+    it('keeps a payment on the plan when only its old edit was removed', async () => {
+      mockGetOverrideByDate.mockResolvedValue({ id: 'ov-1', originalDate: '2026-03-15', overrideDate: '2026-03-15' });
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const payment = request({ editor: 'payment' });
+      await openEditor(payment);
+      await act(async () => fireEvent.click(screen.getByTestId('override-delete')));
+      expect(payment.onSaved).not.toHaveBeenCalled();
+      expect(mockGetAll).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['another bill', () => within(screen.getByTestId('st-st-2')).getByText(mockScheduledTransactions[1].name)],
+      ['a new one', () => screen.getByRole('button', { name: '+ New Schedule' })],
+    ])('does not fill %s in with the figures of a form that was discarded', async (_name, opener) => {
+      // "Discard" closes the form inside useFormModal: the page hears nothing.
+      formModal.showForm = true;
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      const bill = request({ editor: 'bill' });
+      await openEditor(bill);
+      await act(async () => fireEvent.click(opener()));
+      expect(screen.getByTestId('scheduled-transaction-form').dataset.prefill).toBeUndefined();
+      await act(async () => fireEvent.click(screen.getByTestId('form-success')));
+      expect(bill.onSaved).not.toHaveBeenCalled();
+    });
+
+    it('does not open the payment without knowing whether it was edited', async () => {
+      mockGetOverrideByDate.mockRejectedValue(new Error('down'));
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+      await openEditor(request({ editor: 'payment' }));
+      expect(screen.queryByTestId('override-editor')).toBeNull();
+    });
+
+    it.each([['form-success', 1], ['form-cancel', 0]])(
+      'opens the bill with the new figures, and tells the plan only of a save (%s)',
+      async (button, told) => {
+        formModal.showForm = true;
+        render(<BillsPage />);
+        await waitFor(() => expect(screen.getByTestId('st-st-1')).toBeInTheDocument());
+        const bill = request({ editor: 'bill' });
+        await openEditor(bill);
+        expect(mockOpenEdit).toHaveBeenCalledWith(bill.schedule);
+        expect(JSON.parse(screen.getByTestId('scheduled-transaction-form').dataset.prefill as string)).toEqual({
+          amount: -900, nextDueDate: '2026-03-17', frequency: null,
+        });
+        await act(async () => fireEvent.click(screen.getByTestId(button)));
+        expect(bill.onSaved).toHaveBeenCalledTimes(told);
+        // The next form opened on that bill is its own again.
+        expect(screen.getByTestId('scheduled-transaction-form').dataset.prefill).toBeUndefined();
+      },
+    );
   });
 
   describe('Rendering', () => {
@@ -709,7 +830,7 @@ describe('BillsPage', () => {
       expect(classes).toContain('hover:bg-gray-100');
     });
 
-    it('stays visible below sm, and the type segments share their line', async () => {
+    it('stays visible below sm, and the type choices are in view', async () => {
       render(<BillsPage />);
       await waitFor(() => expect(screen.getByTestId('scheduled-transaction-list')).toBeInTheDocument());
 
@@ -723,8 +844,7 @@ describe('BillsPage', () => {
       };
       expect(hiddenAncestor(screen.getByRole('button', { name: 'All (6)' }))).toBeNull();
       expect(hiddenAncestor(screen.getByTitle('Toggle row density'))).toBeNull();
-      expect(screen.getByRole('group', { name: 'Schedule type' }).className.split(/\s+/)).toContain('w-full');
-      expect(screen.getByRole('button', { name: 'Bills (3)' }).className.split(/\s+/)).toContain('flex-1');
+      expect(hiddenAncestor(screen.getByRole('button', { name: 'Bills (3)' }))).toBeNull();
     });
 
     it('is absent in calendar view, which has no rows to tighten', async () => {
@@ -1039,6 +1159,20 @@ describe('BillsPage', () => {
       await waitFor(() => {
         expect(screen.getByTestId('override-editor')).toBeInTheDocument();
       });
+    });
+
+    it('opens the editor on the bill as reloaded since its date picker opened', async () => {
+      const paycheque = (lineId: string) => ({ id: 'st-1', name: 'Paycheque', amount: 2436, currencyCode: 'USD', frequency: 'MONTHLY', nextDueDate: '2026-02-15', isActive: true, isTransfer: false, isSplit: true, splits: [{ id: lineId, categoryId: 'cat-ei', amount: -64 }] });
+      mockGetOverrideByDate.mockResolvedValue(null);
+      mockGetAll.mockResolvedValue([paycheque('old-line')]);
+      render(<BillsPage />);
+      fireEvent.click(await screen.findByTestId('edit-occurrence-st-1'));
+      await screen.findByTestId('date-picker');
+      // Saving a bill gives its lines new ids, which the deductions are named by.
+      mockGetAll.mockResolvedValue([paycheque('new-line')]);
+      await act(async () => notifyAiAction());
+      fireEvent.click(screen.getByTestId('pick-date'));
+      expect(await screen.findByTestId('override-editor')).toHaveAttribute('data-lines', 'new-line');
     });
 
     it('closes date picker when close is clicked', async () => {
@@ -1754,7 +1888,7 @@ describe('BillsPage', () => {
   });
 
   describe('Filter panel', () => {
-    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+    beforeEach(() => useFilterPanelStore.setState({ open: false, sections: [] }));
 
     it('opens from the Filters button, with the schedule types in it', async () => {
       render(<BillsPage />);
@@ -1825,6 +1959,44 @@ describe('BillsPage', () => {
       expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 6 of 6 bills and deposits');
       fireEvent.click(screen.getByRole('button', { name: 'Bills (3)' }));
       expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 3 of 6 bills and deposits');
+    });
+
+    it('leaves the schedules of the accounts that match', async () => {
+      localStorage.setItem('monize-bills-account-types', '["LOAN"]');
+      render(<BillsPage />);
+      expect(await screen.findByText('No bills or deposits match these filters')).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: '1 filter applied' })).toHaveTextContent('Accounts: Loan');
+    });
+
+    it('finds a schedule on a closed account and one on a brokerage account', async () => {
+      const account = (id: string, rest: object) => ({ id, name: id, accountType: 'CHEQUING', isClosed: false, ...rest });
+      // As the server answers: closed accounts only when they are asked for.
+      mockGetAllAccounts.mockImplementation(async (includeInactive?: boolean) =>
+        [
+          account('closed', { isClosed: true }),
+          account('b', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c' }),
+          account('c', { accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b' }),
+        ].filter((a) => includeInactive || !a.isClosed),
+      );
+      const [first, second, ...others] = mockScheduledTransactions;
+      mockGetAll.mockResolvedValue([{ ...first, accountId: 'closed' }, { ...second, accountId: 'b' }, ...others]);
+      localStorage.setItem('monize-bills-account-status', '"closed"');
+      const { unmount } = render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(first.name)).toBeInTheDocument();
+      unmount();
+
+      localStorage.setItem('monize-bills-account-status', '""');
+      localStorage.setItem('monize-bills-account-types', '["INVESTMENT"]');
+      render(<BillsPage />);
+      await waitFor(() => expect(screen.getByText(/^Showing/)).toHaveTextContent('Showing 1 of 6'));
+      expect(screen.getByText(second.name)).toBeInTheDocument();
+    });
+
+    it('does not wait for the institutions, which only the filters name', async () => {
+      mockGetAllInstitutions.mockReturnValue(new Promise(() => {}));
+      render(<BillsPage />);
+      expect(await screen.findByText('Rent')).toBeInTheDocument();
     });
 
     it('exports the list as drawn to CSV', async () => {

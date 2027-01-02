@@ -21,8 +21,10 @@
     "filterAll": "全部（{count}）",
     "filterBills": "账单（{count}）",
     "filterDeposits": "存款（{count}）",
+    "filterTransfers": "转账（{count}）",
     "chipBills": "账单",
-    "chipDeposits": "存款"
+    "chipDeposits": "存款",
+    "chipTransfers": "转账"
   },
   "form": {
     "titleNew": "新建定期交易",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, other {显示 # 笔账单和存款}}",
-    "noMatch": "没有符合这些筛选条件的账单或存款"
+    "noMatch": "没有符合这些筛选条件的账单或存款",
+    "noMatchBody": "要重新看到它们：",
+    "count": "{count, plural, other {# 笔账单和存款}}"
+  },
+  "whatIf": {
+    "title": "如果……会怎样？",
+    "description": "试着更改您的账单和存款，并在预测中查看结果。在您应用之前，不会保存任何内容。",
+    "loanHint": "想为贷款或房贷多还一些？账户页面上的提前还款模拟器会显示您能节省的时间和利息。",
+    "loanLinks": "您的贷款和房贷",
+    "changeCount": "{count, plural, one {# 项更改} other {# 项更改}}",
+    "empty": "更改现有的账单或存款，或添加您正在考虑的项目。上方的预测会用第二条线显示结果。",
+    "delegate": "只有这些账单的所有者才能应用方案。在您的权限允许的范围内，您仍可在下方列表中编辑账单。",
+    "unknownAccount": "已不存在的账户",
+    "actions": {
+      "changeBill": "更改账单",
+      "addNew": "添加新项目",
+      "add": "添加到方案",
+      "save": "保存更改",
+      "edit": "编辑",
+      "remove": "移除",
+      "clear": "清空方案",
+      "review": "检查并应用"
+    },
+    "scope": {
+      "one": "一次付款",
+      "several": "多次付款",
+      "onwards": "此次及以后"
+    },
+    "drop": {
+      "one": "跳过这次付款",
+      "several": "跳过这几次付款",
+      "onwards": "从这次付款起停止"
+    },
+    "type": {
+      "bill": "账单",
+      "deposit": "存款",
+      "transfer": "转账"
+    },
+    "fields": {
+      "bill": "账单或存款",
+      "billPlaceholder": "选择账单或存款",
+      "payment": "付款",
+      "firstPayment": "起始付款",
+      "paymentOption": "{date}：{amount}",
+      "howMany": "持续多久",
+      "unit": "单位（次数或月数）",
+      "unitPayments": "次",
+      "unitMonths": "个月",
+      "scope": "要更改的付款",
+      "direction": "收入或支出",
+      "newAmount": "新金额",
+      "amountVaries": "金额不同",
+      "newDate": "新日期",
+      "newFirstDate": "首次付款日期",
+      "days": "推迟天数（提前请填负数）",
+      "frequency": "频率",
+      "type": "要添加的内容",
+      "name": "名称",
+      "amount": "金额",
+      "account": "账户",
+      "fromAccount": "来源账户",
+      "toAccount": "目标账户",
+      "accountPlaceholder": "选择账户",
+      "date": "日期",
+      "startDate": "首次付款日期",
+      "payments": "付款次数",
+      "paymentsPlaceholder": "不限次数",
+      "category": "分类（可选）",
+      "categoryPlaceholder": "选择分类"
+    },
+    "entryProblem": {
+      "bill": "请选择账单或存款。",
+      "payment": "请选择一次尚未发生的付款。",
+      "nothing": "目前还没有任何变化。请更改金额、日期或频率，或勾选复选框。",
+      "count": "请输入付款次数或月数。",
+      "tooMany": "一项更改最多涵盖 120 次付款。请输入较小的数字。",
+      "days": "一次付款最多可移动 366 天。",
+      "datePast": "请选择今天或之后的日期。",
+      "dateOverlap": "此前的付款仍会发生。请选择其中最后一次之后的日期。",
+      "dateFar": "一次付款最多可移动 366 天。",
+      "daysPast": "这样会有付款早于今天。请输入其他天数。",
+      "clash": "方案中已有对此项的更改：{when}。请编辑那项更改。",
+      "full": "一个方案最多包含 {max} 项更改。请先移除一项。",
+      "name": "请输入名称。",
+      "account": "请选择账户。",
+      "toAccount": "请选择资金转入的账户。",
+      "sameAccount": "请选择两个不同的账户。",
+      "amount": "请输入大于零的金额。",
+      "payments": "请输入 1 到 999 之间的付款次数，留空则不限次数。"
+    },
+    "list": {
+      "label": "此方案中的更改",
+      "switch": "包含 {name}，{when}",
+      "edit": "编辑 {name}，{when}",
+      "remove": "移除 {name}，{when}"
+    },
+    "remove": {
+      "title": "移除更改",
+      "one": "要从方案中移除此更改吗：{name}，{when}？您的实际账单和存款保持不变。",
+      "all": "{count, plural, other {要从方案中移除全部 # 项更改吗？您的实际账单和存款保持不变。}}"
+    },
+    "when": {
+      "one": "{date} 的付款",
+      "several": "{count, plural, one {# 次付款} other {# 次付款}}，{from} 至 {to}",
+      "onwards": "自 {date} 起",
+      "once": "单次，{date}",
+      "repeating": "{frequency}，自 {date} 起",
+      "repeatingTimes": "{frequency}，自 {date} 起，{count, plural, one {# 次付款} other {# 次付款}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount}，原为 {was}",
+      "skipped": "跳过",
+      "stops": "停止",
+      "movedTo": "改到 {date}",
+      "daysLater": "{count, plural, one {推迟 # 天} other {推迟 # 天}}",
+      "daysEarlier": "{count, plural, one {提前 # 天} other {提前 # 天}}",
+      "firstDate": "首次付款：{date}",
+      "frequency": "重复：{frequency}",
+      "newBill": "新账单 {amount}，从 {account} 支付",
+      "newDeposit": "新存款 {amount}，存入 {account}",
+      "newTransfer": "新转账 {amount}，从 {account} 转至 {to}"
+    },
+    "chart": {
+      "scenario": "更改后",
+      "baseline": "按当前计划",
+      "difference": "差额",
+      "onDate": "{date}",
+      "before": "更改前 {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "此方案的问题",
+      "goodLabel": "此方案解决的问题",
+      "worse": "<account></account> 将进一步低于零，于 {date} 降至 {amount}，而不是 {before}。",
+      "solved": "<account></account> 不再低于零。",
+      "clear": "按这些更改，没有账户会低于零。"
+    },
+    "withheld": {
+      "baseline": "预测本身无法显示，因此无从与您的更改进行比较。原因见上方图表。",
+      "loan": "{names} 用于偿还此图表中的贷款，而更改后的付款能减少多少欠款，只有在保存后才能得知。要查看更改的影响，请改为显示付款的账户。",
+      "missingRates": "您的更改无法以 {displayCurrency} 显示：{currencies} 没有可用汇率。请添加汇率，或显示单一货币的账户。",
+      "crossCurrency": "无法显示您的更改：{names} 会转入另一种货币的账户，到账金额要到付款过账时才能确定。请改为显示付款账户。",
+      "unknownAmounts": "无法显示您的更改：{names} 在这些账户上的变动金额无法提前得知。请在方案中为其填写金额，或显示其他账户。"
+    },
+    "notice": {
+      "gone": {
+        "deleted": "此账单已不存在。",
+        "inactive": "此账单处于非活跃状态，因此更改不起作用。",
+        "accountClosed": "其使用的账户已关闭，因此更改不起作用。",
+        "noPayments": "这些付款都已不再待处理。",
+        "datedPayment": "设定了新日期的那次付款已不再待处理，因此更改不起作用。请编辑此更改，选择另一次付款。"
+      },
+      "someGone": "{count, plural, one {其中 # 次付款已不再待处理，未计入。} other {其中 # 次付款已不再待处理，未计入。}}",
+      "laterThanPeriod": "它在所示时段之后才开始。请选择更长的时段以查看。",
+      "noEffect": "它不影响所显示的账户。"
+    },
+    "apply": {
+      "title": "检查并应用",
+      "description": "勾选的更改会一并保存到您的实际账单和存款中。只要有一项无法保存，就都不会保存。不会过账任何交易。",
+      "submit": "{count, plural, =0 {应用} one {应用 # 项更改} other {应用 # 项更改}}",
+      "done": "{count, plural, one {已应用 # 项更改} other {已应用 # 项更改}}",
+      "failed": "无法应用方案。未做任何更改。",
+      "unconfirmed": "服务器没有给出明确答复，因此方案可能已保存，也可能没有。您的账单已重新加载：再次应用之前请先核对。",
+      "laterSkips": "{count, plural, one {# 次付款还没轮到，因此会以零金额保留，不会自动过账，到期时会提示您跳过。} other {# 次付款还没轮到，因此会以零金额保留，不会自动过账，到期时会提示您跳过。}}",
+      "heldEarlier": "{count, plural, other {此前的 # 次付款会保留现在的金额，并保存为已编辑的付款。}}",
+      "keptEdits": "{count, plural, one {您编辑过的 # 次付款会保留各自的金额。} other {您编辑过的 # 次付款会保留各自的金额。}}",
+      "droppedEdits": "{count, plural, one {# 次已编辑的付款不再符合计划，将被移除。} other {# 次已编辑的付款不再符合计划，将被移除。}}",
+      "endsEstimate": "此账单将不再估算，改用此金额。",
+      "needs": {
+        "bill": "此金额需要在账单中完成更改；打开账单时，金额会预先填好。",
+        "payment": "此金额需要在该次付款中完成更改；打开时，金额会预先填好。每次付款需逐一处理。"
+      },
+      "open": {
+        "bill": "打开账单",
+        "payment": "打开付款"
+      },
+      "notYet": {
+        "laterPattern": "新的日期或频率只能从下一次付款起保存。等轮到这次付款时再来操作。",
+        "laterAmount": "此账单只能从下一次付款起采用新金额。等轮到这次付款时再来操作。",
+        "laterEstimate": "估算账单只能从下一次付款起采用固定金额。等轮到这次付款时再来操作。",
+        "laterSkip": "贷款或投资只能跳过下一次付款。等轮到这次付款时再来操作。",
+        "datePast": "新日期已过。请编辑此更改，选择今天或之后的日期。",
+        "needsOther": "应用此方案中的另一项更改后，日程中才会有这次付款。",
+        "unknownRate": "没有 {from} 兑 {to} 的汇率，因此无法将新金额填为总额。请在“货币”页面添加汇率。",
+        "category": "其分类已不存在或不再适用。请编辑此更改，选择其他分类。"
+      }
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, act, within } from '@/test/render';
+import type { AccountPick } from '@/hooks/useAccountPick';
 import { CashFlowSankeyReport, SANKEY_STORAGE_KEYS } from './CashFlowSankeyReport';
 import { SankeyNodeShape, sankeyNodeHref, sankeyTooltipItem } from './CashFlowSankeyDiagram';
 import type {
@@ -55,12 +56,12 @@ vi.mock('@/components/ui/DateRangeSelector', () => ({
 }));
 
 vi.mock('@/components/reports/ReportAccountMultiSelect', () => ({
-  ReportAccountMultiSelect: ({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) => (
-    <div data-testid="scope-value" data-value={value.join(',')}>
-      <button data-testid="scope-picker" onClick={() => onChange(['acc-savings'])}>
+  ReportAccountMultiSelect: ({ pick }: { pick: AccountPick }) => (
+    <div data-testid="scope-value" data-value={pick.choice.accountIds.join(',')}>
+      <button data-testid="scope-picker" onClick={() => pick.onChange({ accountIds: ['acc-savings'] })}>
         Accounts
       </button>
-      <button data-testid="scope-clear" onClick={() => onChange([])}>
+      <button data-testid="scope-clear" onClick={() => pick.onChange({ accountIds: [] })}>
         Clear
       </button>
     </div>

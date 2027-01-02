@@ -141,6 +141,14 @@ describe('formatNumberForEdit', () => {
     expect(formatNumberForEdit(0, 2, PL)).toBe('0,00');
     expect(formatNumberForEdit(undefined, 2, PL)).toBe('');
   });
+
+  it('drops trailing zeros on request, never those of a whole number', () => {
+    expect(formatNumberForEdit(3.3, 4, EN, true)).toBe('3.3');
+    expect(formatNumberForEdit(3.305, 4, PL, true)).toBe('3,305');
+    expect(formatNumberForEdit(100, 4, EN, true)).toBe('100');
+    expect(formatNumberForEdit(100, 0, EN, true)).toBe('100');
+    expect(formatNumberForEdit(0, 4, EN, true)).toBe('0');
+  });
 });
 
 describe('normalizeExpression', () => {

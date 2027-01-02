@@ -10,7 +10,10 @@ import { BackupService } from "../backup.service";
 import { tr } from "../../i18n/translate";
 import { encryptBackup } from "../backup-crypto.util";
 import { applyJsonbHandler } from "./support-backup-jsonb";
-import { scrubSavedFilterIds } from "./support-backup-saved-filters";
+import {
+  scrubSavedFilterIds,
+  scrubWidgetFilterIds,
+} from "./support-backup-saved-filters";
 import { collectRowIdRemap, deepRemapIds } from "../backup-id-remap.util";
 import {
   dedupeMaskedText,
@@ -369,8 +372,8 @@ export class SupportBackupService {
     // security_prices, security_splits) are targets of no exported FK -- so
     // skip it.
     const couldDangle = trimmedByDate || scopedByAccount || disabled.length > 0;
-    return scrubSavedFilterIds(
-      couldDangle ? scrubDanglingRefs(tables) : tables,
+    return scrubWidgetFilterIds(
+      scrubSavedFilterIds(couldDangle ? scrubDanglingRefs(tables) : tables),
     );
   }
 

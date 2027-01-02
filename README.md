@@ -4,7 +4,7 @@
 
 # Monize
 > [!CAUTION] 
-> This project is 100% written by AI. I've done practically zero manual changes. I am not a programmer by trade, but have dabbled in various languages over the years. This gives me high-level awareness on coding practices, but **I AM NOT SKILLED IN THE LANGUAGES USED IN THIS PRODUCT**. I have spent months prompting Claude Code for features, updates, fixes and tweaks. I have taken steps to ensure this is secure as it can be, given the constraints. I've performed numerous security audits (both AI-prompted and 3rd party) and have implemented best-practice security measures as much as I can (including 2FA and OIDC support). Every build must pass NPM audits and security scans before publishing. However, I can't personally guarantee the security of this code. **YOU HAVE BEEN WARNED**. 
+> This project is 100% written by AI. I've done practically zero manual changes. I am not a programmer by trade, but have dabbled in various languages over the years. I've worked in the software field for more than 30 years. This gives me high-level awareness on coding practices and security practices, but **I AM NOT SKILLED IN THE LANGUAGES USED IN THIS PRODUCT**. I have spent months prompting Claude Code for features, updates, fixes and tweaks. I take great care in maintaining a secure framework and never take security for granted.  I've performed numerous security audits (both AI-prompted and 3rd party) and have implemented best-practice security measures as much as I can (including 2FA and OIDC support). Every build must pass NPM audits and security scans before publishing. Every package is monitored and updated whenever a vulnerability is detected. However, as with any software package out there, I make no claims as to the overall security of this software. **YOU HAVE BEEN WARNED**. 
 
 <div align="center">
 <table>
@@ -567,7 +567,10 @@ cp .env.example .env
    - `POSTGRES_PASSWORD` - secure database password
    - `JWT_SECRET` - generate with `openssl rand -base64 32`
    - `ENCRYPTION_KEY` - generate with `openssl rand -hex 32`
-   - `PUBLIC_APP_URL` - your public frontend URL
+   - `PUBLIC_APP_URL` - the address you open Monize at in the browser, with
+     its scheme and port: `https://money.example.com` behind a reverse proxy,
+     `http://192.168.1.20:3001` on a LAN. If it does not match, the pages load
+     but creating an account and signing in are refused
    - `DISABLE_HTTPS_HEADERS=true` - required whenever Monize is reached over
      plain `http://`, as in the `http://localhost:3001` address below (see
      [Plain HTTP](#plain-http))
@@ -677,7 +680,7 @@ npm run dev
 | `POSTGRES_PASSWORD` | Database password | `secure-password` |
 | `JWT_SECRET` | JWT signing key (min 32 random chars; the server will not start without it). A published placeholder or typed pattern still starts but is reported to administrators. Changing it later stops authenticator (2FA) codes from working: see [Changing JWT_SECRET](docs/backend/modules-and-runtime.md#changing-jwt_secret) | `openssl rand -base64 32` |
 | `ENCRYPTION_KEY` | Encrypts AI provider keys, emergency-access credentials, each user's backup key and the Web Push and OIDC signing keys (min 32 chars; the server will not start without it). Keep it safe and keep it unchanged -- losing it makes every stored secret unreadable. Formerly `AI_ENCRYPTION_KEY`, which is still accepted | `openssl rand -hex 32` |
-| `PUBLIC_APP_URL` | Public frontend URL | `https://money.example.com` |
+| `PUBLIC_APP_URL` | The address Monize is opened at in the browser (scheme, host and port). Creating an account, signing in and every other change are refused from an address that is neither this nor in `CORS_ORIGIN` | `https://money.example.com` |
 
 ### Optional Variables
 

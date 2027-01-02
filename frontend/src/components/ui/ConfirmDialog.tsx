@@ -1,5 +1,6 @@
 'use client';
 
+import type { KeyboardEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ExclamationCircleIcon,
@@ -20,6 +21,12 @@ interface ConfirmDialogProps {
   onCancel: () => void;
   /** When true, integrates with browser history so the back button cancels. */
   pushHistory?: boolean;
+  /**
+   * Set where a menu or a picker asks: the dialog is drawn over it, and a press
+   * or an Escape in the dialog does not reach it, which would close it and take
+   * the question away before it is answered.
+   */
+  overMenu?: boolean;
 }
 
 export function ConfirmDialog({
@@ -32,6 +39,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   pushHistory = false,
+  overMenu = false,
 }: ConfirmDialogProps) {
   const t = useTranslations('common');
   const resolvedConfirmLabel = confirmLabel ?? t('confirmDialog.confirm');
@@ -52,13 +60,15 @@ export function ConfirmDialog({
   };
   const Icon = icons[variant];
 
-  return (
+  const dialog = (
     <Modal
       isOpen={isOpen}
       onClose={onCancel}
       maxWidth="md"
       className="p-6"
       pushHistory={pushHistory}
+      overMenus={overMenu}
+      label={title}
     >
       <div className="flex items-start">
         <div
@@ -83,5 +93,20 @@ export function ConfirmDialog({
         </Button>
       </div>
     </Modal>
+  );
+  if (!overMenu) return dialog;
+
+  // The dialog is portalled, but React bubbles its events through here, before
+  // the listeners menus keep on the document.
+  const keepEscape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    onCancel();
+  };
+  return (
+    <div className="contents" onMouseDown={(event) => event.stopPropagation()} onKeyDown={keepEscape}>
+      {dialog}
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { BondPriceService } from "@/bonds/bond-price.service";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { RateHistoryCatchUpService } from "@/currencies/rate-history-catch-up.service";
 import { BackupService } from "@/backup/backup.service";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -62,6 +63,7 @@ describe("Support backup (integration)", () => {
         // everything else here: the point of an integration suite is that the
         // wiring is the thing under test.
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         // The restore's bond price recompute is not under test here.
         {
@@ -389,6 +391,51 @@ describe("Support backup (integration)", () => {
     );
     expect(payee.name).toBe("Bi*****ka");
     expect(payee.notes).toBeNull();
+  });
+
+  it("carries a term deposit without its contract number, its principal scaled", async () => {
+    const userA = await createTestUserDirect(dataSource);
+    const userB = await createTestUserDirect(dataSource);
+    const accountId = randomUUID();
+    await dataSource.query(
+      `INSERT INTO accounts (id, user_id, account_type, name, currency_code, opening_balance, current_balance)
+       VALUES ($1, $2, 'SAVINGS', 'Sample deposit', 'USD', 10000, 10000)`,
+      [accountId, userA.id],
+    );
+    await dataSource.query(
+      `INSERT INTO term_deposits (user_id, account_id, contract_number, principal, annual_rate, maturity_date)
+       VALUES ($1, $2, 'SAMPLE-001', 10000, 3.5, '2027-09-24')`,
+      [userA.id, accountId],
+    );
+
+    const { buffer } = await withUserContext(userA.id, () =>
+      supportService.generate(userA.id, {
+        multiplier: 2.5,
+        password: PASSWORD,
+      }),
+    );
+    await withUserContext(userB.id, () =>
+      backupService.restoreData(userB.id, {
+        compressedData: buffer,
+        password: PASSWORD,
+      }),
+    );
+
+    expect(
+      await dataSource.query(
+        `SELECT contract_number, principal::float AS principal,
+                annual_rate::float AS rate, maturity_date::text AS matures
+           FROM term_deposits WHERE user_id = $1`,
+        [userB.id],
+      ),
+    ).toEqual([
+      {
+        contract_number: null,
+        principal: 25000,
+        rate: 3.5,
+        matures: "2027-09-24",
+      },
+    ]);
   });
 
   it("keeps colliding masked names distinct so every row still restores", async () => {

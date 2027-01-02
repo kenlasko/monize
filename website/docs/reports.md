@@ -1,6 +1,6 @@
 # Reports
 
-Monize includes 49 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
+Monize includes 50 built-in reports across 10 categories, plus custom report builders for your transactions and your investment holdings.
 
 ---
 
@@ -59,7 +59,35 @@ Beside the buttons, the selected period is shown between two arrows, for example
 
 ### Account Selection
 
-Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. Choose **All Accounts** to see transactions across accounts.
+Reports that can be limited to some of your accounts have an accounts selector. Monize remembers your selection for each report between visits, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. In **Spending by Category**, **Income by Source**, **Income vs Expenses** and **Cash Flow**, opening Transactions from the report carries over the selected accounts. **All Accounts** covers every account, including any you open later. **Select all** means the same: every box is ticked, and the figures are those of **All Accounts**. The cash flow forecast and the Cash Flow Sankey start from only some of your accounts, so there **Select all** ticks each account in the list; so do the places that [keep a fixed list](#saved-account-filters).
+
+To choose accounts by what they are instead of one by one, open the selector and click **Filter**, between **Select all** and **Clear**. A line of choices opens above the accounts: **Institution**, **Type**, **Tax** and **Status**. Only the ones that tell your accounts apart are listed. Click one to see what it offers: as many institutions or types as you want, and one answer for the tax treatment and the status, each with how many accounts it leaves.
+
+![The account selector with its Filter line open and Credit Card chosen](images/account-picker-filter.png)
+
+- Every account that matches is ticked and the list shortens to them. An account you open later joins by itself if it matches
+- Untick one of them and the report covers only the accounts left ticked; tick it again, before you close the selector, to go back to every match
+- Untick the last one and nothing changes yet: the filter stays and the report keeps its last figures until you tick an account. To cover every account again, click **Clear**
+- The search box looks through every account. One that the filter leaves out is listed under **Not in this filter**, and ticking it drops the choices and keeps the accounts you ticked
+- Only the accounts the selector lists can match. Most reports and widgets list your open accounts, so there an account leaves the filter when you close it. **All Accounts** still counts its history, and [Transactions](transactions.md) and [Investments](investments.md) list closed accounts too
+- **Show the other accounts** brings the rest of the list back. Ticking one of those drops the choices and keeps the accounts you ticked
+- When nothing matches, the selector reads **No accounts** and the report is empty; it never falls back to all of them
+- **Clear** goes back to **All Accounts**
+
+### Saved Account Filters
+
+A set of accounts you use often can be kept under a name and used in every account selector: reports, dashboard widgets, the [Investments](investments.md) page and the cash flow forecast.
+
+- To save one, choose the accounts, by **Filter** or by ticking at least two, then click **Save as account filter** at the bottom of the selector, type a name and choose **Save**. You can also save one from the **Accounts** section of the filter panel on [Transactions](transactions.md#saved-filters) and [Bills & Deposits](bills-and-deposits.md#filtering)
+- Saved filters are listed at the top of the selector with the number of accounts each covers. Click one to use it, and click it again to take it off
+- To change one, use it, change the accounts, then click **Save as account filter** and choose **Update** with its name on it. Every report and widget that uses it follows
+- **Delete**, at the bottom of the selector, removes the one in use after asking you to confirm. Reports and widgets that used it keep the accounts it covered when you last opened them
+
+![The account selector with two saved account filters, one of them in use](images/account-picker-saved.png)
+
+Some places keep a fixed list of accounts: transaction rules, custom and investment reports, Monte Carlo scenarios and the GEM strategy. There a filter ticks the accounts that match now, and an account you open later is not added. Transaction rules and custom reports list the holdings and the cash of an investment account separately, so a filter saved there names only the ones you ticked.
+
+Account filters are kept with your account, so they are the same on all your devices and are part of your [backups](backup-and-restore.md). They are not shown while you act for another person.
 
 ### Filtering from Reports to Transactions
 
@@ -225,7 +253,7 @@ Beyond the reports above, each loan, mortgage, and line of credit has a dedicate
 
 ### Investment Reports
 
-Monize includes 13 investment reports for comprehensive portfolio analysis.
+Monize includes 14 investment reports for comprehensive portfolio analysis.
 
 | Report | Description |
 |--------|-------------|
@@ -234,7 +262,8 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 | **Sector Weightings** | Analyze portfolio sector exposure from individual stocks and ETFs, with drill-down showing direct stock vs ETF exposure per sector |
 | **Realized Gains & Losses** | Track realized gains and losses from sold securities for tax planning and performance review, with proceeds, cost basis, and transaction counts. The summary is grouped by security, or by date in months or years (Monize picks months or years from how long the period is, and you can switch); the grouping sits on its own row under the account and date selectors, and the **Bar**/**Table** switch stays beside the refresh and export buttons. A sale's proceeds and a purchase's cost basis are after the fees and taxes on them; a fee or tax that you gave an Expense category also appears in the [category reports](#investment-fees-taxes-and-income-in-category-reports) |
 | **Portfolio Value Over Time** | Visualize total investment portfolio value with historical trends, period returns, and portfolio breakdown. Offers a Total view and a **By-security** stacked-area view (each holding plus a cash band and a rolled-up "other securities" band), a per-security **table view**, **CSV export**, and works across **intraday 1D/1W/1M** ranges as well as longer periods. Like the Investments page chart, it separates the **Value Change** from the **Investment Result**, which leaves out your deposits and withdrawals. |
-| **Investment Transaction History** | Complete history of all investment transactions with filtering by action type (buy, sell, dividend, etc.), account, and date. Each transaction shows its quantity, price, **Fees/Taxes** and total |
+| **Investment Transaction History** | Complete history of all investment transactions with filtering by action type (buy, sell, dividend, etc.), account, and date. Each transaction shows its quantity, price, **Fees/Taxes** and total; a CD or bond redemption's total includes the accrued interest paid with it |
+| **Asset Allocation** | See what makes up each slice of your current portfolio, **by security**, **by asset class** or **by country** (see below) |
 | **Security Type Allocation** | View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into individual holdings |
 | **Geographic/Exchange Allocation** | Analyze portfolio geographic exposure by region, by exchange, or by country (looking through funds to their holdings, with uninvested account cash as **Cash**), with bar chart and pie chart views |
 | **Dividend Yield & Growth** | Track portfolio dividend yield, per-security yields, year-over-year growth, and payment frequency analysis |
@@ -250,6 +279,24 @@ Monize includes 13 investment reports for comprehensive portfolio analysis.
 A security's **Fees and taxes** figure adds up the lines of each investment transaction, and a gain is after them. The income an investment report shows, such as a dividend in **Dividend Yield & Growth** or **Security Performance**, is what the security paid, before the taxes withheld from it; a gain or a return is measured on what was deposited, because the tax withheld from a dividend never arrived.
 
 Investment reports have a **Refresh** button beside the export button to fetch the latest security prices first.
+
+#### Asset Allocation Report
+
+The **Asset Allocation** report shows your current portfolio three ways: **By security**, **By asset class** and **By country**. It opens from the Reports page, or from a slice of the [Asset Allocation chart](investments.md#asset-allocation) on the Investments page, which opens that slice for the same accounts.
+
+![The Asset Allocation report, with a class opened](images/report-asset-allocation.png)
+
+Click a slice, on the chart or in the list under it, to see what makes it up:
+
+- **By security** lists the accounts that hold the security. **Cash** lists your cash accounts.
+- **By asset class** and **By country** list the securities in the slice. A fund that is split between several shows only the **Portion** that counts here, beside its **Full value** and the **% counted**. The uninvested cash in your investment accounts is listed under **Cash**.
+- **Other** opens into **Smaller slices**, which you can open in turn, and **Not classified**, which says why each security is there: for example, no split is saved on it, or its split adds up to less than 100%.
+
+The items in a slice always add up to it. Your own names for countries and regions are kept as you typed them.
+
+Values are in your reporting currency at the current exchange rate. If a holding has no price, or no exchange rate, the report shows the **Known Value** instead of the total and names what is missing. When your investment cash is a net debt, it is noted under the total rather than drawn. **By security** also leaves out short positions and names them.
+
+Choose accounts at the top; the report remembers them for next time. Accounts that came with a link from the Investments page apply to that visit only. Export to **CSV** for every item in every slice, or to **PDF** for the chart, the slices, and the items of the slice you have open.
 
 #### Monte Carlo Simulation
 
@@ -422,7 +469,7 @@ In a **Category** condition, *Uncategorized* matches transactions and split line
 
 Two settings under **Aggregation Options** can still leave these out. Transfers are read only with **Include transfers** ticked. A **Category Type** of **Income** or **Expense** leaves out everything with no category, and also transfers that have no category or a Transfer category. When you choose *Uncategorized*, *Transfers* or a Transfer category in a filter, the builder ticks **Include transfers** for transfers and sets **Category Type** to **All** where the current type would leave your choice out. You can change either setting afterwards. A report you saved earlier keeps its settings, so if it comes up empty, edit it: set **Category Type** to **All**, and tick **Include transfers** if you want transfers.
 
-A **Payee** condition can match every payee but a few: click **Select All** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it; with every payee unticked it reads **Only transactions with no payee**. Opening Transactions from the report carries a list of up to 315 accounts, categories, payees or tags; a longer list is left off, so the Transactions page then shows more than the report.
+A **Payee** condition can match every payee but a few: click **Select all** with the search box empty, then untick the payees to leave out. The condition reads **All payees except** and the number left out, and transactions with no payee still match it; with every payee unticked it reads **Only transactions with no payee**. Opening Transactions from the report carries a list of up to 315 accounts, categories, payees or tags; a longer list is left off, so the Transactions page then shows more than the report.
 
 Under the filter groups, **Category groups** limits the report to the groups you tick. **No group** matches lines whose category has no group, and lines with no category. A category with no group of its own counts as being in its parent's group. This filter applies together with every filter group above it, so a line must satisfy both.
 

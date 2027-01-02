@@ -302,7 +302,7 @@ The preference matrix chooses which channel carries each kind of notification, a
 | **Account balances** | Balance thresholds and watched accounts |
 | **Investment value** | Portfolio movement (see below) |
 | **Strategy signals** | Signals from investment strategies |
-| **Bank connections** | A [bank sync](#bank-sync) consent that is about to expire or has expired, a daily sync that failed, or possible duplicates a daily sync held back for you |
+| **Bank connections** | A [bank sync](#bank-sync) consent that is about to expire or has expired, a daily sync that failed, or possible duplicates a daily sync held back for you. The last two [open the account](#from-a-notification) they are about |
 | **Bank sync results** | The outcome of each daily bank sync |
 | **Email receipts** | Activity from your [email receipts](email-receipts.md) mailbox |
 | **Bonds** | Government bond events: maturity in 14 days, interest paid, a new rate period, a matured series with no redemption, a rate change |
@@ -511,15 +511,43 @@ If the bank calls an account a card but the Monize account is not a credit card 
 
 ### Previewing and Syncing
 
-The first import of a newly linked account is always confirmed from a **Preview**: every row the bank reports, with what Monize would do with it -- **New**, **Already imported**, **Refused** (with the reason, such as no date or another currency), **Pending**, or **Before the start date** -- and the payee and category after your rules. Expand a row to see which rules match it and the bank's operation type. Untick a row to skip it this time, or add it to the **Exceptions** so it is never imported. The preview also compares the bank's balance with the Monize balance after the import. Nothing is written until you click **Import**.
+The first import of a newly linked account is always confirmed from a **Preview**: every row the bank reports, with what Monize would do with it -- **New**, **Possible duplicate**, **Already imported**, **Refused** (with the reason, such as no date or another currency), **Pending**, or **Before the start date** -- and the payee and category after your rules. Expand a row to see which rules match it and the bank's operation type. Nothing is written until you click **Import**. Changing an account's Monize account or its start date asks for a preview again.
 
-After that, **Sync now** on an account, or **Sync all** for the connection, fetches new rows. Each connection can also:
+For each new row you choose:
+
+- **Import** it (the box is ticked)
+- **Skip now** (untick it) -- it waits for your decision, and no sync imports it until you make one
+- **Add to exceptions** -- it is never imported
+
+The preview compares the bank's balance with the **Monize balance after the import**, and both the balance and the difference follow your choices. Closing the dialog after you changed something asks first.
+
+After the first import, **Sync now** on an account, or **Sync all** for the connection, fetches new rows and imports them. Each connection can also:
 
 - **Sync automatically once a day**
 - **Notify after the daily sync** -- after every sync, only when transactions were imported, or never (see the **Bank sync results** category under [Notifications](#how-to-notify-me))
 - **Tag transactions with the bank's operation type**, such as *Card payment* or *Incoming transfer*, so rules and reports can use it
 
 A row arrives once: a transaction you delete in Monize is not imported again by a later sync.
+
+### Reviewing Rows That Wait
+
+A row waits when you left it with **Skip now**, or when a sync held it as a [possible duplicate](#possible-duplicates). The account keeps syncing: every other row is imported, and the waiting ones are left alone however long you take. The account shows **Needs review** with the number of waiting rows, and a **Review** button.
+
+![A linked bank account with rows that need review](images/bank-sync-needs-review.png)
+
+**Review** lists only the rows that need a decision, possible duplicates first. The other new rows of the same download need none: they are imported when you confirm, and the review says how many there are. If the bank no longer lists a waiting row, the review says so, and confirming takes it out. If more rows wait than one read of the bank can cover, the review says that more remain and shows them once these are decided.
+
+![The review of the rows that wait for a decision](images/bank-sync-review.png)
+
+<a id="downloaded-transactions"></a>
+
+#### Downloaded Transactions
+
+**Downloaded transactions** on a linked account lists what the last download from the bank held and what happened to each row: **Imported**, **Merged**, **Kept existing**, **Replaced existing**, **Already in Monize**, **Exception**, **Waiting for your decision**, **Not imported yet**, **Refused** or **Before the start date**. It is read-only and asks the bank nothing, so it uses no SimpleFIN request. Its one action is **Remove from exceptions**, after which the row waits for your decision again, or is offered in the first import's preview.
+
+To show this list, Monize keeps what the last download of each linked account held, for both Enable Banking and SimpleFIN, encrypted on your server and never in a backup. There is no time limit: it stays until the next download replaces it, or until you unlink the account, link it elsewhere, disconnect the bank (for SimpleFIN, **Stop syncing** or **Remove SimpleFIN from Monize**) or delete your data.
+
+![The downloaded transactions of a bank account and what happened to each](images/bank-sync-downloaded.png)
 
 #### Every Bank at Once
 
@@ -532,18 +560,44 @@ If Monize is not running at that time -- the Windows or Mac app on a computer th
 
 #### Possible Duplicates
 
-A bank row with exactly the same amount as a transaction already in the account, dated up to 3 days before or after it, is a **possible duplicate**: typically a bill you entered by hand, or posted from its schedule, before the bank booked it. Transactions bank sync brought in itself are not compared. The preview lists these rows under **Possible duplicates**, each beside the transaction it looks like, and opens on that tab. For each one choose:
+A bank row with exactly the same amount as a transaction already in the account, dated up to 10 days before or after it -- 14 days for money coming in on a credit card, such as a refund -- is a **possible duplicate**: typically a bill you entered by hand, or posted from its schedule, before the bank booked it. Each transaction in the account is paired with at most one bank row, the closest date first. Transactions bank sync brought in itself are not compared, and neither are payees. The preview and the review list these rows under **Possible duplicates**, each beside the transaction it looks like. For each one choose:
 
-- **Decide later** (the default) -- nothing is written; the row is shown again next time
+- **Decide later** (the default) -- nothing is written; the row waits
 - **Keep mine** -- your transaction stays as it is, and the bank row is linked to it so it never comes back
 - **Merge** -- your transaction keeps its payee, category, splits, tags and memo, and takes the bank's date, reference and **Cleared** status (a transfer or a split keeps its date); the bank row is linked to it
 - **Delete mine and import** -- your transaction is deleted and the bank's row imported in its place
 - **Import anyway** -- both are kept
 - **Add to exceptions** -- the bank row is never imported
 
-A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here.
+A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here. **Merge all exact matches** sets **Merge** on every possible duplicate you have not decided about; nothing is written until you confirm.
 
-**Sync now** without the preview, and the daily sync, never import a possible duplicate: they import the other rows, hold the possible duplicates back, and the account then needs its preview again (its card says how many are waiting). The daily sync also sends a **Possible duplicates to review** notification (in the **Bank connections** category).
+**Sync now**, **Sync all** and the daily sync never import a possible duplicate: they import the other rows and hold these back. A daily sync that holds rows it had not held before sends a **Possible duplicates to review** notification (in the **Bank connections** category).
+
+#### Find a Match
+
+A new row or a possible duplicate that belongs to a transaction Monize did not pair it with -- one with a different amount, or dated further away -- has **Find a Match**. It lists the account's transactions from 14 days before to 14 days after the bank's date, closest amount first; **Search Transactions of Any Date** looks further. Transactions already matched to a bank row are not listed. Pick one and choose **Merge** or **Keep Mine**. The amount of your transaction never changes: when the bank's differs, both are shown with the difference, and before you merge, Monize names the date your transaction will move to. A transaction that is reconciled, or booked in [shared expenses](shared-expenses.md), can only be kept.
+
+![Find a Match listing the account's transactions near a bank row](images/bank-sync-find-match.png)
+
+<a id="from-a-notification"></a>
+
+#### From a Notification
+
+A **Possible duplicates to review** notification opens **Bank Sync** on the account and starts its review. When several accounts of a bank are affected, it opens the list of them to work through. A notification about a failed sync opens **Bank Sync** on the account that failed, or lists the failed accounts when there are several; it starts no review and no sync.
+
+#### Let an Assistant Propose Matches
+
+An AI assistant, connected through [MCP](ai.md#mcp-server) or the one inside Monize, can go through the possible duplicates that wait for you and propose what to do with each: **Merge**, **Keep mine** or **Add to exceptions**. Ask it, for example, "look at my bank sync matches and propose what to do". It reads what Monize stored when a sync or a preview found them, so it never downloads anything from your bank and never sees your bank credentials. If a bank account already held possible duplicates before you updated Monize, choose **Review** on it once so they are stored.
+
+A proposal changes nothing. It waits in the [AI review inbox](email-receipts.md#reviewing-and-approving-proposals) (**AI > AI Review Inbox**, the **Bank sync** filter) with the bank's transaction, yours, and the assistant's reason. Approve them one by one, or select several and approve them together. If your transaction changed after the proposal was made, or the bank transaction was decided some other way, the approval is refused and nothing is written.
+
+![A proposal to merge a bank transaction, in the AI review inbox](images/bank-sync-assistant-proposal.png)
+
+An assistant cannot delete a transaction, choose **Delete mine and import** or **Import anyway**, change your bank connections or start a sync.
+
+**Decisions an assistant proposed**, at the bottom of **Settings > Bank Sync**, lists the newest 50 you approved: the bank transaction, which assistant proposed the decision, when you approved it, and the date, reference and status your transaction had before. **Undo** gives your transaction those back, and the bank transaction waits for a decision again. A merge cannot be undone once the transaction was reconciled, deleted, or edited in one of those fields. Only you can undo; an assistant cannot. An undone bank transaction is not offered again when it is dated before the account's start date or its bank account is no longer linked; Monize tells you when that is the case.
+
+![The decisions an assistant proposed, with Undo](images/bank-sync-decision-log.png)
 
 ### Consent and Disconnecting
 
@@ -564,7 +618,7 @@ Choose **SimpleFIN** in the **Data provider** picker, connect your banks in Simp
 
 **Sync all banks** turns on once at least one linked account has been previewed and imported. Refreshing accounts does not count as a preview. While every account is still waiting, the page lists them by bank.
 
-SimpleFIN allows about 24 requests a day and disables access for apps that ask more often, so Monize does not download the same data twice for one decision. A **Preview**, and the **Import** that confirms it, use what Monize downloaded from SimpleFIN in the last 24 hours when it covers the account's dates; the preview says when that was. Reviewing the possible duplicates a sync held, or previewing several newly linked accounts one after another, therefore spends no further requests. When the preview shows an earlier download, **Download again** asks SimpleFIN for fresh data (one request). **Sync now**, **Sync all** and the daily sync always download fresh data, including when **Sync now** opens the preview of a newly linked account. The downloads are kept encrypted on your server, never in a backup, and are deleted after 24 hours or when you remove SimpleFIN.
+SimpleFIN allows about 24 requests a day and disables access for apps that ask more often, so Monize does not download the same data twice for one decision. A **Preview** or a **Review**, and the confirmation of it, use what Monize downloaded from SimpleFIN in the last 24 hours when it covers the account's dates; the dialog says when that was. While rows wait, their review opens from the stored download for up to 30 days, so closing and reopening it spends no further requests. When the dialog shows an earlier download, **Download again** asks SimpleFIN for fresh data (one request). A **Sync now** that imports directly, **Sync all** and the daily sync always download fresh data. The downloads a preview or a review reads are kept encrypted on your server, never in a backup, and are deleted after 24 hours, or after at most 30 days while rows wait, or when you remove SimpleFIN. For Enable Banking no download is stored for a review to reuse: its review reads the bank each time. The [Downloaded Transactions](#downloaded-transactions) list is stored separately, without that time limit.
 
 When a request limit stops a preview or a sync, the message says which one: Monize's own limit of 24 SimpleFIN requests in any 24 hours, or SimpleFIN refusing because too many were made. It says when the next request can be made, and quotes SimpleFIN's own error text when SimpleFIN sent one.
 
@@ -578,6 +632,10 @@ When a request limit stops a preview or a sync, the message says which one: Moni
 The sign-in page includes a **Keep me signed in** checkbox that extends your session duration from the default 1 day to a configurable period (default 30 days).
 
 Closing the browser or quitting the Windows or macOS app does not end the session: open Monize again within that time and you are still signed in. **Signing out does end it**, whether or not the box was ticked, and the next visit asks for your password again.
+
+### Sharing a browser
+
+When more than one person signs in to Monize on the same browser, the filters, search text, selected accounts and periods the pages remember are kept separately for each user. Someone else who signs in does not see yours, and yours are back the next time you sign in there. Display settings such as the theme, row density and hidden columns belong to the browser and are shared.
 
 ### The desktop app remembers your email address
 

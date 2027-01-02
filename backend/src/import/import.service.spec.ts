@@ -90,6 +90,11 @@ import {
   ImportSourceAccountsService,
   ImportSourceRefusedException,
 } from "./import-source-accounts.service";
+import {
+  ImportScheduledMatchService,
+  newPostAfterCommit,
+  NO_SCHEDULED_POSTS,
+} from "./import-scheduled-match.service";
 import type { OfxStatementSource } from "./ofx-statements";
 import {
   parseCsv,
@@ -168,6 +173,12 @@ describe("ImportService", () => {
     Pick<
       ImportSourceAccountsService,
       "sourceKey" | "list" | "assertDestination" | "remember" | "forget"
+    >
+  >;
+  let mockScheduledMatches: jest.Mocked<
+    Pick<
+      ImportScheduledMatchService,
+      "review" | "plan" | "lockAndVerify" | "post"
     >
   >;
   /** How many categories the import created via the guarded insert. */
@@ -425,10 +436,23 @@ describe("ImportService", () => {
       forget: jest.fn().mockResolvedValue(undefined),
     };
 
+    mockScheduledMatches = {
+      review: jest
+        .fn()
+        .mockResolvedValue({ scheduledMatches: [], scheduledBlocked: [] }),
+      plan: jest.fn().mockResolvedValue(NO_SCHEDULED_POSTS),
+      lockAndVerify: jest.fn().mockResolvedValue(undefined),
+      post: jest.fn().mockImplementation(async () => newPostAfterCommit()),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ImportService,
         { provide: ImportSourceAccountsService, useValue: mockSourceAccounts },
+        {
+          provide: ImportScheduledMatchService,
+          useValue: mockScheduledMatches,
+        },
         { provide: TransactionRulesApplierService, useValue: mockRulesApplier },
         { provide: DataSource, useValue: mockDataSource },
         { provide: NetWorthService, useValue: mockNetWorthService },
@@ -1251,6 +1275,124 @@ describe("ImportService", () => {
       });
     });
 
+    describe("rows that pay a scheduled transaction (INV-IMPORT-010)", () => {
+      const post = {
+        row: 0,
+        scheduledTransactionId: "b0b0b0b0-0000-4000-8000-000000000001",
+        occurrenceDate: "2025-01-15",
+      };
+      const plan = {
+        occurrence: {},
+        lineAmounts: null,
+        preparedTransfer: null,
+      };
+      const planned = () =>
+        mockScheduledMatches.plan.mockResolvedValue({
+          byRow: new Map([[0, plan as never]]),
+          fingerprints: new Map([[post.scheduledTransactionId, "as read"]]),
+          takenFromDuplicates: new Map(),
+        });
+
+      it("offers the rows paired with nothing to the match, outside the check's transaction", async () => {
+        const review = {
+          scheduledMatches: [{ row: 0 }],
+          scheduledBlocked: [],
+        } as never;
+        mockScheduledMatches.review.mockResolvedValue(review);
+        const answer = await service.findQifDuplicates(userId, makeBaseDto());
+        expect(answer).toMatchObject({ rows: [], scheduledMatches: [{}] });
+        expect(mockScheduledMatches.review).toHaveBeenCalledWith(
+          userId,
+          expect.objectContaining({ id: "acct-1", currencyCode: "CAD" }),
+          [expect.objectContaining({ payee: "Grocery Store" })],
+          [{ row: 0, paysInto: null }],
+        );
+      });
+
+      it("posts a confirmed row instead of importing it, and runs what it left once committed", async () => {
+        planned();
+        const step = jest.fn().mockResolvedValue(undefined);
+        mockScheduledMatches.post.mockImplementation(async () => ({
+          accountIds: new Set(["acct-other"]),
+          securityIds: new Set<string>(),
+          settledScheduleIds: new Set<string>(),
+          steps: new Map([["one", step]]),
+        }));
+        const imported = jest.spyOn(
+          ImportRegularProcessorService.prototype,
+          "processTransaction",
+        );
+        try {
+          const result = await service.importQifFile(
+            userId,
+            makeBaseDto({ scheduledPosts: [post] }),
+          );
+          expect(result).toMatchObject({
+            imported: 0,
+            scheduledPosted: 1,
+            errors: 0,
+          });
+          expect(imported).not.toHaveBeenCalled();
+          expect(mockScheduledMatches.plan).toHaveBeenCalledWith(
+            userId,
+            expect.objectContaining({ id: "acct-1" }),
+            expect.any(Array),
+            [{ row: 0, paysInto: null }],
+            [post],
+          );
+          expect(mockScheduledMatches.lockAndVerify).toHaveBeenCalledTimes(1);
+          expect(step).toHaveBeenCalledTimes(1);
+          expect(mockNetWorthService.recalculateAccount).toHaveBeenCalledWith(
+            userId,
+            "acct-other",
+          );
+        } finally {
+          imported.mockRestore();
+        }
+      });
+
+      it("reports a posting that failed as the row's error, and runs nothing for it", async () => {
+        planned();
+        mockScheduledMatches.post.mockRejectedValue(new Error("refused"));
+        const result = await service.importQifFile(
+          userId,
+          makeBaseDto({ scheduledPosts: [post] }),
+        );
+        expect(result).toMatchObject({ imported: 0, errors: 1 });
+        expect(result.scheduledPosted).toBeUndefined();
+      });
+
+      it("refuses with 409 a confirmed row that is a possible duplicate by now", async () => {
+        planned();
+        mockQueryRunner.query.mockImplementation(async (sql: string) =>
+          String(sql).includes("FROM transactions t")
+            ? [
+                {
+                  id: "a0a0a0a0-0000-4000-8000-000000000001",
+                  transaction_date: "2025-01-14",
+                  amount: "-50",
+                  payee_name: "Grocery Store",
+                  status: "UNRECONCILED",
+                  external_id: null,
+                },
+              ]
+            : [],
+        );
+        await expect(
+          service.importQifFile(
+            userId,
+            makeBaseDto({ scheduledPosts: [post] }),
+          ),
+        ).rejects.toBeInstanceOf(ImportDuplicatesChangedException);
+        expect(mockScheduledMatches.post).not.toHaveBeenCalled();
+      });
+
+      it("plans nothing when nothing was confirmed", async () => {
+        await service.importQifFile(userId, makeBaseDto());
+        expect(mockScheduledMatches.plan).not.toHaveBeenCalled();
+      });
+    });
+
     describe("basic banking import", () => {
       it("imports a simple transaction and updates account balance", async () => {
         const result = await service.importQifFile(userId, makeBaseDto());
@@ -1494,13 +1636,14 @@ describe("ImportService", () => {
       });
 
       it("rolls back transaction on catastrophic failure", async () => {
-        // Simulate a failure that escapes the inner try/catch. The first scoped
-        // transaction is the account lookup that precedes the import block, so
-        // only the second one (the import itself) is failed here.
+        // Simulate a failure that escapes the inner try/catch. The first two
+        // scoped transactions are the reads that precede the import block (the
+        // account lookup and the pairing for the schedules), so only the third
+        // one (the import itself) is failed here.
         let opened = 0;
         mockDataSource.transaction.mockImplementation(async (fn: any) => {
           opened++;
-          if (opened === 1) return fn(mockQueryRunner.manager);
+          if (opened <= 2) return fn(mockQueryRunner.manager);
           throw new Error("Commit failed");
         });
 
@@ -4571,7 +4714,7 @@ describe("ImportService", () => {
         dto.accountMappings,
         dto.securityMappings,
         undefined,
-        undefined,
+        dto,
       );
       importSpy.mockRestore();
     });
@@ -6173,6 +6316,46 @@ describe("ImportService", () => {
       ).rejects.toThrow(/Old Wallet/);
       expect(mockQueryRunner.manager.create).not.toHaveBeenCalled();
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
+    });
+
+    // #3501: the pair's suffix is stored in the language that wrote it.
+    it("imports into an existing pair stored under another language's suffix", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(
+        makeFullParseResult({
+          categoryDefs: [],
+          accountBlocks: [
+            {
+              ...makeFullParseResult().accountBlocks[0],
+              accountName: "TFSA",
+              accountType: "INVESTMENT",
+              transactions: [],
+            },
+          ],
+        }),
+      );
+      mockQueryRunner.manager.findOne.mockResolvedValue(null);
+      mockQueryRunner.manager.find.mockImplementation((entity: unknown) =>
+        Promise.resolve(
+          entity === Account
+            ? [
+                {
+                  id: "cash-pt",
+                  name: "TFSA - Dinheiro",
+                  accountSubType: AccountSubType.INVESTMENT_CASH,
+                },
+              ]
+            : [],
+        ),
+      );
+
+      const result = await service.importQifMultiAccountFile(userId, baseDto);
+
+      expect(result.accountsCreated).toBe(0);
+      expect(mockQueryRunner.manager.create).not.toHaveBeenCalledWith(
+        Account,
+        expect.anything(),
+      );
     });
 
     it("creates investment account pair (cash + brokerage)", async () => {

@@ -1,6 +1,7 @@
 import apiClient from './api';
 import { dedupe, invalidateBalanceCaches, invalidateCache } from './apiCache';
 import { isUnknownSyncOutcome } from './bank-sync-outcome';
+import type { BankRowDecisionEntry, BankRowUndoResult } from '@/types/bank-row-decisions';
 import type {
   BankInstitution,
   BankSyncAccount,
@@ -9,9 +10,12 @@ import type {
   BankSyncConnection,
   BankSyncConnectionEntry,
   BankSyncCredentialsTestResult,
+  BankSyncDownloadedTransactions,
   BankSyncLinkDefaults,
   BankSyncMatchedConnection,
   BankSyncPreview,
+  BankSyncRegisterEntries,
+  BankSyncRegisterEntriesQuery,
   BankSyncRemovedExceptions,
   BankSyncResult,
   BankSyncSchedule,
@@ -219,13 +223,15 @@ export const bankSyncApi = {
 
   /**
    * What a sync of this account would do, listed row by row; nothing is
-   * written. It reads the bank, so it takes a sync's timeout. A failure drops
-   * `bank-sync:` because the server may have recorded a lapsed consent on the
-   * connection; a success changes nothing a cache holds.
+   * imported. It reads the bank, so it takes a sync's timeout. Either way it
+   * drops `bank-sync:`: a success can store rows that wait for a decision, which
+   * the account's `needsReview` counts, and a failure can record a lapsed
+   * consent on the connection.
    *
    * A SimpleFIN preview reuses a download of the last 24 hours when one covers
-   * the account, so a preview spends none of SimpleFIN's daily requests;
-   * `refresh` is the person asking to download again.
+   * the account, or, while rows of it wait for a decision, one of up to 30 days
+   * (`SIMPLEFIN_REVIEW_KEEP_DAYS`), so it spends none of SimpleFIN's daily
+   * requests; `refresh` asks for a new download.
    */
   previewAccount: async (
     id: string,
@@ -238,10 +244,24 @@ export const bankSyncApi = {
         { timeout: SYNC_TIMEOUT_MS },
       );
       return response.data;
-    } catch (error) {
+    } finally {
       invalidateCache('bank-sync:');
-      throw error;
     }
+  },
+
+  /**
+   * The transactions of the linked account a bank row can be matched to by
+   * hand, one page, closest first. It only reads, and asks nothing of the bank.
+   */
+  listRegisterEntries: async (
+    id: string,
+    query: BankSyncRegisterEntriesQuery,
+  ): Promise<BankSyncRegisterEntries> => {
+    const response = await apiClient.post<BankSyncRegisterEntries>(
+      `/bank-sync/accounts/${id}/register-entries`,
+      query,
+    );
+    return response.data;
   },
 
   /**
@@ -251,14 +271,18 @@ export const bankSyncApi = {
    * the preview) it imports only `importKeys` and adds `excludeKeys` to the
    * exceptions; it answers 400 for a key that is not a new row. A selection
    * with no `importKeys` is still a selection: it imports nothing.
+   * `downloadedAt` is the preview's `download.fetchedAt`: the server then reads
+   * the stored download that preview showed.
    */
   syncAccount: async (
     id: string,
     planFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> => {
     const body = {
       ...(planFingerprint ? { planFingerprint } : {}),
+      ...(downloadedAt ? { downloadedAt } : {}),
       ...(selection
         ? {
             importKeys: selection.importKeys,
@@ -268,6 +292,7 @@ export const bankSyncApi = {
             ...(selection.mergeKeys?.length ? { mergeKeys: selection.mergeKeys } : {}),
             ...(selection.keepKeys?.length ? { keepKeys: selection.keepKeys } : {}),
             ...(selection.replaceKeys?.length ? { replaceKeys: selection.replaceKeys } : {}),
+            ...(selection.handPicks?.length ? { handPicks: selection.handPicks } : {}),
           }
         : {}),
     };
@@ -288,8 +313,21 @@ export const bankSyncApi = {
   },
 
   /**
-   * Take exceptions back (spec section 7b): the next preview lists those bank
-   * transactions as new again. Moves no balance, so it drops `bank-sync:` alone.
+   * What the last download of this account held and what happened to each row
+   * (spec section 7c). Read from Monize alone: it asks the bank nothing and
+   * changes nothing, so it drops no cache. Never cached: a sync running elsewhere
+   * changes the answer.
+   */
+  getDownloadedTransactions: async (id: string): Promise<BankSyncDownloadedTransactions> =>
+    (
+      await apiClient.get<BankSyncDownloadedTransactions>(
+        `/bank-sync/accounts/${id}/downloaded-transactions`,
+      )
+    ).data,
+
+  /**
+   * Take exceptions back (spec section 7b): each then waits for a decision, or is
+   * new again in the preview of a first import. Moves no balance, so it drops `bank-sync:` alone.
    */
   removeExceptions: async (
     id: string,
@@ -301,6 +339,35 @@ export const bankSyncApi = {
         { keys: [...keys] },
       );
       return response.data;
+    } finally {
+      invalidateCache('bank-sync:');
+    }
+  },
+
+  /** The decisions an assistant proposed and the person approved, newest first. */
+  listDecisions: async (): Promise<BankRowDecisionEntry[]> =>
+    dedupe(
+      'bank-sync:decisions',
+      async () => (await apiClient.get<BankRowDecisionEntry[]>('/bank-sync/decisions')).data,
+      30_000,
+    ),
+
+  /**
+   * Undo one decision: the transaction gets its old date, reference and status
+   * back and the bank row waits for a decision again. Answers 409 with the
+   * reason when the transaction was reconciled, changed or deleted since.
+   */
+  undoDecision: async (id: string): Promise<BankRowUndoResult> => {
+    try {
+      const response = await apiClient.post<BankRowUndoResult>(
+        `/bank-sync/decisions/${id}/undo`,
+      );
+      // A merge moved the transaction's date, so its undo moves it back.
+      invalidateBalanceCaches();
+      return response.data;
+    } catch (error) {
+      if (isUnknownSyncOutcome(error)) invalidateBalanceCaches();
+      throw error;
     } finally {
       invalidateCache('bank-sync:');
     }

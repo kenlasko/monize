@@ -169,6 +169,8 @@ The assistant can also list your securities, all of them or only the active or t
 
 The assistant can also record a purchase paid in another currency, the way the transaction form does. Tell it what you paid (say EUR 100) and, if you know it, what your account was charged (USD 110) or the exchange rate. Given the amount charged, it works out the rate; given a rate, it works out the amount, including the account's foreign transaction fee if it has one; given neither, it uses the market rate for the date. If the amount charged and the rate disagree, it tells you rather than changing either figure. The card shows what you paid and the rate, and says where the rate came from. The same works when editing a transaction: the amount your account was charged stays as it is unless you change it or the rate, and asking for the transaction to be recorded in the account's own currency removes the foreign amount. Transfers between accounts in different currencies take an exchange rate or the amount received instead.
 
+The assistant can also go through the possible duplicates your [bank sync](settings-and-security.md#let-an-assistant-propose-matches) holds and propose whether to merge, keep or skip each one. Those proposals wait in the AI review inbox instead of the chat.
+
 Nothing is saved until you approve it. Each proposed change is presented as an on-screen confirmation card showing exactly what would be written, which you **Approve** or **Cancel**:
 
 - **1-5 items** -- each item gets its own confirmation card.
@@ -380,6 +382,7 @@ The approval step is a confirmation dialog that Monize asks your MCP client to s
 | `manage_investment_transactions` | Create, update, or delete investment transactions | **write** |
 | `manage_transaction_rules` | List and test transaction rules (read), or create, update, delete and run them (write) | read / **write** |
 | `ai_review_requests` | List the AI review queue (read), or propose changes for its requests (write) | read / **write** |
+| `bank_sync_matches` | List the bank transactions that wait for a decision (read), or [propose what to do with them](settings-and-security.md#let-an-assistant-propose-matches) (write). You approve each proposal in the AI review inbox | read / **write** |
 | `email_receipt_parsers` | Read [email receipt](email-receipts.md) parsers, or save a draft parser (write) | read / **write** |
 | `fetch_bond_series` | Store a government bond series from its official source | **write** |
 | `enter_bond_series_manually` | Enter a bond series by hand (administrators only) | **write** |

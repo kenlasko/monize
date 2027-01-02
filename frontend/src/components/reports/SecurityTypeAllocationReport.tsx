@@ -91,7 +91,7 @@ const CELL_PLACEMENT: Record<SecurityTypeSortField, string> = {
 };
 
 // A CHILD holding row needs its own placement, and the reason is its identity
-// rather than its figures: a type label is bounded (five known labels, or an
+// rather than its figures: a type label is bounded (six known labels, or an
 // unknown type's raw enum name) where a holding's is `SYMBOL - Security Name`
 // plus an optional `(N accounts)` marker, unbounded and routinely past 40
 // characters. Sharing the type row's two tracks leaves it 90px at 320px, and
@@ -185,8 +185,8 @@ const CHILD_IDENTITY_CELL =
  * The security types this report knows: their slice colour, and -- because the
  * key set IS the known set -- which types have a translated label.
  *
- * One declaration, not two. A hand-written list of the same five codes beside
- * this record drifts the moment a sixth type is added to one of them, and each
+ * One declaration, not two. A hand-written list of the same six codes beside
+ * this record drifts the moment a seventh type is added to one of them, and each
  * direction of that drift is a defect a reader sees: a colour with no label
  * gives a slice captioned with the raw enum name in every locale, and a label
  * with no colour gives a slice coloured from the fallback ramp. `keyof typeof`
@@ -198,6 +198,7 @@ const TYPE_COLOURS = {
   ETF: CHART_SERIES[1],
   MUTUAL_FUND: CHART_SERIES[8],
   BOND: CHART_SERIES[4],
+  GIC: CHART_SERIES[2],
   CASH: chartColors.axis,
 } as const satisfies Record<string, string>;
 
@@ -251,10 +252,12 @@ export function SecurityTypeAllocationReport() {
   const { defaultCurrency, convertToDefault, conversionToDefault } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
+    { mode: 'portfolio' },
   );
+  const selectedAccountIds = accountFilter.ids;
   const [expandedType, setExpandedType] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const { sortField, sortDirection, handleSort } = useSortableTable<SecurityTypeSortField>(
@@ -480,12 +483,35 @@ export function SecurityTypeAllocationReport() {
     );
   }
 
+  const toolbar = (
+    <div className={`${CARD_CLASS} p-4`}>
+      <ReportToolbar
+        account={
+          <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
+          </div>
+        }
+        actions={
+          <ReportToolbarActions
+            onRefreshComplete={loadData}
+            onExportPdf={handleExportPdf}
+            disabled={isLoading || !!error}
+          />
+        }
+      />
+    </div>
+  );
+
   if (allocationData.length === 0) {
     return (
-      <div className={`${CARD_CLASS} p-8 text-center`}>
-        <p className="text-gray-500 dark:text-gray-400">
-          {t('securityTypeAllocation.noData')}
-        </p>
+      <div className="space-y-6">
+        {/* The filter that left nothing has to be there to take off. */}
+        {accountFilter.ids.length > 0 && toolbar}
+        <div className={`${CARD_CLASS} p-8 text-center`}>
+          <p className="text-gray-500 dark:text-gray-400">
+            {t('securityTypeAllocation.noData')}
+          </p>
+        </div>
       </div>
     );
   }
@@ -493,28 +519,7 @@ export function SecurityTypeAllocationReport() {
   return (
     <div className="space-y-6">
       {/* Account Filter */}
-      <div className={`${CARD_CLASS} p-4`}>
-        <ReportToolbar
-          account={
-            <div className="flex w-full flex-wrap gap-3 items-center sm:w-auto">
-              <ReportAccountMultiSelect
-                accounts={accounts}
-                value={selectedAccountIds}
-                onChange={setSelectedAccountIds}
-                mode="portfolio"
-                className="w-full sm:w-48"
-              />
-            </div>
-          }
-          actions={
-            <ReportToolbarActions
-              onRefreshComplete={loadData}
-              onExportPdf={handleExportPdf}
-              disabled={isLoading || !!error}
-            />
-          }
-        />
-      </div>
+      {toolbar}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4">

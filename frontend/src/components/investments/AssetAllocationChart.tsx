@@ -5,6 +5,7 @@ import { CARD_CLASS } from '@/components/ui/Card';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import { useMemo, useState, useEffect } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import {
   AssetAllocation,
   AllocationItem,
@@ -14,6 +15,7 @@ import {
   PortfolioTagSummary,
 } from '@/types/investment';
 import { investmentsApi } from '@/lib/investments';
+import { allocationHref, isAllocationView } from '@/lib/allocation-link';
 import { CHART_SERIES, chartColors } from '@/lib/chart-colors';
 import {
   collapseLookThrough,
@@ -52,6 +54,7 @@ function buildLookThroughAllocation(
     result,
     otherLabel,
   ).map((slice, index) => ({
+    sliceId: slice.id,
     name: slice.name,
     symbol: null,
     type: slice.isOther ? 'other' : sliceType,
@@ -168,6 +171,7 @@ export function AssetAllocationChart({
   const format = useFormatter();
   const { formatCurrencyCompact: formatCurrency, formatPercent } = useNumberFormat();
   const { defaultCurrency } = useExchangeRates();
+  const router = useRouter();
 
   const [groupBy, setGroupBy] = useState<GroupBy>('security');
   // By-tag, by-country and by-asset-class data cached per account-filter key so
@@ -426,6 +430,7 @@ export function AssetAllocationChart({
             ? t('assetAllocation.untagged')
             : item.name;
       return {
+        sliceId: item.sliceId ?? item.securityId ?? (item.type === 'cash' ? 'cash' : undefined),
         name: item.symbol || label,
         fullName: label,
         value: item.value,
@@ -461,8 +466,21 @@ export function AssetAllocationChart({
         // share in brackets (see `formatValue` below).
         value: item.percentage,
         amount: item.value,
+        // The report opens on this slice for these accounts. The tag views'
+        // slices overlap, so there is no drill-down to open.
+        onClick:
+          item.sliceId !== undefined && isAllocationView(effectiveGroupBy)
+            ? () =>
+                router.push(
+                  allocationHref({
+                    view: effectiveGroupBy,
+                    slice: item.sliceId ?? null,
+                    accountIds: accountKey === 'all' ? [] : accountKey.split(','),
+                  }),
+                )
+            : undefined,
       })),
-    [chartData, effectiveGroupBy, foreignCurrency, defaultCurrency, t],
+    [chartData, effectiveGroupBy, foreignCurrency, defaultCurrency, t, router, accountKey],
   );
 
   const showToggle =

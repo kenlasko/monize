@@ -333,6 +333,21 @@ describe('the structural actions', () => {
     expect(draftToPayload(draft).actions).toEqual(actions);
   });
 
+  it('preserves independent tags on split lines and omits cleared selections', () => {
+    const action = { type: 'split', parts: [
+      { amount: '10', tagIds: [UUID, ACCOUNT] },
+      { amount: '20', tagIds: [ACCOUNT] },
+      { amount: 'rest' },
+    ] };
+    const { draft, repaired } = read({ actions: [action] as never });
+    expect(repaired).toBe(0);
+    expect(draftToPayload(draft).actions).toEqual([action]);
+    const split = draft.actions[0];
+    if (split.type !== 'split') throw new Error('not a split');
+    expect(actionToApi({ ...split, parts: split.parts.map((p) => ({ ...p, tagIds: [] })) }))
+      .toEqual({ type: 'split', parts: [{ amount: '10' }, { amount: '20' }, { amount: 'rest' }] });
+  });
+
   it('reads a transfer part and a category part as the kind they are', () => {
     const { draft } = read({ actions: [actions[1]] as never });
     const split = draft.actions[0];
@@ -348,6 +363,13 @@ describe('the structural actions', () => {
     const { draft, repaired } = read({ actions: [stored] as never });
     expect(repaired).toBe(0);
     expect(draft.actions[0]).toMatchObject({ categoryId: UUID });
+    expect(actionToApi(draft.actions[0])).toEqual(stored);
+  });
+
+  it('round-trips an explicit payee removal', () => {
+    const stored = { type: 'convert_to_transfer', toAccountId: ACCOUNT, clearCategory: true, clearPayee: true };
+    const { draft, repaired } = read({ actions: [stored] as never });
+    expect(repaired).toBe(0);
     expect(actionToApi(draft.actions[0])).toEqual(stored);
   });
 
@@ -475,4 +497,10 @@ describe('the loan settlement action', () => {
       shortfall: 'refuse',
     });
   });
+});
+
+it('round trips the add tags split switch', () => {
+  const action = { type: 'add_tags', tagIds: [UUID], applyToSplits: true };
+  const { draft } = read({ actions: [action] as never });
+  expect(draftToPayload(draft).actions).toEqual([action]);
 });

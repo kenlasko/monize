@@ -476,7 +476,17 @@ function validateAction(
   const uuid = (v: unknown, p: string): boolean =>
     validateScalar(v, "tagIds", [], p, push);
   if (type === "add_tags" || type === "remove_tags") {
-    checkKeys(action, ["type", "tagIds"], path, push);
+    const keys = ["type", "tagIds"];
+    if (type === "add_tags") {
+      keys.push("applyToSplits");
+      if (
+        hasKey(action, "applyToSplits") &&
+        typeof action.applyToSplits !== "boolean"
+      ) {
+        push(path + ".applyToSplits", "VALUE_TYPE");
+      }
+    }
+    checkKeys(action, keys, path, push);
     validateList(
       action.tagIds,
       `${path}.tagIds`,
@@ -595,6 +605,7 @@ function validateConvertToTransfer(
       "toAccountId",
       "fromAccountId",
       "clearCategory",
+      "clearPayee",
       "payeeId",
       "categoryId",
     ],
@@ -609,6 +620,15 @@ function validateConvertToTransfer(
   optionalUuid(action, "toAccountId", path, push);
   optionalUuid(action, "fromAccountId", path, push);
   optionalUuid(action, "payeeId", path, push);
+  if (
+    action.clearPayee !== undefined &&
+    typeof action.clearPayee !== "boolean"
+  ) {
+    push(`${path}.clearPayee`, "VALUE_TYPE");
+  }
+  if (action.clearPayee === true && action.payeeId !== undefined) {
+    push(path, "CONFLICTING_ACTIONS");
+  }
   if (typeof action.clearCategory !== "boolean") {
     push(`${path}.clearCategory`, "VALUE_TYPE");
   }
@@ -645,7 +665,14 @@ function validateSplit(
     if (!isRecord(part)) return push(at, "INVALID_SHAPE");
     checkKeys(
       part,
-      ["amount", "categoryId", "transferAccountId", "payeeId", "description"],
+      [
+        "amount",
+        "categoryId",
+        "transferAccountId",
+        "payeeId",
+        "description",
+        "tagIds",
+      ],
       at,
       push,
     );
@@ -666,6 +693,16 @@ function validateSplit(
       push(at, "CONFLICTING_ACTIONS");
     } else if (hasKey(part, "payeeId") && !hasKey(part, "transferAccountId")) {
       push(`${at}.payeeId`, "CONFLICTING_ACTIONS");
+    }
+    if (hasKey(part, "tagIds")) {
+      validateList(
+        part.tagIds,
+        `${at}.tagIds`,
+        push,
+        MAX_RULE_TAG_IDS,
+        0,
+        (v, p) => validateScalar(v, "tagIds", [], p, push),
+      );
     }
     if (hasKey(part, "description")) {
       validatePartDescription(part.description, `${at}.description`, push);
@@ -786,6 +823,7 @@ export function collectReferencedIds(
     } else if (action.type === "split") {
       if (action.payeeId !== undefined) sets.payeeIds.add(action.payeeId);
       for (const part of action.parts) {
+        if (part.tagIds) addAll(sets.tagIds, part.tagIds);
         if (part.categoryId !== undefined)
           sets.categoryIds.add(part.categoryId);
         if (part.transferAccountId !== undefined) {

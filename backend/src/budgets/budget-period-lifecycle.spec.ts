@@ -253,8 +253,9 @@ describe("Budget Period Lifecycle Integration", () => {
 
     budgetsRepository = {
       find: jest.fn().mockResolvedValue([]),
-      // The lazy opening locks the budget row first.
-      findOne: jest.fn().mockResolvedValue({ id: "budget-1" }),
+      // The lazy opening locks the budget row, and a close reads the budget
+      // again under its lock.
+      findOne: jest.fn(async () => budgetsService.findOne()),
     };
 
     monthAmountsRepository = { find: jest.fn().mockResolvedValue([]) };

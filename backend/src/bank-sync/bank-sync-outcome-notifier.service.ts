@@ -21,11 +21,15 @@ export interface BankSyncConnectionOutcome {
   validUntil: Date | null;
   /** The bank accounts that synced, with the Monize account each is linked to. */
   synced: {
+    bankAccountId: string;
     accountId: string;
     imported: number;
     skipped: number;
-    /** Possible duplicates the sync held back for the person to decide. */
-    heldDuplicates: number;
+    /**
+     * Possible duplicates this sync held back that did not wait before it: a
+     * row already waiting was reported when it was first held.
+     */
+    newlyHeldDuplicates: number;
   }[];
   /** The bank accounts that did not, with the machine code of each failure. */
   failures: BankSyncFailureFact[];
@@ -38,7 +42,7 @@ export const CONSENT_GONE_CODE = "session_expired";
  * Writes the notifications the daily bank sync owes for one connection
  * (docs/specs/bank-sync-notifications.md section 5): the expiry notice when the
  * bank ended the consent, a failure notice for every other failed account,
- * the notice that possible duplicates wait for a decision
+ * the notice that it newly held possible duplicates for a decision
  * (docs/specs/import-duplicate-review.md section 4), and the success notice per
  * the connection's mode.
  *
@@ -95,9 +99,10 @@ export class BankSyncOutcomeNotifier {
     }
 
     // Possible duplicates held back ask for a decision: said whatever the
-    // success mode.
+    // success mode, and once. The account keeps syncing while they wait, so the
+    // same rows come by every day; only a row held for the first time is news.
     const holding = outcome.synced.filter(
-      (result) => result.heldDuplicates > 0,
+      (result) => result.newlyHeldDuplicates > 0,
     );
     if (holding.length > 0) {
       toNotify.push(
@@ -105,10 +110,10 @@ export class BankSyncOutcomeNotifier {
           {
             ...facts,
             held: holding.reduce(
-              (sum, result) => sum + result.heldDuplicates,
+              (sum, result) => sum + result.newlyHeldDuplicates,
               0,
             ),
-            accounts: holding.length,
+            bankAccountIds: holding.map((result) => result.bankAccountId),
           },
           day,
           runKey,

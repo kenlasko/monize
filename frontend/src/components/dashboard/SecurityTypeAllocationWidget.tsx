@@ -10,6 +10,7 @@ import { investmentsApi } from '@/lib/investments';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
 import { useReportData } from '@/hooks/useReportData';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
 import { useAssetClassLabel } from '@/hooks/useAssetClassLabel';
 import { chartColors, CHART_SERIES, chartSeriesColor } from '@/lib/chart-colors';
@@ -34,6 +35,7 @@ const TYPE_COLOURS: Record<string, string> = {
   ETF: CHART_SERIES[1],
   MUTUAL_FUND: CHART_SERIES[8],
   BOND: CHART_SERIES[4],
+  GIC: CHART_SERIES[2],
   CASH: chartColors.axis,
 };
 
@@ -76,9 +78,11 @@ export function SecurityTypeAllocationWidget({
     () => accounts.filter((a) => a.accountType === 'INVESTMENT'),
     [accounts],
   );
+  const accountPick = useWidgetAccountPick(config, updateConfig, investmentAccounts, { mode: 'portfolio' });
+  const accountIds = accountPick.ids;
 
   const typeLabel = (type: string): string => {
-    const known = ['STOCK', 'ETF', 'MUTUAL_FUND', 'BOND', 'CASH'];
+    const known = ['STOCK', 'ETF', 'MUTUAL_FUND', 'BOND', 'GIC', 'CASH'];
     return known.includes(type)
       ? t(`securityTypeAllocation.types.${type}` as Parameters<typeof t>[0])
       : type;
@@ -86,15 +90,15 @@ export function SecurityTypeAllocationWidget({
 
   // What each request asks for, without the refresh key: a reload after a
   // price refresh keeps the chart drawn until the new answer lands.
-  const summaryKey = JSON.stringify(config.accountIds);
-  const assetClassKey = JSON.stringify([config.accountIds, config.view]);
+  const summaryKey = JSON.stringify(accountIds);
+  const assetClassKey = JSON.stringify([accountIds, config.view]);
 
   const { data: summary, dataKey: summaryDataKey, isLoading: dataLoading } = useReportData(
     () =>
       investmentsApi.getPortfolioValuation(
-        config.accountIds.length > 0 ? config.accountIds : undefined,
+        accountIds.length > 0 ? accountIds : undefined,
       ),
-    [config.accountIds, refreshKey],
+    [accountIds, refreshKey],
     { requestKey: summaryKey },
   );
 
@@ -110,10 +114,10 @@ export function SecurityTypeAllocationWidget({
     () =>
       config.view === 'assetClass'
         ? investmentsApi.getAssetClassWeightings(
-            config.accountIds.length > 0 ? config.accountIds : undefined,
+            accountIds.length > 0 ? accountIds : undefined,
           )
         : Promise.resolve(null),
-    [config.accountIds, config.view, refreshKey],
+    [accountIds, config.view, refreshKey],
     { requestKey: assetClassKey },
   );
 
@@ -198,13 +202,7 @@ export function SecurityTypeAllocationWidget({
   const configControls = (
     <>
       <WidgetConfigRow label={t('widgets.accounts')}>
-        <ReportAccountMultiSelect
-          accounts={investmentAccounts}
-          value={config.accountIds}
-          onChange={(accountIds) => updateConfig({ accountIds })}
-          mode="portfolio"
-          className="w-full"
-        />
+        <ReportAccountMultiSelect pick={accountPick} className="w-full" />
       </WidgetConfigRow>
       <WidgetConfigRow label={t('widgets.view')}>
         <WidgetSegmentedControl

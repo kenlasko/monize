@@ -141,6 +141,32 @@ describe("payroll deduction cap", () => {
       ]);
     });
 
+    it("counts the lines about to be booked first, each rule over its own year", async () => {
+      const { m } = managerAnswering(() => ({ total: "0", foreign_rows: "0" }));
+      const january = { ...eiRule, yearlyMaximum: 100 };
+      const july = { ...january, id: "r2", resetDate: "2025-07-01" };
+      const pending = [
+        { categoryId: EI, amount: -90, date: "2025-12-31" },
+        { categoryId: CPP, amount: -50, date: "2026-01-15" },
+      ];
+      const lineWith = async (peers: (typeof january)[]) =>
+        (
+          await applyPayrollDeductionCaps(
+            m,
+            USER,
+            [january],
+            "CAD",
+            "2026-01-31",
+            splits,
+            peers,
+            pending,
+          )
+        ).splits[1].amount;
+      // December is another year for the bill's own rule, the same for July's.
+      expect(await lineWith([])).toBe(-64);
+      expect(await lineWith([july])).toBe(-10);
+    });
+
     it("zeroes the line once the room is spent and reports no change when none is needed", async () => {
       const spent = managerAnswering(() => ({
         total: "-1077.48",
@@ -190,6 +216,32 @@ describe("payroll deduction cap", () => {
       );
       expect(result.splits.map((s) => s.amount)).toEqual([-50, -27.48]);
       expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it("caps the same whichever order the lines are read in: refunds, then the largest", async () => {
+      const capped = async (paid: number, ...amounts: number[]) => {
+        const { m } = managerAnswering(() => ({
+          total: String(-paid),
+          foreign_rows: "0",
+        }));
+        const { splits: lines } = await applyPayrollDeductionCaps(
+          m,
+          USER,
+          [{ ...eiRule, yearlyMaximum: 1000 }],
+          "CAD",
+          "2026-04-24",
+          amounts.map((amount) => ({
+            splitKind: "category",
+            categoryId: EI,
+            amount,
+          })),
+        );
+        return lines.map((line) => line.amount);
+      };
+      expect(await capped(930, -64, -10)).toEqual([-64, -6]);
+      expect(await capped(930, -10, -64)).toEqual([-6, -64]);
+      expect(await capped(1000, -50, 20)).toEqual([-20, 20]);
+      expect(await capped(910, -100, 30, -50)).toEqual([-100, 30, -20]);
     });
 
     it("pools every rule on the category and the lowest room binds (INV-PAYROLL-003)", async () => {
@@ -245,6 +297,32 @@ describe("payroll deduction cap", () => {
         resolveExpectedPerPaycheque(
           { categoryId: EI, expectedPerPaycheque: 99 },
           [{ categoryId: EI, amount: -64 }],
+        ),
+      ).toEqual({ expectedPerPaycheque: 64, expectedSource: "line" });
+    });
+
+    it("adds up the category's own lines, less a refund among them", () => {
+      const rule = { categoryId: EI, expectedPerPaycheque: 99 };
+      const expected = (
+        ...lines: Parameters<typeof resolveExpectedPerPaycheque>[1]
+      ) => resolveExpectedPerPaycheque(rule, lines).expectedPerPaycheque;
+      const line = (amount: number) => ({ categoryId: EI, amount });
+      expect(expected(line(-64), line(-10))).toBe(74);
+      expect(expected(line(0), line(-10))).toBe(10);
+      expect(expected(line(-100), line(30), line(-50))).toBe(120);
+      expect(expected(line(-50), line(80))).toBe(0);
+      expect(expected(line(-64), { categoryId: CPP, amount: -10 })).toBe(64);
+    });
+
+    it("does not count a transfer or an investment that carries the category", () => {
+      expect(
+        resolveExpectedPerPaycheque(
+          { categoryId: EI, expectedPerPaycheque: null },
+          [
+            { categoryId: EI, transferAccountId: "acc", amount: -500 },
+            { categoryId: EI, investmentAction: "BUY", amount: -200 },
+            { categoryId: EI, amount: -64 },
+          ],
         ),
       ).toEqual({ expectedPerPaycheque: 64, expectedSource: "line" });
     });

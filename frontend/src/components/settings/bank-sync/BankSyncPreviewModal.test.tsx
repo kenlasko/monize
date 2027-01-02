@@ -4,6 +4,7 @@ import { AxiosError, AxiosHeaders } from 'axios';
 import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen, waitFor, within } from '@/test/render';
 import { BankSyncPreviewModal } from './BankSyncPreviewModal';
+import { __resetModalStateForTesting } from '@/components/ui/Modal';
 import type { BankSyncPreview, BankSyncPreviewRow, BankSyncResult } from '@/types/bank-sync';
 
 const mockPreviewAccount = vi.fn();
@@ -70,6 +71,11 @@ const row = (over: Partial<BankSyncPreviewRow> = {}): BankSyncPreviewRow => ({
   rules: [],
   operationTag: null,
   ruleInput: null,
+  // A row dated today or earlier adds its own amount, as the server answers it.
+  balanceEffects:
+    (over.outcome ?? 'new') === 'new' || over.outcome === 'possible_duplicate'
+      ? { import: over.amount ?? '-50.0000' }
+      : null,
   ...over,
 });
 
@@ -144,7 +150,9 @@ const axiosFailure = (status?: number, message = `Server said ${status}`) =>
         },
   );
 
-function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
+type RenderOptions = { strict?: boolean; mode?: 'preview' | 'review' };
+
+function renderModal(over: RenderOptions = {}) {
   const props = {
     onClose: vi.fn(),
     onImported: vi.fn(),
@@ -153,9 +161,9 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
   const modal = (
     <BankSyncPreviewModal
       isOpen
+      mode={over.mode ?? 'preview'}
       bankAccountId="ba-1"
       accountName="Checking"
-      refresh={over.refresh}
       {...props}
     />
   );
@@ -163,7 +171,7 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
   return { ...props, ...view };
 }
 
-const loaded = async (over: { strict?: boolean; refresh?: boolean } = {}) => {
+const loaded = async (over: RenderOptions = {}) => {
   let view!: ReturnType<typeof renderModal>;
   await act(async () => {
     view = renderModal(over);
@@ -256,6 +264,20 @@ describe('BankSyncPreviewModal', () => {
       expect(await screen.findByText(/Showing what was downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z/)).toBeInTheDocument();
     });
 
+    it('says which days the download lacks, only when it is shorter than the review', async () => {
+      const download = { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true };
+      mockPreviewAccount.mockResolvedValue(preview({ download: { ...download, coversFrom: '2026-09-22' } }));
+      const view = await loaded();
+      const sentence = /This download starts on .*2026-09-22.* shown as they were last stored/;
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+      view.unmount();
+
+      mockPreviewAccount.mockResolvedValue(preview({ download }));
+      await loaded();
+      expect(await screen.findByText(/Showing what was downloaded from SimpleFIN/)).toBeInTheDocument();
+      expect(screen.queryByText(/This download starts on/)).not.toBeInTheDocument();
+    });
+
     it('says when a new download was made', async () => {
       mockPreviewAccount.mockResolvedValue(
         preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: false } }),
@@ -283,17 +305,6 @@ describe('BankSyncPreviewModal', () => {
       await loaded();
       expect(await screen.findByText('Downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z.')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Download again' })).not.toBeInTheDocument();
-    });
-
-    it('downloads fresh when opened for a manual sync, and retries fresh too', async () => {
-      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503, 'SimpleFIN is down.'));
-      await loaded({ refresh: true });
-      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true });
-      await act(async () => {
-        fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-      });
-      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
-      expect(mockPreviewAccount).toHaveBeenLastCalledWith('ba-1', { refresh: true });
     });
 
     it('says nothing about a download for a provider read live', async () => {
@@ -333,7 +344,12 @@ describe('BankSyncPreviewModal', () => {
     });
 
     it('shows a known zero difference as a number', async () => {
-      mockPreviewAccount.mockResolvedValue(preview({ difference: '0.0000' }));
+      mockPreviewAccount.mockResolvedValue(
+        preview({
+          bankBalance: { amount: '2150.1234', currencyCode: 'PLN', referenceDate: '2026-09-29' },
+          difference: '0.0000',
+        }),
+      );
       await loaded();
       await screen.findByText('Difference after the import');
       expect(screen.getByText('PLN 0.00')).toBeInTheDocument();
@@ -786,9 +802,20 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:r1', 'ref:r2'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
       await waitFor(() => expect(onImported).toHaveBeenCalledWith(result()));
       expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('names the download it showed, so the import reads that one', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true } }),
+      );
+      await loaded();
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
+      });
+      expect(mockSyncAccount.mock.calls[0][3]).toBe('2026-09-29T06:00:00.000Z');
     });
 
     it('is busy while the import runs, and cannot be fired twice', async () => {
@@ -837,7 +864,7 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenLastCalledWith('ba-1', 'cd'.repeat(32), {
         importKeys: ['ref:fresh'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('shows the server\'s message for any other refusal and keeps the preview', async () => {
@@ -961,7 +988,7 @@ describe('BankSyncPreviewModal', () => {
 
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:b'],
-        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('the header box selects none, then all, of the new rows in the list', async () => {
@@ -1004,7 +1031,7 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
       });
 
-      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('has no header box on a tab with nothing to choose', async () => {
@@ -1096,6 +1123,602 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(headerBox());
         for (const payee of ['Alpha', 'Beta', 'Gamma']) expect(rowBox(payee)).toBeChecked();
       });
+    });
+  });
+
+  describe('a review of an account that syncs (spec section 7a)', () => {
+    const waiting = (over: Partial<BankSyncPreviewRow>) =>
+      row({ needsDecision: true, payeeName: null, ...over });
+    const review = (over: Partial<BankSyncPreview> = {}) =>
+      preview({
+        rows: [
+          waiting({ externalKey: 'ref:w1', payeeText: 'Skipped' }),
+          waiting({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:w2',
+            payeeText: 'Lookalike',
+            duplicateActions: ['merge', 'keep', 'replace', 'import'],
+          }),
+          row({ needsDecision: false, externalKey: 'ref:n1', payeeText: 'Clear', payeeName: null }),
+          row({ needsDecision: false, outcome: 'duplicate', externalKey: 'ref:d1', payeeText: 'Imported' }),
+          row({ needsDecision: false, outcome: 'excluded', externalKey: 'ref:x1', payeeText: 'Excepted' }),
+        ],
+        summary: { ...preview().summary, new: 2, possibleDuplicate: 1, duplicate: 1, excluded: 1 },
+        waitingAbsent: { notListed: 0, later: 0 },
+        ...over,
+      });
+    const open = async (over: Partial<BankSyncPreview> = {}) => {
+      mockPreviewAccount.mockResolvedValue(review(over));
+      return loaded({ mode: 'review' });
+    };
+    const press = (name: string) =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name }));
+      });
+
+    it('lists the possible duplicates first, ahead of rows the bank listed before them', async () => {
+      await open();
+      const [first, second] = bodyRows();
+      expect(first).toHaveTextContent('Lookalike');
+      expect(second).toHaveTextContent('Skipped');
+    });
+
+    it('lists only the rows that need a decision, and no tab for the others', async () => {
+      await open();
+      expect(screen.getByRole('heading', { name: 'Review transactions for Checking' })).toBeInTheDocument();
+      expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Lookalike').length).toBeGreaterThan(0);
+      for (const payee of ['Clear', 'Imported', 'Excepted']) {
+        expect(screen.queryByText(payee)).not.toBeInTheDocument();
+      }
+      expect(tab('All (2)')).toHaveAttribute('aria-pressed', 'true');
+      const tabs = within(screen.getByRole('group', { name: 'Show transactions' })).getAllByRole('button');
+      expect(tabs.map((button) => button.textContent)).toEqual([
+        'All (2)',
+        'New (1)',
+        'Possible duplicates (1)',
+      ]);
+    });
+
+    it('imports the clear new rows too, says how many, and counts them on the button', async () => {
+      mockSyncAccount.mockResolvedValue(result());
+      await open();
+      expect(
+        screen.getByText('1 other new transaction needs no decision and is imported when you confirm.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Import 1, skip 0, add 0 to exceptions')).toBeInTheDocument();
+      await press('Import 2 transactions');
+      expect(mockSyncAccount.mock.calls[0][2]).toMatchObject({
+        importKeys: ['ref:w1', 'ref:n1'],
+        excludeKeys: [],
+      });
+    });
+
+    it('leaves a row skipped again waiting while the clear row is still imported', async () => {
+      mockSyncAccount.mockResolvedValue(result());
+      await open();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Skipped' }));
+      await press('Import 1 transaction');
+      expect(mockSyncAccount.mock.calls[0][2]).toMatchObject({
+        importKeys: ['ref:n1'],
+        excludeKeys: [],
+      });
+    });
+
+    it('counts the clear rows it does not list in the balance, and asks before closing on a choice', async () => {
+      const { onClose } = await open({ monizeBalance: '1000.0000' });
+      const after = () =>
+        screen.getByText('Monize balance after the import').closest('div')?.querySelector('dd')?.textContent;
+      expect(after()).toBe('PLN 900.00');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Skipped' }));
+      expect(after()).toBe('PLN 950.00');
+      await press('Close');
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('You have unsaved changes. What would you like to do?')).toBeInTheDocument();
+    });
+
+    it('says which waiting rows are not shown and what becomes of them', async () => {
+      await open({ rows: [], waitingAbsent: { notListed: 1, later: 2 } });
+      expect(
+        screen.getByText('None of the waiting transactions is in what was read from the bank.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          '1 waiting transaction is no longer listed by the bank. Confirming takes it out of the review.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^2 more waiting transactions are not in what was read here/)).toBeInTheDocument();
+    });
+
+    it('lists every row a person can decide when the server does not say which wait', async () => {
+      await open({
+        rows: review().rows.map(({ needsDecision: _unused, ...rest }) => rest),
+        waitingAbsent: undefined,
+      });
+      expect(tab('All (3)')).toBeInTheDocument();
+      expect(screen.queryByText(/needs no decision/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the balance follows the choices (issue #3495)', () => {
+    const existing = {
+      id: 't-1',
+      transactionDate: '2026-09-08',
+      amount: '-200.0000',
+      payeeName: 'Landlord',
+      categoryName: null,
+      description: null,
+      referenceNumber: null,
+      status: 'UNRECONCILED' as const,
+      isTransfer: false,
+      isSplit: false,
+      transferAccountName: null,
+    };
+    const CHOICES = (over: Partial<BankSyncPreview> = {}) =>
+      preview({
+        rows: [
+          row({ externalKey: 'ref:a', payeeText: 'Alpha', payeeName: 'Alpha' }),
+          row({ externalKey: 'ref:c', payeeText: 'Gamma', payeeName: 'Gamma', amount: '1200.0000' }),
+          row({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:b',
+            payeeText: 'Landlord',
+            payeeName: 'Landlord',
+            amount: '-200.0000',
+            duplicateActions: ['import', 'merge', 'keep', 'replace'],
+            existingTransaction: existing,
+            balanceEffects: { import: '-200.0000', merge: '0.0000', replace: '0.0000' },
+          }),
+        ],
+        summary: { new: 2, possibleDuplicate: 1, duplicate: 0, excluded: 0, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+        monizeBalance: '1000.0000',
+        balanceAfter: '2150.0000',
+        bankBalance: { amount: '2200.0000', currencyCode: 'PLN', referenceDate: null },
+        difference: '50.0000',
+        ...over,
+      });
+    const figure = (label: string) => screen.getByText(label).closest('div')?.querySelector('dd')?.textContent;
+    const after = () => figure('Monize balance after the import');
+    const difference = () => figure('Difference after the import');
+
+    beforeEach(() => {
+      mockPreviewAccount.mockResolvedValue(CHOICES());
+    });
+
+    it('moves the balance and the difference by exactly the row unchecked, skipped or excepted', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('New (2)'));
+      expect(after()).toBe('PLN 2150.00');
+      expect(difference()).toBe('PLN 50.00');
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+      expect(after()).toBe('PLN 2200.00');
+      expect(difference()).toBe('PLN 0.00');
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Add to exceptions' }));
+      expect(after()).toBe('PLN 2200.00');
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+      expect(after()).toBe('PLN 2150.00');
+    });
+
+    it('follows the decision about a possible duplicate', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+
+      fireEvent.click(screen.getByRole('radio', { name: /^Import anyway/ }));
+      expect(after()).toBe('PLN 1950.00');
+      expect(difference()).toBe('PLN 250.00');
+
+      for (const name of [/^Merge/, /^Keep mine/, /^Delete mine/, /^Add to exceptions/, /^Decide later/]) {
+        fireEvent.click(screen.getByRole('radio', { name }));
+        expect(after()).toBe('PLN 2150.00');
+      }
+    });
+
+    it('keeps the difference hidden whatever is chosen when the server compared none', async () => {
+      mockPreviewAccount.mockResolvedValue(CHOICES({ bankBalance: null, difference: null }));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Import anyway/ }));
+
+      expect(after()).toBe('PLN 1950.00');
+      expect(screen.queryByText('Difference after the import')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('merge all exact matches (issue #3495)', () => {
+    const pair = (key: string, payee: string, date: string, status: 'UNRECONCILED' | 'RECONCILED') =>
+      row({
+        outcome: 'possible_duplicate',
+        externalKey: key,
+        payeeText: payee,
+        payeeName: payee,
+        duplicateActions: status === 'RECONCILED' ? ['import', 'keep'] : ['import', 'merge', 'keep', 'replace'],
+        existingTransaction: {
+          id: `t-${key}`,
+          transactionDate: date,
+          amount: '-50.0000',
+          payeeName: payee,
+          categoryName: null,
+          description: null,
+          referenceNumber: null,
+          status,
+          isTransfer: false,
+          isSplit: false,
+          transferAccountName: null,
+        },
+      });
+    const PAIRS = () =>
+      preview({
+        rows: [
+          pair('ref:a', 'Alpha', '2026-08-27', 'UNRECONCILED'),
+          pair('ref:b', 'Beta', '2026-09-08', 'UNRECONCILED'),
+          pair('ref:c', 'Gamma', '2026-09-09', 'UNRECONCILED'),
+          pair('ref:d', 'Delta', '2026-09-10', 'RECONCILED'),
+        ],
+        summary: { new: 0, possibleDuplicate: 4, duplicate: 0, excluded: 0, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+      });
+    const choiceFor = (payee: string, name: RegExp) =>
+      within(screen.getByRole('group', { name: `What to do with ${payee}` })).getByRole('radio', { name });
+    const mergeAll = () => screen.getByRole('button', { name: 'Merge all exact matches' });
+    const success = vi.spyOn(toast, 'success');
+
+    beforeEach(() => {
+      mockPreviewAccount.mockResolvedValue(PAIRS());
+    });
+
+    it('sets Merge on every undecided pair that allows it, leaves choices already made, and says both counts', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(choiceFor('Beta', /^Keep mine/));
+
+      fireEvent.click(mergeAll());
+
+      expect(choiceFor('Alpha', /^Merge/)).toBeChecked();
+      expect(choiceFor('Beta', /^Keep mine/)).toBeChecked();
+      expect(choiceFor('Gamma', /^Merge/)).toBeChecked();
+      expect(choiceFor('Delta', /^Decide later/)).toBeChecked();
+      expect(success).toHaveBeenCalledWith(
+        'Merge was set on 2 possible duplicates. Nothing is written until you confirm. 1 cannot be merged: its transaction is reconciled.',
+      );
+      expect(screen.getByText(/1 left for later, 2 merged, 1 kept/)).toBeInTheDocument();
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('can be changed afterwards, and sends the choices only when the person confirms', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 0 }));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      fireEvent.click(choiceFor('Gamma', /^Decide later/));
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+
+      expect(mockSyncAccount).toHaveBeenCalledWith(
+        'ba-1',
+        FINGERPRINT,
+        expect.objectContaining({ mergeKeys: ['ref:a', 'ref:b'] }),
+        undefined,
+      );
+    });
+
+    it.each([
+      ['another transaction', 't-other', /^Decide later/],
+      ['the same transaction', 't-ref:a', /^Merge/],
+    ])('after a re-read that pairs a row with %s, shows the decision that still holds', async (_name, id, expected) => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      const again = PAIRS();
+      again.rows[0].existingTransaction!.id = id;
+      mockPreviewAccount.mockResolvedValue(again);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+
+      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
+      expect(choiceFor('Alpha', expected)).toBeChecked();
+      expect(choiceFor('Beta', /^Merge/)).toBeChecked();
+    });
+
+    it('drops a decision whose pair changed across a read that failed in between', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+      const again = PAIRS();
+      again.rows[0].existingTransaction!.id = 't-other';
+      mockPreviewAccount.mockResolvedValue(again);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+
+      expect(choiceFor('Alpha', /^Decide later/)).toBeChecked();
+      expect(choiceFor('Beta', /^Merge/)).toBeChecked();
+    });
+
+    it('writes nothing when followed by Close', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+
+      expect(onClose).toHaveBeenCalled();
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('shows the bank date and the date of the transaction already there without opening anything', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+
+      expect(screen.getAllByText('on 2026-09-10').length).toBeGreaterThan(0);
+      expect(screen.getByText('on 2026-08-27')).toBeInTheDocument();
+    });
+  });
+
+  describe('closing with unsaved choices (issue #3495)', () => {
+    const TWO = () =>
+      preview({
+        rows: [
+          row({ externalKey: 'ref:a', payeeText: 'Alpha', payeeName: 'Alpha' }),
+          row({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:b',
+            payeeText: 'Beta',
+            payeeName: 'Beta',
+            duplicateActions: ['import', 'merge', 'keep', 'replace'],
+            existingTransaction: {
+              id: 't-1',
+              transactionDate: '2026-09-08',
+              amount: '-50.0000',
+              payeeName: 'Beta',
+              categoryName: null,
+              description: null,
+              referenceNumber: null,
+              status: 'UNRECONCILED',
+              isTransfer: false,
+              isSplit: false,
+              transferAccountName: null,
+            },
+          }),
+          row({ outcome: 'excluded', externalKey: 'ref:x', payeeText: 'Mistake', payeeName: null }),
+        ],
+        summary: { new: 1, possibleDuplicate: 1, duplicate: 0, excluded: 1, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+      });
+
+    const uncheckAlpha = () => {
+      fireEvent.click(tab('New (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+    };
+    const question = () => screen.queryByText('You have unsaved changes. What would you like to do?');
+    const footerClose = () => screen.getByRole('button', { name: 'Close' });
+    const previewDialog = () => screen.getByRole('dialog', { name: 'Preview import into Checking' });
+    const ways: [string, () => void][] = [
+      ['the Close button', () => fireEvent.click(footerClose())],
+      ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+      ['the backdrop', () => fireEvent.click(previewDialog().parentElement as HTMLElement)],
+      ['the Back button', () => window.dispatchEvent(new PopStateEvent('popstate'))],
+    ];
+
+    beforeEach(() => {
+      __resetModalStateForTesting();
+      vi.spyOn(window.history, 'back').mockImplementation(() => {});
+      mockPreviewAccount.mockResolvedValue(TWO());
+    });
+
+    afterEach(() => {
+      vi.mocked(window.history.back).mockRestore();
+    });
+
+    it.each(ways)('asks first when closed by %s with a changed choice', async (_name, close) => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+
+      await act(async () => {
+        close();
+      });
+
+      expect(question()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each(ways)('closes at once by %s when nothing was changed', async (_name, close) => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+
+      await act(async () => {
+        close();
+      });
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('does not ask once the choices are back to what the preview opened with', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Merge/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /^Decide later/ }));
+      uncheckAlpha();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+
+      fireEvent.click(footerClose());
+
+      expect(onClose).toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('asks about a decision on a possible duplicate', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Merge/ }));
+
+      fireEvent.click(footerClose());
+
+      expect(question()).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('keeps the choices on Cancel and closes on Discard, writing nothing', async () => {
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      fireEvent.click(footerClose());
+
+      const asked = () => within(screen.getByText('Unsaved Changes').closest('[role="dialog"]') as HTMLElement);
+      await act(async () => {
+        fireEvent.click(asked().getByRole('button', { name: 'Cancel' }));
+      });
+      expect(question()).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'Import Alpha' })).not.toBeChecked();
+      expect(onClose).not.toHaveBeenCalled();
+
+      fireEvent.click(footerClose());
+      fireEvent.click(asked().getByRole('button', { name: 'Discard' }));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('confirms the choices on Save, and does not ask after the import', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 0 }));
+      const { onClose, onImported } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      fireEvent.click(footerClose());
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+      });
+
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, expect.objectContaining({ importKeys: [] }), undefined);
+      expect(onImported).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+    });
+
+    it('does not ask about an exception already removed when reading again fails', async () => {
+      mockRemoveExceptions.mockResolvedValue({ removed: 1 });
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('Exceptions (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Remove Mistake from the exceptions' }));
+      mockPreviewAccount.mockRejectedValue(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Remove 1 from exceptions' }));
+      });
+
+      fireEvent.click(footerClose());
+
+      expect(question()).not.toBeInTheDocument();
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('says the read failed, not that it is still running, when a second read fails', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      mockPreviewAccount.mockRejectedValue(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      fireEvent.click(footerClose());
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(screen.getByText(/could not be read again, so nothing can be saved/)).toBeInTheDocument();
+    });
+
+    it('asks while the bank is read again after a refused import, which is no import running', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      mockPreviewAccount.mockReturnValue(new Promise(() => undefined));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 'Escape' });
+      });
+
+      expect(question()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it.each(ways)('stays open, choices and all, when closed by %s while the import runs', async (_name, close) => {
+      let refuse!: (error: unknown) => void;
+      mockSyncAccount.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      await act(async () => {
+        close();
+      });
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+      await act(async () => {
+        refuse(axiosFailure(400));
+      });
+      expect(screen.getByRole('checkbox', { name: 'Import Alpha' })).not.toBeChecked();
+    });
+
+    it('takes the question down when a new preview arrives, so Save cannot confirm rows not looked at', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      let answer!: (value: BankSyncPreview) => void;
+      mockPreviewAccount.mockReturnValue(new Promise<BankSyncPreview>((resolve) => (answer = resolve)));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 'Escape' });
+      });
+      expect(question()).toBeInTheDocument();
+
+      await act(async () => {
+        answer(TWO());
+      });
+
+      expect(question()).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+      expect(mockSyncAccount).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks about an exception ticked for removal, and does not offer to save it', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('Exceptions (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Remove Mistake from the exceptions' }));
+
+      fireEvent.click(footerClose());
+
+      expect(question()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(screen.getByText(/Exceptions ticked for removal are not removed by saving/)).toBeInTheDocument();
     });
   });
 
@@ -1776,7 +2399,7 @@ describe('BankSyncPreviewModal', () => {
         mergeKeys: ['ref:p'],
         keepKeys: [],
         replaceKeys: [],
-      });
+      }, undefined);
     });
 
     it('counts an import anyway and a replace as imports, and leaves an undecided one out of every list', async () => {

@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { BANK_SYNC_REMINDER_MARKS } from '@/hooks/useNotificationCopy';
 import { BANK_SYNC_NOTIFY_SUCCESS_MODES } from '@/types/bank-sync';
+import { BANK_SYNC_LINK_PARAMS } from '@/lib/bank-sync-link';
 
 /**
- * Two lists the bank sync notifications share with the server, mirrored by hand
+ * Lists the bank sync notifications share with the server, mirrored by hand
  * because nothing compiles the layers against each other
  * (`docs/specs/bank-sync-notifications.md`):
  *
@@ -16,6 +17,9 @@ import { BANK_SYNC_NOTIFY_SUCCESS_MODES } from '@/types/bank-sync';
  *   * the success modes. The select offers exactly the modes the database CHECK
  *     and the PATCH validator accept; one the server does not know is a 400, and
  *     one the select lacks is a setting nobody can choose.
+ *   * the link parameters. The server writes them into a notification's target
+ *     and the Bank Sync page reads them; one the page does not know would open
+ *     the plain page and say nothing.
  */
 const BACKEND = resolve(__dirname, '../../../backend/src/bank-sync');
 
@@ -44,6 +48,12 @@ describe('bank sync notification contract with the server', () => {
   it('offers exactly the success modes the server accepts, in order', () => {
     expect(listFrom('bank-sync.constants.ts', 'BANK_SYNC_NOTIFY_SUCCESS_MODES')).toEqual([
       ...BANK_SYNC_NOTIFY_SUCCESS_MODES,
+    ]);
+  });
+
+  it('reads exactly the link parameters the server writes, in order', () => {
+    expect(listFrom('bank-sync-notifications.ts', 'BANK_SYNC_LINK_PARAMS')).toEqual([
+      ...BANK_SYNC_LINK_PARAMS,
     ]);
   });
 

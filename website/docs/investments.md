@@ -46,7 +46,7 @@ When you create an investment account, both components are created automatically
 
 On a phone or tablet, once you scroll the page title away, the header bar reads **Investments** followed by the accounts in view, the same label the **Portfolio Summary** shows in brackets (for example **Investments – RRSP, TFSA** or **Investments – All Accounts**). The arrow beside it narrows the page to one account, with your favourites first, or goes back to **All Investment Accounts**. If the line does not fit, the header shows just the accounts.
 
-On a desktop, as soon as the account picker scrolls out of view, a bar pins across the top of the page and slides away when you scroll back up. It reads **Investments** followed by the accounts in view, the same label as the phone header (for example **Investments – RRSP, TFSA** or **Investments – All but TFSA**). The arrow beside it opens the account picker: tick one or more accounts, or clear it to go back to **All Investment Accounts**, without scrolling up. On the right are the **Refresh** button, the **Total Portfolio Value** (marked when it is a partial figure, as on the Portfolio Summary), and a **+** that starts an investment or a cash transaction.
+On a desktop, as soon as the account picker scrolls out of view, a bar pins across the top of the page and slides away when you scroll back up. It reads **Investments** followed by the accounts in view, the same label as the phone header (for example **Investments – RRSP, TFSA** or **Investments – All but TFSA**). The arrow beside it opens the account picker: tick one or more accounts, or clear it to go back to **All Investment Accounts**, without scrolling up. The picker also offers **Filter** and your [saved account filters](reports.md#saved-account-filters). On the right are the **Refresh** button, the **Total Portfolio Value** (marked when it is a partial figure, as on the Portfolio Summary), and a **+** that starts an investment or a cash transaction.
 
 ![The accounts bar pinned to the top of the Investments page while scrolled down](images/investments-floating-bar.png)
 
@@ -88,6 +88,8 @@ The **Asset Allocation** donut chart has a grouping toggle:
 ![The Asset Allocation chart, grouped by security](images/investments-asset-allocation.png)
 
 Each view shows the top 10 slices plus an **Other** band that groups the remaining smaller holdings. Allocation percentages always reconcile against the drawn slices, so the labels and the chart agree exactly. Each label shows the slice name and, on one line beneath it, its value followed by its share in brackets (for example `$12,300 (24.6%)`).
+
+Click a slice **by security**, **by country** or **by asset class** to open it in the [Asset Allocation report](reports.md#asset-allocation-report), which lists what makes it up for the same accounts. The tag and key groupings do not open, because their slices overlap.
 
 In every [UI style](settings-and-security.md#theme-and-colour-theme) the donut fills the card and each slice is named in a label beside it, with its value and share; hover over a slice for the full breakdown. Grouped by security, holdings past the ten largest are combined into one **Other** slice so that each slice keeps a label. Where the labels do not fit beside the donut, as on a phone, the chart shows the legend under it instead.
 
@@ -155,7 +157,7 @@ The **Transactions** section at the bottom of the page is the investment registe
 - **Brokerage** / **Cash** -- the security transactions, or the transactions in the investment accounts' cash
 - **Table** / **Calendar** -- a list, or a month calendar (see below)
 
-In the table, the search box and the **Filters** button above the list narrow it, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page: each filter you set becomes a chip you can click to change or remove, and typing in the search box offers the filters that match, such as a symbol, an action or a period.
+In the table, the search box and the **Filters** button above the list narrow it, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page: each filter you set becomes a chip you can click to change or remove, and typing in the search box offers the filters that match, such as a symbol, an action or a period. When nothing matches, the list says which filter to remove, and how many transactions each would bring back.
 
 ![The brokerage register with the filter panel open and two filters applied](images/investments-filters.png)
 
@@ -164,7 +166,7 @@ In the table, the search box and the **Filters** button above the list narrow it
 
 Only the symbols, actions, categories and payees your transactions use are offered. The Cash register's search works exactly like the one on the [Transactions](transactions.md#search-syntax) page; the Brokerage one is described under [Searching the Brokerage Register](#searching-the-brokerage-register).
 
-Both registers' filters are remembered in this browser, so they still apply when you come back to the page or reload it; **Clear all** removes them. Signing out or switching to another person's finances forgets them, and a remembered security, payee or category that has since been deleted is dropped from the filter. To keep a set of filters you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**; the two registers each keep their own.
+Both registers' filters are remembered in this browser, so they still apply when you come back to the page or reload it; **Clear all** removes them. They are [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser. Switching to another person's finances forgets them, and a remembered security, payee or category that has since been deleted is dropped from the filter. To keep a set of filters you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**; the two registers each keep their own.
 
 Each row shows its date, account, action, symbol, shares, price, **Fees/Taxes** (the transaction's fees and taxes together, or a dash when it has none), total, and reconciliation status, with **Edit**, **Duplicate** and **Delete** buttons (see [Duplicating a Transaction](#duplicating-a-transaction)). **+ New Brokerage Transaction** (or **+ New Cash Transaction**) adds a transaction.
 
@@ -330,6 +332,8 @@ The list holds as many entries as the cash form's quick fill: set it under **Set
 - Edit **Total Amount** directly and Monize works out the **Price per Share** that produces it, keeping every cent of what you typed. A brokerage statement that says a sale of 141 shares came to $820.91 is stored as exactly $820.91, rather than rounded to a price of $5.82 and multiplied back out to $820.62.
 - Type **Quantity** and **Price per Share** yourself, then a **Total Amount** that is more than the shares cost (or, for a sale, less than they fetched), and the difference your own fees and taxes do not account for becomes a fee line of its own instead, the way Microsoft Money reads a broker's confirmation: 10 shares at $100.00 for a total of $1,005.00 is a $5.00 fee, not a price of $100.50. Monize resizes that line as you change the total and removes it when nothing is left over; the plus button on another line moves the amount onto that line instead. A total that leaves no such difference works out the price as above.
 
+An imported transaction can carry a total that its quantity, price and fees do not add up to. Microsoft Money's **Renew CD** is one: it records a certificate of 505.05 at $1.00 with a $0.18 fee and $15.05 of interest, and pays $504.87 into the cash account, interest included. Monize keeps the recorded total, so it matches the cash account. When you edit such a transaction, a note under the total says what the other fields come to, and **Use ... instead** replaces the total with that figure. Until you do that, or change the quantity, the price or the total, a change to the interest or a fee moves the cash by that change alone.
+
 Whichever of the two you edited last is what gets saved; reopening the transaction later and editing only the description does not re-trigger either recalculation.
 
 ### Un-splitting a Split Cash Transaction
@@ -479,7 +483,7 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | **Symbol** | Ticker symbol (e.g., AAPL, VGRO.TO) |
 | **ISIN** | The security's 12-character international code (ISO 6166), such as `US0378331005`. Optional. **Lookup** fills it in when the price provider reports it (London Stock Exchange and Deutsche Börse do). The last digit is checked, so a mistyped code is refused. The same fund listed on two exchanges has one ISIN, so several securities may share it |
 | **Name** | Full name (e.g., Apple Inc.) |
-| **Type** | Stock, ETF, Mutual Fund, Bond, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities) |
+| **Type** | Stock, ETF, Mutual Fund, Bond, GIC / Term Deposit, Option, Employee stock option, Cryptocurrency, or Other. An option type adds its option details; see [Option Securities](#option-securities). A GIC adds the terms of its contract; see [GICs and Term Deposits](#gics-and-term-deposits) |
 | **Exchange** | Stock exchange (NYSE, NASDAQ, TSX, etc.), filled in from the ticker |
 | **Currency** | The currency the security trades in |
 | **Quote Provider** | Where prices come from: Auto, Yahoo, MSN, LSE, Deutsche Börse, Web page table, or the bond engine. Leave it on the default to use the instance's default provider |
@@ -488,11 +492,32 @@ Click **+ New Security**, or **Edit** on a security's row, to open the security 
 | **Description** | Free-text notes, filled in from the provider's profile during lookup |
 | **Website** / **Investor relations website** | Links shown on the detail page |
 | **Tags** | Tags that drive the by-tag and by-key allocation views |
-| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it. Asset Allocation is also offered for Other securities (such as a GIC), so they can be counted as Cash or another class |
+| **Geographical Allocation** / **Asset Allocation** | The fund's country and asset-class split, as percentages, where the provider does not supply it. Asset Allocation is also offered for GICs and Other securities, so they can be counted as Cash or another class |
 | **Price change alert (%)** | Notify you when the price rises or falls by at least this percentage from one session to the next (leave blank to turn off). **Include a chart in price alerts** adds a price chart to the alert |
 | **Favourite** | Show the security first in lists |
 
 Bonds also have a **Bond kind** and **Country**, which link the security to a supported government bond programme so Monize can work out its value.
+
+### GICs and Term Deposits
+
+A GIC, term deposit or certificate of deposit held in an investment account is a security of type **GIC / Term Deposit**. Choose that type on the security form and a **GIC / term deposit details** section appears, for the terms printed on the certificate or contract. Every field is optional, so enter what you know:
+
+| Field | Description |
+|-------|-------------|
+| **Annual rate** | The yearly interest rate, in percent |
+| **Contract number** | The certificate or contract number, as the institution prints it |
+| **Issue date** / **Maturity date** | The first day that earns interest, and the day the deposit ends. The maturity date must be after the issue date |
+| **Interest paid** | How often the contract pays interest: monthly, quarterly, every six months, every year, or at maturity |
+| **Payment day** | The day of the month interest is paid: the same day as the issue date, or the last day of the month. Choosing **At maturity** hides and clears it |
+| **Compounding** | Shown instead of **Payment day** when interest is paid at maturity: how often interest is added to the deposit, or none for simple interest |
+| **Day count** (under **More details**) | How the contract counts days to work out interest. Choose one only if your contract names it. Until you do, it is recorded as not stated and the form shows the method Monize assumes: actual days, with a 365-day year (366 in a leap year) |
+
+The terms appear under **About** on the security's detail page. They are a record of the contract: they do not change the GIC's price, value or cost.
+
+- **No price lookup.** Monize never asks a price provider about a GIC, because a symbol you make up can match a real ticker. The lookup and quote provider fields are hidden. Its price comes from your transactions, or from a price you [enter yourself](#manual-price-management). Its detail page has no **Refresh** button and no **News** tab, and its **Price history** tab has no buttons to fetch prices.
+- **Changing another security to a GIC** deletes the prices that came from a price provider, because they may belong to a different security. Prices you entered, imported prices and prices from your transactions stay. If you undo the change, Monize fetches the provider's prices again, from your first transaction in the security (or for the last year if there is none), unless automatic price updates are disabled for it.
+- **Asset class.** When you create a GIC with both dates and leave **Asset Allocation** blank, it is counted as **Cash** for a term of one year or less and as **Fixed Income** for a longer one. You can change it at any time. A security you already had keeps its allocation when you change its type to GIC.
+- **Changing the type** of a GIC to another type deletes its terms. The form warns you before you save, and Undo brings them back.
 
 ### Prices from a table on a web page
 
@@ -585,7 +610,7 @@ The tabs below hold the rest:
 | **Transactions** | Every transaction in this security, with **+ Add transaction** and **Adjust shares** (on a deactivated security, a note saying to activate it first instead). Shares can be adjusted in open accounts only; for a closed account, a note says to reopen it first. Below them, the security's [split history](#split-history) |
 | **Price history** | Every stored price, by year and month, with the tools to manage them (see below) |
 | **Documents** | Links to the security's paperwork: factsheet, KIID, prospectus, annual reports, tax documents, research |
-| **News** | Recent news about the security from the price provider |
+| **News** | Recent news about the security from the price provider (not shown for a GIC) |
 
 ### Split History
 
@@ -599,7 +624,7 @@ Under the transactions on the **Transactions** tab, **Split history** lists the 
 > [!IMPORTANT]
 > The split history is a record. Your share counts already include these splits, so adding, editing or deleting one changes no holding, no cost basis and no balance. When the shares you hold in Monize are still the number from before a split, record a **Stock Split** [transaction](#investment-transaction-types) in the account instead: that multiplies them.
 
-A security linked to a government bond has no split history, because a bond does not split.
+A security linked to a government bond has no split history, because a bond does not split. Nor does a GIC.
 
 ### Government Bonds
 
@@ -637,7 +662,7 @@ Security prices are updated automatically and can also be refreshed manually.
 - **Source:** Each security's quote provider -- Yahoo Finance by default, or MSN, the London Stock Exchange, Deutsche Börse, a table on a web page, or the bond engine
 - **Data:** Daily prices (close, plus open, high, low and volume where the provider supplies them)
 
-A security with **Disable automatic price updates** turned on is never refreshed automatically, and neither is one linked to a bond program: its price comes from the bond engine, and its issuer's offer is fetched only when you ask for it.
+A security with **Disable automatic price updates** turned on is never refreshed automatically, and neither is one linked to a bond program: its price comes from the bond engine, and its issuer's offer is fetched only when you ask for it. A GIC is never refreshed, automatically or by hand, because it has no market price.
 
 ### Manual Refresh
 
@@ -660,7 +685,7 @@ To manage prices:
 
 Each price shows its **Source** -- the provider, a manual entry, or a transaction. Manual prices take priority over provider prices for the same date. If you delete a manual price and investment transactions exist on that date, Monize backfills the price from the transaction's buy or sell price.
 
-The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices.
+The Price history tab also has **Force Update Prices**, which re-fetches the whole period you have held the security, and **Add Another Year of History**, which fetches one more year of older prices. A GIC and a bond linked to a government bond programme have neither button, because no price provider is asked about them: use **+ Add Price** instead. A linked bond's price history is on its **Terms history** tab. When the bond is valued from its terms, **Refresh** on the security's page works its prices out again.
 
 ### Price Backfill from Transactions
 
@@ -735,7 +760,7 @@ When all shares of a security are sold, the holding is removed from your portfol
 
 ## Investment Reports
 
-Monize includes 13 dedicated investment reports. Navigate to **Reports** and choose the **Investment** category to see them.
+Monize includes 14 dedicated investment reports. Navigate to **Reports** and choose the **Investment** category to see them.
 
 | Report | Description |
 |--------|-------------|

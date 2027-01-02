@@ -128,6 +128,7 @@
       "paidAmount": "Cantidad pagada",
       "feePaid": "Comisión pagada",
       "balance": "Saldo",
+      "filteredTotal": "Total filtrado",
       "attachments": "Adjuntos",
       "status": "Estado",
       "statusHelp": "Sin conciliar, Compensada o Conciliada son pasos hacia la coincidencia con un extracto bancario. Anulada cancela una transacción pero conserva su registro; ya no mueve el saldo de la cuenta.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Ordena por fecha para ver el saldo acumulado",
+      "balanceCurrenciesHint": "Hay varias monedas en la lista, así que no hay total acumulado. Elige cuentas en una sola moneda para verlo.",
+      "balanceNoRoomHint": "No hay espacio para la columna Saldo. Oculta una columna o ensancha la ventana para verla.",
+      "balanceNoRoomFiltersHint": "No hay espacio para la columna Saldo. Cierra los filtros, oculta una columna o ensancha la ventana para verla.",
       "stripLabel": "Ordenar por"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Transacción seleccionada",
       "balanceAfter": "Saldo después",
+      "filteredTotalAfter": "Total filtrado después",
       "splits": "Desglose",
       "splitTags": "Etiquetas del desglose",
       "transactionTags": "Etiquetas de la transacción",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Saldo al final del día",
+      "closingFilteredTotal": "Total filtrado al final del día",
       "continuedPrevious": "Continúa en la página anterior",
       "continuedNext": "Continúa en la página siguiente"
     },
@@ -257,6 +263,7 @@
       "title": "Ninguna transacción coincide con estos filtros",
       "body": "Para volver a ver transacciones:",
       "remove": "Quitar {label}",
+      "several": "Quitar un solo filtro sigue sin mostrar nada. Quita más de uno o quítalos todos.",
       "removeSearch": "Borrar la búsqueda",
       "clearAll": "Borrar todos los filtros",
       "count": "{count, plural, one {# transacción} other {# transacciones}}"
@@ -323,13 +330,13 @@
       "yes": "Sí",
       "no": "No"
     },
-    "allPayeesExcept": "Todos los beneficiarios excepto {count}",
+    "allPayeesExcept": "Todos excepto {count}",
     "onlyNoPayee": "Solo transacciones sin beneficiario",
     "placeholders": {
       "search": "Buscar, o prueba #10 o payee:costco",
       "tagKeyValue": "p. ej. usa"
     },
-    "tagKeyNone": "Cualquiera (sin filtro de clave)",
+    "tagKeyHint": "Para etiquetas escritas como clave y valor, por ejemplo viaje:Italia.",
     "tagKeyOps": {
       "hasValue": "Tiene un valor",
       "noValue": "No tiene valor",
@@ -337,7 +344,7 @@
       "notContains": "El valor no contiene"
     },
     "chips": {
-      "notPayee": "No: {name}",
+      "notPayee": "Todos excepto {name}",
       "hasAttachments": "Con adjuntos",
       "noAttachments": "Sin adjuntos"
     },
@@ -376,24 +383,22 @@
       "tags": "Buscar una etiqueta",
       "currency": "Buscar una moneda"
     },
-    "searchPlaceholder": "Busca o escribe un filtro",
+    "searchPlaceholder": "Buscar o filtrar",
     "showResults": "{count, plural, one {Mostrar # transacción} other {Mostrar # transacciones}}",
     "accountRules": {
       "status": "Mostrar cuentas",
       "taxable": "Sujetas a impuestos",
+      "withCount": "{label} ({count})",
       "mode": "Qué cuentas",
       "ticked": "Las que marco",
       "everyMatch": "Todas las que coinciden",
       "everyMatchHint": "Una cuenta que abras más adelante se añade sola si coincide.",
       "tickedHint": "Las opciones de arriba solo acortan la lista. Lo que marcas decide qué se incluye.",
-      "nothingTicked": "No hay nada marcado, así que se incluyen todas las que coinciden.",
       "included": "{count, plural, =0 {Ninguna cuenta coincide} one {# cuenta incluida} other {# cuentas incluidas}}",
       "outside": "{count, plural, one {# cuenta marcada no está en esta lista.} other {# cuentas marcadas no están en esta lista.}}",
       "untickOutside": "Desmarcar",
       "institution": "Institución",
-      "anyInstitution": "Cualquiera",
       "type": "Tipo de cuenta",
-      "anyType": "Cualquiera",
       "tax": "Tratamiento fiscal",
       "taxAny": "Cualquiera",
       "taxAdvantaged": "Con ventajas fiscales",
@@ -401,10 +406,10 @@
       "closed": "Cerrada"
     },
     "amount": {
-      "any": "Ambos",
       "atLeast": "Como mínimo",
       "atMost": "Como máximo",
-      "hint": "Escribe los importes sin signo menos.",
+      "hint": "Escribe los importes sin signo menos. Un signo menos elige «Salida de dinero».",
+      "reversed": "«Como mínimo» es mayor que «Como máximo», así que nada coincide.",
       "signedHint": "Este rango vino de un enlace y compara los importes con su signo. Cámbialo para comparar por tamaño.",
       "direction": "Dirección",
       "out": "Salida de dinero",
@@ -424,6 +429,8 @@
       "amountBetween": "{from} a {to}"
     },
     "calendarDates": "El calendario muestra un mes cada vez, así que aquí no se usa el filtro de fecha.",
+    "currencyHint": "Transacciones pagadas en una moneda distinta a la de la cuenta.",
+    "datesReversed": "La fecha de inicio es posterior a la fecha de fin, así que nada coincide.",
     "names": {
       "report": "Informe",
       "accounts": "Cuentas",
@@ -435,7 +442,7 @@
       "tagKey": "Clave de etiqueta",
       "status": "Estado",
       "attachments": "Adjuntos",
-      "currency": "Moneda",
+      "currency": "Moneda extranjera",
       "search": "Buscar"
     },
     "showResultsUnknown": "Mostrar transacciones",
@@ -448,7 +455,7 @@
       "date": "Fecha",
       "amount": "Importe",
       "attachments": "Adjuntos",
-      "currency": "Moneda"
+      "currency": "Moneda extranjera"
     }
   },
   "bulk": {

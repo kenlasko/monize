@@ -38,6 +38,7 @@ describe("TriviaDailyLoader", () => {
   let query: jest.Mock;
   let budgetFind: jest.Mock;
   let periodLineFind: jest.Mock;
+  let settle: jest.Mock;
   let reports: jest.Mocked<
     Pick<BuiltInReportsService, "getSpendingByCategory">
   >;
@@ -57,6 +58,7 @@ describe("TriviaDailyLoader", () => {
     query = jest.fn().mockResolvedValue([]);
     budgetFind = jest.fn().mockResolvedValue([]);
     periodLineFind = jest.fn().mockResolvedValue([]);
+    settle = jest.fn().mockResolvedValue(false);
     (withScopedDb as jest.Mock).mockImplementation(
       (_ds: DataSource, fn: (m: EntityManager) => unknown) =>
         fn({
@@ -81,6 +83,7 @@ describe("TriviaDailyLoader", () => {
       occurrences as unknown as ScheduledOccurrenceService,
       rates as unknown as ExchangeRateService,
       portfolio as unknown as PortfolioService,
+      { settle } as never,
     );
   });
 
@@ -352,6 +355,40 @@ describe("TriviaDailyLoader", () => {
         incomeLinked: false,
         lines: [{ spent: 75, budgeted: -50 }],
       });
+    });
+
+    it("settles the closed periods before reading the carry (INV-BUDGET-009)", async () => {
+      const order: string[] = [];
+      settle.mockImplementationOnce(async () => {
+        order.push("settle");
+        return true;
+      });
+      budgetFind.mockResolvedValueOnce([
+        {
+          id: "b1",
+          name: "Household",
+          incomeLinked: false,
+          categories: [line({ id: "food-line", rolloverType: "MONTHLY" })],
+        },
+      ]);
+      periodLineFind.mockImplementationOnce(async () => {
+        order.push("carry");
+        return [];
+      });
+      (queryCategorySpending as jest.Mock).mockResolvedValue({
+        currency: "CAD",
+        spendingMap: new Map([["c1", -75]]),
+        transferSpendingMap: new Map(),
+        transferIncomeMap: new Map(),
+        incompleteCategoryIds: new Set(),
+        incompleteTransferAccountIds: new Set(),
+        incompleteTransferIncomeAccountIds: new Set(),
+      });
+
+      await loader.load(USER, "CAD", TODAY, noOptions);
+
+      expect(settle).toHaveBeenCalledWith(USER);
+      expect(order).toEqual(["settle", "carry"]);
     });
 
     it("marks a line with a missing rate as unknown, not as zero", async () => {

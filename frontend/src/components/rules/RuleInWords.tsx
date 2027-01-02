@@ -125,7 +125,9 @@ export function useRuleWords(labels: RuleWordsLabels) {
   };
 
   const partText = (part: SplitActionPart): string => {
-    const amount = partAmountText(part.amount);
+    const tags = part.tagIds?.map((id) => named(labels.tags, id));
+    const value = partAmountText(part.amount);
+    const amount = tags?.length ? `${value} (${list(tags)})` : value;
     if (part.transferAccountId !== undefined) {
       return t('words.splitPart.transfer', { amount, account: named(labels.accounts, part.transferAccountId) });
     }
@@ -139,8 +141,12 @@ export function useRuleWords(labels: RuleWordsLabels) {
     if (!isRuleActionType(action.type)) return t('words.unknownAction');
     switch (action.type) {
       case 'add_tags':
-      case 'remove_tags':
-        return t(`words.action.${action.type}`, { tags: list(action.tagIds.map((id) => named(labels.tags, id))) });
+      case 'remove_tags': {
+        const text = t(`words.action.${action.type}`, { tags: list(action.tagIds.map((id) => named(labels.tags, id))) });
+        return action.type === 'add_tags' && action.applyToSplits
+          ? `${text} (${t('editor.action.applyToSplits')})`
+          : text;
+      }
       case 'set_category':
         return t('words.action.set_category', {
           name: named(labels.categories, action.categoryId),

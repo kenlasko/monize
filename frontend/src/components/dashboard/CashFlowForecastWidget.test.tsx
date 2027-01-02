@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from '@/test/render';
 import { CashFlowForecastWidget } from './CashFlowForecastWidget';
 import type { CashFlowForecastConfig } from './widget-config';
@@ -120,6 +120,13 @@ describe('CashFlowForecastWidget', () => {
     vi.clearAllMocks();
     configState.current = { period: 'month', accountIds: [] };
     mockGetTransactions.mockResolvedValue({ data: FUTURE_ROWS });
+  });
+
+  it('does not count a stored account it no longer offers among the ones it covers', async () => {
+    configState.current = { period: 'month', accountIds: ['acc-chq', 'acc-house'] };
+    await renderWidget();
+    fireEvent.click(screen.getByLabelText('Configure Cash Flow Forecast'));
+    expect(screen.getByLabelText(/^Accounts to forecast:/)).toHaveTextContent('Chequing');
   });
 
   it('titles the widget and links the title to Bills & Deposits', async () => {
@@ -253,7 +260,7 @@ describe('CashFlowForecastWidget', () => {
   it('offers only forecastable accounts in its settings and saves a new selection', async () => {
     await renderWidget();
     fireEvent.click(screen.getByLabelText('Configure Cash Flow Forecast'));
-    fireEvent.click(screen.getByLabelText('Accounts to forecast'));
+    fireEvent.click(screen.getByLabelText(/^Accounts to forecast:/));
 
     const labels = Array.from(document.querySelectorAll('input[type="checkbox"]')).map(
       (input) => input.closest('label')?.textContent ?? '',
@@ -264,6 +271,10 @@ describe('CashFlowForecastWidget', () => {
       (label) => label.textContent === 'Savings',
     )!;
     fireEvent.click(savings.querySelector('input') as HTMLInputElement);
-    expect(mockUpdateConfig).toHaveBeenCalledWith({ accountIds: ['acc-sav'] });
+    await waitFor(() =>
+      expect(mockUpdateConfig).toHaveBeenCalledWith(
+        expect.objectContaining({ accountIds: ['acc-sav'] }),
+      ),
+    );
   });
 });

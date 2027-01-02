@@ -5,9 +5,14 @@ import { PortfolioService } from "./portfolio.service";
 import { SectorWeightingService } from "./sector-weighting.service";
 import { DelegationService } from "../delegation/delegation.service";
 import { DailyMovementService } from "./daily-movement.service";
+import { AllocationBreakdownService } from "./allocation-breakdown.service";
+import { AllocationBreakdownQueryDto } from "./dto/allocation-breakdown-query.dto";
+import { validate } from "class-validator";
+import { plainToInstance } from "class-transformer";
 
 describe("PortfolioController", () => {
   let controller: PortfolioController;
+  const allocationBreakdownService = { getBreakdown: jest.fn() };
   let portfolioService: Record<string, jest.Mock>;
   let sectorWeightingService: Record<string, jest.Mock>;
   let delegationService: Record<string, jest.Mock>;
@@ -62,6 +67,10 @@ describe("PortfolioController", () => {
         },
         { provide: DelegationService, useValue: delegationService },
         { provide: DailyMovementService, useValue: dailyMovementService },
+        {
+          provide: AllocationBreakdownService,
+          useValue: allocationBreakdownService,
+        },
       ],
     }).compile();
 
@@ -422,6 +431,58 @@ describe("PortfolioController", () => {
       await expect(
         controller.getAssetClassWeightings(req, UUID1, "nope"),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe("getAllocationBreakdown", () => {
+    beforeEach(() => allocationBreakdownService.getBreakdown.mockReset());
+
+    it("passes the view and the parsed account ids", async () => {
+      await controller.getAllocationBreakdown(req, {
+        by: "country",
+        accountIds: UUID1,
+      });
+
+      expect(allocationBreakdownService.getBreakdown).toHaveBeenCalledWith(
+        "user-1",
+        "country",
+        [UUID1],
+      );
+    });
+
+    it("rejects an invalid account id", async () => {
+      await expect(
+        controller.getAllocationBreakdown(req, {
+          by: "country",
+          accountIds: "nope",
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it.each([
+      ["security", 0],
+      ["assetClass", 0],
+      ["country", 0],
+      ["tag", 1],
+      [undefined, 1],
+    ])("validates by=%s with %i errors", async (by, errors) => {
+      const dto = plainToInstance(AllocationBreakdownQueryDto, { by });
+      await expect(validate(dto)).resolves.toHaveLength(errors);
+    });
+
+    it("narrows an acting delegate to the accounts they can open", async () => {
+      delegationService.readableAccountIds.mockResolvedValue([UUID2]);
+
+      await controller.getAllocationBreakdown(
+        { user: { id: "user-1", isActing: true, delegationId: "d1" } },
+        { by: "security", accountIds: `${UUID1},${UUID2}` },
+      );
+
+      expect(allocationBreakdownService.getBreakdown).toHaveBeenCalledWith(
+        "user-1",
+        "security",
+        [UUID2],
+      );
     });
   });
 

@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import { BackupService } from "@/backup/backup.service";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -77,6 +78,7 @@ describe("Backup restore staging of external attachment objects (integration)", 
       providers: [
         BackupService,
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         BackupAttachmentTransferService,
         BackupRestoreDatabaseService,

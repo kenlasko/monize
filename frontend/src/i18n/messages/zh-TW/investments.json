@@ -264,7 +264,6 @@
     "actionOptionExercise": "行使（員工認股權）",
     "actionOptionExpire": "到期（員工認股權）",
     "actionAdjustCostBasis": "調整成本基礎",
-    "allActions": "所有操作",
     "feePill": "{count, plural, other {# 筆費用}} {amount}",
     "taxPill": "{count, plural, other {# 筆稅款}} {amount}",
     "grossPill": "毛額 {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "淨存入",
     "summaryFeesSuffix": "{sign} {amount} 費用",
     "summaryTaxesSuffix": "{sign} {amount} 稅款",
-    "summaryAccruedInterestSuffix": "+ {amount} 應計利息"
+    "summaryAccruedInterestSuffix": "+ {amount} 應計利息",
+    "keptTotalNote": "這是該交易已記錄的總金額。依其數量、價格、費用和應計利息（如有）計算為 {computed}。儲存時會保留已記錄的總金額，因此該差額不會計入現金記錄。變更數量或價格會重新計算總金額。",
+    "keptTotalReplace": "改用 {computed}"
   },
   "charges": {
     "heading": "費用與稅款",

@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Comisiones e impuestos de inversión",
         "scheduledInvestmentCharges": "Comisiones e impuestos de inversión programados",
         "securitySplits": "Entradas del historial de divisiones",
+        "termDeposits": "Condiciones de GIC y depósitos a plazo",
         "deletedTransactions": "Transacciones eliminadas",
         "kmySyncFiles": "Archivos de KMyMoney sincronizados",
         "kmySyncEntities": "Vínculos de sincronización de KMyMoney",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "No se vinculó ninguna cuenta bancaria: ninguna tiene un número de cuenta que coincida con una de tus cuentas.",
       "matchFailed": "No se pudieron emparejar las cuentas bancarias",
-      "syncAllNeedsPreview": "Sincronizar todo espera a que se confirme la primera importación de cada cuenta recién vinculada. Usa Sincronizar ahora en esa cuenta para ver la vista previa.",
+      "syncAllNeedsPreview": "Sincronizar todo espera a que se confirme la primera importación de cada cuenta, incluido el historial pendiente. Usa Sincronizar ahora en esa cuenta para ver la vista previa.",
       "notifySuccess": "Notificar tras la sincronización diaria",
       "notifySuccessOptions": {
         "always": "Tras cada sincronización",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Cuenta creada y vinculada",
       "createdLinkFailed": "La cuenta se creó, pero no se pudo vincular",
-      "preview": "Vista previa",
+      "downloadedTransactions": "Transacciones descargadas",
       "firstSyncPreview": "La primera importación se confirma a partir de una vista previa de las transacciones.",
-      "heldDuplicates": "{count, plural, one {# posible duplicado espera tu decisión en la vista previa.} many {# de posibles duplicados esperan tu decisión en la vista previa.} other {# posibles duplicados esperan tu decisión en la vista previa.}}"
+      "needsReview": "Por revisar: {count, number}",
+      "review": "Revisar"
     },
     "link": {
       "title": "Vincular a {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Abre la vista previa de {accounts} y confirma la primera importación",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# posible duplicado espera tu decisión en la vista previa} many {# de posibles duplicados esperan tu decisión en la vista previa} other {# posibles duplicados esperan tu decisión en la vista previa}}",
+      "heldDuplicates": "{count, plural, one {# posible duplicado por revisar} many {# de posibles duplicados por revisar} other {# posibles duplicados por revisar}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Descargado de SimpleFIN el {time}.",
         "reused": "Se muestra lo descargado de SimpleFIN el {time}; no se volvió a descargar nada. No aparecen las transacciones que el banco registró desde entonces. Volver a descargar usa una de las solicitudes diarias de SimpleFIN.",
+        "coversFrom": "Esta descarga empieza el {date}. Las transacciones que esperan tu decisión y que no contiene se muestran tal como se guardaron por última vez, y no aparece ninguna otra transacción anterior a esa fecha. Vuelve a descargar para leerlas del banco.",
         "again": "Volver a descargar"
       },
       "historyBatch": "Lote del historial: del {from} al {to}.",
       "historyBatchRemaining": "Lote del historial: del {from} al {to}. Queda más historial. Después de importar este lote, abre la vista previa del siguiente.",
+      "unsaved": {
+        "removalPending": "Al guardar no se quitan las excepciones marcadas para quitar. Cancela y usa «Quitar de las excepciones», o descarta los cambios.",
+        "notReady": "La vista previa todavía se está leyendo o cambiando, así que aún no se puede guardar nada.",
+        "readFailed": "No se pudo volver a leer la vista previa, así que no se puede guardar nada. Cancela y vuelve a intentarlo, o descarta los cambios."
+      },
       "applyDecisions": "Aplicar decisiones",
       "duplicates": {
+        "mergeAll": "Fusionar todas las coincidencias exactas",
+        "mergeAllDone": "{set, plural, =0 {No se eligió Fusionar en ningún posible duplicado.} one {Se eligió Fusionar en # posible duplicado. No se guarda nada hasta que confirmes.} other {Se eligió Fusionar en # posibles duplicados. No se guarda nada hasta que confirmes.}}{blocked, plural, =0 {} one { # no se puede fusionar: su transacción está conciliada.} other { # no se pueden fusionar: sus transacciones están conciliadas.}}",
         "intro": "Estas transacciones se parecen a otras que ya están en la cuenta. No se guarda nada de ellas hasta que decidas qué hacer con cada una.",
         "summary": "Posibles duplicados: {later} para más tarde, {merge} fusionados, {keep} conservados, {replace} reemplazados, {import} importados, {except} añadidos a las excepciones"
+      },
+      "review": {
+        "title": "Revisar transacciones de {account}",
+        "description": "Estas transacciones esperan tu decisión. No se escribe nada hasta que confirmes.",
+        "loadFailed": "No se pudieron leer las transacciones por revisar",
+        "planChanged": "Los datos del banco cambiaron desde que se abrió esta revisión, así que no se escribió nada. Se volvieron a leer: revísalos y confirma de nuevo.",
+        "empty": "Ninguna de las transacciones en espera está en lo que se leyó del banco.",
+        "others": "{count, plural, one {Otra transacción nueva (#) no necesita decisión y se importa al confirmar.} many {Otras # transacciones nuevas no necesitan decisión y se importan al confirmar.} other {Otras # transacciones nuevas no necesitan decisión y se importan al confirmar.}}",
+        "notListed": "{count, plural, one {El banco ya no muestra # transacción en espera. Al confirmar, sale de la revisión.} many {El banco ya no muestra # transacciones en espera. Al confirmar, salen de la revisión.} other {El banco ya no muestra # transacciones en espera. Al confirmar, salen de la revisión.}}",
+        "later": "{count, plural, one {# transacción más en espera no está en lo que se leyó aquí. Sigue en la revisión y se muestra cuando se hayan decidido las de aquí.} many {# transacciones más en espera no están en lo que se leyó aquí. Siguen en la revisión y se muestran cuando se hayan decidido las de aquí.} other {# transacciones más en espera no están en lo que se leyó aquí. Siguen en la revisión y se muestran cuando se hayan decidido las de aquí.}}"
+      },
+      "match": {
+        "find": "Buscar coincidencia",
+        "findFor": "Buscar una coincidencia para {payee}",
+        "title": "Buscar coincidencia",
+        "description": "Elige la transacción de tu cuenta a la que corresponde esta transacción del banco. Fusionar conserva tu beneficiario, categoría y nota, y toma la fecha, la referencia y el estado Compensada del banco; Conservar la mía deja la tuya como está. En ambos casos, la del banco no se importa. No se muestran las transacciones que ya corresponden a una transacción del banco.",
+        "bankRow": "Transacción del banco",
+        "search": "Buscar transacciones de cualquier fecha",
+        "listLabel": "Transacciones que puedes asociar",
+        "window": "Del {from} al {to}, primero el importe más parecido. Busca para ver todas las fechas.",
+        "everyDate": "Todas las fechas, primero el importe más parecido.",
+        "empty": "Nada que asociar del {from} al {to}",
+        "emptyHelp": "Busca para ver todas las fechas. No se muestran las transacciones que ya corresponden a una transacción del banco.",
+        "emptySearch": "Ninguna transacción coincide con esta búsqueda",
+        "loadFailed": "No se pudieron cargar las transacciones",
+        "tryAgain": "Reintentar",
+        "previousPage": "Anterior",
+        "nextPage": "Siguiente",
+        "cancel": "Cancelar",
+        "keep": "Conservar la mía",
+        "merge": "Fusionar",
+        "amountDiffers": "El importe del banco es {bank} y el tuyo es {own}, una diferencia de {difference}. Tu importe se queda como está.",
+        "movesLater": "Fusionar mueve tu transacción del {from} al {to}, {days, plural, one {# día} other {# días}} después.",
+        "movesEarlier": "Fusionar mueve tu transacción del {from} al {to}, {days, plural, one {# día} other {# días}} antes.",
+        "dateStays": "Tu transacción es una transferencia o una división, así que Fusionar deja su fecha en {from}. La fecha del banco es {to}.",
+        "onlyKeepReconciled": "Tu transacción está conciliada, así que no se puede fusionar, solo conservar.",
+        "onlyKeepShared": "Tu transacción está registrada en Gastos compartidos, así que aquí no se puede fusionar, solo conservar.",
+        "pickedHeading": "La asociaste a esta transacción",
+        "findAnother": "Buscar otra coincidencia",
+        "remove": "Quitar coincidencia",
+        "stale": "Esta coincidencia ya no es válida: tu transacción o la del banco cambió desde que la elegiste. No se guarda nada de esta fila hasta que busques de nuevo una coincidencia o la quites.",
+        "taken": "Asociaste esta transacción a otra transacción del banco. Esta todavía se puede importar, añadir a las excepciones o asociar a otra transacción.",
+        "summary": "Asociadas a mano: {merge} fusionadas, {keep} conservadas, {again} por asociar de nuevo"
+      }
+    },
+    "downloads": {
+      "title": "Transacciones descargadas de {account}",
+      "description": "Lo que contenía la última descarga del banco y qué pasó con cada transacción. Abrir esta lista no cambia nada ni consulta al banco.",
+      "loading": "Cargando la última descarga...",
+      "loadFailed": "No se pudieron cargar las transacciones descargadas",
+      "downloadedAt": "Descargado: {time}, para las fechas del {from} al {to}.",
+      "pending": "{count, plural, one {# transacción seguía pendiente en el banco. Aparecerá en la lista cuando el banco la contabilice.} many {# transacciones seguían pendientes en el banco. Aparecerán en la lista cuando el banco las contabilice.} other {# transacciones seguían pendientes en el banco. Aparecerán en la lista cuando el banco las contabilice.}}",
+      "noneBooked": "No hay transacciones contabilizadas en esta descarga.",
+      "filterAll": "Todas",
+      "outcome": {
+        "imported": "Importada",
+        "merged": "Fusionada",
+        "kept": "Se conservó la existente",
+        "replaced": "Se reemplazó la existente",
+        "in_monize": "Ya está en Monize",
+        "excluded": "Excepción",
+        "waiting": "Espera tu decisión",
+        "not_imported": "Aún sin importar",
+        "refused": "Rechazada",
+        "before_cutoff": "Anterior a la fecha de inicio"
+      },
+      "transactionDeleted": "Su transacción se eliminó en Monize, aunque después se deshiciera la eliminación. Ninguna sincronización la vuelve a importar.",
+      "notImportedHint": "La próxima sincronización la importa, o te pregunta antes si se parece a una transacción que ya está en la cuenta.",
+      "notImportedFirstHint": "Decides sobre ella en la vista previa de la primera importación.",
+      "removeException": "Quitar de las excepciones",
+      "removeExceptionOf": "Quitar {payee} de las excepciones",
+      "removed": "Se quitó de las excepciones.",
+      "removedWaiting": "Se quitó de las excepciones. Ahora espera tu decisión: abre Revisar en la cuenta.",
+      "removedWaitingInactive": "Se quitó de las excepciones. Ahora espera tu decisión: renueva el consentimiento y luego abre Revisar en la cuenta.",
+      "removedWaitingFirst": "Se quitó de las excepciones. Ahora espera tu decisión: confirma la primera importación y luego abre Revisar en la cuenta.",
+      "empty": {
+        "none": "Todavía no se guarda ninguna descarga de esta cuenta",
+        "unreadable": "No se puede leer la última descarga",
+        "noneHelp": "Elige Sincronizar ahora: lo que envíe el banco aparecerá aquí. No incluye las descargas anteriores a que Monize guardara esta lista.",
+        "noneHelpInactive": "Renueva el consentimiento y luego elige Sincronizar ahora: lo que envíe el banco aparecerá aquí.",
+        "unreadableHelp": "Se guardó con otra clave de cifrado. Elige Sincronizar ahora para reemplazarla por una descarga nueva.",
+        "unreadableHelpInactive": "Se guardó con otra clave de cifrado. Renueva el consentimiento y luego elige Sincronizar ahora para reemplazarla por una descarga nueva."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Reanudar sincronización",
       "lastKnownConnected": "SimpleFIN estaba conectado en la última comprobación correcta."
+    },
+    "decisions": {
+      "title": "Decisiones que propuso un asistente",
+      "description": "Lo que un asistente de IA propuso para posibles duplicados y tú aprobaste, lo más reciente primero. Deshacer devuelve a tu transacción su fecha, referencia y estado anteriores, y la transacción del banco vuelve a esperar una decisión.",
+      "empty": "Nada todavía. Un asistente de IA puede proponer qué hacer con los posibles duplicados; sus propuestas esperan en la bandeja de revisión de IA hasta que las apruebes.",
+      "openInbox": "Abrir la bandeja de revisión de IA",
+      "loading": "Cargando las decisiones...",
+      "loadFailed": "No se pudieron cargar las decisiones",
+      "retry": "Volver a intentarlo",
+      "noPayee": "Sin beneficiario",
+      "bankRow": "{account}, fecha del banco {date}",
+      "by": "Aprobado {time}, propuesto por {assistant}",
+      "byMonize": "Aprobado {time}, propuesto por el asistente de IA de Monize",
+      "byUnnamed": "Aprobado {time}, propuesto por una conexión sin nombre",
+      "changed": {
+        "date": "Fecha: {before} → {after}",
+        "reference": "Referencia: {before} → {after}",
+        "status": "Estado: {before} → {after}"
+      },
+      "noReference": "ninguna",
+      "undoneAt": "Deshecha {time}",
+      "transactionDeleted": "La transacción se eliminó",
+      "viewTransaction": "Ver transacción",
+      "undo": "Deshacer",
+      "undoNamed": "Deshacer la decisión sobre {payee}",
+      "undoDialog": {
+        "title": "¿Deshacer esta decisión?",
+        "merge": "Tu transacción recupera su fecha, referencia y estado anteriores, y la transacción del banco vuelve a esperar una decisión.",
+        "other": "Tu transacción no cambia. La transacción del banco vuelve a esperar una decisión.",
+        "confirm": "Deshacer la decisión"
+      },
+      "undone": "Se deshizo la decisión. La transacción del banco vuelve a esperar una decisión.",
+      "undoneNotOffered": "Se deshizo la decisión. La transacción del banco no se volverá a ofrecer: es anterior a la fecha de inicio o su cuenta bancaria ya no está vinculada.",
+      "undoFailed": "No se pudo deshacer la decisión"
+    },
+    "notificationLink": {
+      "reviewTitle": "Cuentas por revisar en {bank}",
+      "failedTitle": "Cuentas cuya sincronización falló en {bank}",
+      "show": "Mostrar",
+      "notFound": "El enlace apunta a una cuenta que aquí no está vinculada a ningún banco.",
+      "nothingToReview": "Ahí no queda nada por revisar.",
+      "noFailure": "Ninguna cuenta de ese banco tiene ahora una sincronización fallida.",
+      "inactive": "La conexión con el banco no está activa, así que sus transacciones no se pueden revisar ahora."
     }
   },
   "documents": {

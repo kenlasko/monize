@@ -182,6 +182,7 @@ export type LlmRuleStructure =
         transferTo: string | null;
         payee: string | null;
         memo: string | null;
+        tags?: string[];
       }[];
     };
 
@@ -656,7 +657,7 @@ export class TransactionRuleToolPrepService {
     test: AiActionRuleTestPreview,
   ): LlmRuleStructure {
     const nameOf = (
-      kind: "accounts" | "categories" | "payees",
+      kind: "accounts" | "categories" | "payees" | "tags",
       id: string | null,
     ): string | null =>
       id === null ? null : (test.labels[kind][id] ?? labels[kind][id] ?? id);
@@ -675,6 +676,9 @@ export class TransactionRuleToolPrepService {
         transferTo: nameOf("accounts", part.transferAccountId),
         payee: nameOf("payees", part.payeeId),
         memo: part.memo,
+        ...(part.tagIds?.length
+          ? { tags: part.tagIds.map((id) => nameOf("tags", id) ?? id) }
+          : {}),
       })),
     };
   }

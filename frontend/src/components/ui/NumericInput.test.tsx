@@ -183,4 +183,19 @@ describe('NumericInput', () => {
     fireEvent.blur(input);
     expect(onBlur).toHaveBeenCalled();
   });
+
+  it('trims trailing zeros when asked, once typing ends', () => {
+    const rate = (value: number) => (
+      <NumericInput label="Rate" value={value} onChange={vi.fn()} decimalPlaces={4} trimZeros />
+    );
+    const { rerender } = render(rate(3.3));
+    const input = screen.getByLabelText('Rate');
+    expect(input).toHaveValue('3.3');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '3.50' } });
+    expect(input).toHaveValue('3.50');
+    rerender(rate(3.5));
+    fireEvent.blur(input);
+    expect(input).toHaveValue('3.5');
+  });
 });

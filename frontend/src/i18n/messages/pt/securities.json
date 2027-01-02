@@ -31,6 +31,7 @@
       "deleteFailed": "Falha ao eliminar título",
       "favouriteFailed": "Falha ao atualizar favorito",
       "updateFailed": "Falha ao atualizar título",
+      "editLoadFailed": "Não foi possível carregar os dados do depósito a prazo, pelo que não foi aberto para edição. Tente novamente.",
       "createFailed": "Falha ao criar título"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Fundo de Investimento",
     "BOND": "Obrigação",
+    "GIC": "GIC / Depósito a prazo",
     "OPTION": "Opção",
     "CRYPTO": "Cripto",
     "OTHER": "Outro",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "FI",
     "BOND_short": "Obr",
+    "GIC_short": "Depósito",
     "OPTION_short": "Opt",
     "CRYPTO_short": "Cri",
     "OTHER_short": "Out"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Fundo de Investimento",
       "bond": "Obrigação",
+      "gic": "GIC / Depósito a prazo",
       "option": "Opção",
       "employeeOption": "Opção sobre ações de funcionário",
       "crypto": "Criptomoeda",
@@ -182,6 +186,48 @@
       "nso": "Não qualificada (NSO)",
       "iso": "Incentivo (ISO)",
       "taxKindHint": "As NSO, e todas as opções de funcionários canadianas, tomam o preço de mercado como custo de aquisição no exercício; as ISO tomam o preço de exercício."
+    },
+    "gic": {
+      "legend": "Dados do GIC / depósito a prazo",
+      "help": "Copie estes dados do certificado ou do contrato. Todos os campos são opcionais: deixe em branco o que não souber.",
+      "notStated": "Não indicado",
+      "annualRate": "Taxa anual",
+      "contractNumber": "Número do contrato",
+      "issueDate": "Data de emissão",
+      "maturityDate": "Data de vencimento",
+      "paymentFrequency": "Pagamento de juros",
+      "paymentFrequencies": {
+        "MONTHLY": "Mensal",
+        "QUARTERLY": "Trimestral",
+        "SEMI_ANNUAL": "A cada seis meses",
+        "ANNUAL": "Todos os anos",
+        "AT_MATURITY": "No vencimento"
+      },
+      "paymentDay": "Dia de pagamento",
+      "paymentDays": {
+        "ISSUE_DAY": "O mesmo dia do mês da data de emissão",
+        "MONTH_END": "Último dia do mês"
+      },
+      "compounding": "Capitalização",
+      "compoundings": {
+        "NONE": "Nenhuma (juros simples)",
+        "MONTHLY": "Mensal",
+        "QUARTERLY": "Trimestral",
+        "SEMI_ANNUAL": "A cada seis meses",
+        "ANNUAL": "Todos os anos"
+      },
+      "moreDetails": "Mais dados",
+      "dayCount": "Contagem de dias",
+      "dayCounts": {
+        "ACTUAL_365_366": "Dias reais, ano de 365 dias (366 em ano bissexto)",
+        "ACTUAL_365": "Dias reais, sempre um ano de 365 dias",
+        "ACTUAL_360": "Dias reais, ano de 360 dias",
+        "THIRTY_360": "Meses de 30 dias, ano de 360 dias"
+      },
+      "dayCountAssumed": "Não indicado. Pressuposto: {method}",
+      "dayCountHint": "Como o contrato conta os dias para calcular os juros. Escolha uma opção apenas se o contrato a indicar. Caso contrário, fica registada como não indicada.",
+      "assetClassHint": "Se deixar este campo em branco e introduzir ambas as datas, um novo depósito conta como Numerário num prazo de um ano ou menos e como Rendimento fixo num prazo mais longo. Pode alterar esta opção mais tarde.",
+      "typeChangeWarning": "Guardar este tipo elimina os dados do contrato do GIC (como a taxa, as datas e o número do contrato). Desfazer repõe-nos."
     },
     "quoteProviderUseDefault": "Usar predefinição ({provider})",
     "symbolPlaceholder": "ex: AAPL, XEQT, BTC",
@@ -424,6 +470,7 @@
     "nameRequired": "O nome é obrigatório",
     "nameMax": "O nome não pode ter mais de 255 caracteres",
     "isinInvalid": "Introduza um ISIN válido de 12 caracteres ou deixe o campo vazio.",
+    "maturityAfterIssue": "A data de vencimento tem de ser posterior à data de emissão.",
     "currencyRequired": "A moeda é obrigatória",
     "bondProgramRequired": "O tipo de obrigação é obrigatório",
     "descriptionMax": "A descrição não pode exceder 5000 caracteres",

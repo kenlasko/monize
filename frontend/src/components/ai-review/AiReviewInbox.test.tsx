@@ -331,14 +331,14 @@ describe('AiReviewInbox', () => {
       api.list.mockResolvedValue([receipt('r1'), makeTradeItem({ id: 'trade-1' }), makeReviewItem({ id: 'rule-1' })]);
       await renderInbox();
       const kinds = within(screen.getByRole('group', { name: 'Filter by kind' }));
-      expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual(['All (3)', 'Email receipts (2)', 'Rules (1)']);
+      expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual(['All (3)', 'Email receipts (2)', 'Rules (1)', 'Bank sync (0)']);
     });
 
     it('prints no kind count while the list is loading', async () => {
       api.list.mockReturnValue(new Promise(() => {}));
       await renderInbox();
       const kinds = within(screen.getByRole('group', { name: 'Filter by kind' }));
-      expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'Email receipts', 'Rules']);
+      expect(kinds.getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'Email receipts', 'Rules', 'Bank sync']);
     });
 
     it('lists a trade confirmation under Email receipts, not under transaction reviews', async () => {

@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "只有類型為「GIC / 定期存款」的證券才能設定定期存款條款。",
+    "maturityNotAfterIssue": "到期日必須晚於起息日。",
+    "paymentDayAtMaturity": "付息日僅適用於在存款期間內支付利息的情況。請清除付息日，或選擇付息頻率。",
+    "previousNotFound": "找不到此存款所續存的原存款。",
+    "previousLoops": "定期存款不能續存自身，也不能續存在其之後的存款。"
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" 的值必須是 YYYY-MM-DD 格式的日期",
     "requiredCalendarDate": "必須提供 \"{{ param }}\" 的值，且為 YYYY-MM-DD 格式的日期",
@@ -720,6 +727,11 @@
     "transferNotMatched": "{{ date }} 從「{{ from }}」到「{{ to }}」的 {{ amount }} 轉帳未匯入：無法將其與當天這兩個帳戶之間已記錄的某筆轉帳配對。請更正其所屬轉帳的金額；如果這是另一筆單獨的轉帳，請手動輸入。",
     "duplicatesChanged": "可能重複項目在檢查後已有變更。未匯入任何內容；請重新檢查。",
     "duplicateDecisionRepeated": "檔案中的一列對其可能重複項目只能有一個決定。",
+    "scheduledPostRepeated": "檔案中的一列只能支付一筆排程交易。",
+    "scheduledPostOutOfOrder": "排程交易依序記入各期。請同時記入較早的一期，或兩期都不記入。",
+    "scheduledPostLines": "分割明細與排程交易不符，或合計不等於銀行金額。未匯入任何內容。",
+    "scheduledEarlierNotPosted": "此排程交易較早的一期無法記入，因此這一期也未記入。",
+    "scheduledMatchesChanged": "排程交易在檢查後已有變更。未匯入任何內容；請重新檢查。",
     "duplicateActionNotAllowed": "已對帳的交易無法合併或取代，轉帳或分割交易無法取代。未匯入任何內容。"
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "此次記帳已完成。",
     "noOccurrencesLeft": "此排程已沒有可記帳或略過的期次。",
     "changedConcurrently": "排程交易在作業期間已變更。請重新載入後再試一次。",
+    "bankRowOverDeductionMaximum": "此排程交易的一項扣除已達年度上限。請在「帳單與存款」中記入。",
+    "whatIfSlotNotPending": "{{ date }} 的付款不是此排程中待處理的付款",
+    "whatIfNeedsEditor": "「{{ name }}」的新金額必須在其專用編輯器中輸入",
+    "whatIfNotYet": "「{{ name }}」的此項變更要等輪到該次付款時才能儲存",
+    "whatIfContradiction": "方案對同一次付款變更了兩次，或包含未經檢查的排程",
+    "whatIfEmptyChange": "此項變更沒有任何內容",
     "fxPlainOnly": "只有一般定期交易才能使用其他貨幣，分割、轉帳和投資均不支援",
     "fxRateUnavailable": "{{ date }} 沒有從 {{ from }} 到 {{ to }} 的可用匯率。請以 {{ to }} 輸入金額後再過帳。",
     "investmentActionRequired": "定期投資交易需要投資操作",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "此證券是選擇權 {{ symbol }} 的標的，因此不能變成選擇權。",
     "strikePriceOutOfRange": "履約價必須大於 0 且不超過 {{ max }}。",
     "exercisedOptionTermsFixed": "已行使或被指派的選擇權無法變更{{ field }}，因為其股票交易是據此產生的。請刪除這些行使與被指派，修改選擇權，然後重新記錄。",
+    "gicNotQuoted": "定期存款沒有市場價格，因此不會向任何報價提供者查詢。其價格由交易決定，您也可以自行輸入。",
     "lookupQueryRequired": "請輸入要查詢的股票代碼或證券名稱。",
     "lookupNotFound": "找不到與「{{ query }}」相符的證券。請檢查代碼或名稱，或指定一個交易所。",
     "lookupAmbiguous": "「{{ query }}」符合多個證券：{{ list }}。請指定交易所後重新執行。",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "所選的某筆交易不是銀行資料中的新紀錄。未匯入任何內容；請重新預覽。",
     "selectionOverlap": "一筆交易不能同時被匯入並加入例外清單。",
     "nothingToUpdate": "請傳送 autoSync, notifySuccess 或 tagOperationType 以變更銀行連線。",
+    "waitingRowNotFound": "沒有 ID 為 {{ id }} 的銀行交易在等待決定。",
+    "rowNotWaiting": "此銀行交易已不再等待決定。未作任何變更。",
+    "rowPairChanged": "提議之後，您的交易或銀行的交易已有變動。未作任何變更；請忽略該提議，並在該銀行科目的審核中作出決定。",
+    "rowDecisionNotAllowed": "已對帳的交易無法合併。請保留它，或將銀行交易加入例外。",
+    "rowAlreadyProposed": "此銀行交易的提議已在 AI 審核收件匣中等待。",
+    "rowNoLongerPairs": "此銀行交易已不再與您輸入的任何交易相似。請開啟該銀行科目的審核來作出決定。",
+    "decisionNotFound": "找不到 ID 為 {{ id }} 的銀行同步決定",
+    "decisionAccountClosed": "該科目已關閉。請先重新開啟；未作任何變更。",
+    "decisionUndone": "此決定已被復原。",
+    "undoTransactionDeleted": "該交易已被刪除，因此無法復原此次合併。",
+    "undoTransactionReconciled": "該交易之後已對帳，因此無法復原此次合併。請先取消對帳。",
+    "undoTransactionChanged": "該交易之後已變更：其日期、參考號碼、狀態或科目，或者它已變為分割交易或轉帳。無法復原此次合併。",
+    "undoKeyReleased": "此決定已不再有效：該銀行交易之後已再次顯示。沒有可復原的內容。",
     "simplefinCredentialsMissing": "請先連接 SimpleFIN，再同步帳戶。",
     "simplefinAccessInvalid": "SimpleFIN 傳回無效的存取 URL。請在 SimpleFIN Bridge 中產生新的設定權杖。",
     "simplefinEncryptionRequired": "此伺服器無法儲存 SimpleFIN 憑證。請管理員設定 ENCRYPTION_KEY。",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "一筆交易只能有一個決定：匯入、加入例外、合併、保留您的或取代您的。",
     "duplicateNeedsPreview": "關於可能重複項目的決定需要顯示它的那次預覽。未匯入任何內容；請重新預覽。",
     "selectionNotDuplicate": "選擇合併、保留或取代的交易已不再是可能重複項目。未匯入任何內容；請重新預覽。",
-    "duplicateActionNotAllowed": "已對帳的交易無法合併或取代，轉帳或分割交易無法取代。未匯入任何內容；請保留它，或將銀行的記錄匯入到它旁邊。"
+    "duplicateActionNotAllowed": "已對帳的交易無法合併或取代，轉帳或分割交易無法取代。未匯入任何內容；請保留它，或將銀行的記錄匯入到它旁邊。",
+    "exceptionNotInList": "自您開啟以來，上次下載的清單已變更。未移除任何內容；請重新查看清單。",
+    "transactionPickedTwice": "您的一筆交易與兩筆銀行交易配對。未匯入任何內容；請只與其中一筆配對。",
+    "handPickChanged": "您選擇的交易在選擇後已被變更、刪除或配對。未匯入任何內容；請重新為其尋找相符交易。",
+    "handPickNotMergeable": "已對帳或記錄在共同支出中的交易不能合併。未匯入任何內容；請改為保留您的交易。"
   },
   "warranties": {
     "notFound": "找不到 ID 為 {{ id }} 的保固",

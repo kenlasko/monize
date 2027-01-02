@@ -606,6 +606,16 @@ export class TransactionRulesRunService {
             { lock, direction: settles ? "ASC" : "DESC" },
           );
     const legIds = units.flatMap((unit) => unit.legs.map((leg) => leg.id));
+    const existing = rule.actions.some(
+      (a) => a.type === "add_tags" && a.applyToSplits,
+    )
+      ? await this.applier.loadSplitTags(
+          m,
+          userId,
+          units.filter((u) => u.primary.isSplit).map((u) => u.primary.id),
+          lock,
+        )
+      : undefined;
     const tagsByRow =
       legIds.length > 0
         ? await this.applier.loadTagIds(m, legIds)
@@ -667,6 +677,7 @@ export class TransactionRulesRunService {
         [rule],
         chains,
         {
+          existingSplitTags: existing?.get(primary.id),
           crossOwnerTransferLeg: unit.crossOwnerTransferLeg,
           accounts,
           currencyPlaces,
@@ -695,6 +706,17 @@ export class TransactionRulesRunService {
         // A category written onto a split's linked row is written onto its
         // line too (INV-CATEGORY-002): a reconciled parent keeps it.
         const reconciled =
+          entry.changes.splitTagAdds?.some(
+            (line) =>
+              line.leg &&
+              existing
+                ?.get(primary.id)
+                ?.some(
+                  (stored) =>
+                    stored.leg?.id === line.leg?.id &&
+                    stored.legStatus === TransactionStatus.RECONCILED,
+                ),
+          ) ||
           unit.legs.some(
             (leg) => leg.status === TransactionStatus.RECONCILED,
           ) ||

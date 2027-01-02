@@ -7,8 +7,10 @@ import toast from 'react-hot-toast';
 import { isAxiosError } from 'axios';
 import { CheckIcon, ChevronDownIcon, PencilIcon } from '@heroicons/react/20/solid';
 import { BookmarkIcon } from '@heroicons/react/24/outline';
+import { BookmarkIcon as BookmarkOnIcon } from '@heroicons/react/24/solid';
 import { Button } from '@/components/ui/Button';
 import { HOVER_ROW_ON_CARD } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input } from '@/components/ui/Input';
 import { MENU_ENTER_CLASS, MENU_ORIGIN_LEFT } from '@/components/ui/menu-motion';
 import { useAnchoredList } from '@/hooks/useAnchoredList';
@@ -17,7 +19,6 @@ import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { getErrorMessage } from '@/lib/errors';
 import {
   hasFilterValues,
-  sameFilterValues,
   savedFiltersApi,
   SAVED_FILTER_NAME_MAX,
   type SavedFilter,
@@ -59,6 +60,11 @@ export function SavedFiltersMenu({
   useAnchoredList(anchorRef, menuRef, open, { minWidth: 340, maxListHeight: 480 });
   useFocusTrap(menuRef, open);
 
+  const { named } = saved;
+  const says = named && (named.changed ? t('savedFilters.changed', { name: named.name }) : named.name);
+  const label = says ? t('filters.labelled', { label: t('savedFilters.title'), value: says }) : t('savedFilters.title');
+  const Icon = named ? BookmarkOnIcon : BookmarkIcon;
+
   return (
     <>
       <Button
@@ -69,14 +75,17 @@ export function SavedFiltersMenu({
         onClick={() => setOpen((was) => !was)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t('savedFilters.title')}
-        title={t('savedFilters.title')}
+        aria-label={label}
+        title={label}
         className="-ml-px h-11 shrink-0 gap-0.5 rounded-l-none px-2 focus-visible:z-10 sm:h-10 sm:gap-1.5 sm:px-3"
       >
-        <BookmarkIcon className="h-5 w-5 text-gray-500 dark:text-gray-400" aria-hidden="true" />
-        {/* A phone's bar has room for the icon only. */}
-        <span className="hidden sm:inline">{t('savedFilters.button')}</span>
-        <ChevronDownIcon className="h-4 w-4 text-gray-500 dark:text-gray-400" aria-hidden="true" />
+        <Icon
+          className={`h-5 w-5 shrink-0 ${named ? 'text-blue-600 dark:text-blue-400' : 'text-gray-500 dark:text-gray-400'}`}
+          aria-hidden="true"
+        />
+        {/* A phone's bar has room for the icon only, filled while one is on. */}
+        <span className="hidden max-w-48 truncate sm:inline">{says ?? t('savedFilters.button')}</span>
+        <ChevronDownIcon className="hidden h-4 w-4 text-gray-500 sm:block dark:text-gray-400" aria-hidden="true" />
       </Button>
       {open &&
         createPortal(
@@ -95,7 +104,7 @@ export function SavedFiltersMenu({
 }
 
 function SavedFilterList({
-  saved: { surface, current, describe, onApply, appliedId, onUsed, version, readAgain, onChanged },
+  saved: { surface, current, isOn: areOn, describe, onApply, appliedId, onUsed, version, readAgain, onChanged },
   onDone,
 }: {
   saved: SavedFilters;
@@ -178,7 +187,7 @@ function SavedFilterList({
     if (!onScreen.current) readAgain();
     onChanged();
   };
-  const isOn = (row: SavedFilter) => sameFilterValues(row.filters, current);
+  const isOn = (row: SavedFilter) => areOn(row.filters);
   const canSave = hasFilterValues(current) && !saved.some(isOn);
 
   return (
@@ -260,7 +269,7 @@ function SavedFilterList({
           surface={surface}
           current={current}
           saved={saved}
-          initialName={saved.find((row) => row.id === appliedId)?.name ?? ''}
+          changedFrom={saved.find((row) => row.id === appliedId)}
           onSaved={(row, stillOpen) => {
             onChanged();
             // Saved after the menu was closed: the one opened since stays as
@@ -298,6 +307,7 @@ function EditSavedFilter({
   const [name, setName] = useState(row.name);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => inputRef.current?.focus({ preventScroll: true }), []);
   const trimmed = name.trim();
@@ -364,11 +374,30 @@ function EditSavedFilter({
           <Button type="button" variant="outline" size="sm" onClick={onCancel}>
             {t('cancel')}
           </Button>
-          <Button type="button" variant="danger" size="sm" disabled={busy} onClick={remove} className="ml-auto">
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            disabled={busy}
+            onClick={() => setAsking(true)}
+            className="ml-auto"
+          >
             {t('delete')}
           </Button>
         </div>
       </form>
+      <ConfirmDialog
+        isOpen={asking}
+        overMenu
+        title={t('savedFilters.deleteTitle')}
+        message={t('savedFilters.deleteMessage', { name: row.name })}
+        confirmLabel={t('delete')}
+        onConfirm={() => {
+          setAsking(false);
+          remove();
+        }}
+        onCancel={() => setAsking(false)}
+      />
     </li>
   );
 }

@@ -51,6 +51,7 @@
       "realized-gains": "Realized Gains & Losses",
       "portfolio-value": "Portfolio Value Over Time",
       "investment-transactions": "Investment Transaction History",
+      "asset-allocation": "Asset Allocation",
       "security-type-allocation": "Security Type Allocation",
       "geographic-allocation": "Geographic/Exchange Allocation",
       "dividend-yield-growth": "Dividend Yield & Growth",
@@ -102,6 +103,7 @@
       "realized-gains": "Track realized gains and losses from sold securities for tax planning and performance review.",
       "portfolio-value": "Visualize your total investment portfolio value with historical trends and period returns.",
       "investment-transactions": "Complete history of all investment transactions with filtering by action, account, and date.",
+      "asset-allocation": "See what makes up each slice of your portfolio by security, asset class or country, with only the part of each fund that counts.",
       "security-type-allocation": "View portfolio allocation by asset type (stocks, ETFs, mutual funds, bonds) with drill-down into holdings.",
       "geographic-allocation": "Analyze portfolio geographic exposure by exchange and region for diversification insights.",
       "dividend-yield-growth": "Track dividend yield, per-security yields, year-over-year growth, and payment frequency analysis.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asia-Pacific",
       "LATIN_AMERICA": "Latin America",
       "AFRICA_MIDDLE_EAST": "Africa & Middle East"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Group by",
+    "total": "Total portfolio",
+    "noData": "No investment holdings or cash to show.",
+    "sliceNotFound": "That slice is no longer in the portfolio for these accounts.",
+    "cashDebt": "Account cash is a net debt of {amount} and is not shown.",
+    "shorts": "Short positions are not shown in this view: {symbols}.",
+    "noneClassifiedAssetClass": "None of these holdings has an asset class yet. Add a split under Asset Allocation on the security's form.",
+    "noneClassifiedCountry": "None of these holdings has a country yet. Add a split under Geographical Allocation on the fund's form, or set a stock's exchange.",
+    "smallerSlices": "Smaller slices",
+    "notClassified": "Not classified",
+    "colSlice": "Slice",
+    "colSymbol": "Symbol",
+    "colSecurity": "Security",
+    "colAccount": "Account",
+    "colValue": "Value",
+    "colPortion": "Portion",
+    "colShareOfSlice": "% of slice",
+    "colShareOfPortfolio": "% of portfolio",
+    "colFullValue": "Full value",
+    "colCounted": "% counted",
+    "colCurrency": "Currency",
+    "colReason": "Reason",
+    "reasons": {
+      "noBreakdown": "No split saved. Add one on the security's form.",
+      "partialBreakdown": "The saved split adds up to less than 100%.",
+      "typeHasNoClass": "This type of security has no asset class.",
+      "noCountryForExchange": "No country is known for its exchange. Set the exchange on the security's form.",
+      "typeHasNoCountry": "Only funds can have a country split."
     }
   },
   "securityTypeAllocation": {

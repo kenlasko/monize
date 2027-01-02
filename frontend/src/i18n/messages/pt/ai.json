@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorizar Transação",
       "manage_payees": "Gerir Beneficiários",
       "manage_securities": "Gerir Títulos",
-      "lookup_securities": "Pesquisar Títulos"
+      "lookup_securities": "Pesquisar Títulos",
+      "bank_sync_matches": "Correspondências da sincronização bancária"
     }
   },
   "confirmAction": {
@@ -230,6 +231,7 @@
     "activeState": "Estado",
     "activeStateActive": "Ativo",
     "activeStateInactive": "Inativo",
+    "deletesTermDeposit": "Alterar o tipo elimina os dados do contrato deste GIC (como a taxa, as datas e o número do contrato). Desfazer repõe-nos.",
     "updateTransactionTitle": "Editar esta transação?",
     "deleteTransactionTitle": "Eliminar esta transação?",
     "unsplitCashLegTitle": "Desfazer a divisão desta transação de dinheiro?",
@@ -485,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "adiciona etiquetas: {tags}",
     "bulkTagsRemoved": "remove etiquetas: {tags}",
-    "marksPaidDue": "{name} (vence a {date})"
+    "marksPaidDue": "{name} (vence a {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Unir à transação do banco",
+        "keep": "Manter a sua transação",
+        "except": "Adicionar a transação do banco às exceções"
+      },
+      "bank": "Do banco",
+      "entry": "A sua transação",
+      "effect": "O que acontece",
+      "proposedBy": "Proposto por",
+      "monizeAssistant": "O assistente de IA do Monize",
+      "unnamedConnection": "Uma ligação sem nome",
+      "done": {
+        "merge": "Transação unida",
+        "keep": "A sua transação foi mantida",
+        "except": "Adicionada às exceções"
+      },
+      "effects": {
+        "merge": "A sua transação mantém o beneficiário, a categoria e a nota, e recebe a data, a referência e o estado Confirmada do banco.",
+        "mergeKeepsDate": "A sua transação mantém a data, o beneficiário, a categoria e a nota, e recebe a referência e o estado Confirmada do banco.",
+        "keep": "A sua transação fica como está, e a transação do banco não é importada.",
+        "except": "A transação do banco nunca é importada, até a retirar das exceções."
+      },
+      "transfer": "Transferência",
+      "transferWith": "Transferência com {account}",
+      "split": "Dividida"
+    }
   },
   "table": {
     "downloadTitle": "Transferir tabela como CSV",

@@ -8,6 +8,7 @@ import { RemoveSplitLineButton } from '@/components/transactions/SplitLineButton
 import { Button } from '@/components/ui/Button';
 import { Combobox } from '@/components/ui/Combobox';
 import { Input } from '@/components/ui/Input';
+import { MultiSelect } from '@/components/ui/MultiSelect';
 import { NumericInput } from '@/components/ui/NumericInput';
 import { Select } from '@/components/ui/Select';
 import {
@@ -116,6 +117,7 @@ export function ConvertToTransferFields({ action, options, onChange, fields }: C
         label={tx('fields.payeeOptional')}
         placeholder={tx('placeholders.selectOrTypePayee')}
         options={options.payees}
+        disabled={action.clearPayee}
         value={action.payeeId}
         onChange={(payeeId) => onChange({ ...action, payeeId })}
         error={fieldError('payeeId')}
@@ -131,6 +133,12 @@ export function ConvertToTransferFields({ action, options, onChange, fields }: C
         error={fieldError('categoryId')}
         valueIsId
         usePortal
+      />
+      <RuleSwitchRow
+        checked={action.clearPayee ?? false}
+        onChange={(clearPayee) => onChange({ ...action, clearPayee, payeeId: '' })}
+        label={t('clearPayee')}
+        help={t('clearPayeeHelp')}
       />
       {/* A named category goes on both legs; only without one does the switch decide. */}
       {action.categoryId === '' && (
@@ -168,6 +176,7 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
   const tx = useTranslations('transactions.form');
   const fieldError = useFieldError(fields);
   const at = `parts[${index}]`;
+  const value = useTranslations('rules.editor.value');
   const named = captureOfAmount(part.amount);
   // A capture the patterns no longer define stays listed, so the select does not show a blank.
   const captureNames = named !== null && !captures.includes(named) ? [...captures, named] : captures;
@@ -263,7 +272,7 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
           />
         )}
       </div>
-      <div className={part.kind === 'transfer' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : undefined}>
+      <div className={part.kind === 'transfer' ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : 'space-y-2'}>
         {part.kind === 'transfer' && (
           <Combobox
             label={t('partPayee')}
@@ -276,6 +285,15 @@ function SplitPartRow({ part, index, parts, captures, options, onChange, onRemov
             usePortal
           />
         )}
+        <MultiSelect
+          label={t('tags')}
+          ariaLabel={t('tags')}
+          placeholder={value('tags')}
+          error={fieldError(`${at}.tagIds`)}
+          options={options.tags}
+          value={[...(part.tagIds ?? [])]}
+          onChange={(tagIds) => onChange({ ...part, tagIds })}
+        />
         <Input
           id={`${part.uid}-description`}
           label={ts('columns.memo')}

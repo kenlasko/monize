@@ -3,6 +3,7 @@ import { hasDates } from '@/lib/period-filter';
 import {
   EMPTY_TRANSACTION_FILTERS,
   tagKeyConditionApplies,
+  type AccountRuleState,
   type TransactionFilterState,
 } from '@/lib/transaction-filters';
 
@@ -28,7 +29,7 @@ const FILTER_FIELDS = {
 export type TransactionFilterName = keyof typeof FILTER_FIELDS;
 
 export function accountFacetsOf(
-  state: TransactionFilterState,
+  state: AccountRuleState,
   status: AccountStatusFilter,
 ): AccountFacets {
   return {

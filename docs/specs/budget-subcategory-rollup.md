@@ -103,7 +103,9 @@ foreign key and count on no line.
 
 A period's actuals are frozen at its close. Turning the switch on or off
 changes the open period from the next read and every later period; closed
-periods keep what was recorded.
+periods keep what was recorded. A transaction changed in a closed month does
+recalculate that month, with the switch as it was at the close
+(`docs/specs/budget-closed-period-recalculation.md`, INV-BUDGET-009).
 
 ## 7. Surfaces that create or edit the switch
 
@@ -122,10 +124,8 @@ periods keep what was recorded.
   froze. The budget row is held `FOR NO KEY UPDATE`, which still queues two
   adds but not the close's foreign-key check (`FOR KEY SHARE`) when it inserts
   the next period under the period lock; `FOR UPDATE` there would deadlock.
-  A close reads the budget's lines before it locks the period, so a line
-  committed while the close waits is still frozen at zero for that month and
-  missing from the next period's rows: an existing gap of the close, shared
-  with every line added mid-period.
+  A close reads the budget's lines after it locks the period, so a line
+  committed while the close waits is counted in that month and opens the next.
 - **The wizard**: a parent category with analysed subcategories offers
   "Include subcategories". On, the subcategory rows fold into the parent's
   row, whose history and suggestion are the sums of the folded rows'

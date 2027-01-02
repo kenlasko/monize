@@ -19,7 +19,8 @@
     "all": "Todas",
     "email_receipt": "Recibos por correo",
     "transaction_review": "Reglas",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Sincronización bancaria"
   },
   "status": {
     "pending": "Pendiente",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Borrador de perfil listo. <link>Pruébalo y apruébalo en la configuración de perfiles</link>.",
     "tradePending": "Una operación de un correo, aún sin leer",
     "tradeEmail": "Correo de confirmación de operación",
-    "parserDraftIds": "ID de los borradores de perfil: {ids}"
+    "parserDraftIds": "ID de los borradores de perfil: {ids}",
+    "bankMatch": "Sincronización bancaria: {decision}. Propuesto por {assistant}.",
+    "bankMatchMonize": "Sincronización bancaria: {decision}. Propuesto por el asistente de IA de Monize.",
+    "bankMatchUnnamed": "Sincronización bancaria: {decision}. Propuesto por una conexión sin nombre."
   },
   "actions": {
     "dismiss": "Descartar"

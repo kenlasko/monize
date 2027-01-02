@@ -264,7 +264,6 @@
     "actionOptionExercise": "प्रयोग (कर्मचारी ऑप्शन)",
     "actionOptionExpire": "समाप्ति (कर्मचारी ऑप्शन)",
     "actionAdjustCostBasis": "लागत आधार समायोजित करें",
-    "allActions": "सभी क्रियाएं",
     "feePill": "{count, plural, one {शुल्क} other {# शुल्क}} {amount}",
     "taxPill": "{count, plural, one {कर} other {# कर}} {amount}",
     "grossPill": "सकल {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "शुद्ध जमा",
     "summaryFeesSuffix": "{sign} {amount} शुल्क",
     "summaryTaxesSuffix": "{sign} {amount} कर",
-    "summaryAccruedInterestSuffix": "+ {amount} उपचित ब्याज"
+    "summaryAccruedInterestSuffix": "+ {amount} उपचित ब्याज",
+    "keptTotalNote": "यह इस लेन-देन के लिए दर्ज कुल राशि है। इसकी मात्रा, मूल्य, शुल्क और यदि कोई उपचित ब्याज हो तो उसे मिलाकर {computed} बनता है। सहेजने पर दर्ज कुल राशि बनी रहती है, इसलिए यह अंतर नकद प्रविष्टि में नहीं जुड़ता। मात्रा या मूल्य बदलने पर कुल राशि की फिर से गणना होती है।",
+    "keptTotalReplace": "इसके बजाय {computed} का उपयोग करें"
   },
   "charges": {
     "heading": "शुल्क और कर",

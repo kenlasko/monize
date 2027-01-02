@@ -732,6 +732,7 @@
       "ETF": "ETFs",
       "MUTUAL_FUND": "Beleggingsfondsen",
       "BOND": "Obligaties",
+      "GIC": "GIC’s / Termijndeposito’s",
       "CASH": "Contanten"
     },
     "viewType": "Effectentype",

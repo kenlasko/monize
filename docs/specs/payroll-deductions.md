@@ -66,7 +66,8 @@ kept as the specification the code is held to.
 | The payroll bill and its lines | `scheduled_transactions`, `scheduled_transaction_splits` | A paycheque is a split deposit: a positive gross line, negative deduction lines. |
 | The posting path | `ScheduledTransactionsService.post` | Builds `transactionPayload.splits` under the schedule lock; the cap is applied there, before the occurrence claim and the write. |
 | What was paid | `transactions`, `transaction_splits` | The year-to-date figure is the signed sum of the category's rows in the period, both unsplit rows and split lines, VOID excluded, the same rows `queryCategorySpending` counts. |
-| The projection | `frontend/src/lib/forecast.ts` (`generateOccurrences`) | Both forecast surfaces share it, so one change reaches both. |
+| The projection in the browser | `frontend/src/lib/forecast.ts` (`generateOccurrences`) | Both cash-flow forecast surfaces share it, so one change reaches both. |
+| The projection on the server | `ScheduledOccurrenceService.expand` (`payroll-occurrence-amounts.ts`, `payroll-deduction-projection.ts`) | Every other surface reads its occurrences there: the account's projected balance, budgets, bill reminders, the calendar, the AI assistant and MCP. |
 | The read model every surface loads | `ScheduledTransactionsService.findAll` | Carries the rules and the year-to-date figures as `payrollDeductions`, so the forecast needs no second fetch. |
 | The reminder | `NotificationDispatchService.notify`, the PAYMENTS category | One row per rule per reset date through the dedupe key. |
 
@@ -78,8 +79,11 @@ kept as the specification the code is held to.
    account currency. A deduction line is negative in the ledger; "paid" is the
    negation of the category's signed sum, so a refund row lowers it.
 3. **The expected amount comes from the bill when it can.** When the bill
-   has a split line for the category, that line's magnitude is the expected
-   amount and the stored `expected_per_paycheque` is ignored. When it has no
+   has a deduction line for the category, what the category's lines deduct
+   together is the expected amount and the stored `expected_per_paycheque` is
+   ignored. Several lines are added up and a positive one among them is taken
+   off, never below zero; a transfer or investment line that carries the
+   category is not one of them, as in the posting. When it has no
    such line, the user must enter one; the projection uses it, and the posting
    has nothing to cap. `expectedSource` in the read model says which. The
    figure the form suggests for an entered amount is the magnitude the
@@ -105,6 +109,13 @@ kept as the specification the code is held to.
    override splits and inline (Post dialog) splits are all capped: a category
    line with a rule is reduced to `-min(|line|, remaining)`. A line that is
    not a deduction (positive) is left alone. The cap never raises a figure.
+   Several lines of one category share the room: refunds first, which give
+   their amount back to it, then the largest deduction (table A2). The order
+   is the figures' own because a split stores no position; between two equal
+   amounts either may be the one reduced, and the total is the same. A
+   transfer line is never capped. The row on its other side holds the category
+   too and cancels it in the year-to-date, unless it is in another currency
+   (decision 6).
 6. **Year-to-date is category-wide in the bill's currency.** Rows of the
    category in any account count, in the period that contains the date asked
    about (today for the page and the read model; the posting date for a
@@ -112,8 +123,13 @@ kept as the specification the code is held to.
    reported as `foreignCurrencyRows`, and the paid figure is then a lower
    bound (the cap errs towards collecting, never towards skipping).
 7. **Projection state starts from the server's figure.** The read model
-   carries `remaining` as of today; the forecast walks each occurrence in
-   order, spends the expected amount against the room left, and projects the
+   carries `yearlyMaximum` and `paidToDate` as of today, whose difference the
+   forecast clamps as `remainingRoom` does, before every occurrence; it walks
+   each occurrence in order, spends the expected amount (and the
+   occurrence's own transfer lines in the category to another currency,
+   uncapped; an edited line to an account the bill does not pay into is known
+   to be one only when it states the amount received) against the room left,
+   and projects the
    occurrence at the template's amount, **less what the template already
    deducts for the category** (its line, or nothing when the figure was
    entered because the line is absent or zero), **plus what will be
@@ -127,16 +143,39 @@ kept as the specification the code is held to.
    period (an overdue paycheque from before the current period) neither
    spends the room nor changes: its ledger is written. An occurrence whose
    override states its own amount is projected as stated and still spends
-   the expected amount. The Edit Occurrence dialog opens a payroll bill's
-   occurrence on the same lines (`projectPayrollOccurrence`), so what it
+   the expected amount, except an amount of 0 without lines: that is a payment
+   held back until it is skipped, and nothing is deducted from it. Lines that
+   come to 0 are a paycheque that is paid, and spend. An override that turns
+   the split off without an amount posts the bill's amount as one plain row,
+   so it neither changes nor spends. An estimated amount
+   (`docs/specs/scheduled-amount-estimate.md`) is what past paycheques paid,
+   their deductions already taken: it is projected as stated. A split with an
+   investment line keeps the bill's deductions whole, because the posting caps
+   no such split, and spends them. The Edit Occurrence dialog opens a payroll bill's
+   occurrence on the same lines (`projectPayrollOccurrence`, each line of a
+   category with its own amount, by its id, `capDeductionLines`), so what it
    shows is what the forecast projects and the posting will cap to. **The room is one per category and currency,
    shared by every bill that names it** (`buildDeductionPools`): two
    paycheques deducting to the same category, a mid-month and a month-end,
-   draw down one maximum, spent in date order across both bills and across
+   draw down one maximum, spent in date order (bill id order on one day) across both bills and across
    every account, as the category-wide paid figure does on the server. Each
    bill spends its own expected figure. Where two rules on one category
    differ, the lower maximum, the lower remaining and the earlier reset bind:
    the projection errs towards collecting, as the posting cap does.
+   **The server projects by the same walk** (`projectPayrollDeductions`), so
+   the account page's projected balance and the bills page agree. It loads
+   every active bill on the categories itself, whichever bills, account or
+   window the caller asked for, because the room each occurrence finds
+   depends on all of them. An occurrence due longer ago than an overdue
+   payment is carried (`OVERDUE_CARRY_DAYS`) keeps its template amount.
+   The schedule list carries the next occurrence's result as
+   `nextOccurrenceAmount`, which `nextOccurrenceEffectiveAmount` reads for the
+   bills list, the dashboard and the exports; `effectiveAmount` stays the
+   template's, since the forecast applies the rules to it itself.
+   **A projection from an entered figure can differ from the posting.** The
+   posting lowers a line and never raises one (decision 5), so a line the
+   user zeroed at the maximum posts as 0 after the reset until they restore
+   it, while the projection already shows the deduction.
 8. **The reminder opens two calendar months before the reset date** and is
    keyed on the rule and that reset date, so it fires once per period. A
    rule whose next period already has its own figures (section 11) is not
@@ -159,7 +198,8 @@ kept as the specification the code is held to.
 - **INV-PAYROLL-003 (one surface, one answer).** The posting and the
   projection both reduce a line by `capDeductionLine` over the same
   `paid`/`remaining` definition (`payroll-deduction-cap.ts`); the forecast
-  reads the server's `remaining` and never re-derives it from rows.
+  reads the server's `yearlyMaximum` and `paidToDate`, clamps their difference
+  as `remainingRoom` does, and never re-derives them from rows.
 - **INV-PAYROLL-004 (one reminder per reset).** The notification's dedupe
   key is `pdr:reset:<ruleId>:<resetOn>`; `NotificationService.create` is
   `INSERT ... ON CONFLICT DO NOTHING`, so a second replica or a second day in
@@ -237,6 +277,18 @@ two months plus one day; per user under `withUserContext`.
 | -300 | -5 (over-collected) | 0 |
 | 250 (not a deduction) | 0 | 250 |
 
+### A2. Several lines of one category (`applyPayrollDeductionCaps`, `capDeductionLines`)
+
+| lines | expected | remaining | result |
+|---|---|---|---|
+| -300, -50 | 350 | 1000 | -300, -50 |
+| -300, -50 | 350 | 320 | -300, -20 |
+| -300, -50 | 350 | 300 | -300, 0 |
+| -300, -50 | 350 | 0 | 0, 0 |
+| -50, -300 | 350 | 320 | -20, -300 |
+| -100, +30, -50 | 120 | 90 | -100, +30, -20 |
+| 0, 0 (entered 64) | 64 | 1000 | -64, 0 (projection only; the posting raises nothing) |
+
 ### B. Period of a date (`reset_date` 2026-01-01)
 
 | asOf | periodStart | periodEnd | nextResetOn |
@@ -288,6 +340,16 @@ October leaves every row posted before October exactly as it was.
   decision 6 says.
 - Posting: a base-split post with a rule caps the line and re-sums the
   parent; a post with no rule is unchanged; a positive line is untouched.
+- Two lines in one category (table A2): the expected amount adds them up on
+  the server and on the rule form; the forecast and the Edit Occurrence
+  dialog give each its own amount.
+- Server projection: `payroll-deduction-projection.spec.ts` runs the
+  forecast's cases with the forecast's figures; the occurrence service and
+  the account balance forecast deduct from the first paycheque after the
+  reset, and answer one bill alike whether or not its peer was asked for; on
+  PostgreSQL (`payroll-occurrence-projection.integration.spec.ts`) the
+  projected amount is the amount the posting books, and the schedule list
+  carries it as `nextOccurrenceAmount`.
 - Cron: a rule inside the window writes once; outside it writes nothing;
   a lost insert sends nothing.
 - Frontend: the forecast spends room, projects each occurrence at the
@@ -479,6 +541,6 @@ maximum entered as 4,230.45. The page reads remaining 234.10 and 94.2% for
   figure anywhere is refused before any write.
 - Posting: a post dated in the next period caps against the next row.
 - Forecast: the refill uses the next maximum; the next expected figure is
-  spent from the reset.
+  spent from the reset, in the browser and on the server.
 - Form: editing sends the next fields; clearing the next maximum sends
   `null`.

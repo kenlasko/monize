@@ -163,6 +163,19 @@ describe('GeographicAllocationReport', () => {
     });
   });
 
+  it('keeps its account filter on screen when the filter leaves nothing', async () => {
+    window.localStorage.setItem('monize-reports-geographic-allocation-accounts', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: [] });
+    mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
+    mockGetSecurities.mockResolvedValue([]);
+    await act(async () => {
+      render(<GeographicAllocationReport />);
+    });
+    expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('No accounts');
+    window.localStorage.removeItem('monize-reports-geographic-allocation-accounts');
+  });
+
   it('renders summary cards with data', async () => {
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetInvestmentAccounts.mockResolvedValue(mockAccounts);
@@ -260,18 +273,18 @@ describe('GeographicAllocationReport', () => {
     await waitFor(() => {
       expect(screen.getByText('Total Portfolio')).toBeInTheDocument();
     });
-    const trigger = screen.getByRole('button', { name: 'Filter by account' });
+    const trigger = screen.getByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     // Cash sub-account is hidden; only the brokerage account is offered.
     expect(screen.queryByText('Cash Acc')).not.toBeInTheDocument();
     // Toggle TFSA on, then clear it
     await act(async () => { fireEvent.click(screen.getByText('TFSA')); });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('TFSA');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('TFSA');
     });
     await act(async () => { fireEvent.click(screen.getByText('Clear')); });
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Filter by account' })).toHaveTextContent('All Accounts');
+      expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('All Accounts');
     });
   });
 
@@ -286,7 +299,7 @@ describe('GeographicAllocationReport', () => {
       expect(screen.getByText('Total Portfolio')).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     });
     expect(screen.getByText('No options found')).toBeInTheDocument();
   });

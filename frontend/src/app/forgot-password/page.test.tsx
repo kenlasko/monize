@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@/test/render';
 import { fireEvent } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import ForgotPasswordPage from './page';
 
 const mockReplace = vi.fn();
@@ -184,6 +185,43 @@ describe('ForgotPasswordPage', () => {
       expect(
         screen.getByText(/If an account exists with that email address/),
       ).toBeInTheDocument();
+    });
+  });
+
+  it('does not claim a link was sent when the server refuses the address (#3446)', async () => {
+    const toastError = vi.spyOn(toast, 'error');
+    mockForgotPassword.mockRejectedValue({
+      response: { status: 403, data: { errorCode: 'ORIGIN_NOT_ALLOWED' } },
+    });
+    render(<ForgotPasswordPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Send reset link')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByTestId('input-Email address'), { target: { value: 'test@example.com' } });
+    fireEvent.click(screen.getByText('Send reset link'));
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        expect.stringContaining(`set PUBLIC_APP_URL to ${window.location.origin}`),
+        { duration: 10000 },
+      );
+    });
+    expect(screen.queryByText(/If an account exists with that email address/)).not.toBeInTheDocument();
+  });
+
+  it('still shows success on any other failure, so accounts cannot be enumerated', async () => {
+    mockForgotPassword.mockRejectedValue(new Error('boom'));
+    render(<ForgotPasswordPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Send reset link')).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByTestId('input-Email address'), { target: { value: 'test@example.com' } });
+    fireEvent.click(screen.getByText('Send reset link'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/If an account exists with that email address/)).toBeInTheDocument();
     });
   });
 });

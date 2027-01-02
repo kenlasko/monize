@@ -37,6 +37,7 @@ export interface RuleSplitPlanPart {
   /** The payee of the counterpart leg of a transfer part. */
   payeeId: string | null;
   memo: string | null;
+  tagIds?: string[];
 }
 
 export interface RuleSplitPlan {
@@ -101,6 +102,8 @@ export interface RuleRunChanges {
   /** Set by `set_description`. */
   description?: RuleRunFieldChange<string | null>;
   /** The tag id sets before and after. */
+  plannedSplitTagIds?: string[];
+  splitTagAdds?: { id: string; tagIds: string[]; leg?: { id: string; tagIds: string[] } }[];
   tagIds?: RuleRunFieldChange<string[]>;
   /** Set by `convert_to_transfer` and `split`: what the row becomes. */
   structure?: RuleRunFieldChange<RuleStructurePlan | null>;

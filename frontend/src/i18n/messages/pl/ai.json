@@ -83,7 +83,8 @@
       "categorize_transaction": "Kategoryzuj transakcję",
       "manage_payees": "Zarządzaj odbiorcami",
       "manage_securities": "Zarządzaj papierami wartościowymi",
-      "lookup_securities": "Wyszukaj papiery wartościowe"
+      "lookup_securities": "Wyszukaj papiery wartościowe",
+      "bank_sync_matches": "Dopasowania synchronizacji bankowej"
     }
   },
   "confirmAction": {
@@ -220,6 +221,7 @@
     "activeState": "Status",
     "activeStateActive": "Aktywny",
     "activeStateInactive": "Nieaktywny",
+    "deletesTermDeposit": "Zmiana typu usunie warunki umowy tego GIC (takie jak oprocentowanie, daty i numer umowy). Cofnięcie zmiany je przywróci.",
     "updateSecurityTitle": "Edytować ten papier wartościowy?",
     "deleteSecurityTitle": "Usunąć ten papier wartościowy?",
     "updatedSecurity": "Papier wartościowy zaktualizowany",
@@ -485,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "dodaje tagi: {tags}",
     "bulkTagsRemoved": "usuwa tagi: {tags}",
-    "marksPaidDue": "{name} (termin {date})"
+    "marksPaidDue": "{name} (termin {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Scal z transakcją z banku",
+        "keep": "Zachowaj swoją transakcję",
+        "except": "Dodaj transakcję z banku do wyjątków"
+      },
+      "bank": "Z banku",
+      "entry": "Twoja transakcja",
+      "effect": "Co się stanie",
+      "proposedBy": "Propozycja",
+      "monizeAssistant": "Asystent AI w Monize",
+      "unnamedConnection": "Połączenie bez nazwy",
+      "done": {
+        "merge": "Scalono transakcję",
+        "keep": "Zachowano Twoją transakcję",
+        "except": "Dodano do wyjątków"
+      },
+      "effects": {
+        "merge": "Twoja transakcja zachowuje odbiorcę, kategorię i notatkę, a przejmuje z banku datę, numer referencyjny i status Rozliczona.",
+        "mergeKeepsDate": "Twoja transakcja zachowuje datę, odbiorcę, kategorię i notatkę, a przejmuje z banku numer referencyjny i status Rozliczona.",
+        "keep": "Twoja transakcja pozostaje bez zmian, a transakcja z banku nie zostanie zaimportowana.",
+        "except": "Transakcja z banku nigdy nie zostanie zaimportowana, dopóki nie usuniesz jej z wyjątków."
+      },
+      "transfer": "Przelew",
+      "transferWith": "Przelew z kontem {account}",
+      "split": "Podział"
+    }
   },
   "table": {
     "downloadTitle": "Pobierz tabelę jako CSV",

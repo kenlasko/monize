@@ -264,7 +264,6 @@
     "actionOptionExercise": "Thực hiện (quyền chọn nhân viên)",
     "actionOptionExpire": "Hết hạn (quyền chọn nhân viên)",
     "actionAdjustCostBasis": "Điều chỉnh cơ sở chi phí",
-    "allActions": "Tất cả hành động",
     "feePill": "{count, plural, other {# phí}} {amount}",
     "taxPill": "{count, plural, other {# thuế}} {amount}",
     "grossPill": "Gộp {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "Tiền vào ròng",
     "summaryFeesSuffix": "{sign} {amount} phí",
     "summaryTaxesSuffix": "{sign} {amount} thuế",
-    "summaryAccruedInterestSuffix": "+ {amount} lãi dồn tích"
+    "summaryAccruedInterestSuffix": "+ {amount} lãi dồn tích",
+    "keptTotalNote": "Đây là tổng số tiền đã ghi cho giao dịch này. Số lượng, giá, phí và lãi dồn tích (nếu có) cộng lại thành {computed}. Khi lưu, tổng đã ghi được giữ nguyên, nên khoản chênh lệch đó không đi vào bút toán tiền mặt. Thay đổi số lượng hoặc giá sẽ tính lại tổng.",
+    "keptTotalReplace": "Dùng {computed} thay thế"
   },
   "charges": {
     "heading": "Phí và thuế",

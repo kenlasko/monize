@@ -103,4 +103,51 @@ test.describe('Securities', () => {
 
     await expect(dialog.getByText(/symbol is required/i)).toBeVisible();
   });
+
+  // docs/specs/term-deposits.md section 6: the contract terms save with the
+  // security, blank ones stay unknown, and an assumed day count is never stored.
+  test('creates a GIC with its terms and edits them', async ({ authedPage: page, api }) => {
+    await api.patch('/users/preferences', { dateFormat: 'YYYY-MM-DD' });
+    const symbol = `G${uniqueId().slice(-5).toUpperCase()}`;
+    const row = page.locator('tr', { hasText: symbol });
+
+    await page.goto('/securities');
+    await page.getByRole('button', { name: '+ New Security' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Type', { exact: true }).selectOption('GIC');
+    await expect(dialog.getByText('GIC / term deposit details')).toBeVisible();
+    await expect(dialog.getByText('Quote Provider')).toHaveCount(0);
+    await dialog.getByLabel('Symbol').fill(symbol);
+    await dialog.getByLabel('Name').fill(`E2E GIC ${uniqueId()}`);
+    await dialog.getByLabel('Annual rate').fill('3.30');
+    await dialog.getByLabel('Issue date').fill('2026-01-15');
+    await dialog.getByLabel('Issue date').press('Tab');
+    await dialog.getByLabel('Maturity date').fill('2027-01-15');
+    await dialog.getByLabel('Maturity date').press('Tab');
+    await dialog.getByLabel('Interest paid').selectOption('MONTHLY');
+    await dialog.getByLabel('Payment day').selectOption('MONTH_END');
+    await dialog.getByRole('button', { name: 'Create Security' }).click();
+    await expect(row).toBeVisible();
+
+    await page.reload();
+    await row.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(dialog.getByLabel('Annual rate')).toHaveValue('3.3');
+    await expect(dialog.getByLabel('Maturity date')).toHaveValue('2027-01-15');
+    await expect(dialog.getByLabel('Payment day')).toHaveValue('MONTH_END');
+    // Closed, because no day count was stored; opened, it names the assumption.
+    await expect(dialog.getByLabel('Day count')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'More details' }).click();
+    await expect(dialog.getByLabel('Day count')).toHaveValue('');
+    await expect(dialog.getByLabel('Day count')).toContainText('Not stated. Assumed: Actual days');
+
+    await dialog.getByLabel('Interest paid').selectOption('AT_MATURITY');
+    await expect(dialog.getByLabel('Payment day')).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Update Security' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await page.reload();
+    await row.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(dialog.getByLabel('Interest paid')).toHaveValue('AT_MATURITY');
+    await expect(dialog.getByLabel('Compounding')).toHaveValue('');
+  });
 });

@@ -31,6 +31,7 @@
       "deleteFailed": "Gagal menghapus sekuritas",
       "favouriteFailed": "Gagal memperbarui favorit",
       "updateFailed": "Gagal memperbarui sekuritas",
+      "editLoadFailed": "Detail deposito berjangka tidak dapat dimuat, sehingga tidak dibuka untuk diedit. Silakan coba lagi.",
       "createFailed": "Gagal membuat sekuritas"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Reksa Dana",
     "BOND": "Obligasi",
+    "GIC": "GIC / Deposito berjangka",
     "OPTION": "Opsi",
     "CRYPTO": "Kripto",
     "OTHER": "Lainnya",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "RD",
     "BOND_short": "Obl",
+    "GIC_short": "Deposito",
     "OPTION_short": "Ops",
     "CRYPTO_short": "Kri",
     "OTHER_short": "Lain"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Reksa Dana",
       "bond": "Obligasi",
+      "gic": "GIC / Deposito berjangka",
       "option": "Opsi",
       "employeeOption": "Opsi saham karyawan",
       "crypto": "Mata Uang Kripto",
@@ -182,6 +186,48 @@
       "nso": "Non-kualifikasi (NSO)",
       "iso": "Insentif (ISO)",
       "taxKindHint": "Non-kualifikasi (NSO), dan setiap opsi karyawan Kanada, menggunakan harga pasar sebagai dasar biaya saat pelaksanaan; ISO menggunakan harga pelaksanaan."
+    },
+    "gic": {
+      "legend": "Detail GIC / deposito berjangka",
+      "help": "Salin data ini dari sertifikat atau kontrak. Semua kolom opsional: kosongkan yang tidak Anda ketahui.",
+      "notStated": "Tidak disebutkan",
+      "annualRate": "Suku bunga tahunan",
+      "contractNumber": "Nomor kontrak",
+      "issueDate": "Tanggal penerbitan",
+      "maturityDate": "Tanggal jatuh tempo",
+      "paymentFrequency": "Pembayaran bunga",
+      "paymentFrequencies": {
+        "MONTHLY": "Bulanan",
+        "QUARTERLY": "Triwulanan",
+        "SEMI_ANNUAL": "Setiap enam bulan",
+        "ANNUAL": "Setiap tahun",
+        "AT_MATURITY": "Saat jatuh tempo"
+      },
+      "paymentDay": "Hari pembayaran",
+      "paymentDays": {
+        "ISSUE_DAY": "Tanggal yang sama dalam bulan dengan tanggal penerbitan",
+        "MONTH_END": "Hari terakhir bulan"
+      },
+      "compounding": "Bunga majemuk",
+      "compoundings": {
+        "NONE": "Tidak ada (bunga sederhana)",
+        "MONTHLY": "Bulanan",
+        "QUARTERLY": "Triwulanan",
+        "SEMI_ANNUAL": "Setiap enam bulan",
+        "ANNUAL": "Setiap tahun"
+      },
+      "moreDetails": "Detail lainnya",
+      "dayCount": "Perhitungan hari",
+      "dayCounts": {
+        "ACTUAL_365_366": "Hari sebenarnya, tahun 365 hari (366 pada tahun kabisat)",
+        "ACTUAL_365": "Hari sebenarnya, selalu tahun 365 hari",
+        "ACTUAL_360": "Hari sebenarnya, tahun 360 hari",
+        "THIRTY_360": "Bulan 30 hari, tahun 360 hari"
+      },
+      "dayCountAssumed": "Tidak disebutkan. Diasumsikan: {method}",
+      "dayCountHint": "Cara kontrak menghitung hari untuk menentukan bunga. Pilih hanya jika kontrak Anda menyebutkannya. Jika tidak, dicatat sebagai tidak disebutkan.",
+      "assetClassHint": "Jika Anda mengosongkan bagian ini dan mengisi kedua tanggal, deposito baru dihitung sebagai Tunai untuk jangka waktu satu tahun atau kurang, dan sebagai Pendapatan tetap untuk yang lebih lama. Anda dapat mengubahnya nanti.",
+      "typeChangeWarning": "Menyimpan jenis ini akan menghapus ketentuan kontrak GIC (seperti suku bunga, tanggal, dan nomor kontrak). Membatalkan perubahan akan mengembalikannya."
     },
     "quoteProviderUseDefault": "Gunakan default ({provider})",
     "symbolPlaceholder": "mis., AAPL, XEQT, BTC",
@@ -424,6 +470,7 @@
     "nameRequired": "Nama wajib diisi",
     "nameMax": "Nama harus 255 karakter atau kurang",
     "isinInvalid": "Masukkan ISIN 12 karakter yang valid, atau kosongkan.",
+    "maturityAfterIssue": "Tanggal jatuh tempo harus setelah tanggal penerbitan.",
     "currencyRequired": "Mata uang wajib diisi",
     "bondProgramRequired": "Jenis obligasi wajib diisi",
     "descriptionMax": "Keterangan tidak boleh lebih dari 5000 karakter",

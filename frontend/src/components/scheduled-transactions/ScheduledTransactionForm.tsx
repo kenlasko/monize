@@ -28,6 +28,7 @@ import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { TagForm } from '@/components/tags/TagForm';
 import { SplitEditor, SplitRow, createEmptySplits, toSplitRows, toCreateSplitData } from '@/components/transactions/SplitEditor';
 import { bookSplitRowsAtMinorUnit } from '@/lib/minor-unit-booking';
+import { tradeTotalFromCash } from '@/lib/scheduled-trade-total';
 import { CurrencyPickerButton } from '@/components/transactions/CurrencyPickerButton';
 import {
   distributeRemainderProportionally,
@@ -189,8 +190,19 @@ const buildScheduledTransactionSchema = (t: (key: string) => string) => z.object
 
 type ScheduledTransactionFormData = z.infer<ReturnType<typeof buildScheduledTransactionSchema>>;
 
+/** What a What If plan fills in on the bill it opens (docs/specs/bills-what-if.md section 8). */
+export interface ScheduledTransactionPrefill {
+  /** Signed, in the currency the bill settles in. */
+  amount: number;
+  /** `null` keeps the bill's own. */
+  nextDueDate: string | null;
+  frequency: FrequencyType | null;
+}
+
 interface ScheduledTransactionFormProps {
   scheduledTransaction?: ScheduledTransaction;
+  /** Values to open an existing schedule on in place of its own. */
+  prefill?: ScheduledTransactionPrefill;
   templateTransaction?: Transaction;
   // Prefill hints for a brand-new schedule (ignored when editing an existing
   // schedule or building from a template). Used by the post-reconciliation
@@ -219,6 +231,16 @@ function isScheduledTransfer(st?: ScheduledTransaction): boolean {
 // Get the transfer destination account ID from an existing transfer
 function getTransferAccountId(st?: ScheduledTransaction): string {
   return st?.transferAccountId || '';
+}
+
+/**
+ * What a foreign bill charges when it costs `total` in the account's currency:
+ * `recomputeFx` the other way round. The fee is a cost on either sign, so it
+ * makes a payment larger and a deposit smaller.
+ */
+function foreignAmountFromTotal(total: number, rate: number, feePercent: number | null): number {
+  const share = 1 - (Math.sign(total) * Math.max(feePercent ?? 0, 0)) / 100;
+  return share > 0 ? total / share / rate : 0;
 }
 
 /** What an estimate preview is asked for (issues #2096, #2164, #2458). */
@@ -275,6 +297,7 @@ function estimateRequestKeyOf(fields: {
 
 export function ScheduledTransactionForm({
   scheduledTransaction,
+  prefill,
   templateTransaction,
   initialMode,
   initialAmount,
@@ -325,9 +348,23 @@ export function ScheduledTransactionForm({
   const [investmentFundingAccountId, setInvestmentFundingAccountId] = useState<string>(
     scheduledTransaction?.investmentFundingAccountId || '',
   );
-  const [investmentQuantity, setInvestmentQuantity] = useState<number | ''>(
-    scheduledTransaction?.investmentQuantity != null ? Number(scheduledTransaction.investmentQuantity) : '',
+  // A filled-in total is the amount invested, as if typed: the shares follow
+  // from the bill's price.
+  const [prefillTotal] = useState(() =>
+    prefill && scheduledTransaction?.isInvestment ? tradeTotalFromCash(scheduledTransaction, prefill.amount) : null,
   );
+  const [investmentQuantity, setInvestmentQuantity] = useState<number | ''>(() => {
+    if (scheduledTransaction?.investmentQuantity == null) return '';
+    const price = Number(scheduledTransaction.investmentPrice ?? 0);
+    return prefillTotal !== null && price > 0
+      ? quantityFromTotal(
+          prefillTotal,
+          price,
+          baseInvestmentAction(scheduledTransaction.investmentAction as InvestmentAction ?? 'BUY') === 'SELL' ? -1 : 1,
+          Number(scheduledTransaction.investmentCommission ?? 0),
+        )
+      : Number(scheduledTransaction.investmentQuantity);
+  });
   const [investmentPrice, setInvestmentPrice] = useState<number | ''>(
     scheduledTransaction?.investmentPrice != null ? Number(scheduledTransaction.investmentPrice) : '',
   );
@@ -339,7 +376,9 @@ export function ScheduledTransactionForm({
   const charges = useInvestmentChargeLines({ transaction: chargeSource });
   const investmentCommission = charges.commission;
   const [investmentTotalAmount, setInvestmentTotalAmount] = useState<number | ''>(
-    scheduledTransaction?.investmentTotalAmount != null ? Number(scheduledTransaction.investmentTotalAmount) : '',
+    scheduledTransaction?.investmentTotalAmount != null
+      ? (prefillTotal ?? Number(scheduledTransaction.investmentTotalAmount))
+      : '',
   );
 
   // BUY/SELL/REINVEST helpers: latest market price (used when Price is blank)
@@ -354,6 +393,9 @@ export function ScheduledTransactionForm({
     const q = scheduledTransaction?.investmentQuantity;
     const p = scheduledTransaction?.investmentPrice;
     const c = scheduledTransaction?.investmentCommission ?? 0;
+    // Without a stored price the total still stands: the shares follow from it
+    // at the close that fills the price.
+    if (prefillTotal !== null && q != null) return prefillTotal;
     if (q != null && p != null) {
       const sign = baseInvestmentAction(scheduledTransaction?.investmentAction as InvestmentAction ?? 'BUY') === 'SELL' ? -1 : 1;
       return totalFromQuantity(Number(q), Number(p), sign, Number(c));
@@ -420,22 +462,28 @@ export function ScheduledTransactionForm({
           payeeId: scheduledTransaction.payeeId || '',
           payeeName: scheduledTransaction.payeeName || '',
           categoryId: scheduledTransaction.categoryId || '',
-          amount: isScheduledTransfer(scheduledTransaction)
-            ? Math.abs(roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode))
-            : (bookedTemplate?.parentAmount ??
-              roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode)),
+          amount: prefill
+            ? roundToEntryPlaces(
+                isScheduledTransfer(scheduledTransaction) ? Math.abs(prefill.amount) : prefill.amount,
+                scheduledTransaction.currencyCode,
+              )
+            : isScheduledTransfer(scheduledTransaction)
+              ? Math.abs(roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode))
+              : (bookedTemplate?.parentAmount ??
+                roundToEntryPlaces(Number(scheduledTransaction.amount), scheduledTransaction.currencyCode)),
           currencyCode: scheduledTransaction.currencyCode,
           description: scheduledTransaction.description || '',
           referenceNumber: scheduledTransaction.referenceNumber || '',
           paymentWebsite: scheduledTransaction.paymentWebsite || '',
-          frequency: scheduledTransaction.frequency,
+          frequency: prefill?.frequency ?? scheduledTransaction.frequency,
           customRecurrence: scheduledTransaction.customRecurrence ?? null,
-          nextDueDate: scheduledTransaction.nextDueDate.split('T')[0],
+          nextDueDate: prefill?.nextDueDate ?? scheduledTransaction.nextDueDate.split('T')[0],
           endDate: scheduledTransaction.endDate?.split('T')[0] || '',
           occurrencesRemaining: scheduledTransaction.occurrencesRemaining ?? undefined,
           isActive: scheduledTransaction.isActive,
           autoPost: scheduledTransaction.autoPost,
-          amountIsEstimated: scheduledTransaction.amountIsEstimated === true,
+          // An amount filled in replaces the estimate.
+          amountIsEstimated: scheduledTransaction.amountIsEstimated === true && !prefill,
           reminderDaysBefore: scheduledTransaction.reminderDaysBefore,
         }
       : templateTransaction
@@ -521,11 +569,16 @@ export function ScheduledTransactionForm({
   const [entryCurrency, setEntryCurrency] = useState<string>(
     scheduledTransaction?.originalCurrencyCode || '',
   );
-  const [foreignAmount, setForeignAmount] = useState<number | undefined>(
-    scheduledTransaction?.originalAmount != null
-      ? Number(scheduledTransaction.originalAmount)
-      : undefined,
-  );
+  const [enteredForeignAmount, setEnteredForeignAmount] = useState<number | undefined>(() => {
+    if (scheduledTransaction?.originalAmount == null) return undefined;
+    const original = Number(scheduledTransaction.originalAmount);
+    const booked = Number(scheduledTransaction.amount);
+    // The filled-in amount in the biller's currency, by what the bill's own
+    // pair of amounts says one is worth, the account's fee included.
+    return prefill && booked !== 0
+      ? roundToEntryPlaces((original * prefill.amount) / booked, scheduledTransaction.originalCurrencyCode)
+      : original;
+  });
   const [fxRate, setFxRate] = useState<number | null>(
     scheduledTransaction?.originalCurrencyCode
       ? Number(scheduledTransaction.exchangeRate)
@@ -534,6 +587,26 @@ export function ScheduledTransactionForm({
   const [fxRateLoading, setFxRateLoading] = useState(false);
   // Guards the rate-fetch effect from clobbering a rate the user typed in.
   const rateOverriddenRef = useRef(false);
+  // A filled-in total stays the total: what the biller charges follows from it
+  // at the rate and the fee in force, until a person enters that amount.
+  const [plannedTotal, setPlannedTotal] = useState<number | null>(() =>
+    scheduledTransaction?.originalAmount != null ? (prefill?.amount ?? null) : null,
+  );
+  const keepsPlannedTotal = plannedTotal !== null && accountCurrency === scheduledTransaction?.currencyCode;
+  const foreignAmount =
+    keepsPlannedTotal && selectedAccount && fxRate !== null && fxRate > 0
+      ? roundToEntryPlaces(
+          foreignAmountFromTotal(plannedTotal, fxRate, selectedAccount.fxFeePercent),
+          entryCurrency || accountCurrency,
+        )
+      : enteredForeignAmount;
+  // The amount entered since the form opened, for a rate that arrives after it.
+  const enteredForeignRef = useRef<number | undefined>(undefined);
+  const setForeignAmount = (value: number | undefined) => {
+    enteredForeignRef.current = value;
+    setPlannedTotal(null);
+    setEnteredForeignAmount(value);
+  };
 
   // Only a plain scheduled transaction can be entered in another currency: a
   // transfer already has cross-currency handling per leg, an investment carries
@@ -638,8 +711,13 @@ export function ScheduledTransactionForm({
   const fxFeeAmount = fxFeeApplies
     ? -toAccountPlaces((Math.abs(convertedBase as number) * (fxFeePercent as number)) / 100)
     : 0;
+  // A kept total is what is saved, though the biller's own amount may only come near it.
   const fxTotal =
-    convertedBase !== undefined ? toAccountPlaces(convertedBase + fxFeeAmount) : undefined;
+    convertedBase === undefined
+      ? undefined
+      : keepsPlannedTotal
+        ? toAccountPlaces(plannedTotal)
+        : toAccountPlaces(convertedBase + fxFeeAmount);
 
   // Derive the account-currency `amount` from the foreign amount and rate,
   // folding in the account's foreign-transaction fee. Matches `recomputeFx` in
@@ -707,7 +785,10 @@ export function ScheduledTransactionForm({
         if (cancelled) return;
         setFxRate(rate);
         setFxRateLoading(false);
-        recomputeFx(foreignAmount, rate);
+        const entered = enteredForeignRef.current;
+        if (entered !== undefined || !keepsPlannedTotal) recomputeFx(entered ?? foreignAmount, rate);
+        // An account in another currency has converted over the kept total.
+        else setValue('amount', toAccountPlaces(plannedTotal), { shouldDirty: true, shouldValidate: true });
       })
       .catch(() => {
         if (cancelled) return;

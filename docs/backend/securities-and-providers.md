@@ -104,7 +104,11 @@ fallback that mirrors them average only rows passing
 `tradePriceInSecurityCurrencySql` (`securities/trade-price-currency.util.ts`), and
 any new reader that turns `investment_transactions.price` into a close uses it
 too. A cross-currency row at rate 1 is an import that found no rate; its price is
-in the account's currency. INV-PRICE-001.
+in the account's currency. Any write that can change a security's currency calls
+`lockTradesForCurrencyChange` before it locks the security, and
+`recordTradePriceCurrency` in the same transaction: it stores the old currency in
+`recorded_price_currency` on the trades priced in it, which could otherwise be read
+in the new one (issue #3465). INV-PRICE-001.
 
 ## An exchange is one row in the exchange table
 
@@ -141,6 +145,12 @@ A `CRYPTO` security whose symbol names a fiat other than its own currency (`BTC-
 ## A bond-linked security is priced by the bond engine, never by a provider
 
 A security with `bond_program_id` set (`docs/specs/polish-retail-bonds.md` section 12, `docs/specs/bond-program-securities.md`) has one automatic price source, `BondPriceService` (`source = 'bond_engine'`). Every path that asks a quote provider about a security -- the quote refresh, the selected refresh, the settlement, both backfills, the on-demand report fill and the intraday chart -- asks `isPricedByQuoteProvider` (`securities/provider-priced.util.ts`) first, directly or through `isRefreshEligible`; `provider-priced.guard.spec.ts` fails a new path that does not, and a forced backfill ignores `skipPriceUpdates`, never the link. A manual price always wins and the engine never replaces it; the engine row replaces every other row on its days (provider rows and transaction-derived rows alike, because a transaction-derived price is one lot's trade price, not the holding's value), and a transaction-derived price never replaces a `bond_engine` row. Engine rows store `adjusted_close` NULL (coupons are recorded as INTEREST income, the close is the value), and a manual price written over an engine row does not inherit one. The check is repeated at write time: both provider upserts (`savePriceData`, `bulkUpsertPrices`) insert nothing for a security that is linked when the statement runs and never replace a `bond_engine` row, so a refresh that loaded the security before it was linked cannot write a provider price for it. Unlinking (link set to null or another program) deletes the security's `bond_engine` rows in the same transaction, under the per-security recompute lock (`docs/cron-jobs.md`), and clears the series its transactions name outside the new program (`clearForeignSeries`). The link is refused unless the program's currency equals the security's (INV-PRICE-001), and a linked security's currency cannot change while it stays linked. The engine's unit price is the blend over the lots of every series the security holds, each valued by its own series' terms. INV-BOND-005.
+
+## A GIC has no quoted price, and its terms are written with it
+
+A GIC's symbol is one the person made up, so `isPricedByQuoteProvider` answers no for it on every path above (INV-GIC-003). `securityType` is a required property of the predicate, so a caller that did not load it does not compile. A price comes from the GIC's own transactions or from the person. A security that becomes a GIC, by an edit, an undo or a redo, loses its fetched prices in that write's transaction (`clearPricesAfterEdit`, then `rederiveTradePrices`); the prices that stay lose the adjusted close a provider left on them. One that stops being a GIC is loaded from its provider after the commit (`repriceAfterEdit`). A currency changed in the same write, either way, also deletes the trade prices in the old one.
+
+Its contract terms (`docs/specs/term-deposits.md`) are one row of `term_deposits`, sent as `termDeposit` on the security create and update: omitted leaves them, null removes them, and an omitted field inside it is left as it is. `TermDepositsService` (`backend/src/term-deposits/term-deposits.service.ts`) is the only writer, always inside the security write's transaction. A type change away from GIC deletes the row; the undo entry carries it as `termDeposit`, with `nextIds`, the terms that renewed it, because the delete clears their `previous_id` too. `GET /securities/:id` returns the terms; the list does not. INV-GIC-001, INV-GIC-007.
 
 ## A program-linked security's transactions name their series
 
@@ -269,6 +279,8 @@ It is wrapped at the service boundary, so the controller, `loadTaggedAllocationI
 The summary is two memo entries. `getPortfolioValuation` (`GET /portfolio/valuation`) is what the portfolio is worth now, without the since-inception walk, for a surface that shows no return such as the dashboard and the Accounts page; `getPortfolioSummary` adds the returns to that same entry (`buildPortfolioValuationMemoKey`), so the two cannot disagree and a page asking for both pays for one valuation. Invalidation drops entries by owner and so covers both. Where a message is lost, a summary built late in a valuation's life can outlast it by one TTL, so that bound is two TTLs rather than one.
 
 The day-by-day investment valuation underneath it is shared too, but only while it runs. `backend/src/net-worth/daily-investments-in-flight.ts` lets identical concurrent calls of `NetWorthService.getDailyInvestments`, `getSampledInvestments` and `getDailyInvestmentPositions` await one walk: the period results batch and the value chart on its All range ask for the same since-inception series together (issue #1888). The entry is dropped when the walk settles, so nothing is answered from a finished valuation. The key is the resolved window, scope, reporting currency, `collectPositions`, the `fetchMissing` opt-out, the ambient identity and the request timezone. A caller inside a transaction never shares. The seams below drop these entries with the memo's, so a read that starts after a committed write does not join a walk that began before it.
+
+The walk itself folds one component per holding per day, about 400,000 for thirty years, so what a component costs decides what the summary costs. `FxConversion` reads a rate's decimals once per observation, `FxAggregate.addConverted` reads an amount's once per component (`FxConversion.componentAt`), and `NetWorthService.loadDailyCashBalances` returns only the days a balance changed, which `carryDailyCashBalances` (`backend/src/net-worth/daily-cash-balances.util.ts`) carries forward. None of them rounds or drops anything: a change made here for speed keeps the exact units (INV-REPORT-005), and is measured on a long multi-currency history before and after, because the exact fold was added without one and took three quarters of the request (issue #3419).
 
 `invalidatePortfolioSummary(userId)` is called wherever a memoized valuation stops being true:
 

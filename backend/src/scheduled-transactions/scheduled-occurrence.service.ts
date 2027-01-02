@@ -37,6 +37,10 @@ import {
   estimatedAmountFor,
   occurrenceFollowsEstimate,
 } from "./scheduled-amount-estimate.service";
+import {
+  hasOwnLines,
+  withPayrollDeductions,
+} from "./payroll-occurrence-amounts";
 
 /**
  * How far ahead of today a loan bill's occurrences after the next are priced
@@ -263,7 +267,7 @@ function occurrenceIsSplit(
   row: ScheduledTransaction,
   override: ScheduledTransactionOverride | undefined,
 ): boolean {
-  if (override?.isSplit === true && !!override.splits?.length) return true;
+  if (hasOwnLines(override)) return true;
   return override?.isSplit !== false && !!row.isSplit;
 }
 
@@ -272,11 +276,11 @@ function effectiveTransferLines(
   override: ScheduledTransactionOverride | undefined,
   currencyOf: ReadonlyMap<string, string>,
 ): OccurrenceTransferLine[] {
-  const fromOverride = override?.isSplit === true && !!override.splits?.length;
+  const fromOverride = hasOwnLines(override);
   const lines: ReadonlyArray<
     ReceivedAmountLine & { categoryId?: string | null }
   > = fromOverride
-    ? override.splits!
+    ? override!.splits!
     : override?.isSplit === false || !row.isSplit
       ? []
       : (row.splits ?? []);
@@ -413,10 +417,13 @@ export class ScheduledOccurrenceService {
       occurrences,
       overridesBySchedule,
     );
-    const priced = await this.priceLoanOccurrences(
+    const withLoans = await this.priceLoanOccurrences(
       userId,
       estimated,
       overridesBySchedule,
+    );
+    const priced = await withScopedDb(this.dataSource, (m) =>
+      withPayrollDeductions(m, userId, withLoans),
     );
 
     // The precision of each occurrence's own currency, read only when a line
@@ -496,7 +503,7 @@ export class ScheduledOccurrenceService {
       // For a plain or ordinary-split schedule with no override the effective
       // amount IS the stored one, so `st.amount < 0` is exactly the set of
       // outflows and narrowing here saves resolving every positive schedule.
-      // Two things can move that sign, and both keep their rows in the candidate
+      // Three things can move that sign, and all keep their rows in the candidate
       // set whatever the snapshot says:
       //
       //  - an FX-sensitive schedule (a top-level investment, or a split parent
@@ -511,7 +518,10 @@ export class ScheduledOccurrenceService {
       //    the base is positive, which is why the predicate cannot ask about the
       //    amount alone. Only an override that carries neither an amount nor
       //    splits inherits the base entirely, and that one does not widen the
-      //    read.
+      //    read;
+      //  - a payroll deduction rule whose line is zeroed takes its entered figure
+      //    off again after the yearly reset (INV-PAYROLL-003), which can be more
+      //    than a small deposit holds.
       //
       // The direction itself is decided on the resolved occurrence below.
       if (filter.outflowsOnly) {
@@ -525,6 +535,9 @@ export class ScheduledOccurrenceService {
               SELECT 1 FROM scheduled_transaction_overrides ovr
               WHERE ovr.scheduled_transaction_id = st.id
                 AND (ovr.amount IS NOT NULL OR ovr.is_split = true)
+            ) OR EXISTS (
+              SELECT 1 FROM payroll_deduction_rules pdr
+              WHERE pdr.scheduled_transaction_id = st.id
             ) OR st.amountIsEstimated = true)`,
           { investmentKind: SplitKind.INVESTMENT },
         );

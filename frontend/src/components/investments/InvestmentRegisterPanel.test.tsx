@@ -622,13 +622,38 @@ describe('InvestmentRegisterPanel', () => {
       });
     });
 
-    beforeEach(() => useFilterPanelStore.setState({ open: false, section: null }));
+    beforeEach(() => useFilterPanelStore.setState({ open: false, sections: [] }));
 
     /** Open one filter of whichever register is on screen. */
     const openFilters = async (section: string) => {
       await act(async () => useFilterPanelStore.getState().openPanel(section));
       return within(screen.getByRole('region', { name: 'Filters' }));
     };
+
+    it('says nothing matches in the cash register only when no row does', async () => {
+      const answer = (total: number) =>
+        (transactionsApi.getAll as ReturnType<typeof vi.fn>).mockResolvedValue({
+          data: [],
+          pagination: { total, page: 1, limit: 25, totalPages: 1 },
+        });
+      localStorage.setItem('monize-account-detail-register-view', JSON.stringify('cash'));
+      const search = async (value: string) => {
+        await act(async () => {
+          fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value } });
+        });
+        await waitFor(() => {
+          expect(transactionsApi.getAll).toHaveBeenCalledWith(expect.objectContaining({ search: value }));
+        });
+      };
+      // A page left without rows, 25 of them on the page before.
+      answer(25);
+      await renderPanel(brokerage, cash);
+      await search('rent');
+      expect(screen.queryByText('No transactions match these filters')).not.toBeInTheDocument();
+      answer(0);
+      await search('rents');
+      expect(await screen.findByText('No transactions match these filters')).toBeInTheDocument();
+    });
 
     it('offers the brokerage register its filters', async () => {
       await renderPanel(brokerage, cash);
@@ -740,7 +765,7 @@ describe('InvestmentRegisterPanel', () => {
     it('names no count on the phone button until the new filter has one', async () => {
       const matchMedia = window.matchMedia;
       window.matchMedia = ((query: string) => ({
-        matches: query.includes('max-width'),
+        matches: query.includes('max-width') || query.includes('width <'),
         media: query,
         addEventListener: () => {},
         removeEventListener: () => {},

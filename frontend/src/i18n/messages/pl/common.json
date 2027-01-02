@@ -145,7 +145,10 @@
     "allExcluded": "Brak",
     "tooMany": "Zaznaczono zbyt wiele. Wybierz najwyżej {max}.",
     "tooManyUseSelectAll": "Zaznaczono zbyt wiele. Użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje.",
-    "tooManyClearSearch": "Zaznaczono zbyt wiele. Wyczyść wyszukiwanie, użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje."
+    "tooManyClearSearch": "Zaznaczono zbyt wiele. Wyczyść wyszukiwanie, użyj opcji Zaznacz wszystko, a następnie odznacz niechciane pozycje.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Wybrane",
+    "leftOut": "Pominięte"
   },
   "categoryFilter": {
     "uncategorized": "Bez kategorii",
@@ -367,6 +370,8 @@
     "applied": "{count, plural, one {Zastosowano # filtr} few {Zastosowano # filtry} many {Zastosowano # filtrów} other {Zastosowano # filtra}}",
     "clearAll": "Wyczyść wszystko",
     "cleared": "Filtry wyczyszczone",
+    "removed": "Usunięto filtr: {label}",
+    "swap": "Zamień",
     "undo": "Cofnij",
     "close": "Zamknij filtry",
     "any": "Dowolne",
@@ -379,7 +384,37 @@
     "suggestions": "Pasujące filtry",
     "suggestionCount": "{count, plural, =0 {Brak pasujących filtrów} one {# pasujący filtr} few {# pasujące filtry} many {# pasujących filtrów} other {# pasującego filtra}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Przejdź do otwartych filtrów"
+  },
+  "accountPicker": {
+    "filter": "Filtruj",
+    "filterCount": "Filtruj ({count})",
+    "criteria": {
+      "institutionIds": "Instytucja",
+      "accountTypes": "Typ",
+      "taxAdvantaged": "Podatki",
+      "status": "Status"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Wszystkie pasujące, także otwarte później",
+    "onlyTicked": "Tylko zaznaczone konta",
+    "matchesNow": "Pasujące w tej chwili. Konto otwarte później nie zostanie dodane.",
+    "noMatch": "Żadne konto nie pasuje",
+    "noAccounts": "Brak kont",
+    "showOthers": "{count, plural, one {Pokaż pozostałe # konto} few {Pokaż pozostałe # konta} many {Pokaż pozostałe # kont} other {Pokaż pozostałe # konta}}",
+    "showMatches": "{count, plural, one {Pokaż to # konto} few {Pokaż te # konta} many {Pokaż te # kont} other {Pokaż te # konta}}",
+    "savedFilters": "Zapisane filtry kont",
+    "accountCount": "{count, plural, =0 {Brak kont} one {# konto} few {# konta} many {# kont} other {# konta}}",
+    "save": "Zapisz jako filtr kont",
+    "nameFilter": "Nazwij ten filtr kont",
+    "savedAs": "Zapisano jako {name}",
+    "everyAccount": "Wszystkie konta, także otwarte później",
+    "noneTicked": "Nic nie jest zaznaczone. Ostatni wybór obowiązuje, dopóki nie zaznaczysz konta.",
+    "notInFilter": "Poza tym filtrem",
+    "noInstitutions": "Żadne z tych kont nie ma instytucji",
+    "deleteTitle": "Usuń filtr kont",
+    "deleteMessage": "Usunąć filtr kont „{name}”? Raporty i widżety, które go używają, zachowają konta, które obejmował przy ich ostatnim otwarciu. Tej operacji nie można cofnąć."
   },
   "savedFilters": {
     "title": "Zapisane filtry",
@@ -391,12 +426,24 @@
     "saveCurrent": "Zapisz filtry, które są teraz włączone",
     "name": "Nazwa",
     "replace": "Zastąp",
+    "update": "Zaktualizuj „{name}”",
+    "saveAsNew": "Zapisz jako nowy",
     "rename": "Zmień nazwę",
     "change": "Zmień nazwę lub usuń: {name}",
     "saved": "Zapisano: {name}",
     "replaced": "Zaktualizowano {name} do filtrów, które są teraz włączone",
     "deleted": "Usunięto: {name}",
+    "deleteTitle": "Usuń zapisany filtr",
+    "deleteMessage": "Usunąć zapisany filtr „{name}”? Filtry włączone teraz pozostaną włączone. Tej operacji nie można cofnąć.",
     "saveFailed": "Nie udało się zapisać filtrów.",
-    "deleteFailed": "Nie udało się usunąć zapisanego filtra."
+    "deleteFailed": "Nie udało się usunąć zapisanego filtra.",
+    "changed": "{name}, zmieniony",
+    "scope": {
+      "label": "Co zapisać",
+      "page": "Wszystkie filtry",
+      "accounts": "Tylko konta",
+      "pageHint": "Przywraca na tej stronie wszystkie filtry włączone teraz.",
+      "accountsHint": "Dostępny na każdej liście kont: tutaj, w raportach i w widżetach."
+    }
   }
 }

@@ -44,6 +44,7 @@ import {
 import { useLoanOccurrenceMissingText } from '@/components/scheduled-transactions/useLoanOccurrenceMissingText';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { BelowZeroNotes } from './BelowZeroNotes';
+import { ForecastTooltipTransactions } from './ForecastTooltipTransactions';
 import { unknownAmountIds } from '@/lib/forecast-below-zero';
 
 function CashFlowTooltip({
@@ -113,43 +114,11 @@ function CashFlowTooltip({
               ))}
             </div>
           )}
-          {data.transactions.length > 0 && (
-            <div className="mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">
-                {t('forecast.tooltipTransactions')}
-              </p>
-              {data.transactions.slice(0, 5).map((tx, i) => {
-                const accountName = tx.accountId ? accountNames.get(tx.accountId) : undefined;
-                return (
-                  <p key={i} className="text-sm text-gray-700 dark:text-gray-300">
-                    <span
-                      className={
-                        gainLossColor(tx.amount)
-                      }
-                    >
-                      {formatValue(tx.amount)}
-                    </span>{' '}
-                    {tx.estimated && (
-                      <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {t('forecast.tooltipEstimated')}{' '}
-                      </span>
-                    )}
-                    {accountName
-                      ? t('forecast.tooltipTransactionForAccount', {
-                          name: tx.name,
-                          account: accountName,
-                        })
-                      : tx.name}
-                  </p>
-                );
-              })}
-              {data.transactions.length > 5 && (
-                <p className="text-xs text-gray-400 dark:text-gray-500">
-                  {t('forecast.tooltipMore', { count: data.transactions.length - 5 })}
-                </p>
-              )}
-            </div>
-          )}
+          <ForecastTooltipTransactions
+            transactions={data.transactions}
+            formatValue={formatValue}
+            accountNames={accountNames}
+          />
         </div>
       </ChartTooltipPanel>
     );
@@ -207,8 +176,14 @@ function CashFlowForecastFigure({
   const formatChartDate = useChartDateFormat();
   const estimateText = useAmountEstimateText();
   const loanMissingText = useLoanOccurrenceMissingText();
-  const { chartCurrency, isMultiAccount, accountLines, summary, totalForecastedTransactions } =
-    forecast;
+  const {
+    chartCurrency,
+    isMultiAccount,
+    matchesNone,
+    accountLines,
+    summary,
+    totalForecastedTransactions,
+  } = forecast;
   const forecastData = forecast.points;
   // High/low value bubbles the user has temporarily dismissed, keyed by the
   // value they marked so a forecast change with a new extreme shows its bubble
@@ -406,7 +381,8 @@ function CashFlowForecastFigure({
         <div className={`${chartClassName} flex flex-col items-center justify-center text-gray-500 dark:text-gray-400`}>
           <p>{t('forecast.noData')}</p>
           <p className="text-sm mt-1">
-            {accounts.length === 0 ? t('forecast.noAccounts') :
+            {matchesNone ? tc('accountPicker.noMatch') :
+             accounts.length === 0 ? t('forecast.noAccounts') :
              isSpendableTotal && !accounts.some(isSpendableAccount) ? t('forecast.noSpendableAccounts') :
              scheduledTransactions.length === 0 ? t('forecast.noScheduled') :
              t('forecast.noMatchingAccount')}

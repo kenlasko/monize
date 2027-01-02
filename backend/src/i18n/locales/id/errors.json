@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Ketentuan deposito hanya dapat diisi pada sekuritas berjenis \"GIC / Deposito berjangka\".",
+    "maturityNotAfterIssue": "Tanggal jatuh tempo harus setelah tanggal penerbitan.",
+    "paymentDayAtMaturity": "Hari pembayaran hanya berlaku jika bunga dibayarkan selama jangka waktu deposito. Kosongkan hari pembayaran, atau pilih seberapa sering bunga dibayarkan.",
+    "previousNotFound": "Deposito yang diperpanjang oleh deposito ini tidak ditemukan.",
+    "previousLoops": "Deposito tidak dapat memperpanjang dirinya sendiri atau deposito yang datang setelahnya."
+  },
   "params": {
     "mustBeCalendarDate": "Nilai \"{{ param }}\" harus berupa tanggal dengan format YYYY-MM-DD",
     "requiredCalendarDate": "Nilai \"{{ param }}\" wajib diisi, berupa tanggal dengan format YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Transfer {{ amount }} dari \"{{ from }}\" ke \"{{ to }}\" pada {{ date }} tidak diimpor: transfer ini tidak dapat dicocokkan dengan salah satu transfer yang sudah tercatat di antara kedua akun ini pada hari itu. Perbaiki jumlah transfer yang sesuai dengannya, atau masukkan secara manual jika ini transfer yang berbeda.",
     "duplicatesChanged": "Kemungkinan duplikat telah berubah sejak diperiksa. Tidak ada yang diimpor; periksa lagi.",
     "duplicateDecisionRepeated": "Satu baris file hanya dapat memiliki satu keputusan tentang kemungkinan duplikatnya.",
+    "scheduledPostRepeated": "Satu baris file hanya dapat membayar satu transaksi terjadwal.",
+    "scheduledPostOutOfOrder": "Transaksi terjadwal mencatat kejadiannya secara berurutan. Catat juga yang sebelumnya, atau biarkan keduanya.",
+    "scheduledPostLines": "Baris pembagian tidak sesuai dengan transaksi terjadwal, atau jumlahnya tidak sama dengan jumlah dari bank. Tidak ada yang diimpor.",
+    "scheduledEarlierNotPosted": "Kejadian sebelumnya dari transaksi terjadwal ini tidak dapat dicatat, sehingga yang ini juga tidak dicatat.",
+    "scheduledMatchesChanged": "Transaksi terjadwal telah berubah sejak diperiksa. Tidak ada yang diimpor; periksa lagi.",
     "duplicateActionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan atau diganti, dan transfer atau transaksi terbagi tidak dapat diganti. Tidak ada yang diimpor."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Kejadian ini sudah dicatat.",
     "noOccurrencesLeft": "Jadwal ini tidak memiliki kejadian tersisa untuk diposting atau dilewati.",
     "changedConcurrently": "Transaksi terjadwal berubah selama operasi. Muat ulang dan coba lagi.",
+    "bankRowOverDeductionMaximum": "Potongan pada transaksi terjadwal ini telah mencapai maksimum tahunannya. Catat dari Tagihan & Setoran.",
+    "whatIfSlotNotPending": "Pembayaran {{ date }} bukan pembayaran mendatang pada jadwal ini",
+    "whatIfNeedsEditor": "Jumlah baru \"{{ name }}\" harus dimasukkan di editornya sendiri",
+    "whatIfNotYet": "Perubahan pada \"{{ name }}\" ini baru dapat disimpan setelah pembayarannya menjadi yang berikutnya",
+    "whatIfContradiction": "Rencana ini mengubah pembayaran yang sama dua kali atau menyebut jadwal yang belum ditinjau",
+    "whatIfEmptyChange": "Perubahan ini kosong",
     "fxPlainOnly": "Mata uang lain hanya dapat dipakai pada transaksi terjadwal biasa, bukan pada transaksi terbagi, transfer, atau investasi",
     "fxRateUnavailable": "Tidak ada nilai tukar yang tersedia untuk {{ from }} ke {{ to }} pada {{ date }}. Masukkan jumlah dalam {{ to }} untuk mempostingnya.",
     "investmentActionRequired": "Tindakan investasi diperlukan untuk transaksi investasi terjadwal",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Sekuritas ini adalah sekuritas dasar dari opsi {{ symbol }}, sehingga tidak dapat menjadi opsi.",
     "strikePriceOutOfRange": "Harga pelaksanaan harus di atas 0 dan paling banyak {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} tidak dapat diubah pada opsi yang telah dilaksanakan atau ditugaskan, karena transaksi sahamnya dibuat dari opsi tersebut. Hapus pelaksanaan dan penugasannya, ubah opsinya, lalu catat ulang.",
+    "gicNotQuoted": "Deposito berjangka tidak memiliki harga pasar, sehingga penyedia kutipan tidak dimintai harganya. Harganya ditentukan oleh transaksinya, atau Anda dapat memasukkannya sendiri.",
     "lookupQueryRequired": "Masukkan simbol ticker atau nama sekuritas untuk dicari.",
     "lookupNotFound": "Tidak ada sekuritas yang cocok dengan \"{{ query }}\". Periksa simbol atau nama, atau tentukan bursa.",
     "lookupAmbiguous": "\"{{ query }}\" cocok dengan beberapa sekuritas: {{ list }}. Jalankan lagi dengan menentukan bursa.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Transaksi yang dipilih bukan baris baru dari data bank. Tidak ada yang diimpor; pratinjau lagi.",
     "selectionOverlap": "Sebuah transaksi tidak bisa diimpor sekaligus ditambahkan ke pengecualian.",
     "nothingToUpdate": "Kirim autoSync, notifySuccess atau tagOperationType untuk mengubah koneksi bank.",
+    "waitingRowNotFound": "Tidak ada transaksi bank dengan ID {{ id }} yang menunggu keputusan.",
+    "rowNotWaiting": "Transaksi bank ini tidak lagi menunggu keputusan. Tidak ada yang diubah.",
+    "rowPairChanged": "Transaksi Anda atau transaksi bank telah berubah sejak diusulkan. Tidak ada yang diubah; tolak usulan ini dan putuskan di peninjauan rekening bank.",
+    "rowDecisionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan. Simpan transaksi itu, atau tambahkan transaksi bank ke pengecualian.",
+    "rowAlreadyProposed": "Usulan untuk transaksi bank ini sudah menunggu di kotak masuk peninjauan AI.",
+    "rowNoLongerPairs": "Transaksi bank ini tidak lagi mirip dengan transaksi yang Anda masukkan. Buka peninjauan rekening bank untuk memutuskannya.",
+    "decisionNotFound": "Keputusan sinkronisasi bank dengan ID {{ id }} tidak ditemukan",
+    "decisionAccountClosed": "Akun sudah ditutup. Buka kembali terlebih dahulu; tidak ada yang diubah.",
+    "decisionUndone": "Keputusan ini sudah dibatalkan.",
+    "undoTransactionDeleted": "Transaksi telah dihapus, jadi penggabungan ini tidak dapat dibatalkan.",
+    "undoTransactionReconciled": "Transaksi telah direkonsiliasi setelahnya, jadi penggabungan ini tidak dapat dibatalkan. Batalkan rekonsiliasinya terlebih dahulu.",
+    "undoTransactionChanged": "Transaksi telah diubah setelahnya: tanggal, referensi, status, atau akunnya, atau menjadi transaksi terbagi atau transfer. Penggabungan ini tidak dapat dibatalkan.",
+    "undoKeyReleased": "Keputusan ini tidak berlaku lagi: transaksi bank telah ditawarkan lagi setelahnya. Tidak ada yang perlu dibatalkan.",
     "simplefinCredentialsMissing": "Hubungkan SimpleFIN sebelum menyinkronkan rekening.",
     "simplefinAccessInvalid": "SimpleFIN mengembalikan URL akses yang tidak valid. Buat token penyiapan baru di SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Server ini tidak dapat menyimpan kredensial SimpleFIN. Minta administrator mengonfigurasi ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Satu transaksi hanya dapat memiliki satu keputusan: impor, tambahkan ke pengecualian, gabungkan, simpan milik Anda, atau ganti milik Anda.",
     "duplicateNeedsPreview": "Keputusan tentang kemungkinan duplikat memerlukan pratinjau yang menampilkannya. Tidak ada yang diimpor; buat pratinjau lagi.",
     "selectionNotDuplicate": "Transaksi yang dipilih untuk digabungkan, disimpan, atau diganti tidak lagi merupakan kemungkinan duplikat. Tidak ada yang diimpor; buat pratinjau lagi.",
-    "duplicateActionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan atau diganti, dan transfer atau transaksi terbagi tidak dapat diganti. Tidak ada yang diimpor; simpan transaksi itu atau impor baris dari bank di sampingnya."
+    "duplicateActionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan atau diganti, dan transfer atau transaksi terbagi tidak dapat diganti. Tidak ada yang diimpor; simpan transaksi itu atau impor baris dari bank di sampingnya.",
+    "exceptionNotInList": "Daftar unduhan terakhir berubah sejak Anda membukanya. Tidak ada yang dihapus; periksa kembali daftarnya.",
+    "transactionPickedTwice": "Salah satu transaksi Anda dicocokkan dengan dua transaksi bank. Tidak ada yang diimpor; cocokkan dengan salah satunya saja.",
+    "handPickChanged": "Transaksi yang Anda pilih telah diubah, dihapus, atau dicocokkan sejak Anda memilihnya. Tidak ada yang diimpor; cari kecocokannya lagi.",
+    "handPickNotMergeable": "Transaksi yang sudah direkonsiliasi atau dicatat di Pengeluaran bersama tidak dapat digabungkan. Tidak ada yang diimpor; simpan milik Anda saja."
   },
   "warranties": {
     "notFound": "Garansi dengan ID {{ id }} tidak ditemukan",

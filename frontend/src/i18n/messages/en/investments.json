@@ -264,7 +264,6 @@
     "actionOptionExercise": "Exercise (Employee Option)",
     "actionOptionExpire": "Expire (Employee Option)",
     "actionAdjustCostBasis": "Adjust Cost Basis",
-    "allActions": "All Actions",
     "feePill": "{count, plural, one {Fee} other {# fees}} {amount}",
     "taxPill": "{count, plural, one {Tax} other {# taxes}} {amount}",
     "grossPill": "Gross {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "Net deposited",
     "summaryFeesSuffix": "{sign} {amount} fees",
     "summaryTaxesSuffix": "{sign} {amount} taxes",
-    "summaryAccruedInterestSuffix": "+ {amount} accrued interest"
+    "summaryAccruedInterestSuffix": "+ {amount} accrued interest",
+    "keptTotalNote": "This is the total recorded for this transaction. Its quantity, price, fees and any accrued interest come to {computed}. Saving keeps the recorded total, so the cash entry does not take on that difference. Changing the quantity or the price recalculates the total.",
+    "keptTotalReplace": "Use {computed} instead"
   },
   "charges": {
     "heading": "Fees and Taxes",

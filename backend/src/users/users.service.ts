@@ -21,6 +21,7 @@ import {
 } from "typeorm";
 import { ConfigService } from "@nestjs/config";
 import { withScopedDb } from "../common/db/scoped-db";
+import { lockOwnedBudgets } from "../budgets/budget-locks.util";
 import { skipDeleteAudit } from "../common/db/delete-audit";
 import { withSystemContext } from "../common/db/with-context";
 import * as bcrypt from "bcryptjs";
@@ -978,6 +979,14 @@ export class UsersService {
     );
     deleted.pushDevices = result[1] ?? 0;
 
+    // The stored copy of each bank account's last download: transaction data,
+    // and deleting the accounts only unlinks the bank accounts that hold it.
+    await manager.query(
+      "DELETE FROM bank_sync_last_downloads WHERE user_id = $1",
+      [userId],
+    );
+
+    await lockOwnedBudgets(manager, userId);
     result = await manager.query(
       `DELETE FROM budget_period_buckets WHERE budget_period_id IN
          (SELECT bp.id FROM budget_periods bp
@@ -1035,6 +1044,11 @@ export class UsersService {
     await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
       userId,
     ]);
+    // And the months waiting for a recalculation of the periods deleted here
+    await manager.query(
+      "DELETE FROM budget_ledger_changes WHERE user_id = $1",
+      [userId],
+    );
 
     // Transaction tags
     await manager.query(

@@ -128,6 +128,7 @@
       "paidAmount": "支付金額",
       "feePaid": "已付手續費",
       "balance": "結餘",
+      "filteredTotal": "篩選合計",
       "attachments": "附件",
       "status": "狀態",
       "statusHelp": "未對帳、已結清或已對帳是與銀行對帳單核對的幾個階段。作廢會取消一筆交易，但保留其記錄；它不再影響帳戶餘額。",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "依日期排序即可查看餘額",
+      "balanceCurrenciesHint": "清單中有多種幣別，因此沒有累計合計。請選擇同一幣別的帳戶以查看。",
+      "balanceNoRoomHint": "空間不足，無法顯示「結餘」欄。請隱藏某一欄或加寬視窗以查看。",
+      "balanceNoRoomFiltersHint": "空間不足，無法顯示「結餘」欄。請關閉篩選、隱藏某一欄或加寬視窗以查看。",
       "stripLabel": "排序方式"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "所選交易",
       "balanceAfter": "交易後結餘",
+      "filteredTotalAfter": "交易後篩選合計",
       "splits": "分割明細",
       "splitTags": "分割標籤",
       "transactionTags": "交易標籤",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "日終餘額",
+      "closingFilteredTotal": "日終篩選合計",
       "continuedPrevious": "接上一頁",
       "continuedNext": "接下一頁"
     },
@@ -257,6 +263,7 @@
       "title": "沒有符合這些篩選條件的交易",
       "body": "若要重新看到交易：",
       "remove": "移除{label}",
+      "several": "只移除任何一個篩選仍沒有結果。請移除多個，或全部清除。",
       "removeSearch": "清除搜尋",
       "clearAll": "清除所有篩選",
       "count": "{count, plural, one {# 筆交易} other {# 筆交易}}"
@@ -323,13 +330,13 @@
       "yes": "是",
       "no": "否"
     },
-    "allPayeesExcept": "除 {count} 個外的所有收款人",
+    "allPayeesExcept": "除 {count} 個外的全部",
     "onlyNoPayee": "僅無受款人的交易",
     "placeholders": {
       "search": "搜尋，或試試 #10 或 payee:costco",
       "tagKeyValue": "例如 usa"
     },
-    "tagKeyNone": "任意（無鍵篩選）",
+    "tagKeyHint": "用於以鍵和值書寫的標籤，例如 旅行:義大利。",
     "tagKeyOps": {
       "hasValue": "有值",
       "noValue": "無值",
@@ -337,7 +344,7 @@
       "notContains": "值不包含"
     },
     "chips": {
-      "notPayee": "排除：{name}",
+      "notPayee": "除{name}外的全部",
       "hasAttachments": "有附件",
       "noAttachments": "無附件"
     },
@@ -376,24 +383,22 @@
       "tags": "尋找標籤",
       "currency": "尋找幣別"
     },
-    "searchPlaceholder": "搜尋或輸入篩選條件",
+    "searchPlaceholder": "搜尋或篩選",
     "showResults": "{count, plural, other {顯示 # 筆交易}}",
     "accountRules": {
       "status": "顯示帳戶",
       "taxable": "應稅",
+      "withCount": "{label} ({count})",
       "mode": "哪些帳戶",
       "ticked": "我勾選的",
       "everyMatch": "所有相符的",
       "everyMatchHint": "日後開立的帳戶如果相符，會自動加入。",
       "tickedHint": "上方的選項只會縮短清單。包含哪些帳戶由您的勾選決定。",
-      "nothingTicked": "未勾選任何帳戶，因此包含所有相符的帳戶。",
       "included": "{count, plural, =0 {沒有相符的帳戶} other {包含 # 個帳戶}}",
       "outside": "{count, plural, other {有 # 個已勾選的帳戶不在此清單中。}}",
       "untickOutside": "取消勾選",
       "institution": "機構",
-      "anyInstitution": "任何",
       "type": "科目類型",
-      "anyType": "任何",
       "tax": "稅務處理",
       "taxAny": "任何",
       "taxAdvantaged": "稅務優惠帳戶",
@@ -401,10 +406,10 @@
       "closed": "已關閉"
     },
     "amount": {
-      "any": "兩者",
       "atLeast": "至少",
       "atMost": "至多",
-      "hint": "輸入金額時不要加負號。",
+      "hint": "輸入金額時不要加負號。輸入負號會選擇「資金流出」。",
+      "reversed": "「至少」大於「至多」，因此沒有符合的項目。",
       "signedHint": "此範圍來自連結，以帶正負號的金額比較。變更後將依大小比較。",
       "direction": "方向",
       "out": "資金流出",
@@ -424,6 +429,8 @@
       "amountBetween": "{from}至{to}"
     },
     "calendarDates": "日曆每次顯示一個月，因此這裡不使用日期篩選。",
+    "currencyHint": "以帳戶幣別以外的貨幣支付的交易。",
+    "datesReversed": "開始日期晚於結束日期，因此沒有符合的項目。",
     "names": {
       "report": "報表",
       "accounts": "科目",
@@ -435,7 +442,7 @@
       "tagKey": "標籤鍵",
       "status": "狀態",
       "attachments": "附件",
-      "currency": "幣別",
+      "currency": "外幣",
       "search": "搜尋"
     },
     "showResultsUnknown": "顯示交易",
@@ -448,7 +455,7 @@
       "date": "日期",
       "amount": "金額",
       "attachments": "附件",
-      "currency": "幣別"
+      "currency": "外幣"
     }
   },
   "bulk": {

@@ -264,7 +264,6 @@
     "actionOptionExercise": "Виконання (опціон співробітника)",
     "actionOptionExpire": "Закінчення строку (опціон співробітника)",
     "actionAdjustCostBasis": "Коригування собівартості",
-    "allActions": "Всі дії",
     "feePill": "{count, plural, one {# комісія} few {# комісії} many {# комісій} other {# комісії}} {amount}",
     "taxPill": "{count, plural, one {# податок} few {# податки} many {# податків} other {# податку}} {amount}",
     "grossPill": "Брутто {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "Зараховано нетто",
     "summaryFeesSuffix": "{sign} {amount} комісій",
     "summaryTaxesSuffix": "{sign} {amount} податків",
-    "summaryAccruedInterestSuffix": "+ {amount} накопичених відсотків"
+    "summaryAccruedInterestSuffix": "+ {amount} накопичених відсотків",
+    "keptTotalNote": "Це загальна сума, записана для цієї операції. Кількість, ціна, комісії та накопичені відсотки (якщо є) дають {computed}. Під час збереження записана сума не змінюється, тому ця різниця не потрапляє до грошової операції. Якщо змінити кількість або ціну, суму буде перераховано.",
+    "keptTotalReplace": "Використати {computed}"
   },
   "charges": {
     "heading": "Комісії та податки",

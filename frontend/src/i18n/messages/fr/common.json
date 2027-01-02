@@ -145,7 +145,10 @@
     "allExcluded": "Aucun",
     "tooMany": "Trop d’éléments sélectionnés. Choisissez-en {max} au maximum.",
     "tooManyUseSelectAll": "Trop d’éléments sélectionnés. Utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
-    "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas."
+    "tooManyClearSearch": "Trop d’éléments sélectionnés. Effacez la recherche, utilisez « Tout sélectionner », puis décochez ceux que vous ne voulez pas.",
+    "nameWithValue": "{name} : {value}",
+    "chosen": "Choisis",
+    "leftOut": "Exclus"
   },
   "categoryFilter": {
     "uncategorized": "Non catégorisé",
@@ -365,8 +368,10 @@
   "filters": {
     "title": "Filtres",
     "applied": "{count, plural, one {# filtre appliqué} other {# filtres appliqués}}",
-    "clearAll": "Tout effacer",
+    "clearAll": "Effacer les filtres",
     "cleared": "Filtres effacés",
+    "removed": "Filtre {label} retiré",
+    "swap": "Inverser",
     "undo": "Annuler",
     "close": "Fermer les filtres",
     "any": "Tous",
@@ -379,7 +384,37 @@
     "suggestions": "Filtres correspondants",
     "suggestionCount": "{count, plural, =0 {Aucun filtre correspondant} one {# filtre correspondant} other {# filtres correspondants}}",
     "labelled": "{label} : {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Aller aux filtres ouverts"
+  },
+  "accountPicker": {
+    "filter": "Filtrer",
+    "filterCount": "Filtrer ({count})",
+    "criteria": {
+      "institutionIds": "Établissement",
+      "accountTypes": "Type",
+      "taxAdvantaged": "Fiscalité",
+      "status": "Statut"
+    },
+    "inUse": "{name} : {value}",
+    "everyMatch": "Tous ceux qui correspondent, y compris les prochains",
+    "onlyTicked": "Seulement les comptes cochés",
+    "matchesNow": "Ceux qui correspondent maintenant. Un compte ouvert plus tard n’est pas ajouté.",
+    "noMatch": "Aucun compte ne correspond",
+    "noAccounts": "Aucun compte",
+    "showOthers": "{count, plural, one {Afficher l’autre compte} other {Afficher les # autres comptes}}",
+    "showMatches": "{count, plural, one {Afficher ce compte} other {Afficher ces # comptes}}",
+    "savedFilters": "Filtres de comptes enregistrés",
+    "accountCount": "{count, plural, =0 {Aucun compte} one {# compte} other {# comptes}}",
+    "save": "Enregistrer comme filtre de comptes",
+    "nameFilter": "Nommer ce filtre de comptes",
+    "savedAs": "Enregistré sous {name}",
+    "everyAccount": "Tous les comptes, y compris les prochains",
+    "noneTicked": "Rien n’est coché. Le dernier choix reste en place jusqu’à ce que vous cochiez un compte.",
+    "notInFilter": "Hors de ce filtre",
+    "noInstitutions": "Aucun de ces comptes n’a d’établissement",
+    "deleteTitle": "Supprimer le filtre de comptes",
+    "deleteMessage": "Supprimer le filtre de comptes « {name} » ? Les rapports et widgets qui l’utilisent gardent les comptes qu’il couvrait la dernière fois que vous les avez ouverts. Cette action est irréversible."
   },
   "savedFilters": {
     "title": "Filtres enregistrés",
@@ -391,12 +426,24 @@
     "saveCurrent": "Enregistrer les filtres actuels",
     "name": "Nom",
     "replace": "Remplacer",
+    "update": "Mettre à jour « {name} »",
+    "saveAsNew": "Enregistrer comme nouveau",
     "rename": "Renommer",
     "change": "Renommer ou supprimer {name}",
     "saved": "{name} enregistré",
     "replaced": "{name} mis à jour avec les filtres actuels",
     "deleted": "{name} supprimé",
+    "deleteTitle": "Supprimer le filtre enregistré",
+    "deleteMessage": "Supprimer le filtre enregistré « {name} » ? Les filtres actifs restent en place. Cette action est irréversible.",
     "saveFailed": "Les filtres n’ont pas pu être enregistrés.",
-    "deleteFailed": "Le filtre enregistré n’a pas pu être supprimé."
+    "deleteFailed": "Le filtre enregistré n’a pas pu être supprimé.",
+    "changed": "{name}, modifié",
+    "scope": {
+      "label": "Que faut-il enregistrer",
+      "page": "Tous les filtres",
+      "accounts": "Comptes seulement",
+      "pageHint": "Rétablit sur cette page tous les filtres actifs en ce moment.",
+      "accountsHint": "Proposé dans chaque liste de comptes : ici, dans les rapports et dans les widgets."
+    }
   }
 }

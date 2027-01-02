@@ -13,7 +13,7 @@ const labels = {
   accounts: { [LOAN]: 'Loan account', [ACCOUNT_ID]: 'Checking account' },
   categories: { [INTEREST]: 'Loans: Interest' },
   payees: { [REPAYMENT]: 'Loan repayment', [OVERPAYMENT]: 'Loan overpayment' },
-  tags: {},
+  tags: { family: 'Family' },
   rules: {},
 };
 
@@ -39,7 +39,7 @@ describe('RuleRunPreviewTable: a structural change', () => {
                 kind: 'split',
                 parts: [
                   { amount: -1200.5, categoryId: null, transferAccountId: LOAN, payeeId: OVERPAYMENT, memo: null },
-                  { amount: -300.25, categoryId: INTEREST, transferAccountId: null, payeeId: null, memo: 'Interest' },
+                  { amount: -300.25, categoryId: INTEREST, transferAccountId: null, payeeId: null, memo: 'Interest', tagIds: ['family'] },
                   { amount: -0.5, categoryId: null, transferAccountId: null, payeeId: null, memo: null },
                 ],
               },
@@ -53,7 +53,7 @@ describe('RuleRunPreviewTable: a structural change', () => {
     expect(within(row).getByText('Will be split into 3 parts')).toBeInTheDocument();
     // The amounts read in the reader's number format and the row's currency.
     expect(within(row).getByText(/^Part 1: .*1,200\.50.* to Loan account, payee Loan overpayment$/)).toBeInTheDocument();
-    expect(within(row).getByText(/^Part 2: .*300\.25.* as Loans: Interest, memo “Interest”$/)).toBeInTheDocument();
+    expect(within(row).getByText(/^Part 2: .*300\.25.* as Loans: Interest \(Family\), memo “Interest”$/)).toBeInTheDocument();
     expect(within(row).getByText(/^Part 3: .*0\.50.* uncategorised$/)).toBeInTheDocument();
   });
 

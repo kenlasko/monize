@@ -349,4 +349,114 @@ describe("file import possible duplicates (integration)", () => {
     expect(await stored()).toHaveLength(2);
     expect(await balance()).toBe(920);
   });
+
+  describe("a transfer leg a row of the file records", () => {
+    const qif = (...rows: Array<[string, string, string]>) =>
+      "!Type:Bank\n" +
+      rows.map(([d, t, rest]) => `D${d}\nT${t}\n${rest}\n^\n`).join("");
+    let savingsId: string;
+    const qifBody = (content: string) =>
+      ({
+        content,
+        accountId: checkingId,
+        categoryMappings: [],
+        accountMappings: [{ originalName: "Savings", accountId: savingsId }],
+      }) as never;
+
+    const insert = async (
+      accountId: string,
+      date: string,
+      amount: number,
+      over: { isTransfer?: boolean; isSplit?: boolean; linked?: string } = {},
+    ): Promise<string> =>
+      (
+        await db.query(
+          `INSERT INTO transactions
+             (user_id, account_id, transaction_date, amount, currency_code,
+              is_transfer, is_split, linked_transaction_id, status)
+           VALUES ($1, $2, $3, $4, 'USD', $5, $6, $7, 'UNRECONCILED')
+           RETURNING id`,
+          [
+            aliceId,
+            accountId,
+            date,
+            amount,
+            over.isTransfer ?? false,
+            over.isSplit ?? false,
+            over.linked ?? null,
+          ],
+        )
+      )[0].id;
+
+    beforeEach(async () => {
+      savingsId = (
+        await createTestAccount(db, aliceId, {
+          name: "Savings",
+          currencyCode: "USD",
+        })
+      ).id;
+    });
+
+    it("pairs no other row with the leg of a transfer row", async () => {
+      const out = await insert(savingsId, "2026-01-15", 100, {
+        isTransfer: true,
+      });
+      const leg = await insert(checkingId, "2026-01-15", -100, {
+        isTransfer: true,
+        linked: out,
+      });
+      await db.query(
+        `UPDATE transactions SET linked_transaction_id = $2 WHERE id = $1`,
+        [out, leg],
+      );
+      const content = qif(
+        ["01/15/2026", "-100.00", "L[Savings]"],
+        ["01/22/2026", "-100.00", "PHardware Store"],
+      );
+
+      const answer = await asAlice(() =>
+        importer.findQifDuplicates(aliceId, qifBody(content)),
+      );
+      expect(answer.rows).toEqual([]);
+      const result = await asAlice(() =>
+        importer.importQifFile(aliceId, qifBody(content)),
+      );
+      expect(result.imported).toBe(1);
+      expect((await stored()).map((r) => r.payee_name)).toContain(
+        "Hardware Store",
+      );
+    });
+
+    it("pairs no other row with a leg the row of a split's total records", async () => {
+      const parent = await insert(savingsId, "2026-01-15", -150, {
+        isSplit: true,
+      });
+      for (const amount of [100, 50]) {
+        const leg = await insert(checkingId, "2026-01-15", amount, {
+          isTransfer: true,
+          linked: parent,
+        });
+        await db.query(
+          `INSERT INTO transaction_splits
+             (transaction_id, kind, transfer_account_id, linked_transaction_id, amount)
+           VALUES ($1, 'transfer', $2, $3, $4)`,
+          [parent, checkingId, leg, -amount],
+        );
+      }
+      const content = qif(
+        ["01/15/2026", "150.00", "L[Savings]"],
+        ["01/22/2026", "100.00", "PRefund"],
+      );
+
+      const answer = await asAlice(() =>
+        importer.findQifDuplicates(aliceId, qifBody(content)),
+      );
+      expect(answer.rows).toEqual([]);
+      const result = await asAlice(() =>
+        importer.importQifFile(aliceId, qifBody(content)),
+      );
+      expect(result.imported).toBe(1);
+      expect((await stored()).map((r) => r.payee_name)).toContain("Refund");
+    });
+  });
 });

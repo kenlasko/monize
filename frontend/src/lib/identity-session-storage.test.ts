@@ -75,9 +75,22 @@ describe('clearIdentityScopedLocalStorage', () => {
     window.localStorage.clear();
   });
 
-  it("names the Investments registers' remembered filters", () => {
+  it("names the Investments registers' remembered filters, those of Bills & Deposits and the What If plan", () => {
     expect([...IDENTITY_SCOPED_LOCAL_KEYS].sort()).toEqual(
-      ['monize-investments-brokerage-filters', 'monize-investments-cash-filters'].sort(),
+      [
+        'monize-bills-account-ids',
+        'monize-bills-account-status',
+        'monize-bills-account-types',
+        'monize-bills-category-ids',
+        'monize-bills-filter-type',
+        'monize-bills-institution-ids',
+        'monize-bills-name-search',
+        'monize-bills-payee-ids',
+        'monize-bills-tax-advantaged',
+        'monize-bills-what-if',
+        'monize-investments-brokerage-filters',
+        'monize-investments-cash-filters',
+      ].sort(),
     );
   });
 

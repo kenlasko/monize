@@ -316,10 +316,11 @@ export function PortfolioValueReport() {
   );
   // Account filter is persisted so the report opens on the same set of accounts
   // the user last looked at, matching the investments page.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const [reloadKey, setReloadKey] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   // The last load failed (the chart request, or the summary and accounts that
@@ -950,13 +951,14 @@ export function PortfolioValueReport() {
     (accountId: string) => {
       // A closed account that still holds something is in the summary but not
       // in the account list, which offers only the open ones.
+      const account = accounts.find((a) => a.id === accountId);
       const name =
-        accounts.find((a) => a.id === accountId)?.name ??
+        account?.name ??
         portfolio?.holdingsByAccount.find(
           (a) => a.accountId === accountId || a.cashAccountId === accountId,
         )?.accountName;
       return name
-        ? mainAccountName(name)
+        ? mainAccountName(name, account?.accountSubType)
         : t('portfolioValue.incompleteUnknownAccount');
     },
     [accounts, portfolio, mainAccountName, t],
@@ -1153,7 +1155,7 @@ export function PortfolioValueReport() {
   const handleExportPdf = async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     const accountLabel = selectedAccount
-      ? mainAccountName(selectedAccount.name)
+      ? mainAccountName(selectedAccount.name, selectedAccount.accountSubType)
       : t('portfolioValue.allAccounts');
     const breakdownHeaders = [t('portfolioValue.pdfColAccount'), t('portfolioValue.pdfColHoldings'), t('portfolioValue.pdfColCash'), t('portfolioValue.pdfColTotal'), t('portfolioValue.pdfColGainLoss')];
     // An account the server could not fully value exports what the table shows:
@@ -1449,12 +1451,7 @@ export function PortfolioValueReport() {
         <ReportToolbar
           align="baseline"
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
           }
           dateRange={
             <DateRangeSelector

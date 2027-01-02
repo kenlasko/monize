@@ -9,6 +9,7 @@ import {
   incomeBaseKind,
   investmentIncomeAmount,
   investmentRowHasEffect,
+  investmentRowTotal,
 } from '@/lib/investment-actions';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useReportData } from '@/hooks/useReportData';
@@ -249,7 +250,7 @@ export function SecurityPerformanceReport() {
 
   const accountNameById = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name, a.accountSubType)));
     return map;
   }, [accounts, mainAccountName]);
 
@@ -487,7 +488,7 @@ export function SecurityPerformanceReport() {
           comparison = compareValues(a.price, b.price);
           break;
         case 'total':
-          comparison = compareValues(Math.abs(a.totalAmount), Math.abs(b.totalAmount));
+          comparison = compareValues(Math.abs(investmentRowTotal(a)), Math.abs(investmentRowTotal(b)));
           break;
       }
       return tradeSort.sortDirection === 'asc' ? comparison : -comparison;
@@ -573,7 +574,7 @@ export function SecurityPerformanceReport() {
           // wire carries, in nobody's number locale.
           tradeQuantityText(tx.action, tx.quantity, formatShareQuantity),
           tx.price != null ? formatCurrencyFull(tx.price, displayCurrency) : '-',
-          formatCurrencyFull(Math.abs(tx.totalAmount), displayCurrency),
+          formatCurrencyFull(Math.abs(investmentRowTotal(tx)), displayCurrency),
         ]),
       };
     } else {
@@ -1054,7 +1055,7 @@ export function SecurityPerformanceReport() {
                           {/* Total: the headline figure, beside the date. */}
                           <td role="cell" className={`col-start-3 row-start-1 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}>
                             <CellLabel className={CAPTION_CLASS}>{tradeColumns.total.label}</CellLabel>
-                            {formatCurrencyFull(Math.abs(tx.totalAmount), displayCurrency)}
+                            {formatCurrencyFull(Math.abs(investmentRowTotal(tx)), displayCurrency)}
                           </td>
                         </tr>
                       ))}

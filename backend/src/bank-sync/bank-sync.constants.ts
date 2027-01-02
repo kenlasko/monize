@@ -50,6 +50,20 @@ export type BankSyncLastSyncStatus =
   (typeof BANK_SYNC_LAST_SYNC_STATUSES)[number];
 
 /**
+ * How a bank row came to be in Monize, recorded on its ledger row (spec section
+ * 7c): imported as a new transaction, merged into one already there, kept as
+ * that one was, or imported after that one was deleted. Null on a ledger row is
+ * an exception, or a row from before this was recorded.
+ */
+export const BANK_ROW_OUTCOMES = [
+  "imported",
+  "merged",
+  "kept",
+  "replaced",
+] as const;
+export type BankRowOutcome = (typeof BANK_ROW_OUTCOMES)[number];
+
+/**
  * How the daily sync reports a successful run on a connection (docs/specs/
  * bank-sync-notifications.md section 3): `always` after every run, even one that
  * imported nothing; `when_imported` only when rows were imported; `never` not at

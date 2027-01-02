@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { useRef } from 'react';
+import { StrictMode, useRef } from 'react';
 import { fireEvent, screen, act } from '@testing-library/react';
 import { render } from '@/test/render';
 import { CalendarPopover } from './CalendarPopover';
@@ -69,6 +69,19 @@ describe('CalendarPopover', () => {
     const buttons = screen.getAllByRole('button');
     fireEvent.click(buttons[0]);
     expect(screen.getByText('Dec 2024')).toBeInTheDocument();
+  });
+
+  it('moves the year once across the year end under Strict Mode', () => {
+    render(
+      <StrictMode>
+        <Wrapper value="2026-12-15" onSelect={vi.fn()} onClose={vi.fn()} />
+      </StrictMode>,
+    );
+    const buttons = screen.getAllByRole('button');
+    fireEvent.click(buttons[2]);
+    expect(screen.getByText('Jan 2027')).toBeInTheDocument();
+    fireEvent.click(buttons[0]);
+    expect(screen.getByText('Dec 2026')).toBeInTheDocument();
   });
 
   it('selects a day and calls onSelect/onClose', () => {

@@ -77,14 +77,13 @@ test.describe('Saved filters', () => {
     await expect(landlord).toHaveCount(0);
     await expect(shop).toBeVisible();
 
-    // Change what it filters by: its name is already in the box.
+    // Change what it filters by: updating it is a button of its own.
     await search(page).fill('Landlord');
     await expect(shop).toHaveCount(0);
     await page.getByRole('button', { name: 'Remove the Category filter' }).click();
     await expect(landlord).toBeVisible();
     menu = await openSaved(page);
-    await expect(menu.getByRole('textbox', { name: 'Name' })).toHaveValue('Food shop');
-    await menu.getByRole('button', { name: 'Replace' }).click();
+    await menu.getByRole('button', { name: 'Update "Food shop"' }).click();
     await expect(menu).toHaveCount(0);
 
     menu = await openSaved(page);
@@ -103,6 +102,10 @@ test.describe('Saved filters', () => {
     menu = await openSaved(page);
     await menu.getByRole('button', { name: 'Rename or delete Home' }).click();
     await menu.getByRole('button', { name: 'Delete' }).click();
+    await page
+      .getByRole('dialog', { name: 'Delete Saved Filter' })
+      .getByRole('button', { name: 'Delete' })
+      .click();
     await expect(menu.getByRole('button', { name: /^Home/ })).toHaveCount(0);
     await page.reload();
     menu = await openSaved(page);

@@ -75,6 +75,7 @@ export const RESTORE_LABELS: Record<string, string | { translationKey: string }>
   payrollDeductionRulePeriods: 'Payroll Deduction Rule Periods',
   securityDocuments: 'Security Documents',
   securitySplits: { translationKey: 'restoreResult.counts.securitySplits' },
+  termDeposits: { translationKey: 'restoreResult.counts.termDeposits' },
   transactionAttachments: 'Transaction Attachments',
   attachmentBlobs: 'Attachment Files',
   investmentReports: 'Investment Reports',

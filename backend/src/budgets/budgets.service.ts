@@ -7,6 +7,7 @@ import {
 import { tr } from "../i18n/translate";
 import { DataSource, EntityManager, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { Budget, BudgetType } from "./entities/budget.entity";
 import {
   BudgetCategory,
@@ -492,6 +493,9 @@ export class BudgetsService {
     // push endpoint would otherwise hold the bell past the client's timeout.
     // Dedup makes most reads create nothing at all.
     private dispatch: NotificationDispatchService,
+    // Every read of a budget starts from closed periods that hold their
+    // ledger as it is now (INV-BUDGET-009).
+    private periodRecalc: BudgetPeriodRecalcService,
   ) {}
 
   async create(
@@ -569,6 +573,7 @@ export class BudgetsService {
   }
 
   async findOne(userId: string, id: string): Promise<Budget> {
+    await this.periodRecalc.settle(userId);
     const budget = await withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { id, userId },
@@ -1103,25 +1108,28 @@ export class BudgetsService {
   ): Promise<void> {
     await this.findOne(userId, budgetId);
 
-    const budgetCategory = await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).findOne({
+    await withScopedDb(this.dataSource, async (m) => {
+      // The budget first, as a recalculation of its closed periods takes it: the
+      // delete cascades to the line's period rows, which that run updates.
+      await m.getRepository(Budget).findOne({
+        where: { id: budgetId, userId },
+        lock: { mode: "for_no_key_update" },
+      });
+      const repo = m.getRepository(BudgetCategory);
+      const budgetCategory = await repo.findOne({
         where: { id: categoryId, budgetId },
-      }),
-    );
-
-    if (!budgetCategory) {
-      throw new NotFoundException(
-        tr(
-          "errors.budgets.budgetCategoryNotFound",
-          `Budget category with ID ${categoryId} not found`,
-          { id: categoryId },
-        ),
-      );
-    }
-
-    await withScopedDb(this.dataSource, (m) =>
-      m.getRepository(BudgetCategory).remove(budgetCategory),
-    );
+      });
+      if (!budgetCategory) {
+        throw new NotFoundException(
+          tr(
+            "errors.budgets.budgetCategoryNotFound",
+            `Budget category with ID ${categoryId} not found`,
+            { id: categoryId },
+          ),
+        );
+      }
+      await repo.remove(budgetCategory);
+    });
     this.invalidateCategoryActuals(budgetId);
   }
 
@@ -1972,7 +1980,8 @@ export class BudgetsService {
    * active one, with the relations its actuals need. One budget is loaded,
    * not every active budget with its lines.
    */
-  private findNewestActiveBudget(userId: string): Promise<Budget | null> {
+  private async findNewestActiveBudget(userId: string): Promise<Budget | null> {
+    await this.periodRecalc.settle(userId);
     return withScopedDb(this.dataSource, (m) =>
       m.getRepository(Budget).findOne({
         where: { userId, isActive: true },
@@ -2006,7 +2015,8 @@ export class BudgetsService {
     periodEnd: string,
     paceThrough?: string,
   ) {
-    const key = `${budget.id}:${periodStart}:${periodEnd}:${paceThrough ?? ""}`;
+    // The figures hold the open period's carry, which a recalculation moves.
+    const key = `${budget.id}:${periodStart}:${periodEnd}:${paceThrough ?? ""}:${this.periodRecalc.version}`;
     const cached = this.categoryActualsCache.get(key);
     const now = Date.now();
 

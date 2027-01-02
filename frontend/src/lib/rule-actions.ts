@@ -78,6 +78,7 @@ export type SplitPartKind = 'category' | 'transfer';
  * fixed amount or a percentage, null while none is.
  */
 export interface EditorSplitPart {
+  readonly tagIds?: readonly string[];
   readonly uid: string;
   readonly amount: string;
   readonly amountValue: number | null;
@@ -109,7 +110,7 @@ export const isShortfallPolicy = (value: unknown): value is LoanSettlementShortf
   typeof value === 'string' && (LOAN_SETTLEMENT_SHORTFALL_POLICIES as readonly string[]).includes(value);
 
 export type EditorAction =
-  | { readonly uid: string; readonly type: 'add_tags' | 'remove_tags'; readonly tagIds: readonly string[] }
+  | { readonly uid: string; readonly type: 'add_tags' | 'remove_tags'; readonly applyToSplits?: boolean; readonly tagIds: readonly string[] }
   | { readonly uid: string; readonly type: 'set_category'; readonly categoryId: string; readonly onlyIfEmpty: boolean }
   | { readonly uid: string; readonly type: 'set_payee'; readonly payeeId: string; readonly onlyIfEmpty: boolean }
   | {
@@ -134,6 +135,7 @@ export type EditorAction =
       /** The other account of the transfer; empty until chosen. */
       readonly accountId: string;
       readonly clearCategory: boolean;
+      readonly clearPayee?: boolean;
       /** The category both legs take, of any type; empty for none named. */
       readonly categoryId: string;
       /** The payee of both legs; empty for none. */

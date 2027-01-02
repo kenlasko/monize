@@ -22,6 +22,28 @@ describe('ConfirmDialog', () => {
     expect(screen.getByText('Are you sure?')).toBeInTheDocument();
   });
 
+  it('is announced by its title', () => {
+    render(<ConfirmDialog {...defaultProps} />);
+    expect(screen.getByRole('dialog', { name: 'Delete Item' })).toBeInTheDocument();
+  });
+
+  it('keeps a press and an Escape from the menu that opened it', () => {
+    const onMenuPress = vi.fn();
+    const onMenuKey = vi.fn();
+    const onCancel = vi.fn();
+    document.addEventListener('mousedown', onMenuPress);
+    document.addEventListener('keydown', onMenuKey);
+    render(<ConfirmDialog {...defaultProps} onCancel={onCancel} overMenu />);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    fireEvent.mouseDown(cancel);
+    fireEvent.keyDown(cancel, { key: 'Escape' });
+    document.removeEventListener('mousedown', onMenuPress);
+    document.removeEventListener('keydown', onMenuKey);
+    expect(onMenuPress).not.toHaveBeenCalled();
+    expect(onMenuKey).not.toHaveBeenCalled();
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it('wraps a long unbroken word instead of widening the dialog', () => {
     const longName = `${'scan-of-the-original-receipt-'.repeat(6)}2026.pdf`;
     render(<ConfirmDialog {...defaultProps} message={`"${longName}" will be permanently deleted.`} />);

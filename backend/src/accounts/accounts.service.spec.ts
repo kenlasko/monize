@@ -4204,6 +4204,36 @@ describe("AccountsService", () => {
       expect(linkedUpdate("cash-1")?.name).toBe("RRSP - Bargeld");
     });
 
+    // #3501: the pair was stored under a translation that has since been
+    // reworded, so neither English nor the current locale names its suffix.
+    it("strips the suffix the pair was stored with, whatever language wrote it", async () => {
+      mockQueryRunner.manager.findOne
+        .mockResolvedValueOnce(
+          half(
+            "brok-1",
+            AccountSubType.INVESTMENT_BROKERAGE,
+            "TFSA - Corretagem",
+            "cash-1",
+          ),
+        )
+        .mockResolvedValueOnce(
+          half(
+            "cash-1",
+            AccountSubType.INVESTMENT_CASH,
+            "TFSA - Dinheiro",
+            "brok-1",
+          ),
+        );
+
+      await service.update("user-1", "brok-1", { name: "TFSA - Corretagem" });
+
+      const [brokerageSave] = mockQueryRunner.manager.save.mock.calls.map(
+        (c) => c[0],
+      );
+      expect(brokerageSave.name).toBe("TFSA - Depot");
+      expect(linkedUpdate("cash-1")?.name).toBe("TFSA - Bargeld");
+    });
+
     it("leaves a standalone investment account name exactly as submitted", async () => {
       mockQueryRunner.manager.findOne.mockResolvedValueOnce({
         ...mockAccount,
@@ -7097,6 +7127,17 @@ describe("AccountsService", () => {
         currencyCode: "CAD",
       });
       expect(result.candidates).toEqual([]);
+    });
+
+    it("resolves the base name of a pair stored in another language", async () => {
+      jest
+        .spyOn(service, "findAll")
+        .mockResolvedValue([
+          { ...rrspBrokerage, name: "RRSP - Corretagem" },
+        ] as never);
+
+      const result = await service.resolveBrokerageByName("user-1", "RRSP");
+      expect(result.match?.id).toBe("b1");
     });
 
     it("returns candidates when the base name is ambiguous", async () => {

@@ -31,6 +31,7 @@
       "deleteFailed": "Nie udało się usunąć papieru wartościowego",
       "favouriteFailed": "Nie udało się zaktualizować ulubionych",
       "updateFailed": "Nie udało się zaktualizować papieru wartościowego",
+      "editLoadFailed": "Nie udało się wczytać szczegółów lokaty, więc nie otwarto jej do edycji. Spróbuj ponownie.",
       "createFailed": "Nie udało się utworzyć papieru wartościowego"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "Fundusz inwestycyjny",
     "BOND": "Obligacja",
+    "GIC": "GIC / Lokata terminowa",
     "OPTION": "Opcja",
     "CRYPTO": "Krypto",
     "OTHER": "Inne",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "FI",
     "BOND_short": "Obl",
+    "GIC_short": "Lokata",
     "OPTION_short": "Opc",
     "CRYPTO_short": "Kry",
     "OTHER_short": "Inn"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "Fundusz inwestycyjny",
       "bond": "Obligacja",
+      "gic": "GIC / Lokata terminowa",
       "option": "Opcja",
       "employeeOption": "Pracownicza opcja na akcje",
       "crypto": "Kryptowaluta",
@@ -182,6 +186,48 @@
       "nso": "Niekwalifikowane (NSO)",
       "iso": "Motywacyjne (ISO)",
       "taxKindHint": "Opcje niekwalifikowane (NSO) oraz każda kanadyjska opcja pracownicza przyjmują cenę rynkową jako koszt nabycia przy wykonaniu; ISO przyjmuje cenę wykonania."
+    },
+    "gic": {
+      "legend": "Szczegóły GIC / lokaty terminowej",
+      "help": "Przepisz te dane z certyfikatu lub umowy. Każde pole jest opcjonalne: zostaw puste to, czego nie znasz.",
+      "notStated": "Nie podano",
+      "annualRate": "Oprocentowanie roczne",
+      "contractNumber": "Numer umowy",
+      "issueDate": "Data założenia",
+      "maturityDate": "Data zapadalności",
+      "paymentFrequency": "Wypłata odsetek",
+      "paymentFrequencies": {
+        "MONTHLY": "Co miesiąc",
+        "QUARTERLY": "Co kwartał",
+        "SEMI_ANNUAL": "Co sześć miesięcy",
+        "ANNUAL": "Co rok",
+        "AT_MATURITY": "W dniu zapadalności"
+      },
+      "paymentDay": "Dzień wypłaty",
+      "paymentDays": {
+        "ISSUE_DAY": "Ten sam dzień miesiąca co data założenia",
+        "MONTH_END": "Ostatni dzień miesiąca"
+      },
+      "compounding": "Kapitalizacja",
+      "compoundings": {
+        "NONE": "Brak (odsetki proste)",
+        "MONTHLY": "Co miesiąc",
+        "QUARTERLY": "Co kwartał",
+        "SEMI_ANNUAL": "Co sześć miesięcy",
+        "ANNUAL": "Co rok"
+      },
+      "moreDetails": "Więcej szczegółów",
+      "dayCount": "Sposób liczenia dni",
+      "dayCounts": {
+        "ACTUAL_365_366": "Rzeczywista liczba dni, rok 365-dniowy (366 dni w roku przestępnym)",
+        "ACTUAL_365": "Rzeczywista liczba dni, zawsze rok 365-dniowy",
+        "ACTUAL_360": "Rzeczywista liczba dni, rok 360-dniowy",
+        "THIRTY_360": "Miesiące 30-dniowe, rok 360-dniowy"
+      },
+      "dayCountAssumed": "Nie podano. Przyjęto: {method}",
+      "dayCountHint": "Jak umowa liczy dni przy obliczaniu odsetek. Wybierz sposób tylko wtedy, gdy podaje go umowa. W przeciwnym razie zostanie zapisany jako niepodany.",
+      "assetClassHint": "Jeśli zostawisz to pole puste i podasz obie daty, nowa lokata na rok lub krócej zostanie zaliczona do klasy Gotówka, a na dłużej do klasy Instrumenty dłużne. Możesz to później zmienić.",
+      "typeChangeWarning": "Zapisanie tego typu usunie warunki umowy GIC (takie jak oprocentowanie, daty i numer umowy). Cofnięcie zmiany je przywróci."
     },
     "quoteProviderUseDefault": "Użyj domyślnego ({provider})",
     "symbolPlaceholder": "np. AAPL, XEQT, BTC",
@@ -424,6 +470,7 @@
     "nameRequired": "Nazwa jest wymagana",
     "nameMax": "Nazwa może mieć maksymalnie 255 znaków",
     "isinInvalid": "Wpisz prawidłowy 12-znakowy ISIN lub zostaw pole puste.",
+    "maturityAfterIssue": "Data zapadalności musi być późniejsza niż data założenia.",
     "currencyRequired": "Waluta jest wymagana",
     "bondProgramRequired": "Rodzaj obligacji jest wymagany",
     "descriptionMax": "Opis może mieć maksymalnie 5000 znaków",

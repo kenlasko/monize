@@ -210,6 +210,27 @@ describe('OverrideEditorDialog: a loan occurrence priced at its own due date (is
     expect(mockCreateOverride).not.toHaveBeenCalled();
   });
 
+  it("keeps a total filled in over the occurrence's own interest and principal", () => {
+    renderEditor({ prefillAmount: -700, loanOccurrence: selected() });
+    expect(screen.getByTestId('parent')).toHaveTextContent('-700');
+    expect(lines()).toEqual(['-373.1', '-186.9']);
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it.each([
+    ['', null, /lines start from the schedule's/],
+    ['and why', { kind: 'rate', date: '2023-05-03' } as const, /No interest rate is recorded for 2023-05-03/],
+  ])('says when the lines under a total filled in are not known %s', (_name, missing, note) => {
+    renderEditor({
+      prefillAmount: -700,
+      loanOccurrence: selected({
+        amount: null, principal: null, interest: null, extraPrincipal: null, complete: false, missing,
+      }),
+    });
+    expect(screen.getByTestId('parent')).toHaveTextContent('-700');
+    expect(screen.getByRole('note')).toHaveTextContent(note);
+  });
+
   it('opens a bill with no projection on the template, as before', () => {
     renderEditor();
     expect(screen.getByTestId('parent')).toHaveTextContent('-560');

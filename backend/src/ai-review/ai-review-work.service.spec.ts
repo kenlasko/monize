@@ -1,3 +1,4 @@
+import { DEFAULT_BANK_ROW_REASON } from "../bank-sync/bank-row-decisions.types";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import { RECEIPT_PARSED_INSTRUCTION } from "../email-receipts/pipeline/receipt-instructions";
 import { DataSource } from "typeorm";
@@ -103,6 +104,7 @@ function setup() {
   const scheduled = {
     findInvestmentOccurrenceForTrade: jest.fn().mockResolvedValue(null),
   };
+  const bankRows = { buildCard: jest.fn().mockResolvedValue(card()) };
   const service = new AiReviewWorkService(
     dataSource as unknown as DataSource,
     requests as never,
@@ -113,9 +115,11 @@ function setup() {
     securities as never,
     scheduled as never,
     accounts as never,
+    bankRows as never,
   );
   return {
     service,
+    bankRows,
     requests,
     transactions,
     prep,
@@ -2009,5 +2013,99 @@ describe("AiReviewWorkService trade requests (email_trade)", () => {
     expect(await h.service.buildApprovalCard(USER, REQ)).toEqual({
       error: expect.stringMatching(/no proposal to approve/),
     });
+  });
+});
+
+describe("AiReviewWorkService bank sync matches (bank_sync_match)", () => {
+  const bank = { date: "2026-12-10", amount: "-50.0000" };
+  const proposed = (over: Partial<AiReviewRequest> = {}) =>
+    request({
+      status: "proposed",
+      kind: "bank_sync_match",
+      ruleId: null,
+      proposal: {
+        decision: "merge",
+        bank,
+        assistantSource: "mcp",
+        assistantName: "Claude Desktop",
+      },
+      ...over,
+    });
+
+  it("shows the decision, the bank row, who proposed it and the card built now", async () => {
+    const { service, requests, bankRows } = setup();
+    requests.listForUser.mockResolvedValue([proposed()]);
+    const [item] = await service.listInbox(USER);
+    expect(item.bankMatch).toEqual({
+      decision: "merge",
+      bank,
+      assistantSource: "mcp",
+      assistantName: "Claude Desktop",
+      reason: item.instruction,
+    });
+    expect(item.proposal).toEqual({ action: card() });
+    expect(bankRows.buildCard).toHaveBeenCalledWith(
+      USER,
+      expect.objectContaining({ id: REQ }),
+    );
+  });
+
+  it("tells an unnamed connection from the assistant inside Monize", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      proposed({
+        proposal: {
+          decision: "merge",
+          bank,
+          assistantSource: "mcp",
+          assistantName: null,
+        },
+      }),
+      proposed({
+        proposal: {
+          decision: "merge",
+          bank,
+          assistantSource: "monize",
+          assistantName: null,
+        },
+      }),
+    ]);
+    expect(
+      (await service.listInbox(USER)).map(
+        ({ bankMatch }) => bankMatch?.assistantSource,
+      ),
+    ).toEqual(["mcp", "monize"]);
+  });
+
+  it("shows why it can no longer be approved, and lets our own failure through", async () => {
+    const { service, requests, bankRows } = setup();
+    requests.getForUser.mockResolvedValue(proposed());
+    bankRows.buildCard.mockRejectedValueOnce(new ConflictException("changed"));
+    await expect(service.buildApprovalCard(USER, REQ)).resolves.toEqual({
+      error: "changed",
+    });
+    bankRows.buildCard.mockRejectedValueOnce(new Error("db down"));
+    await expect(service.buildApprovalCard(USER, REQ)).rejects.toThrow(
+      "db down",
+    );
+  });
+
+  it("says there is no reason when the assistant gave none", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      proposed({ instruction: DEFAULT_BANK_ROW_REASON }),
+    ]);
+    const [item] = await service.listInbox(USER);
+    expect(item.bankMatch?.reason).toBeNull();
+  });
+
+  it("is null for other kinds and for a proposal without its parts", async () => {
+    const { service, requests } = setup();
+    requests.listForUser.mockResolvedValue([
+      request(),
+      proposed({ status: "expired", proposal: null }),
+    ]);
+    const items = await service.listInbox(USER);
+    expect(items.map((item) => item.bankMatch)).toEqual([null, null]);
   });
 });

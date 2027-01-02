@@ -132,6 +132,7 @@ export const ACCOUNT_REFERENCES = {
   "delegate_account_favourites.account_id": { policy: "part" },
   "delegate_net_worth_exclusions.account_id": { policy: "part" },
   "bank_sync_imported_transactions.account_id": { policy: "part" },
+  "bank_sync_decision_log.account_id": { policy: "part" },
   "loan_scenarios.account_id": { policy: "part" },
   "loan_rate_changes.account_id": { policy: "part" },
   "loan_fees.account_id": { policy: "part" },
@@ -152,6 +153,9 @@ export const ACCOUNT_REFERENCES = {
   // The bank accounts whose OFX statements go to this account
   // (docs/specs/ofx-statement-accounts.md): the next import asks again.
   "import_source_accounts.account_id": { policy: "part" },
+  // The contract terms of a deposit held as an account
+  // (docs/specs/term-deposits.md section 4): they describe the account.
+  "term_deposits.account_id": { policy: "part" },
   // A KMyMoney sync's mapping of its account id (docs/specs/kmymoney-sync.md 4.3).
   "kmy_sync_entities.account_id": { policy: "part" },
 } as const satisfies Record<

@@ -283,3 +283,41 @@ export function redemptionTotalWithInterest(
 ): number {
   return roundToDecimals(Number(totalAmount) + Number(accruedInterest ?? 0), 4);
 }
+
+/**
+ * The money one register or report row stands for: a redemption's accrued
+ * interest moved with its proceeds, so the row shows what the cash account
+ * received rather than the stored proceeds, which are only part of it. The
+ * interest's own row is left out of every list `getTransactions` returns, so a
+ * list that prints `totalAmount` alone shows that interest nowhere.
+ */
+export function investmentRowTotal(
+  tx: Pick<InvestmentTransaction, 'action' | 'totalAmount' | 'accruedInterest'>,
+): number {
+  return supportsAccruedInterest(tx.action)
+    ? redemptionTotalWithInterest(tx.totalAmount, tx.accruedInterest)
+    : tx.totalAmount;
+}
+
+/**
+ * The stored total of a purchase or a sale whose quantity, price and charges
+ * do not come to it, or `null` when they do and the total can be worked out
+ * from them.
+ *
+ * An imported row can hold all four figures as its source stated them: Money
+ * renews a certificate as 505.05 units at 1 less 0.18, for a total of 489.82
+ * with 15.05 of interest beside it. The total is the fact (INV-TRADE-001), so
+ * an edit form keeps it until the person restates it.
+ */
+export function unreproducedTradeTotal(
+  tx: Pick<InvestmentTransaction, 'action' | 'quantity' | 'price' | 'commission' | 'totalAmount'>,
+): number | null {
+  const base = baseInvestmentAction(tx.action);
+  if (base !== 'BUY' && base !== 'SELL') return null;
+  const total = Number(tx.totalAmount);
+  if (!Number.isFinite(total) || total <= 0) return null;
+  const gross = Number(tx.quantity ?? 0) * Number(tx.price ?? 0);
+  const charges = Number(tx.commission ?? 0);
+  const computed = base === 'BUY' ? gross + charges : gross - charges;
+  return roundToDecimals(computed, 4) === roundToDecimals(total, 4) ? null : total;
+}

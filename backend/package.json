@@ -137,8 +137,8 @@
     "nestjs-i18n": {
       "chokidar": "^4.0.3"
     },
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.25",
+    "glob": "^15.0.20",
+    "minimatch": "^11.0.31",
     "domutils": "^4.1.2"
   },
   "jest": {

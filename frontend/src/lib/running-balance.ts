@@ -1,6 +1,14 @@
 import type { SortDirection } from '@/hooks/useSortableTable';
-import { TransactionStatus } from '@/types/transaction';
+import { TransactionStatus, type StartingBalanceBasis } from '@/types/transaction';
 import { FIAT_MONEY_DECIMALS, fromMoneyUnits, toMoneyUnits } from '@/lib/format';
+
+/**
+ * What the running figure beside each row is called: an account's balance, or
+ * the total of the rows a filter matches, which is no account's balance.
+ */
+export function balanceLabelKey(basis: StartingBalanceBasis | undefined) {
+  return basis === 'filtered' ? 'list.header.filteredTotal' : 'list.header.balance';
+}
 
 /** What the walk needs of a row; typed structurally so a test fixture is honest. */
 export interface RunningBalanceRow {

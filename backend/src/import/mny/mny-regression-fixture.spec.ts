@@ -2,6 +2,7 @@ import { InvestmentAction } from "../../securities/entities/investment-transacti
 import { roundToDecimals, sumMoney } from "../../common/round.util";
 import { readMnyFixture } from "./__fixtures__/mny-fixtures";
 import {
+  MONEY_REPORT_RATE,
   readMoneyInvestments,
   readMoneyRegister,
 } from "./__fixtures__/money-report-exports";
@@ -10,7 +11,7 @@ import * as tables from "./tables/read-mny-tables";
 
 /**
  * `sample-moneyplus-regression.mny` against Money's own two reports of it
- * (discussion #3337): 133 investment rows of 25 activities over stocks, funds,
+ * (discussion #3337): 148 investment rows of 25 activities over stocks, funds,
  * bonds, CDs, indexes and options, and eight cash registers in BRL and USD.
  *
  * The import agrees with both. If a row is ever found to disagree, state what
@@ -116,19 +117,19 @@ describe("the Money Plus regression file against Money's own reports", () => {
     parsed.fileBalances?.get(accountKey(account));
 
   it("reads every dated row of both reports", () => {
-    expect([register.length, reported.length]).toEqual([108, 133]);
+    expect([register.length, reported.length]).toEqual([135, 148]);
     expect(reported.filter((row) => !(row.activity in ACTION))).toEqual([]);
   });
 
   it.each([
-    ["TESTE Banco BRL 1", 38013.18],
-    ["TESTE Banco BRL 2", 2007.77],
-    ["TESTE Banco USD 1", 70122.74],
-    ["TESTE Banco USD 2", 1127.47],
-    ["TESTE Invest BRL 1 (Cash)", 20712.84],
-    ["TESTE Invest BRL 2 (Cash)", 20489.87],
-    [usd1, 42262.78],
-    ["TESTE Invest USD 2 (Cash)", 30004],
+    ["TESTE Banco BRL 1", 36346.48],
+    ["TESTE Banco BRL 2", 2104.01],
+    ["TESTE Banco USD 1", 69477.91],
+    ["TESTE Banco USD 2", 1244.73],
+    ["TESTE Invest BRL 1 (Cash)", 20808.84],
+    ["TESTE Invest BRL 2 (Cash)", 21576.37],
+    [usd1, 41493.6],
+    ["TESTE Invest USD 2 (Cash)", 30214],
   ])("ends %s at Money's %d", (account, total) => {
     expect([
       moneyTotal(account),
@@ -140,17 +141,21 @@ describe("the Money Plus regression file against Money's own reports", () => {
   it("imports every investment row as Money's activity and quantity", () => {
     const expected = reported.map(expectedRow);
 
-    expect(expected).toHaveLength(133);
+    expect(expected).toHaveLength(148);
     expect([...importedRows].sort()).toEqual([...expected].sort());
   });
 
   // Money pays a CD's interest as its own split leg and a bond sale's inside
   // the one cash row, and both arrive once (issue #1238). The CD is quoted in
-  // BRL and pays USD at 5: 118.14 and 4.56 USD, 215.41 and 5.61 USD.
+  // BRL and pays USD at 5: 118.14 and 4.56 USD, 215.41 and 5.61 USD. A renewed
+  // CD (V2-BD05) is paid its 505.05 less the 0.18 fee, the interest inside it.
   it.each([
     ["BND-02", usd1, 98.97, 8.72, 107.69],
     ["CD-08", "TESTE Banco USD 1", 590.7, 22.8, 122.7],
     ["CD-09", "TESTE Banco USD 1", 1077.05, 28.05, 221.02],
+    ["V2-BD01", "TESTE Banco USD 1", 110.08, 1.35, 111.43],
+    ["V2-BD02", "TESTE Banco USD 1", 189.96, 3.05, 193.01],
+    ["V2-BD05", "TESTE Invest USD 2 (Cash)", 489.82, 15.05, 504.87],
   ])("pays %s into %s once", (memo, account, proceeds, interest, paid) => {
     const trade = parsed.investments.transactions.find(
       (entry) =>
@@ -185,7 +190,7 @@ describe("the Money Plus regression file against Money's own reports", () => {
       ["TSTI*", -125.68],
       ["TSTO*", -165.28],
     ]);
-    expect(parsed.holdingChecks).toHaveLength(17);
+    expect(parsed.holdingChecks).toHaveLength(22);
     expect(parsed.holdingChecks.filter((check) => !check.matches)).toEqual([]);
     expect(
       parsed.warnings.filter(({ code }) => code === "holdingsMismatch"),
@@ -201,8 +206,9 @@ describe("the Money Plus regression file against Money's own reports", () => {
     expect(parsed.investments.skipped).toBe(0);
   });
 
-  // BRL securities held in a USD account. Money's report is in BRL, so for
-  // these rows it states the security-currency figures outright (issue #3352).
+  // BRL securities held in a USD account (issue #3352). Money's report turns
+  // the USD it stores into BRL at `MONEY_REPORT_RATE`, whatever rate the trade
+  // records, so its figures are taken back to USD and on at the trade's rate.
   describe("trades of a security quoted in another currency than its account", () => {
     const foreign = parsed.investments.transactions.filter(
       (trade) =>
@@ -216,6 +222,12 @@ describe("the Money Plus regression file against Money's own reports", () => {
         (row) =>
           row.date === trade.transactionDate &&
           row.security === securities.get(trade.securityHandle)?.name,
+      );
+
+    const atTradeRate = (reportedBrl: number, exchangeRate: number) =>
+      roundToDecimals(
+        roundToDecimals(reportedBrl / MONEY_REPORT_RATE, 2) / exchangeRate,
+        2,
       );
 
     it("imports each at Money's own rate, total and commission", () => {
@@ -234,7 +246,11 @@ describe("the Money Plus regression file against Money's own reports", () => {
             : row.commission;
         return {
           imported: [trade.description, total, trade.commission],
-          money: [row.memo, row.total, commission],
+          money: [
+            row.memo,
+            atTradeRate(row.total, trade.exchangeRate),
+            atTradeRate(commission, trade.exchangeRate),
+          ],
         };
       });
 
@@ -256,7 +272,7 @@ describe("the Money Plus regression file against Money's own reports", () => {
         const inAccount = roundToDecimals(quoted * trade.exchangeRate, 2);
         return [
           trade.description,
-          roundToDecimals(inAccount / trade.exchangeRate, 2),
+          roundToDecimals(inAccount * MONEY_REPORT_RATE, 2),
         ];
       });
 
@@ -425,15 +441,15 @@ describe("the Money Plus regression file against Money's own reports", () => {
         .map((warning) => warning.row?.memo)
         .sort();
 
-    it("notes Capital Gains as Money's default on all 16, and warns of none", () => {
+    it("notes Capital Gains as Money's default on all 18, and warns of none", () => {
       const gains = memosUnder("Investment Income : Capital Gains");
 
-      expect(gains).toHaveLength(16);
+      expect(gains).toHaveLength(18);
       expect(warned("defaultGainCategoryNotHeld")).toEqual(gains);
       expect(warned("investmentCategoryNotHeld")).toEqual([]);
     });
 
-    it("keeps Interest on the interest of both CD redemptions, and only there", () => {
+    it("keeps Interest on the interest of all five redemptions, and only there", () => {
       const nameOf = (handle: number | null) =>
         handle === null
           ? null
@@ -455,6 +471,9 @@ describe("the Money Plus regression file against Money's own reports", () => {
       expect(memosUnder("Investment Income : Interest")).toEqual([
         "CD-08",
         "CD-09",
+        "V2-BD01",
+        "V2-BD02",
+        "V2-BD05",
       ]);
       expect(redemptions).toEqual([
         ["BND-02", "INTEREST", null],
@@ -463,6 +482,12 @@ describe("the Money Plus regression file against Money's own reports", () => {
         ["CD-08", "REDEEM", null],
         ["CD-09", "INTEREST", "Investment Income:Interest"],
         ["CD-09", "REDEEM", null],
+        ["V2-BD01", "INTEREST", "Investment Income:Interest"],
+        ["V2-BD01", "REDEEM", null],
+        ["V2-BD02", "INTEREST", "Investment Income:Interest"],
+        ["V2-BD02", "REDEEM", null],
+        ["V2-BD05", "INTEREST", "Investment Income:Interest"],
+        ["V2-BD05", "REDEEM", null],
       ]);
     });
   });

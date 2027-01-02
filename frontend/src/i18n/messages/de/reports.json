@@ -51,6 +51,7 @@
       "realized-gains": "Realisierte Gewinne & Verluste",
       "portfolio-value": "Portfolio-Wert im Zeitverlauf",
       "investment-transactions": "Buchungshistorie Investitionen",
+      "asset-allocation": "Vermögensaufteilung",
       "security-type-allocation": "Wertpapiertyp-Allokation",
       "geographic-allocation": "Geografische Allokation",
       "dividend-yield-growth": "Dividendenrendite & Wachstum",
@@ -102,6 +103,7 @@
       "realized-gains": "Verfolgen Sie realisierte Gewinne und Verluste aus verkauften Wertpapieren für Steuerplanung und Performance.",
       "portfolio-value": "Visualisieren Sie den Gesamtwert Ihres Anlageportfolios mit historischen Trends und Periodenrenditen.",
       "investment-transactions": "Vollständige Historie aller Anlagebuchungen mit Filterung nach Aktion, Konto und Datum.",
+      "asset-allocation": "Sehen Sie, woraus jedes Segment Ihres Portfolios nach Wertpapier, Anlageklasse oder Land besteht, wobei von jedem Fonds nur der zählende Anteil erscheint.",
       "security-type-allocation": "Zeigen Sie die Portfolio-Allokation nach Anlageklasse (Aktien, ETFs, Investmentfonds, Anleihen) mit Drill-down in Positionen an.",
       "geographic-allocation": "Analysieren Sie die geografische Gewichtung Ihres Portfolios nach Börse und Region.",
       "dividend-yield-growth": "Verfolgen Sie Dividendenrendite, Renditen je Wertpapier, jährliches Wachstum und Häufigkeitsanalyse.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asien-Pazifik",
       "LATIN_AMERICA": "Lateinamerika",
       "AFRICA_MIDDLE_EAST": "Afrika und Naher Osten"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Gruppieren nach",
+    "total": "Gesamtportfolio",
+    "noData": "Keine Bestände oder Barmittel in Anlagekonten vorhanden.",
+    "sliceNotFound": "Dieses Segment ist für diese Konten nicht mehr im Portfolio.",
+    "cashDebt": "Das Kontoguthaben ist per saldo eine Schuld von {amount} und wird nicht angezeigt.",
+    "shorts": "Leerverkaufspositionen werden in dieser Ansicht nicht angezeigt: {symbols}.",
+    "noneClassifiedAssetClass": "Keiner dieser Bestände hat eine Anlageklasse. Fügen Sie im Formular des Wertpapiers unter „Anlageklassen-Aufteilung“ eine Aufteilung hinzu.",
+    "noneClassifiedCountry": "Keiner dieser Bestände hat ein Land. Fügen Sie im Formular des Fonds unter „Geografische Aufteilung“ eine Aufteilung hinzu oder legen Sie die Börse einer Aktie fest.",
+    "smallerSlices": "Kleinere Segmente",
+    "notClassified": "Nicht klassifiziert",
+    "colSlice": "Segment",
+    "colSymbol": "Symbol",
+    "colSecurity": "Wertpapier",
+    "colAccount": "Konto",
+    "colValue": "Wert",
+    "colPortion": "Anteil",
+    "colShareOfSlice": "% des Segments",
+    "colShareOfPortfolio": "% des Portfolios",
+    "colFullValue": "Gesamtwert",
+    "colCounted": "% angerechnet",
+    "colCurrency": "Währung",
+    "colReason": "Grund",
+    "reasons": {
+      "noBreakdown": "Keine Aufteilung gespeichert. Fügen Sie im Formular des Wertpapiers eine hinzu.",
+      "partialBreakdown": "Die gespeicherte Aufteilung ergibt weniger als 100 %.",
+      "typeHasNoClass": "Diese Wertpapierart hat keine Anlageklasse.",
+      "noCountryForExchange": "Für die Börse ist kein Land bekannt. Legen Sie die Börse im Formular des Wertpapiers fest.",
+      "typeHasNoCountry": "Nur Fonds können eine Länderaufteilung haben."
     }
   },
   "securityTypeAllocation": {

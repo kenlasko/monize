@@ -2,10 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { orderAccountsForPicker } from '@/lib/account-utils';
-import type { MultiSelectOption } from '@/components/ui/MultiSelect';
 import {
   buildCategoryColorMap,
   buildCategoryIconMap,
@@ -19,6 +16,7 @@ import {
   accountMatchesFacets,
   accountStatusFromLink,
   registerAccounts,
+  type AccountFacets,
   type AccountStatusFilter,
 } from '@/lib/account-scope';
 import {
@@ -30,17 +28,19 @@ import {
 import {
   ACCOUNT_STATUS_STORAGE_KEY,
   EMPTY_TRANSACTION_FILTERS,
-  FROM_SAVED_PARAM,
   clearTransactionFilterStorage,
   editedFilters,
   filtersFromParams,
   filtersFromStorage,
   filtersToParams,
   hasTransactionFilterParams,
+  isFromSaved,
+  matchesNone,
   pageFromParams,
   rememberSavedFilterStatus,
   saveFiltersToStorage,
   savedFilterStatusParams,
+  savedRecordLists,
   type TransactionFilterState,
 } from '@/lib/transaction-filters';
 import { withResolvedDates } from '@/lib/period-filter';
@@ -52,9 +52,10 @@ import { Institution } from '@/types/institution';
 import { Payee } from '@/types/payee';
 import { Tag } from '@/types/tag';
 import { isUuid } from '@/lib/uuid';
-import { useAccountPickerIcon } from '@/components/accounts/shared/AccountPickerIcon';
+import { useAccountFilterOptions } from '@/hooks/useAccountFilterOptions';
 import { withCategoryIcons } from '@/components/categories/CategoryPickerIcon';
 import { payeeOptionIcon } from '@/components/payees/withPayeeIcons';
+import { tagOptionIcon } from '@/components/tags/tagOptionIcon';
 
 function savedAccountStatus(): AccountStatusFilter {
   if (typeof window === 'undefined') return '';
@@ -134,23 +135,29 @@ interface UseTransactionFiltersOptions {
 function withoutMissing(
   state: TransactionFilterState,
   lists: Omit<UseTransactionFiltersOptions, 'weekStartsOn'>,
-  keepLast: boolean,
+  keepLast: ReturnType<typeof savedRecordLists>,
 ): TransactionFilterState {
-  const keep = (ids: string[], records: ReadonlyArray<{ id: string }>, special?: (id: string) => boolean) => {
+  const keep = (
+    name: (typeof keepLast)[number],
+    records: ReadonlyArray<{ id: string }>,
+    special?: (id: string) => boolean,
+  ) => {
+    const ids = state[name];
     if (ids.length === 0 || records.length === 0) return ids;
     const known = new Set(records.map((record) => record.id));
     const kept = ids.filter((id) => known.has(id) || special?.(id));
-    if (kept.length === 0 && keepLast) return ids;
+    if (kept.length === 0 && keepLast.includes(name)) return ids;
     return kept.length === ids.length ? ids : kept;
   };
-  const accountIds = keep(state.accountIds, lists.accounts);
+  // A report whose accounts match nothing sends the id nobody has: no rows, not all of them.
+  const accountIds = matchesNone(state) ? state.accountIds : keep('accountIds', lists.accounts);
   // An account shared with the reader can be with an institution only its owner lists.
-  const institutionIds = keep(state.institutionIds, lists.institutions, (id) =>
+  const institutionIds = keep('institutionIds', lists.institutions, (id) =>
     lists.accounts.some((account) => account.institutionId === id),
   );
-  const categoryIds = keep(state.categoryIds, lists.categories, isSpecialCategoryFilterId);
-  const payeeIds = keep(state.payeeIds, lists.payees);
-  const tagIds = keep(state.tagIds, lists.tags);
+  const categoryIds = keep('categoryIds', lists.categories, isSpecialCategoryFilterId);
+  const payeeIds = keep('payeeIds', lists.payees);
+  const tagIds = keep('tagIds', lists.tags);
   return accountIds === state.accountIds &&
     institutionIds === state.institutionIds &&
     categoryIds === state.categoryIds &&
@@ -214,7 +221,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const applyAccountStatusFrom = useCallback((params: Pick<URLSearchParams, 'get'>) => {
     const status = accountStatusFromLink(params);
     linkedAccountStatus.current =
-      status === null ? null : { status, fromSaved: params.get(FROM_SAVED_PARAM) === 'yes' };
+      status === null ? null : { status, fromSaved: isFromSaved(params) };
     applyAccountStatus(status ?? savedAccountStatus());
   }, []);
   const setFilterAccountStatus = useCallback((status: AccountStatusFilter) => {
@@ -420,8 +427,6 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   );
 
   // Memoize filter option arrays
-  const accountIcon = useAccountPickerIcon();
-  const tAccountDetail = useTranslations('accountDetail');
   const categoryFilterOptions = useMemo(
     () => withCategoryIcons(buildCategoryFilterOptions(categories, categoryFilterLabels), categories),
     [categories, categoryFilterLabels],
@@ -431,25 +436,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const categoryIconMap = useMemo(() => buildCategoryIconMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
 
-  const accountFilterOptions = useMemo(() => {
-    // Favourites first, in the user's own arrangement, then the rest A-Z --
-    // the order and the "Favourites" / "Other accounts" headings of the
-    // account switcher beside this filter. `orderAccountsForPicker` returns
-    // new arrays, so `filteredAccounts` (a memo other consumers read) is
-    // left in its own order. Headings only when both sections have rows.
-    const { favourites, rest } = orderAccountsForPicker(filteredAccounts);
-    const sectioned = favourites.length > 0 && rest.length > 0;
-    const toOption = (account: Account, group: string): MultiSelectOption => ({
-      value: account.id,
-      label: account.name,
-      icon: accountIcon(account),
-      ...(sectioned ? { group } : {}),
-    });
-    return [
-      ...favourites.map(account => toOption(account, tAccountDetail('header.switchFavourites'))),
-      ...rest.map(account => toOption(account, tAccountDetail('header.switchOtherAccounts'))),
-    ];
-  }, [filteredAccounts, accountIcon, tAccountDetail]);
+  const accountFilterOptions = useAccountFilterOptions(filteredAccounts);
 
   // Active payees, plus every payee the filter names, so a payee made
   // inactive after it was picked or hidden can still be unticked or shown
@@ -467,7 +454,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   const tagFilterOptions = useMemo(() => {
     return [...tags]
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
-      .map(tag => ({ value: tag.id, label: tag.name }));
+      .map(tag => ({ value: tag.id, label: tag.name, icon: tagOptionIcon(tag) }));
   }, [tags]);
 
   // Forget a filter's records once they no longer exist. A ticked account that
@@ -481,7 +468,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       withoutMissing(
         prev,
         { accounts, institutions, categories, payees, tags },
-        prev.fromSaved && !isActing,
+        isActing ? [] : savedRecordLists(prev),
       ));
   }, [accounts, institutions, categories, payees, tags, filtersInitialized, isActing]);
 
@@ -629,11 +616,15 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
 
   // Debounced search handler
   const { setFilterSearch } = setters;
+  const searchHeldRef = useRef(false);
   const handleSearchChange = useCallback((value: string) => {
     setSearchInput(value);
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     searchDebounceRef.current = setTimeout(() => {
       searchDebounceRef.current = null;
+      // The reader is choosing a filter for the text; `holdSearch` starts the
+      // pause again once they are not.
+      if (searchHeldRef.current) return;
       // Back to the search in force is no change, and nothing would reload to
       // take the mark off: the next page click would then go to page 1.
       if (value === storedFilters.search) return;
@@ -641,6 +632,12 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
       setFilterSearch(value);
     }, 300);
   }, [setFilterSearch, storedFilters.search]);
+
+  /** Keep typed text from being searched while a filter may be picked for it. */
+  const holdSearch = useCallback((held: boolean) => {
+    searchHeldRef.current = held;
+    if (!held && searchInput !== storedFilters.search) handleSearchChange(searchInput);
+  }, [handleSearchChange, searchInput, storedFilters.search]);
 
   // Cleanup debounce timers on unmount
   useEffect(() => {
@@ -759,6 +756,38 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     [putInForce, applyLinkedAccountStatus],
   );
 
+  /**
+   * Put a saved account filter in force in place of the account filters on now;
+   * the page's other filters stay. Its Show Accounts is the filter's own, and
+   * its records count once they are gone, as a saved set's do. `matches` are
+   * the accounts it covers now.
+   */
+  const applyAccountFilter = useCallback(
+    ({ facets }: { facets?: AccountFacets }, matches: string[]) => {
+      isFilterChange.current = true;
+      setStoredFilters((prev) => ({
+        ...prev,
+        accountIds: facets ? [] : matches,
+        institutionIds: [...(facets?.institutionIds ?? [])],
+        accountTypes: [...(facets?.accountTypes ?? [])],
+        taxAdvantaged: facets?.taxAdvantaged ?? '',
+        fromSaved: prev.fromSaved === true ? true : 'accounts',
+        // A Sankey node lists only its report's accounts: another one shows nothing.
+        ...(prev.sankeyFlow &&
+          !matches.every((id) => prev.sankeyFlow?.accountIds.includes(id)) && { sankeyFlow: undefined }),
+      }));
+      applyLinkedAccountStatus({ status: facets?.status ?? '', fromSaved: true });
+    },
+    [applyLinkedAccountStatus],
+  );
+
+  /** Take a saved account filter off again: the reader's own Show Accounts comes back with it. */
+  const removeAccountFilter = useCallback(() => {
+    patchFilters(withoutFilter('accounts'));
+    linkedAccountStatus.current = null;
+    applyAccountStatus(savedAccountStatus());
+  }, [patchFilters]);
+
   const undoClearFilters = useCallback(() => {
     if (!clearedFilters) return;
     const { filters, accountStatus, linked } = clearedFilters;
@@ -771,26 +800,31 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
   /** Take one filter off: what the × on its chip does. */
   const removeFilter = useCallback((name: TransactionFilterName) => {
     patchFilters(withoutFilter(name));
-    if (name === 'accounts') clearAccountStatus(true);
-  }, [patchFilters, clearAccountStatus]);
+    // "Every account" stays with the rest of a saved filter, not with the reader's own ones.
+    if (name === 'accounts') clearAccountStatus(filterState.fromSaved === true);
+  }, [patchFilters, clearAccountStatus, filterState.fromSaved]);
 
   /** Search the rows now rather than when the debounce runs out. */
   const submitSearch = useCallback(() => {
-    if (!searchDebounceRef.current) return;
-    clearTimeout(searchDebounceRef.current);
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
     searchDebounceRef.current = null;
-    patchFilters({ search: searchInput });
-  }, [patchFilters, searchInput]);
+    if (searchInput !== storedFilters.search) patchFilters({ search: searchInput });
+  }, [patchFilters, searchInput, storedFilters.search]);
 
   /** Apply the filter the typed text turned out to name, in place of searching for it. */
-  const applyTypedFilter = useCallback((patch: Partial<TransactionFilterState>) => {
+  const applyTypedFilter = useCallback((
+    patch: Partial<TransactionFilterState>,
+    /** Show Accounts, where the text named it: the reader's own choice, as in the panel. */
+    accountStatus?: AccountStatusFilter,
+  ) => {
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current);
       searchDebounceRef.current = null;
     }
     setSearchInput('');
     patchFilters({ ...patch, search: '' });
-  }, [patchFilters]);
+    if (accountStatus !== undefined) setFilterAccountStatus(accountStatus);
+  }, [patchFilters, setFilterAccountStatus]);
 
   const goToPage = useCallback((page: number) => {
     setCurrentPage(page);
@@ -839,6 +873,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     selectedTags,
 
     // Filter options
+    categories,
     accountFilterOptions,
     categoryFilterOptions,
     payeeFilterOptions,
@@ -851,6 +886,7 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     patchFilters,
     removeFilter,
     submitSearch,
+    holdSearch,
     applyTypedFilter,
     handleArrayFilterChange,
     handleFilterChange,
@@ -865,6 +901,8 @@ export function useTransactionFilters({ accounts, institutions, categories, paye
     canUndoClear: clearedFilters !== null,
     undoClearFilters,
     applyFilterSet,
+    applyAccountFilter,
+    removeAccountFilter,
     outsideReplacements,
     goToPage,
 

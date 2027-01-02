@@ -3,7 +3,7 @@
 import { Select } from "@/components/ui/Select";
 import { SimplefinSettingsCard } from "@/components/settings/bank-sync/SimplefinSettingsCard";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackToSettingsLink } from "@/components/settings/BackToSettingsLink";
 import { useTranslations } from "next-intl";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
@@ -12,6 +12,9 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { BankSyncAllCard } from "@/components/settings/bank-sync/BankSyncAllCard";
 import { BankSyncConnectDialog } from "@/components/settings/bank-sync/BankSyncConnectDialog";
 import { BankSyncConnectionCard } from "@/components/settings/bank-sync/BankSyncConnectionCard";
+import { BankSyncDecisionLogCard } from "@/components/settings/bank-sync/BankSyncDecisionLogCard";
+import { BankSyncLinkedAccounts } from "@/components/settings/bank-sync/BankSyncLinkedAccounts";
+import { useBankSyncLink } from "@/components/settings/bank-sync/useBankSyncLink";
 import { BankSyncCredentialsCard } from "@/components/settings/bank-sync/BankSyncCredentialsCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -26,7 +29,10 @@ import type { BankSyncConnection, BankSyncStatus } from "@/types/bank-sync";
 export default function BankSyncSettingsPage() {
   return (
     <ProtectedRoute>
-      <BankSyncSettingsContent />
+      {/* The page reads a notification's link through useSearchParams. */}
+      <Suspense fallback={<LoadingSpinner />}>
+        <BankSyncSettingsContent />
+      </Suspense>
     </ProtectedRoute>
   );
 }
@@ -75,6 +81,15 @@ function BankSyncSettingsContent() {
   const [selectedProvider, setProvider] = useState<string | null>(null);
   const provider = selectedProvider ?? defaultProvider(connections);
   const [showConnect, setShowConnect] = useState(false);
+  // A notification's link selects the provider of the account it names.
+  const {
+    arrived: linkArrived,
+    consume: consumeLink,
+    focus,
+    list: linkedList,
+    show: showAccount,
+    handled: handleFocused,
+  } = useBankSyncLink(setProvider);
   // Guards a reload against an older one landing after it.
   const connectionsRequest = useRef(0);
 
@@ -99,17 +114,22 @@ function BankSyncSettingsContent() {
           state: "ready",
           data: { connections: connectionList, accounts },
         });
+        consumeLink(connectionList);
       })
       .catch(() => {
         if (request !== connectionsRequest.current) return;
         setConnections({ state: "failed" });
       });
-  }, []);
+  }, [consumeLink]);
 
   useEffect(() => {
     void loadStatus();
     void loadConnections();
   }, [loadStatus, loadConnections]);
+  // A link that arrives while the page is open is applied to a fresh read.
+  useEffect(() => {
+    if (linkArrived) void loadConnections();
+  }, [linkArrived, loadConnections]);
 
   const retryStatus = () => {
     setStatus({ state: "loading" });
@@ -140,6 +160,12 @@ function BankSyncSettingsContent() {
 
   const credentialsReady =
     status.state === "ready" && status.data.credentials?.privateKeySet === true;
+  const listedConnection =
+    linkedList && connections.state === "ready"
+      ? connections.data.connections.find(
+          (connection) => connection.id === linkedList.connectionId,
+        )
+      : undefined;
 
   return (
     <PageLayout>
@@ -157,6 +183,18 @@ function BankSyncSettingsContent() {
               {t("demoRestricted.body")}
             </p>
           </div>
+        )}
+
+        {linkedList && listedConnection && (
+          <BankSyncLinkedAccounts
+            connection={listedConnection}
+            kind={linkedList.kind}
+            disabled={isDemoMode}
+            onShow={(bankAccountId, review) => {
+              setProvider(listedConnection.provider);
+              showAccount(bankAccountId, review);
+            }}
+          />
         )}
 
         {connections.state === "ready" && (
@@ -260,9 +298,21 @@ function BankSyncSettingsContent() {
                   linkedAccountIds={linkedAccountIds}
                   disabled={isDemoMode}
                   onChanged={reloadConnections}
+                  // Once the card above the list has its height, so the row
+                  // brought into view stays there.
+                  focus={status.state === "loading" ? null : focus}
+                  onFocusHandled={handleFocused}
                 />
               ))
           ))}
+
+        {connections.state === "ready" && (
+          <BankSyncDecisionLogCard
+            showEmpty={connections.data.connections.length > 0}
+            disabled={isDemoMode}
+            onChanged={reloadConnections}
+          />
+        )}
 
         {showConnect && provider === "enable_banking" && (
           <BankSyncConnectDialog

@@ -1,5 +1,21 @@
 import { EntityManager } from "typeorm";
+import { lockOwnedBudgets } from "../budgets/budget-locks.util";
 import { skipDeleteAudit } from "../common/db/delete-audit";
+
+/**
+ * Forgets the months marked for a recalculation of closed budget periods
+ * (`budget_ledger_changes`, INV-BUDGET-009): at the wipe, whose periods are
+ * gone, and after the insert, whose own rows marked months the restored periods
+ * were already saved with.
+ */
+export async function forgetBudgetLedgerChanges(
+  userId: string,
+  manager: EntityManager,
+): Promise<void> {
+  await manager.query("DELETE FROM budget_ledger_changes WHERE user_id = $1", [
+    userId,
+  ]);
+}
 
 /**
  * The FK-safe teardown of everything a user owns, before a restore inserts
@@ -153,6 +169,7 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM security_splits WHERE user_id = $1", [
     userId,
   ]);
+  await manager.query("DELETE FROM term_deposits WHERE user_id = $1", [userId]);
   // Scheduled transactions and their splits reference securities via
   // investment_security_id. Clear those FKs before deleting securities; the
   // rows themselves are removed in the scheduled-transactions block below.
@@ -193,6 +210,7 @@ export async function deleteAllUserData(
     "DELETE FROM notification_portfolio_state WHERE user_id = $1",
     [userId],
   );
+  await lockOwnedBudgets(manager, userId);
   await manager.query(
     `DELETE FROM budget_period_buckets WHERE budget_period_id IN
      (SELECT bp.id FROM budget_periods bp
@@ -237,6 +255,7 @@ export async function deleteAllUserData(
   await manager.query("DELETE FROM budget_wizard_drafts WHERE user_id = $1", [
     userId,
   ]);
+  await forgetBudgetLedgerChanges(userId, manager);
 
   // Transaction tags
   await manager.query(

@@ -145,7 +145,10 @@
     "allExcluded": "Ninguno",
     "tooMany": "Demasiados seleccionados. Elija {max} o menos.",
     "tooManyUseSelectAll": "Demasiados seleccionados. Use «Seleccionar todo» y luego desmarque los que no quiera.",
-    "tooManyClearSearch": "Demasiados seleccionados. Borre la búsqueda, use «Seleccionar todo» y luego desmarque los que no quiera."
+    "tooManyClearSearch": "Demasiados seleccionados. Borre la búsqueda, use «Seleccionar todo» y luego desmarque los que no quiera.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Elegidos",
+    "leftOut": "Excluidos"
   },
   "categoryFilter": {
     "uncategorized": "Sin categorizar",
@@ -365,8 +368,10 @@
   "filters": {
     "title": "Filtros",
     "applied": "{count, plural, one {# filtro aplicado} other {# filtros aplicados}}",
-    "clearAll": "Borrar todo",
-    "cleared": "Filtros borrados",
+    "clearAll": "Quitar filtros",
+    "cleared": "Filtros quitados",
+    "removed": "Filtro {label} quitado",
+    "swap": "Intercambiar",
     "undo": "Deshacer",
     "close": "Cerrar filtros",
     "any": "Cualquiera",
@@ -379,7 +384,37 @@
     "suggestions": "Filtros que coinciden",
     "suggestionCount": "{count, plural, =0 {Ningún filtro coincide} one {# filtro coincide} other {# filtros coinciden}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Ir a los filtros abiertos"
+  },
+  "accountPicker": {
+    "filter": "Filtrar",
+    "filterCount": "Filtrar ({count})",
+    "criteria": {
+      "institutionIds": "Institución",
+      "accountTypes": "Tipo",
+      "taxAdvantaged": "Impuestos",
+      "status": "Estado"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Todas las que coinciden, y las nuevas que abras",
+    "onlyTicked": "Solo las cuentas que marcaste",
+    "matchesNow": "Las que coinciden ahora. Una cuenta que abras más adelante no se añade.",
+    "noMatch": "Ninguna cuenta coincide",
+    "noAccounts": "Ninguna cuenta",
+    "showOthers": "{count, plural, one {Mostrar la otra cuenta} other {Mostrar las otras # cuentas}}",
+    "showMatches": "{count, plural, one {Mostrar esta cuenta} other {Mostrar estas # cuentas}}",
+    "savedFilters": "Filtros de cuentas guardados",
+    "accountCount": "{count, plural, =0 {Ninguna cuenta} one {# cuenta} other {# cuentas}}",
+    "save": "Guardar como filtro de cuentas",
+    "nameFilter": "Nombre de este filtro de cuentas",
+    "savedAs": "Guardado como {name}",
+    "everyAccount": "Todas las cuentas, y las nuevas que abras",
+    "noneTicked": "No hay nada marcado. Se mantiene la última selección hasta que marques una cuenta.",
+    "notInFilter": "Fuera de este filtro",
+    "noInstitutions": "Ninguna de estas cuentas tiene institución",
+    "deleteTitle": "Eliminar filtro de cuentas",
+    "deleteMessage": "¿Eliminar el filtro de cuentas «{name}»? Los informes y widgets que lo usan conservan las cuentas que incluía la última vez que los abriste. Esta acción no se puede deshacer."
   },
   "savedFilters": {
     "title": "Filtros guardados",
@@ -391,12 +426,24 @@
     "saveCurrent": "Guardar los filtros activos ahora",
     "name": "Nombre",
     "replace": "Reemplazar",
+    "update": "Actualizar «{name}»",
+    "saveAsNew": "Guardar como nuevo",
     "rename": "Cambiar nombre",
     "change": "Cambiar el nombre de {name} o eliminarlo",
     "saved": "{name} guardado",
     "replaced": "{name} actualizado con los filtros activos ahora",
     "deleted": "{name} eliminado",
+    "deleteTitle": "Eliminar filtro guardado",
+    "deleteMessage": "¿Eliminar el filtro guardado «{name}»? Los filtros activos ahora se mantienen. Esta acción no se puede deshacer.",
     "saveFailed": "No se pudieron guardar los filtros.",
-    "deleteFailed": "No se pudo eliminar el filtro guardado."
+    "deleteFailed": "No se pudo eliminar el filtro guardado.",
+    "changed": "{name}, modificado",
+    "scope": {
+      "label": "Qué guardar",
+      "page": "Todos los filtros",
+      "accounts": "Solo las cuentas",
+      "pageHint": "Recupera en esta página todos los filtros activos ahora.",
+      "accountsHint": "Disponible en todas las listas de cuentas: aquí, en los informes y en los widgets."
+    }
   }
 }

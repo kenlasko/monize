@@ -8,6 +8,8 @@ interface FilterChipProps {
   label: string;
   /** What it is set to: "Food: Groceries +1". */
   value: string;
+  /** Every name `value` is short for. */
+  full?: string;
   /** Open the filter to change it; omitted for one only a link can set. */
   onEdit?: () => void;
   onRemove: () => void;
@@ -18,7 +20,7 @@ interface FilterChipProps {
  * takes it off. One chip per filter, however many values it holds, so the row
  * stays short and always names what each value belongs to.
  */
-export function FilterChip({ label, value, onEdit, onRemove }: FilterChipProps) {
+export function FilterChip({ label, value, full, onEdit, onRemove }: FilterChipProps) {
   const t = useTranslations('common');
   const text = (
     <span className="flex min-w-0 items-baseline gap-1">
@@ -35,13 +37,15 @@ export function FilterChip({ label, value, onEdit, onRemove }: FilterChipProps) 
         <button
           type="button"
           onClick={onEdit}
-          title={t('filters.edit', { label })}
+          title={t('filters.labelled', { label: t('filters.edit', { label }), value: full ?? value })}
           className={`${body} hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-blue-900/60`}
         >
           {text}
         </button>
       ) : (
-        <span className={body}>{text}</span>
+        <span className={body} title={full ?? value}>
+          {text}
+        </span>
       )}
       <button
         type="button"

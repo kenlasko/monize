@@ -467,6 +467,8 @@ export interface BackupData {
   security_prices: Record<string, unknown>[];
   security_documents: Record<string, unknown>[];
   security_splits: Record<string, unknown>[];
+  /** Absent from a backup taken before a deposit could keep its terms. */
+  term_deposits?: Record<string, unknown>[];
   holdings: Record<string, unknown>[];
   investment_transactions: Record<string, unknown>[];
   loan_rate_changes: Record<string, unknown>[];

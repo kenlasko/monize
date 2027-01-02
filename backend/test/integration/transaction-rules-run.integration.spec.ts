@@ -295,6 +295,165 @@ describe("Transaction rules manual run (integration)", () => {
     expect(await count("transaction_rule_applications")).toBe(0);
   });
 
+  it("adds a missing split tag even when the parent is tagged, then undoes and redoes just that addition", async () => {
+    const row = await create({
+      tagIds: [foodTagId],
+      splits: [
+        { amount: -20, categoryId: groceriesId, tagIds: [foodTagId] },
+        { amount: -30, categoryId: otherCategoryId, tagIds: [oldTagId] },
+      ],
+    });
+    const lineTags = async () =>
+      db.query(
+        `SELECT s.amount::int AS amount, st.tag_id AS tag
+           FROM transaction_splits s
+           JOIN transaction_split_tags st ON st.transaction_split_id = s.id
+          WHERE s.transaction_id = $1 ORDER BY s.amount, st.tag_id`,
+        [row.id],
+      );
+    const before = [
+      { amount: -30, tag: oldTagId },
+      { amount: -20, tag: foodTagId },
+    ];
+    expect(await lineTags()).toEqual(before);
+    const rule = await asAlice(() =>
+      rules.create(
+        aliceId,
+        groceryRule({
+          actions: [
+            { type: "add_tags", tagIds: [foodTagId], applyToSplits: true },
+          ],
+        } as never),
+      ),
+    );
+    const preview = await asAlice(() => run.previewRun(aliceId, rule.id, {}));
+    expect(preview.matched).toHaveLength(1);
+    expect(preview.labels.tags[foodTagId]).toBe("food");
+    expect(await lineTags()).toEqual(before);
+    await asAlice(() =>
+      run.run(aliceId, rule.id, { fingerprint: preview.fingerprint }),
+    );
+    const after = await lineTags();
+    expect(after).toHaveLength(3);
+    expect(after).toEqual(
+      expect.arrayContaining([...before, { amount: -30, tag: foodTagId }]),
+    );
+    expect(
+      (await asAlice(() => run.previewRun(aliceId, rule.id, {}))).matched,
+    ).toHaveLength(0);
+    await asAlice(() => history.undo(aliceId));
+    expect(await lineTags()).toEqual(before);
+    expect(await tagsOf(row.id)).toEqual([foodTagId]);
+    await asAlice(() => history.redo(aliceId));
+    expect(await lineTags()).toEqual(after);
+  });
+
+  it("plans, locks and reverses the missing transfer leg tag independently", async () => {
+    const row = await create({
+      tagIds: [foodTagId, oldTagId],
+      splits: [
+        { amount: -20, transferAccountId: savingsId, tagIds: [foodTagId] },
+        { amount: -30, categoryId: groceriesId, tagIds: [foodTagId, oldTagId] },
+      ],
+    });
+    const [{ id, leg }] = await db.query(
+      `SELECT id,linked_transaction_id AS leg FROM transaction_splits WHERE transaction_id=$1 AND linked_transaction_id IS NOT NULL`,
+      [row.id],
+    );
+    // The line already has food, the other account only has old.
+    await db.query("DELETE FROM transaction_tags WHERE transaction_id=$1", [
+      leg,
+    ]);
+    await db.query(
+      "INSERT INTO transaction_tags(transaction_id,tag_id) VALUES ($1,$2)",
+      [leg, oldTagId],
+    );
+    const lineTags = async () =>
+      (
+        await db.query(
+          "SELECT tag_id FROM transaction_split_tags WHERE transaction_split_id=$1 ORDER BY tag_id",
+          [id],
+        )
+      ).map((r: { tag_id: string }) => r.tag_id);
+    const rule = await asAlice(() =>
+      rules.create(
+        aliceId,
+        groceryRule({
+          actions: [
+            {
+              type: "add_tags",
+              tagIds: [foodTagId, oldTagId],
+              applyToSplits: true,
+            },
+          ],
+        } as never),
+      ),
+    );
+    const scope = { accountIds: [checkingId] };
+    const preview = () =>
+      asAlice(() => run.previewRun(aliceId, rule.id, scope));
+    const first = await preview();
+    expect(first.labels.tags[foodTagId]).toBe("food");
+    expect(first.matched[0].changes).toMatchObject({
+      splitTagAdds: [
+        { id, tagIds: [oldTagId], leg: { id: leg, tagIds: [foodTagId] } },
+      ],
+    });
+    await db.query(
+      "INSERT INTO user_preferences (user_id,lock_reconciled_transactions) VALUES ($1,true)",
+      [aliceId],
+    );
+    await db.query("UPDATE transactions SET status='RECONCILED' WHERE id=$1", [
+      leg,
+    ]);
+    expect((await preview()).skipped).toContainEqual({
+      transactionId: row.id,
+      reason: "reconciled_locked",
+    });
+    await db.query(
+      "UPDATE transactions SET status='UNRECONCILED' WHERE id=$1",
+      [leg],
+    );
+    await asAlice(() =>
+      run.run(aliceId, rule.id, { ...scope, fingerprint: first.fingerprint }),
+    );
+    const both = [foodTagId, oldTagId].sort();
+    expect(await lineTags()).toEqual(both);
+    expect(await tagsOf(leg)).toEqual(both);
+    await asAlice(() => history.undo(aliceId));
+    expect(await lineTags()).toEqual([foodTagId]);
+    expect(await tagsOf(leg)).toEqual([oldTagId]);
+    await asAlice(() => history.redo(aliceId));
+    expect(await lineTags()).toEqual(both);
+    expect(await tagsOf(leg)).toEqual(both);
+  });
+
+  it("previews split propagation before proposed lines have stored ids", async () => {
+    await asAlice(() =>
+      rules.create(
+        aliceId,
+        groceryRule({
+          actions: [
+            { type: "add_tags", tagIds: [foodTagId], applyToSplits: true },
+          ],
+        } as never),
+      ),
+    );
+    const preview = await asAlice(() =>
+      transactions.previewCreate(aliceId, {
+        accountId: checkingId,
+        amount: -50,
+        transactionDate: "2026-03-10",
+        payeeName: "BIEDRONKA 1",
+        hasSplits: true,
+      }),
+    );
+    expect(preview.ruleEffects?.changes.plannedSplitTagIds).toEqual([
+      foodTagId,
+    ]);
+    expect(preview.ruleEffects?.labels.tags[foodTagId]).toBe("food");
+  });
+
   it("undo restores category, payee, payee name and tags of every changed row; redo replays them", async () => {
     const t1 = await create({ payeeName: "BIEDRONKA 1" });
     const t2 = await create({

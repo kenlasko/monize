@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "정기예금 조건은 유형이 \"GIC / 정기예금\"인 종목에만 설정할 수 있습니다.",
+    "maturityNotAfterIssue": "만기일은 발행일 이후여야 합니다.",
+    "paymentDayAtMaturity": "지급일은 예치 기간 중에 이자가 지급되는 경우에만 적용됩니다. 지급일을 지우거나 이자 지급 주기를 선택하세요.",
+    "previousNotFound": "이 정기예금이 갱신하는 이전 예금을 찾을 수 없습니다.",
+    "previousLoops": "정기예금은 자기 자신이나 이후의 예금을 갱신할 수 없습니다."
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" 값은 YYYY-MM-DD 형식의 날짜여야 합니다",
     "requiredCalendarDate": "\"{{ param }}\" 값은 필수이며 YYYY-MM-DD 형식의 날짜로 지정해야 합니다",
@@ -720,6 +727,11 @@
     "transferNotMatched": "{{ date }}에 \"{{ from }}\"에서 \"{{ to }}\"(으)로의 {{ amount }} 이체를 가져오지 않았습니다: 그날 이 계좌 간에 이미 기록된 이체 중 어느 것에 해당하는지 확인할 수 없습니다. 해당하는 이체의 금액을 수정하거나, 별개의 이체라면 직접 입력하세요.",
     "duplicatesChanged": "확인한 이후 중복 가능 거래가 변경되었습니다. 아무것도 가져오지 않았습니다. 다시 확인하세요.",
     "duplicateDecisionRepeated": "파일의 한 행에는 중복 가능 거래에 대한 결정을 하나만 내릴 수 있습니다.",
+    "scheduledPostRepeated": "파일의 한 행은 예약 거래 하나만 지급할 수 있습니다.",
+    "scheduledPostOutOfOrder": "예약 거래의 발생 건은 순서대로 등록됩니다. 이전 건도 등록하거나 둘 다 그대로 두세요.",
+    "scheduledPostLines": "분할 행이 예약 거래와 맞지 않거나 합계가 은행 금액과 다릅니다. 아무것도 가져오지 않았습니다.",
+    "scheduledEarlierNotPosted": "이 예약 거래의 이전 발생 건을 등록하지 못해 이 건도 등록하지 않았습니다.",
+    "scheduledMatchesChanged": "확인한 이후 예약 거래가 변경되었습니다. 아무것도 가져오지 않았습니다. 다시 확인하세요.",
     "duplicateActionNotAllowed": "조정된 거래는 병합하거나 대체할 수 없으며, 이체나 분할 거래는 대체할 수 없습니다. 아무것도 가져오지 않았습니다."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "이 발생 건은 이미 등록되었습니다.",
     "noOccurrencesLeft": "이 일정에는 게시하거나 건너뛸 회차가 남아 있지 않습니다.",
     "changedConcurrently": "작업 중에 예약 거래가 변경되었습니다. 다시 불러온 후 다시 시도하세요.",
+    "bankRowOverDeductionMaximum": "이 예약 거래의 공제가 연간 상한액에 도달했습니다. 청구서 및 입금에서 등록하세요.",
+    "whatIfSlotNotPending": "{{ date }} 회차는 이 일정에 남아 있는 회차가 아닙니다",
+    "whatIfNeedsEditor": "\"{{ name }}\"의 새 금액은 전용 편집기에서 입력해야 합니다",
+    "whatIfNotYet": "\"{{ name }}\"의 이 변경은 해당 회차가 다음 차례가 되어야 저장할 수 있습니다",
+    "whatIfContradiction": "계획이 같은 회차를 두 번 변경하거나 검토하지 않은 일정을 포함하고 있습니다",
+    "whatIfEmptyChange": "이 변경에는 내용이 없습니다",
     "fxPlainOnly": "다른 통화는 일반 예약 거래에서만 사용할 수 있으며 분할, 이체, 투자에서는 사용할 수 없습니다",
     "fxRateUnavailable": "{{ date }}에 {{ from }}에서 {{ to }}로의 환율을 사용할 수 없습니다. 게시하려면 금액을 {{ to }}로 입력하세요.",
     "investmentActionRequired": "예약 투자 거래에는 투자 작업이 필요합니다",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "이 종목은 옵션 {{ symbol }}의 기초 증권이므로 옵션이 될 수 없습니다.",
     "strikePriceOutOfRange": "행사가격은 0보다 크고 {{ max }} 이하여야 합니다.",
     "exercisedOptionTermsFixed": "행사 또는 배정된 옵션은 주식 거래가 해당 옵션에서 작성되었으므로 {{ field }}을(를) 변경할 수 없습니다. 행사와 배정을 삭제하고 옵션을 변경한 후 다시 기록하세요.",
+    "gicNotQuoted": "정기예금에는 시장 가격이 없으므로 시세 제공자에게 가격을 요청하지 않습니다. 가격은 거래에서 정해지며, 직접 입력할 수도 있습니다.",
     "lookupQueryRequired": "조회할 티커 심볼 또는 증권 이름을 입력하세요.",
     "lookupNotFound": "\"{{ query }}\"과(와) 일치하는 증권을 찾을 수 없습니다. 심볼이나 이름을 확인하거나 거래소를 지정하세요.",
     "lookupAmbiguous": "\"{{ query }}\"이(가) 여러 증권과 일치합니다: {{ list }}. 거래소를 지정하여 다시 실행하세요.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "선택한 거래가 은행 데이터의 새 행이 아닙니다. 아무것도 가져오지 않았습니다. 미리보기를 다시 실행하세요.",
     "selectionOverlap": "하나의 거래를 가져오기와 예외 목록 추가에 동시에 지정할 수 없습니다.",
     "nothingToUpdate": "은행 연결을 변경하려면 autoSync, notifySuccess 또는 tagOperationType 중 하나를 보내세요.",
+    "waitingRowNotFound": "ID가 {{ id }}인 결정 대기 중인 은행 거래가 없습니다.",
+    "rowNotWaiting": "이 은행 거래는 더 이상 결정을 기다리지 않습니다. 변경된 내용이 없습니다.",
+    "rowPairChanged": "제안 이후 내 거래 또는 은행 거래가 변경되었습니다. 변경된 내용이 없습니다. 제안을 무시하고 은행 계정의 검토에서 결정하세요.",
+    "rowDecisionNotAllowed": "조정된 거래는 병합할 수 없습니다. 그대로 유지하거나 은행 거래를 예외에 추가하세요.",
+    "rowAlreadyProposed": "이 은행 거래에 대한 제안이 이미 AI 검토 수신함에서 기다리고 있습니다.",
+    "rowNoLongerPairs": "이 은행 거래는 더 이상 입력한 거래와 비슷하지 않습니다. 은행 계정의 검토를 열어 결정하세요.",
+    "decisionNotFound": "ID가 {{ id }}인 은행 동기화 결정을 찾을 수 없습니다",
+    "decisionAccountClosed": "계정이 폐쇄되었습니다. 먼저 다시 여세요. 변경된 내용이 없습니다.",
+    "decisionUndone": "이 결정은 이미 취소되었습니다.",
+    "undoTransactionDeleted": "거래가 삭제되어 이 병합을 취소할 수 없습니다.",
+    "undoTransactionReconciled": "이후 거래가 조정되어 이 병합을 취소할 수 없습니다. 먼저 조정을 해제하세요.",
+    "undoTransactionChanged": "이후 거래의 날짜, 참조 번호, 상태 또는 계정이 변경되었거나 분할 또는 이체가 되었습니다. 이 병합은 취소할 수 없습니다.",
+    "undoKeyReleased": "이 결정은 더 이상 유효하지 않습니다. 이후 은행 거래가 다시 표시되었습니다. 취소할 내용이 없습니다.",
     "simplefinCredentialsMissing": "계좌를 동기화하기 전에 SimpleFIN에 연결하세요.",
     "simplefinAccessInvalid": "SimpleFIN이 유효하지 않은 액세스 URL을 반환했습니다. SimpleFIN Bridge에서 새 설정 토큰을 생성하세요.",
     "simplefinEncryptionRequired": "이 서버는 SimpleFIN 인증 정보를 저장할 수 없습니다. 관리자에게 ENCRYPTION_KEY 설정을 요청하세요.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "거래 하나에는 결정을 하나만 내릴 수 있습니다: 가져오기, 예외에 추가, 병합, 내 거래 유지 또는 내 거래 대체.",
     "duplicateNeedsPreview": "중복 가능 거래에 대한 결정에는 해당 거래를 표시한 미리보기가 필요합니다. 아무것도 가져오지 않았습니다. 다시 미리보기하세요.",
     "selectionNotDuplicate": "병합, 유지 또는 대체하도록 선택한 거래가 더 이상 중복 가능 거래가 아닙니다. 아무것도 가져오지 않았습니다. 다시 미리보기하세요.",
-    "duplicateActionNotAllowed": "조정된 거래는 병합하거나 대체할 수 없으며, 이체나 분할 거래는 대체할 수 없습니다. 아무것도 가져오지 않았습니다. 기존 거래를 유지하거나 은행 거래를 별도로 가져오세요."
+    "duplicateActionNotAllowed": "조정된 거래는 병합하거나 대체할 수 없으며, 이체나 분할 거래는 대체할 수 없습니다. 아무것도 가져오지 않았습니다. 기존 거래를 유지하거나 은행 거래를 별도로 가져오세요.",
+    "exceptionNotInList": "목록을 연 이후 마지막 다운로드의 목록이 변경되었습니다. 아무것도 제거하지 않았습니다. 목록을 다시 확인하세요.",
+    "transactionPickedTwice": "내 거래 하나가 은행 거래 두 건과 연결되어 있습니다. 아무것도 가져오지 않았습니다. 그중 하나와만 연결하세요.",
+    "handPickChanged": "선택한 거래가 그 이후 변경, 삭제 또는 연결되었습니다. 아무것도 가져오지 않았습니다. 일치 거래를 다시 찾으세요.",
+    "handPickNotMergeable": "조정되었거나 공동 지출에 기록된 거래는 병합할 수 없습니다. 아무것도 가져오지 않았습니다. 대신 내 거래를 유지하세요."
   },
   "warranties": {
     "notFound": "ID가 {{ id }}인 보증을 찾을 수 없습니다",

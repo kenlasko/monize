@@ -28,6 +28,7 @@ vi.mock('@/lib/categoryUtils', async (importOriginal) => {
 });
 
 import { useTransactionFilters } from './useTransactionFilters';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { EMPTY_TRANSACTION_FILTERS, filtersFromParams } from '@/lib/transaction-filters';
 import { useAuthStore } from '@/store/authStore';
 
@@ -872,6 +873,81 @@ describe('useTransactionFilters - sync effects when entity lists change', () => 
     mockSearchParams = new URLSearchParams(link);
     const { result: reloaded } = renderHook(() => useTransactionFilters(initial));
     expect(reloaded.current.filterPayeeIds).toEqual(['gone']);
+  });
+
+  it('treats a saved account filter as a saved one, over a reload and on the next visit', () => {
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+    const institutions = [{ id: 'north', name: 'North' }];
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false, institutionId: 'north' }];
+    const props = { ...defaultOptions, institutions, accounts } as any;
+    const { result, unmount } = renderHook(() => useTransactionFilters(props));
+    act(() =>
+      result.current.applyAccountFilter(
+        { facets: { status: 'closed', institutionIds: ['gone'], accountTypes: [], taxAdvantaged: '' } },
+        [],
+      ),
+    );
+    expect(result.current.filterState).toMatchObject({ institutionIds: ['gone'], fromSaved: 'accounts' });
+    mockReplace.mockClear();
+    act(() => result.current.updateUrl(1));
+    const link = String(mockReplace.mock.calls.at(-1)?.[0]).split('?')[1];
+    unmount();
+
+    mockSearchParams = new URLSearchParams(link);
+    const reloaded = renderHook(() => useTransactionFilters(props));
+    expect(reloaded.result.current.filterState.institutionIds).toEqual(['gone']);
+    expect(reloaded.result.current.filterAccountStatus).toBe('closed');
+    reloaded.unmount();
+
+    mockSearchParams = new URLSearchParams();
+    const { result: next } = renderHook(() => useTransactionFilters(props));
+    expect(next.current.filterState.institutionIds).toEqual(['gone']);
+    expect(next.current.filterAccountStatus).toBe('closed');
+    expect(localStorage.getItem('transactions.filter.accountStatus')).toBe('"active"');
+  });
+
+  it('lists nothing, never everything, for a report whose accounts match nothing', () => {
+    mockSearchParams = new URLSearchParams(`accountIds=${NO_ACCOUNT_ID}`);
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false }];
+    const { result } = renderHook(() => useTransactionFilters({ ...defaultOptions, accounts } as any));
+    expect(result.current.filterAccountIds).toEqual([NO_ACCOUNT_ID]);
+  });
+
+  it('still forgets the reader\'s own deleted payee beside a saved account filter', () => {
+    mockSearchParams = new URLSearchParams('payeeIds=p1');
+    const accounts = [{ id: 'a1', name: 'A', isClosed: false }];
+    const props = { ...defaultOptions, accounts, payees: [{ id: 'p1', name: 'A', isActive: true }] } as any;
+    const { result, rerender } = renderHook((p: any) => useTransactionFilters(p), { initialProps: props });
+    act(() => result.current.applyAccountFilter({}, ['a1']));
+    expect(result.current.filterPayeeIds).toEqual(['p1']);
+    rerender({ ...props, payees: [{ id: 'p2', name: 'B', isActive: true }], accounts: [{ ...accounts[0], id: 'a2' }] });
+    expect(result.current.filterPayeeIds).toEqual([]);
+    expect(result.current.filterAccountIds).toEqual(['a1']);
+  });
+
+  it('gives the reader\'s own Show Accounts back when a saved account filter is taken off', () => {
+    localStorage.setItem('transactions.filter.accountStatus', JSON.stringify('active'));
+    mockSearchParams = new URLSearchParams('payeeIds=p1');
+    const { result, unmount } = renderHook(() => useTransactionFilters(defaultOptions));
+    act(() => result.current.applyAccountFilter({}, ['a1']));
+    expect(result.current.filterAccountStatus).toBe('');
+    act(() => result.current.removeAccountFilter());
+    expect(result.current.filterState).toMatchObject({ accountIds: [], payeeIds: ['p1'], fromSaved: false });
+    expect(result.current.filterAccountStatus).toBe('active');
+    unmount();
+    mockSearchParams = new URLSearchParams();
+    const { result: next } = renderHook(() => useTransactionFilters(defaultOptions));
+    expect(next.current.filterAccountStatus).toBe('active');
+  });
+
+  it('leaves a Sankey flow whose accounts the saved account filter is not among', () => {
+    const { result } = renderHook(() => useTransactionFilters(defaultOptions));
+    const flow = { node: 'income', accountIds: ['a1', 'a2'] } as any;
+    act(() => result.current.setSankeyFlow(flow));
+    act(() => result.current.applyAccountFilter({}, ['a1']));
+    expect(result.current.sankeyFlow).toEqual(flow);
+    act(() => result.current.applyAccountFilter({}, ['a1', 'c1']));
+    expect(result.current.sankeyFlow).toBeUndefined();
   });
 
   it('forgets a deleted institution, but never a saved filter\'s last one', () => {

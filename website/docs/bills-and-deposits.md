@@ -6,7 +6,7 @@ The Bills & Deposits feature lets you schedule recurring transactions so you nev
 
 ## Overview
 
-Bills & Deposits manages your recurring financial obligations and expected income. It shows a cash flow forecast built from your schedules, lists every scheduled transaction (or shows them on a month calendar), and can post transactions automatically on their due dates.
+Bills & Deposits manages your recurring financial obligations and expected income. It shows a cash flow forecast built from your schedules, lets you [try changes before you make them](#what-if-planner), lists every scheduled transaction (or shows them on a month calendar), and can post transactions automatically on their due dates.
 
 ![The Bills & Deposits page](images/bills-deposits-page.png)
 
@@ -171,13 +171,17 @@ A **modified** badge counts the upcoming occurrences you have changed (see [Over
 
 ### Filtering
 
-The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone) with four filters: **Schedule type** (all, bills only, or deposits only, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
+The search box and the **Filters** button sit above the list, and work as they do on the [Transactions](transactions.md#searching-and-filtering) page. **Filters** opens a panel beside the list (from the bottom of the screen on a phone or tablet) with four filters: **Schedule type** (all, bills, deposits, or transfers, each with its count), **Accounts**, **Category** and **Payee**. Each filter you set becomes a chip beside the button: click the chip to change it, or its **x** to remove it. **Clear all** removes everything, and **Undo** puts it back.
 
 ![Bills & Deposits with the filter panel open and two filters applied](images/bills-filters.png)
 
-The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip.
+Under **Accounts** you can tick accounts or choose them by what they have in common: open or closed, institution, account type and tax treatment. With **Every match**, a schedule on an account you open later is included if the account matches; with **Ones I tick**, only the accounts you tick are. An investment account covers both its bills and its scheduled investments, which are also found under the account that pays for them, and a scheduled transfer is found under both of its accounts. Closed accounts are listed too. Only the accounts, categories and payees your schedules use are listed. Your [saved account filters](reports.md#saved-account-filters) are listed there too, and **Save as account filter** keeps the accounts you chose for every report and widget.
 
-The filters stay on in this browser until you change them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
+Under **Category** you see the categories your schedules use. Ticking a parent category includes everything under it, also a category you start using later.
+
+The search box looks for what you type in the schedules' names. As you type, it also offers the filters that match, such as a payee or a category; pick one and it becomes a chip. When nothing matches, the list says which filter to remove, and how many schedules each would bring back.
+
+The filters stay on in this browser until you change them, and are [kept separately for each user](settings-and-security.md#sharing-a-browser). Switching to another person's finances, or back to your own, clears them. To keep a set you use often, [save it](transactions.md#saved-filters) with **Save these filters** at the bottom of the panel, and bring it back from the **Saved** button beside **Filters**.
 
 ### The Bar Above the List
 
@@ -200,6 +204,8 @@ When a split's **Transfer** row sends money to an account in another currency, t
 ![The Post Transaction dialog](images/bills-post-transaction.png)
 
 Click **Post Transaction** to create the transaction and advance the schedule to its next due date. Clicking an item in the dashboard's [Upcoming Bills](dashboard.md#upcoming-bills) widget opens the same dialog.
+
+Importing a bank file posts bills too: a CSV, QIF or OFX row that looks like a bill still due is shown beside it, and you choose whether to post the bill in the row's place. See [Scheduled Bills and Deposits](importing-transactions.md#scheduled-bills-and-deposits).
 
 Posted one by mistake? **Undo** it (**Ctrl+Z**, or **Action History** in the header, where it is listed as **Posted scheduled transaction**). Undo removes the transaction and puts the schedule back on the occurrence you posted, with any change you had made to that occurrence; a one-time bill comes back to the list. On a schedule that posts automatically, an occurrence that is already due would only be posted again within the hour, so undoing it removes the transaction and leaves that occurrence skipped instead. When a later occurrence of the same schedule has been posted since, undo that one first; when the next occurrence has been skipped since, delete the posted transaction instead. A posting cannot be redone: post the occurrence again instead.
 
@@ -268,7 +274,7 @@ The **Cash Flow Forecast** above the list projects your account balances from to
 ![The Cash Flow Forecast chart](images/cash-flow-forecast.png)
 
 - Choose how far ahead to look: **7D**, **30D**, **90D**, **6M**, or **1Y**
-- **Accounts to forecast** picks the accounts. With none picked, one line shows the total of your chequing, savings and cash accounts, the money your bills are paid from; with two or more, each account gets its own line beside a **Total of Accounts** line
+- **Accounts to forecast** picks the accounts. With none picked, one line shows the total of your chequing, savings and cash accounts, the money your bills are paid from; with two or more, each account gets its own line beside a **Total of Accounts** line. You can also choose them by **Filter** or by a [saved account filter](reports.md#saved-account-filters)
 - If an account goes below zero in the period, a note above the chart says which one, when, and how far it falls, even when your other accounts cover the total. Click the account's name to see its own forecast. The note stays when the chart is hidden
 - Hover over the chart to see the balance on a day and the transactions that move it; an [estimated](#estimated-amounts) occurrence is marked **(estimated)**
 - Below the chart: the **Starting** balance (what the accounts hold now, before anything due today), the **Ending** balance and the lowest point of the period (**Min Balance**, or **Lowest** when it is below zero)
@@ -284,6 +290,47 @@ This helps you:
 - Ensure sufficient funds for automatic payments
 
 The same forecast is available as a [dashboard widget](dashboard.md#cash-flow-forecast).
+
+---
+
+## What If? Planner
+
+Would you still be fine if the rent went up in March? If you skipped a payment, moved a bill to after payday, or took on a car loan? The **What If?** bar under the forecast lets you try changes like these and see the result before you decide. Nothing in your real bills and deposits changes until you apply it.
+
+![The What If planner open under the forecast](images/what-if-planner.png)
+
+Click the bar to open the planner, then:
+
+- **Change a Bill** picks a bill, deposit or transfer you already have and changes **One Payment**, **Several Payments** (for a number of payments or months) or everything **From Then On**. You can try a new amount, a new date and, from then on, a new frequency. Tick the box to skip the payments, or to stop the bill
+- **Add Something New** tries a bill, deposit or transfer you do not have yet, once or repeating, with an end or without one
+
+The forecast shows the result while you type: a second line, **With your changes**, over the forecast **As scheduled now**. Hover to see both balances and the difference. Below the chart, the starting, ending and lowest balances show what they become and what they were before your changes.
+
+Under the chart the planner points out problems: an account that would go below zero, on which day and how far, or that would fall further below than it does today. It also says when your changes solve a shortfall. All your chequing, savings and cash accounts are checked, whichever ones the chart shows.
+
+Each change in the plan has a switch, so you can compare the forecast with and without it, and buttons to edit or remove it. **Clear Plan** removes them all. Removing asks first.
+
+Click the bar again to close the planner. The forecast goes back to normal, and your plan is kept in this browser until you clear it or switch to an account shared with you. It is still there after you sign out and in again, [kept separately for each user](settings-and-security.md#sharing-a-browser) of the browser, and it is not on your other devices.
+
+If you have a loan or mortgage that is not paid off, the bar also links to its account page. To see what extra payments would save you in time and interest, use the [Overpayment Simulator](reports.md#loan-detail-page-tools) there: the What If? planner shows what a payment does to your cash, not to the debt. Loans that somebody else shared with you are not listed.
+
+### Applying a Plan
+
+When you are happy with a change, click **Review and Apply**. Every change that is switched on is listed. Untick the ones you do not want yet and click **Apply**. The ticked changes are saved together: if one of them cannot be saved, none is. Applying changes your scheduled bills and deposits only. It never posts a transaction.
+
+![The Review and Apply dialog](images/what-if-apply.png)
+
+- **A new amount for a split, a scheduled investment, or a loan or mortgage payment** is finished in its own editor, because only you can say how the lines should change. **Open Bill** or **Open Payment** opens it with the new total filled in. A lasting new amount for a bill in a foreign currency works the same way
+- **A new date or frequency that starts after the next payment** cannot be saved yet. The dialog says so, and the change stays in your plan until that payment is the next one
+- **A new date that has passed while the change sat in your plan** cannot be saved. Edit the change to pick today or a later date
+- **Skipping a payment that is not the next one** sets it to zero, and it asks to be skipped when it comes due
+- **Payments you edited yourself** keep their own amount when the bill's amount changes. If a new date or frequency leaves an edited payment off the schedule, the dialog says it will be removed
+- **If a bill changed since you opened the page**, for example on another device, nothing is saved and the page loads the current version. Your plan is still there to check and apply again
+
+If you are looking at bills somebody shared with you, you can try changes, but only the owner can apply them.
+
+> [!NOTE]
+> The planner cannot show a changed payment on the forecast of the loan or mortgage it pays, because what a payment takes off the debt is worked out when it is saved. Show the account the payment comes from instead.
 
 ---
 

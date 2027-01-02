@@ -106,7 +106,7 @@ Click **+ New Rule**. One form creates the rules for several deductions of one p
 | **Reset date** | The day each year the count starts again, usually the first day of the year. A new rule starts on the next 1 January |
 | **Deduction category** | One of the bill's deduction lines. Only the bill's own deduction lines are offered, and not those that already have a rule |
 | **Yearly maximum** | The most this category collects in one year, in the bill's currency |
-| **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque") |
+| **Expected per paycheque** | Shown only when the bill's line for the category is zero: what a paycheque usually deducts once it does. When the bill has a line, the form shows it instead ("The bill's line deducts ... per paycheque"). Two or more lines in the same category are added together |
 
 **+ Add another category** adds a row for the next deduction of the same bill, and the button beside a row removes it. All the rows are saved together or not at all.
 
@@ -137,7 +137,11 @@ A rule never changes a transaction that is already posted: it only shapes the ne
 The same reduction shows wherever Monize looks ahead:
 
 - The [Cash Flow Forecast](bills-and-deposits.md#cash-flow-forecast) on the Bills & Deposits page and the dashboard projects each future paycheque with the reduced deduction, the larger net pay that follows, and the full deduction again after the reset date.
+- The bills list and the dashboard show the next paycheque's amount with the same reductions, and the projected balance and 90-day forecast on an account's page, the calendar, budgets and bill reminders use them too.
 - Editing one occurrence of the paycheque (see [Overriding Individual Occurrences](bills-and-deposits.md#overriding-individual-occurrences)) opens it with the lines as the posting will cap them.
+
+> [!TIP]
+> If you set a deduction line to zero when its maximum was reached, set it back to the new amount before the first paycheque after the reset. The forecast already expects the deduction, but posting never raises a line, so the paycheque would post without it.
 
 ### Year to Date and Previous Periods
 

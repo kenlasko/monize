@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Biaya dan pajak investasi",
         "scheduledInvestmentCharges": "Biaya dan pajak investasi terjadwal",
         "securitySplits": "Entri riwayat pemecahan",
+        "termDeposits": "Ketentuan GIC dan deposito berjangka",
         "deletedTransactions": "Transaksi yang dihapus",
         "kmySyncFiles": "File KMyMoney yang disinkronkan",
         "kmySyncEntities": "Tautan sinkronisasi KMyMoney",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Tidak ada rekening bank yang ditautkan: tidak ada yang nomornya cocok dengan salah satu akun Anda.",
       "matchFailed": "Rekening bank tidak dapat dicocokkan",
-      "syncAllNeedsPreview": "Sinkronkan semua menunggu sampai impor pertama setiap akun yang baru ditautkan dikonfirmasi. Gunakan Sinkronkan sekarang pada akun itu untuk melihat pratinjau.",
+      "syncAllNeedsPreview": "Sinkronkan semua menunggu sampai impor pertama setiap akun dikonfirmasi, termasuk riwayat yang tersisa. Gunakan Sinkronkan sekarang pada akun itu untuk melihat pratinjau.",
       "notifySuccess": "Beri tahu setelah sinkronisasi harian",
       "notifySuccessOptions": {
         "always": "Setelah setiap sinkronisasi",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Akun dibuat dan ditautkan",
       "createdLinkFailed": "Akun dibuat, tetapi tidak dapat ditautkan",
-      "preview": "Pratinjau",
+      "downloadedTransactions": "Transaksi yang diunduh",
       "firstSyncPreview": "Impor pertama dikonfirmasi dari pratinjau transaksi.",
-      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat menunggu keputusan Anda di pratinjau.}}"
+      "needsReview": "Perlu ditinjau: {count, number}",
+      "review": "Tinjau"
     },
     "link": {
       "title": "Tautkan ke {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Buka pratinjau untuk {accounts} dan konfirmasikan impor pertama",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat menunggu keputusan Anda di pratinjau}}",
+      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat perlu ditinjau}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Diunduh dari SimpleFIN pada {time}.",
         "reused": "Menampilkan data yang diunduh dari SimpleFIN pada {time}; tidak ada yang diunduh ulang. Transaksi yang dibukukan bank sejak saat itu tidak tercantum. Mengunduh ulang menggunakan salah satu permintaan harian SimpleFIN.",
+        "coversFrom": "Unduhan ini dimulai pada {date}. Transaksi yang menunggu keputusan Anda dan tidak ada di dalamnya ditampilkan seperti terakhir kali disimpan, dan tidak ada transaksi lain sebelum tanggal itu yang tercantum. Unduh ulang untuk membacanya dari bank.",
         "again": "Unduh ulang"
       },
       "historyBatch": "Kelompok riwayat: {from} hingga {to}.",
       "historyBatchRemaining": "Kelompok riwayat: {from} hingga {to}. Masih ada riwayat lainnya. Setelah impor ini, buka pratinjau kelompok berikutnya.",
+      "unsaved": {
+        "removalPending": "Menyimpan tidak menghapus pengecualian yang dicentang untuk dihapus. Batalkan lalu gunakan \"Hapus dari pengecualian\", atau buang perubahan.",
+        "notReady": "Pratinjau masih dibaca atau diubah, jadi belum ada yang dapat disimpan.",
+        "readFailed": "Pratinjau tidak dapat dibaca ulang, jadi tidak ada yang dapat disimpan. Batalkan lalu coba lagi, atau buang perubahan."
+      },
       "applyDecisions": "Terapkan keputusan",
       "duplicates": {
+        "mergeAll": "Gabungkan semua yang sama persis",
+        "mergeAllDone": "{set, plural, =0 {Gabungkan tidak dipilih untuk kemungkinan duplikat mana pun.} other {Gabungkan dipilih untuk # kemungkinan duplikat. Tidak ada yang disimpan sampai Anda mengonfirmasi.}}{blocked, plural, =0 {} other { # tidak dapat digabungkan: transaksinya sudah direkonsiliasi.}}",
         "intro": "Transaksi ini mirip dengan transaksi yang sudah ada di akun. Tidak ada yang disimpan untuk transaksi ini sampai Anda memutuskan apa yang dilakukan dengan masing-masing.",
         "summary": "Kemungkinan duplikat: {later} ditunda, {merge} digabungkan, {keep} dipertahankan, {replace} diganti, {import} diimpor, {except} ditambahkan ke pengecualian"
+      },
+      "review": {
+        "title": "Tinjau transaksi untuk {account}",
+        "description": "Transaksi ini menunggu keputusan Anda. Tidak ada yang ditulis sampai Anda mengonfirmasi.",
+        "loadFailed": "Tidak dapat membaca transaksi yang perlu ditinjau",
+        "planChanged": "Data bank berubah sejak peninjauan ini dibuka, sehingga tidak ada yang ditulis. Data dibaca ulang: periksa dan konfirmasi sekali lagi.",
+        "empty": "Tidak ada transaksi yang menunggu dalam data yang dibaca dari bank.",
+        "others": "{count, plural, other {# transaksi baru lainnya tidak memerlukan keputusan dan diimpor saat Anda mengonfirmasi.}}",
+        "notListed": "{count, plural, other {# transaksi yang menunggu tidak lagi tercantum di bank. Mengonfirmasi akan mengeluarkannya dari peninjauan.}}",
+        "later": "{count, plural, other {# transaksi lain yang menunggu tidak ada dalam data yang dibaca di sini. Transaksi itu tetap dalam peninjauan dan ditampilkan setelah yang ada di sini diputuskan.}}"
+      },
+      "match": {
+        "find": "Cari kecocokan",
+        "findFor": "Cari kecocokan untuk {payee}",
+        "title": "Cari kecocokan",
+        "description": "Pilih transaksi di akun Anda yang sesuai dengan transaksi bank ini. Gabungkan mempertahankan penerima, kategori, dan memo Anda serta mengambil tanggal, referensi, dan status Kliring dari bank; Simpan milik saya membiarkan milik Anda apa adanya. Dalam kedua kasus, transaksi bank tidak diimpor. Transaksi yang sudah dicocokkan dengan transaksi bank tidak ditampilkan.",
+        "bankRow": "Transaksi bank",
+        "search": "Cari transaksi dari tanggal mana pun",
+        "listLabel": "Transaksi yang dapat Anda cocokkan",
+        "window": "Dari {from} hingga {to}, jumlah terdekat lebih dulu. Lakukan pencarian untuk melihat semua tanggal.",
+        "everyDate": "Semua tanggal, jumlah terdekat lebih dulu.",
+        "empty": "Tidak ada yang dapat dicocokkan dari {from} hingga {to}",
+        "emptyHelp": "Lakukan pencarian untuk melihat semua tanggal. Transaksi yang sudah dicocokkan dengan transaksi bank tidak ditampilkan.",
+        "emptySearch": "Tidak ada transaksi yang cocok dengan pencarian ini",
+        "loadFailed": "Gagal memuat transaksi",
+        "tryAgain": "Coba lagi",
+        "previousPage": "Sebelumnya",
+        "nextPage": "Berikutnya",
+        "cancel": "Batal",
+        "keep": "Simpan milik saya",
+        "merge": "Gabungkan",
+        "amountDiffers": "Jumlah dari bank {bank} dan milik Anda {own}, selisih {difference}. Jumlah milik Anda tetap seperti semula.",
+        "movesLater": "Gabungkan memindahkan transaksi Anda dari {from} ke {to}, {days, plural, other {# hari}} lebih lambat.",
+        "movesEarlier": "Gabungkan memindahkan transaksi Anda dari {from} ke {to}, {days, plural, other {# hari}} lebih awal.",
+        "dateStays": "Transaksi Anda adalah transfer atau transaksi terbagi, jadi Gabungkan membiarkan tanggalnya tetap {from}. Tanggal dari bank {to}.",
+        "onlyKeepReconciled": "Transaksi Anda sudah direkonsiliasi, jadi tidak dapat digabungkan, hanya dapat disimpan.",
+        "onlyKeepShared": "Transaksi Anda dicatat di Pengeluaran bersama, jadi tidak dapat digabungkan di sini, hanya dapat disimpan.",
+        "pickedHeading": "Anda mencocokkannya dengan transaksi ini",
+        "findAnother": "Cari kecocokan lain",
+        "remove": "Hapus kecocokan",
+        "stale": "Kecocokan ini tidak berlaku lagi: transaksi Anda atau transaksi bank berubah sejak Anda memilihnya. Tidak ada yang disimpan untuk baris ini sampai Anda mencari kecocokan lagi atau menghapusnya.",
+        "taken": "Anda mencocokkan transaksi ini dengan transaksi bank lain. Yang ini masih dapat diimpor, ditambahkan ke pengecualian, atau dicocokkan dengan transaksi lain.",
+        "summary": "Dicocokkan secara manual: {merge} digabungkan, {keep} disimpan, {again} perlu dicocokkan lagi"
+      }
+    },
+    "downloads": {
+      "title": "Transaksi yang diunduh untuk {account}",
+      "description": "Isi unduhan terakhir dari bank dan apa yang terjadi pada setiap transaksi. Membuka daftar ini tidak mengubah apa pun dan tidak menghubungi bank.",
+      "loading": "Memuat unduhan terakhir...",
+      "loadFailed": "Transaksi yang diunduh tidak dapat dimuat",
+      "downloadedAt": "Diunduh pada {time}, untuk tanggal {from} sampai {to}.",
+      "pending": "{count, plural, other {# transaksi masih tertunda di bank. Transaksi itu dicantumkan setelah dibukukan oleh bank.}}",
+      "noneBooked": "Tidak ada transaksi yang sudah dibukukan dalam unduhan ini.",
+      "filterAll": "Semua",
+      "outcome": {
+        "imported": "Diimpor",
+        "merged": "Digabungkan",
+        "kept": "Yang ada dipertahankan",
+        "replaced": "Yang ada diganti",
+        "in_monize": "Sudah ada di Monize",
+        "excluded": "Pengecualian",
+        "waiting": "Menunggu keputusan Anda",
+        "not_imported": "Belum diimpor",
+        "refused": "Ditolak",
+        "before_cutoff": "Sebelum tanggal mulai"
+      },
+      "transactionDeleted": "Transaksinya telah dihapus di Monize, meskipun penghapusan itu kemudian dibatalkan. Tidak ada sinkronisasi yang mengimpornya lagi.",
+      "notImportedHint": "Sinkronisasi berikutnya mengimpornya, atau bertanya dahulu kepada Anda jika mirip dengan transaksi yang sudah ada di akun.",
+      "notImportedFirstHint": "Anda memutuskannya di pratinjau impor pertama.",
+      "removeException": "Hapus dari pengecualian",
+      "removeExceptionOf": "Hapus {payee} dari pengecualian",
+      "removed": "Dihapus dari pengecualian.",
+      "removedWaiting": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: buka Tinjau pada akun.",
+      "removedWaitingInactive": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: perbarui persetujuan, lalu buka Tinjau pada akun.",
+      "removedWaitingFirst": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: konfirmasikan impor pertama, lalu buka Tinjau pada akun.",
+      "empty": {
+        "none": "Belum ada unduhan yang disimpan untuk akun ini",
+        "unreadable": "Unduhan terakhir tidak dapat dibaca",
+        "noneHelp": "Pilih Sinkronkan sekarang: apa yang dikirim bank lalu dicantumkan di sini. Unduhan sebelum Monize menyimpan daftar ini tidak termasuk.",
+        "noneHelpInactive": "Perbarui persetujuan, lalu pilih Sinkronkan sekarang: apa yang dikirim bank lalu dicantumkan di sini.",
+        "unreadableHelp": "Unduhan ini disimpan dengan kunci enkripsi lain. Pilih Sinkronkan sekarang untuk menggantinya dengan unduhan baru.",
+        "unreadableHelpInactive": "Unduhan ini disimpan dengan kunci enkripsi lain. Perbarui persetujuan, lalu pilih Sinkronkan sekarang untuk menggantinya dengan unduhan baru."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Lanjutkan sinkronisasi",
       "lastKnownConnected": "SimpleFIN terhubung saat pemeriksaan terakhir yang berhasil."
+    },
+    "decisions": {
+      "title": "Keputusan yang diusulkan asisten",
+      "description": "Usulan asisten AI untuk kemungkinan duplikat yang Anda setujui, terbaru lebih dulu. Batalkan mengembalikan tanggal, referensi, dan status lama transaksi Anda, dan transaksi bank kembali menunggu keputusan.",
+      "empty": "Belum ada. Asisten AI dapat mengusulkan apa yang dilakukan dengan kemungkinan duplikat; usulannya menunggu di kotak masuk peninjauan AI sampai Anda menyetujuinya.",
+      "openInbox": "Buka kotak masuk peninjauan AI",
+      "loading": "Memuat keputusan...",
+      "loadFailed": "Keputusan tidak dapat dimuat",
+      "retry": "Coba lagi",
+      "noPayee": "Tanpa penerima",
+      "bankRow": "{account}, tanggal bank {date}",
+      "by": "Disetujui {time}, diusulkan oleh {assistant}",
+      "byMonize": "Disetujui {time}, diusulkan oleh asisten AI di Monize",
+      "byUnnamed": "Disetujui {time}, diusulkan oleh koneksi tanpa nama",
+      "changed": {
+        "date": "Tanggal: {before} → {after}",
+        "reference": "Referensi: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "tidak ada",
+      "undoneAt": "Dibatalkan {time}",
+      "transactionDeleted": "Transaksi telah dihapus",
+      "viewTransaction": "Lihat transaksi",
+      "undo": "Batalkan",
+      "undoNamed": "Batalkan keputusan tentang {payee}",
+      "undoDialog": {
+        "title": "Batalkan keputusan ini?",
+        "merge": "Transaksi Anda mendapatkan kembali tanggal, referensi, dan status lamanya, dan transaksi bank kembali menunggu keputusan.",
+        "other": "Transaksi Anda tidak berubah. Transaksi bank kembali menunggu keputusan.",
+        "confirm": "Batalkan keputusan"
+      },
+      "undone": "Keputusan dibatalkan. Transaksi bank kembali menunggu keputusan.",
+      "undoneNotOffered": "Keputusan dibatalkan. Transaksi bank tidak akan ditawarkan lagi: bertanggal sebelum tanggal mulai, atau rekening banknya tidak lagi ditautkan.",
+      "undoFailed": "Keputusan tidak dapat dibatalkan"
+    },
+    "notificationLink": {
+      "reviewTitle": "Akun yang perlu ditinjau di {bank}",
+      "failedTitle": "Akun yang sinkronisasinya gagal di {bank}",
+      "show": "Tampilkan",
+      "notFound": "Tautan ini mengarah ke akun yang tidak ditautkan ke bank mana pun di sini.",
+      "nothingToReview": "Tidak ada lagi yang perlu ditinjau di sana.",
+      "noFailure": "Saat ini tidak ada akun bank tersebut yang sinkronisasinya gagal.",
+      "inactive": "Koneksi bank tidak aktif, jadi transaksinya tidak dapat ditinjau sekarang."
     }
   },
   "documents": {

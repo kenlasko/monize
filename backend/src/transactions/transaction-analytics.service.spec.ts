@@ -540,20 +540,33 @@ describe("TransactionAnalyticsService", () => {
 
   describe("getRegisterFilterOptions", () => {
     /**
-     * Three raw queries run in order: payees, the rows' own categories, then
-     * the split lines' categories. Each `getRawMany` answer is consumed by the
+     * Four raw queries run in order: payees, the rows' own categories, the
+     * split lines' categories, then the original currencies. Each `getRawMany` answer is consumed by the
      * next call, so a case describes the register in that order.
      */
     const answerWith = (
       payees: { id: string; name: string }[],
       ownCategoryIds: string[],
       splitCategoryIds: string[] = [],
+      currencyCodes: string[] = [],
     ) => {
       mockQueryBuilder.getRawMany
         .mockResolvedValueOnce(payees)
         .mockResolvedValueOnce(ownCategoryIds.map((id) => ({ id })))
-        .mockResolvedValueOnce(splitCategoryIds.map((id) => ({ id })));
+        .mockResolvedValueOnce(splitCategoryIds.map((id) => ({ id })))
+        .mockResolvedValueOnce(currencyCodes.map((code) => ({ code })));
     };
+
+    it("offers the currencies some row was paid in other than its account's", async () => {
+      answerWith([], [], [], ["EUR", "USD"]);
+
+      const result = await service.getRegisterFilterOptions(userId, {});
+
+      expect(result.originalCurrencyCodes).toEqual(["EUR", "USD"]);
+      expect(mockQueryBuilder.andWhere).toHaveBeenCalledWith(
+        "transaction.originalCurrencyCode IS NOT NULL",
+      );
+    });
 
     it("offers the payees the rows actually use", async () => {
       answerWith([{ id: "payee-1", name: "Payroll" }], []);

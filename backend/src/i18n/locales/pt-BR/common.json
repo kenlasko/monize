@@ -2,8 +2,8 @@
   "ok": "OK",
   "sharedAccountLabel": "Conta compartilhada",
   "accountSuffix": {
-    "cash": "Dinheiro",
-    "brokerage": "Corretagem"
+    "cash": "Caixa",
+    "brokerage": "Conta de investimento"
   },
   "oauthConsent": {
     "destinationLabel": "Se você permitir o acesso, o Monize enviará a autorização para:",
@@ -16,16 +16,16 @@
     "headingDevice": "Um aplicativo neste dispositivo quer acessar sua conta do Monize",
     "headingApp": "Um aplicativo que abre links {{ scheme }} quer acessar sua conta do Monize",
     "headingUnknown": "Um aplicativo não identificado quer acessar sua conta do Monize",
-    "selfNamed": "Ele se chama “{{ name }}”. O Monize não verificou esse nome."
+    "selfNamed": "O aplicativo se identifica como “{{ name }}”. O Monize não verificou esse nome."
   },
   "import": {
-    "voidedTransactionNote": "Anulada na origem; o valor original foi omitido da exportação e importado como zero."
+    "voidedTransactionNote": "Cancelada na origem. O valor original foi omitido na exportação e importado como zero."
   },
   "aiQuery": {
     "cutoff": {
       "iterations": "Atingi o número máximo de etapas de análise para esta pergunta, então esta resposta se baseia nos dados que coletei antes de parar.",
       "toolCalls": "Atingi o número máximo de consultas de dados para esta pergunta, então esta resposta se baseia nos dados que coletei antes de parar.",
-      "tokens": "Atingi o orçamento máximo de análise para esta pergunta, então esta resposta se baseia nos dados que coletei antes de parar.",
+      "tokens": "Atingi o limite de análise para esta pergunta, por isso a resposta se baseia nos dados que coletei antes de parar.",
       "timeout": "Esta pergunta levou mais tempo do que o disponível, então esta resposta se baseia nos dados que coletei antes de parar.",
       "stalled": "Continuei dizendo que seguiria trabalhando em vez de concluir, então esta resposta se baseia nos dados que coletei antes de parar."
     },
@@ -36,11 +36,11 @@
       "cardPayment": "Pagamento com cartão",
       "transferIn": "Transferência recebida",
       "transferOut": "Transferência enviada",
-      "mobilePayment": "Pagamento móvel",
-      "cashWithdrawal": "Saque em dinheiro",
-      "cashWithdrawalBlik": "Saque em dinheiro (BLIK)",
-      "mobilePaymentRefund": "Estorno de pagamento móvel",
-      "standingOrder": "Ordem permanente",
+      "mobilePayment": "Pagamento pelo celular",
+      "cashWithdrawal": "Saque",
+      "cashWithdrawalBlik": "Saque (BLIK)",
+      "mobilePaymentRefund": "Estorno de pagamento pelo celular",
+      "standingOrder": "Ordem de transferência recorrente",
       "cashback": "Cashback",
       "loanRepayment": "Pagamento de empréstimo",
       "creditCardRepayment": "Pagamento de cartão de crédito"

@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Commissioni e imposte sugli investimenti",
         "scheduledInvestmentCharges": "Commissioni e imposte sugli investimenti pianificati",
         "securitySplits": "Voci dello storico dei frazionamenti",
+        "termDeposits": "Condizioni di GIC e depositi vincolati",
         "deletedTransactions": "Transazioni eliminate",
         "kmySyncFiles": "File KMyMoney sincronizzati",
         "kmySyncEntities": "Collegamenti di sincronizzazione KMyMoney",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nessun conto bancario è stato collegato: nessuno ha un numero di conto che corrisponda a uno dei tuoi conti.",
       "matchFailed": "Non è stato possibile abbinare i conti bancari",
-      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto appena collegato sia confermata. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
+      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto sia confermata, compreso lo storico rimanente. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
       "notifySuccess": "Notifica dopo la sincronizzazione giornaliera",
       "notifySuccessOptions": {
         "always": "Dopo ogni sincronizzazione",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Conto creato e collegato",
       "createdLinkFailed": "Il conto è stato creato ma non è stato possibile collegarlo",
-      "preview": "Anteprima",
+      "downloadedTransactions": "Transazioni scaricate",
       "firstSyncPreview": "La prima importazione viene confermata da un'anteprima delle transazioni.",
-      "heldDuplicates": "{count, plural, one {# possibile duplicato attende la tua decisione nell'anteprima.} many {# di possibili duplicati attendono la tua decisione nell'anteprima.} other {# possibili duplicati attendono la tua decisione nell'anteprima.}}"
+      "needsReview": "Da rivedere: {count, number}",
+      "review": "Rivedi"
     },
     "link": {
       "title": "Collega a {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Apri l'anteprima di {accounts} e conferma la prima importazione",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# possibile duplicato attende la tua decisione nell'anteprima} many {# di possibili duplicati attendono la tua decisione nell'anteprima} other {# possibili duplicati attendono la tua decisione nell'anteprima}}",
+      "heldDuplicates": "{count, plural, one {# possibile duplicato da rivedere} many {# di possibili duplicati da rivedere} other {# possibili duplicati da rivedere}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Scaricato da SimpleFIN il {time}.",
         "reused": "Viene mostrato ciò che è stato scaricato da SimpleFIN il {time}; non è stato scaricato nulla di nuovo. Le transazioni registrate dalla banca da allora non sono elencate. Scaricare di nuovo usa una delle richieste giornaliere di SimpleFIN.",
+        "coversFrom": "Questo download inizia il {date}. Le transazioni che attendono la tua decisione e che non contiene sono mostrate come sono state salvate l'ultima volta, e nessun'altra transazione precedente a quella data è elencata. Scarica di nuovo per leggerle dalla banca.",
         "again": "Scarica di nuovo"
       },
       "historyBatch": "Lotto dello storico: dal {from} al {to}.",
       "historyBatchRemaining": "Lotto dello storico: dal {from} al {to}. Rimane altro storico. Dopo questa importazione, apri l’anteprima del lotto successivo.",
+      "unsaved": {
+        "removalPending": "Salvando non si rimuovono le eccezioni selezionate per la rimozione. Annulla e usa «Rimuovi dalle eccezioni», oppure ignora le modifiche.",
+        "notReady": "L’anteprima è ancora in lettura o in modifica, quindi non si può ancora salvare nulla.",
+        "readFailed": "Non è stato possibile rileggere l’anteprima, quindi non si può salvare nulla. Annulla e riprova, oppure ignora le modifiche."
+      },
       "applyDecisions": "Applica decisioni",
       "duplicates": {
+        "mergeAll": "Unisci tutte le corrispondenze esatte",
+        "mergeAllDone": "{set, plural, =0 {Unisci non è stato scelto per nessun possibile duplicato.} one {Unisci è stato scelto per # possibile duplicato. Non viene salvato nulla finché non confermi.} other {Unisci è stato scelto per # possibili duplicati. Non viene salvato nulla finché non confermi.}}{blocked, plural, =0 {} one { # non può essere unito: la sua transazione è riconciliata.} other { # non possono essere uniti: le loro transazioni sono riconciliate.}}",
         "intro": "Queste transazioni sembrano altre già presenti nel conto. Non viene salvato nulla per loro finché non decidi cosa fare con ciascuna.",
         "summary": "Possibili duplicati: {later} rimandati, {merge} uniti, {keep} mantenuti, {replace} sostituiti, {import} importati, {except} aggiunti alle eccezioni"
+      },
+      "review": {
+        "title": "Rivedi le transazioni di {account}",
+        "description": "Queste transazioni attendono una tua decisione. Non viene scritto nulla finché non confermi.",
+        "loadFailed": "Impossibile leggere le transazioni da rivedere",
+        "planChanged": "I dati della banca sono cambiati da quando è stata aperta questa revisione, quindi non è stato scritto nulla. Sono stati riletti: controllali e conferma di nuovo.",
+        "empty": "Nessuna delle transazioni in attesa è presente in ciò che è stato letto dalla banca.",
+        "others": "{count, plural, one {# altra nuova transazione non richiede una decisione e viene importata quando confermi.} many {# altre nuove transazioni non richiedono una decisione e vengono importate quando confermi.} other {# altre nuove transazioni non richiedono una decisione e vengono importate quando confermi.}}",
+        "notListed": "{count, plural, one {# transazione in attesa non è più elencata dalla banca. Confermando, esce dalla revisione.} many {# transazioni in attesa non sono più elencate dalla banca. Confermando, escono dalla revisione.} other {# transazioni in attesa non sono più elencate dalla banca. Confermando, escono dalla revisione.}}",
+        "later": "{count, plural, one {# altra transazione in attesa non è presente in ciò che è stato letto qui. Resta nella revisione e viene mostrata quando quelle presenti qui sono decise.} many {# altre transazioni in attesa non sono presenti in ciò che è stato letto qui. Restano nella revisione e vengono mostrate quando quelle presenti qui sono decise.} other {# altre transazioni in attesa non sono presenti in ciò che è stato letto qui. Restano nella revisione e vengono mostrate quando quelle presenti qui sono decise.}}"
+      },
+      "match": {
+        "find": "Trova corrispondenza",
+        "findFor": "Trova una corrispondenza per {payee}",
+        "title": "Trova corrispondenza",
+        "description": "Scegli la transazione del tuo conto a cui appartiene questa transazione della banca. Unisci mantiene beneficiario, categoria e memo tuoi e prende data, riferimento e stato Compensata dalla banca; Mantieni la mia lascia la tua com'è. In entrambi i casi quella della banca non viene importata. Le transazioni già abbinate a una transazione della banca non sono elencate.",
+        "bankRow": "Transazione della banca",
+        "search": "Cerca transazioni di qualsiasi data",
+        "listLabel": "Transazioni che puoi abbinare",
+        "window": "Dal {from} al {to}, prima l'importo più vicino. Cerca per vedere tutte le date.",
+        "everyDate": "Tutte le date, prima l'importo più vicino.",
+        "empty": "Niente da abbinare dal {from} al {to}",
+        "emptyHelp": "Cerca per vedere tutte le date. Le transazioni già abbinate a una transazione della banca non sono elencate.",
+        "emptySearch": "Nessuna transazione corrisponde a questa ricerca",
+        "loadFailed": "Impossibile caricare le transazioni",
+        "tryAgain": "Riprova",
+        "previousPage": "Precedente",
+        "nextPage": "Successiva",
+        "cancel": "Annulla",
+        "keep": "Mantieni la mia",
+        "merge": "Unisci",
+        "amountDiffers": "L'importo della banca è {bank} e il tuo è {own}, una differenza di {difference}. Il tuo importo resta com'è.",
+        "movesLater": "Unisci sposta la tua transazione dal {from} al {to}, {days, plural, one {# giorno} other {# giorni}} dopo.",
+        "movesEarlier": "Unisci sposta la tua transazione dal {from} al {to}, {days, plural, one {# giorno} other {# giorni}} prima.",
+        "dateStays": "La tua transazione è un trasferimento o una suddivisione, quindi Unisci lascia la sua data al {from}. La data della banca è {to}.",
+        "onlyKeepReconciled": "La tua transazione è riconciliata, quindi non può essere unita, solo mantenuta.",
+        "onlyKeepShared": "La tua transazione è registrata in Spese condivise, quindi qui non può essere unita, solo mantenuta.",
+        "pickedHeading": "L'hai abbinata a questa transazione",
+        "findAnother": "Trova un'altra corrispondenza",
+        "remove": "Rimuovi corrispondenza",
+        "stale": "Questa corrispondenza non è più valida: la tua transazione o quella della banca è cambiata da quando l'hai scelta. Per questa riga non viene salvato nulla finché non trovi di nuovo una corrispondenza o la rimuovi.",
+        "taken": "Hai abbinato questa transazione a un'altra transazione della banca. Questa può ancora essere importata, aggiunta alle eccezioni o abbinata a una transazione diversa.",
+        "summary": "Abbinate a mano: {merge} unite, {keep} mantenute, {again} da abbinare di nuovo"
+      }
+    },
+    "downloads": {
+      "title": "Transazioni scaricate per {account}",
+      "description": "Che cosa conteneva l'ultimo download dalla banca e che cosa è successo a ogni transazione. Aprire questo elenco non cambia nulla e non interroga la banca.",
+      "loading": "Caricamento dell'ultimo download...",
+      "loadFailed": "Impossibile caricare le transazioni scaricate",
+      "downloadedAt": "Scaricato: {time}, per le date dal {from} al {to}.",
+      "pending": "{count, plural, one {# transazione era ancora in sospeso presso la banca. Viene elencata quando la banca la contabilizza.} many {# transazioni erano ancora in sospeso presso la banca. Vengono elencate quando la banca le contabilizza.} other {# transazioni erano ancora in sospeso presso la banca. Vengono elencate quando la banca le contabilizza.}}",
+      "noneBooked": "Nessuna transazione contabilizzata in questo download.",
+      "filterAll": "Tutte",
+      "outcome": {
+        "imported": "Importata",
+        "merged": "Unita",
+        "kept": "Esistente mantenuta",
+        "replaced": "Esistente sostituita",
+        "in_monize": "Già in Monize",
+        "excluded": "Eccezione",
+        "waiting": "In attesa di una tua decisione",
+        "not_imported": "Non ancora importata",
+        "refused": "Rifiutata",
+        "before_cutoff": "Prima della data di inizio"
+      },
+      "transactionDeleted": "La sua transazione è stata eliminata in Monize, anche se l'eliminazione è stata poi annullata. Nessuna sincronizzazione la importa di nuovo.",
+      "notImportedHint": "La prossima sincronizzazione la importa, oppure ti chiede prima se somiglia a una transazione già presente nel conto.",
+      "notImportedFirstHint": "Decidi nell'anteprima della prima importazione.",
+      "removeException": "Rimuovi dalle eccezioni",
+      "removeExceptionOf": "Rimuovi {payee} dalle eccezioni",
+      "removed": "Rimossa dalle eccezioni.",
+      "removedWaiting": "Rimossa dalle eccezioni. Ora attende una tua decisione: apri Rivedi sul conto.",
+      "removedWaitingInactive": "Rimossa dalle eccezioni. Ora attende una tua decisione: rinnova il consenso, poi apri Rivedi sul conto.",
+      "removedWaitingFirst": "Rimossa dalle eccezioni. Ora attende una tua decisione: conferma la prima importazione, poi apri Rivedi sul conto.",
+      "empty": {
+        "none": "Nessun download è ancora conservato per questo conto",
+        "unreadable": "Impossibile leggere l'ultimo download",
+        "noneHelp": "Scegli Sincronizza ora: ciò che la banca invia viene poi elencato qui. I download precedenti a quando Monize ha iniziato a conservare questo elenco non sono inclusi.",
+        "noneHelpInactive": "Rinnova il consenso, poi scegli Sincronizza ora: ciò che la banca invia viene poi elencato qui.",
+        "unreadableHelp": "È stato salvato con un'altra chiave di crittografia. Scegli Sincronizza ora per sostituirlo con un nuovo download.",
+        "unreadableHelpInactive": "È stato salvato con un'altra chiave di crittografia. Rinnova il consenso, poi scegli Sincronizza ora per sostituirlo con un nuovo download."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Riprendi sincronizzazione",
       "lastKnownConnected": "SimpleFIN era connesso all’ultima verifica riuscita."
+    },
+    "decisions": {
+      "title": "Decisioni proposte da un assistente",
+      "description": "Ciò che un assistente IA ha proposto per possibili duplicati e tu hai approvato, dal più recente. Annulla ridà alla tua transazione la data, il riferimento e lo stato di prima, e la transazione della banca attende di nuovo una decisione.",
+      "empty": "Ancora niente. Un assistente IA può proporre che cosa fare dei possibili duplicati; le sue proposte attendono nella posta di revisione IA finché non le approvi.",
+      "openInbox": "Apri la posta di revisione IA",
+      "loading": "Caricamento delle decisioni...",
+      "loadFailed": "Impossibile caricare le decisioni",
+      "retry": "Riprova",
+      "noPayee": "Nessun beneficiario",
+      "bankRow": "{account}, data della banca {date}",
+      "by": "Approvato {time}, proposto da {assistant}",
+      "byMonize": "Approvato {time}, proposto dall'assistente IA di Monize",
+      "byUnnamed": "Approvato {time}, proposto da una connessione senza nome",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Riferimento: {before} → {after}",
+        "status": "Stato: {before} → {after}"
+      },
+      "noReference": "nessuna",
+      "undoneAt": "Annullato {time}",
+      "transactionDeleted": "La transazione è stata eliminata",
+      "viewTransaction": "Visualizza transazione",
+      "undo": "Annulla",
+      "undoNamed": "Annulla la decisione su {payee}",
+      "undoDialog": {
+        "title": "Annullare questa decisione?",
+        "merge": "La tua transazione riottiene la data, il riferimento e lo stato di prima, e la transazione della banca attende di nuovo una decisione.",
+        "other": "La tua transazione non cambia. La transazione della banca attende di nuovo una decisione.",
+        "confirm": "Annulla la decisione"
+      },
+      "undone": "La decisione è stata annullata. La transazione della banca attende di nuovo una decisione.",
+      "undoneNotOffered": "La decisione è stata annullata. La transazione della banca non verrà più proposta: precede la data di inizio, o il suo conto bancario non è più collegato.",
+      "undoFailed": "Impossibile annullare la decisione"
+    },
+    "notificationLink": {
+      "reviewTitle": "Conti da rivedere presso {bank}",
+      "failedTitle": "Conti con sincronizzazione non riuscita presso {bank}",
+      "show": "Mostra",
+      "notFound": "Il link indica un conto che qui non è collegato a nessuna banca.",
+      "nothingToReview": "Lì non c’è più nulla da rivedere.",
+      "noFailure": "Al momento nessun conto di quella banca ha una sincronizzazione non riuscita.",
+      "inactive": "Il collegamento con la banca non è attivo, quindi le sue transazioni non possono essere riviste ora."
     }
   },
   "documents": {

@@ -1048,7 +1048,7 @@ describe('TransactionForm, Money inline line', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: value }));
       expect(within(field).getByRole('button')).toHaveTextContent(value);
     }
-    expect(within(line()).getByRole('button', { name: 'Tags' })).toHaveTextContent('Select tags...');
+    expect(within(line()).getByRole('button', { name: /^Tags:/ })).toHaveTextContent('Select tags...');
   });
 
   it("hides the reader's tag key fields on a joint account's line", async () => {

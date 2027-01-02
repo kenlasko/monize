@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Chỉ có thể đặt điều khoản tiền gửi cho chứng khoán thuộc loại \"GIC / Tiền gửi có kỳ hạn\".",
+    "maturityNotAfterIssue": "Ngày đáo hạn phải sau ngày phát hành.",
+    "paymentDayAtMaturity": "Ngày trả lãi chỉ áp dụng khi lãi được trả trong kỳ hạn. Hãy xóa ngày trả lãi hoặc chọn tần suất trả lãi.",
+    "previousNotFound": "Không tìm thấy khoản tiền gửi được khoản này gia hạn.",
+    "previousLoops": "Một khoản tiền gửi không thể gia hạn chính nó hoặc một khoản có sau nó."
+  },
   "params": {
     "mustBeCalendarDate": "Giá trị của \"{{ param }}\" phải là ngày theo định dạng YYYY-MM-DD",
     "requiredCalendarDate": "Cần có giá trị cho \"{{ param }}\", dưới dạng ngày theo định dạng YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Giao dịch chuyển khoản {{ amount }} từ \"{{ from }}\" đến \"{{ to }}\" ngày {{ date }} chưa được nhập: không thể khớp với một trong các giao dịch chuyển khoản đã ghi giữa hai tài khoản này trong ngày đó. Hãy sửa số tiền của giao dịch tương ứng, hoặc nhập thủ công nếu đây là một giao dịch chuyển khoản riêng.",
     "duplicatesChanged": "Các giao dịch có thể trùng lặp đã thay đổi kể từ khi được kiểm tra. Chưa có gì được nhập; hãy kiểm tra lại.",
     "duplicateDecisionRepeated": "Mỗi dòng của tệp chỉ có thể có một quyết định về giao dịch có thể trùng lặp của nó.",
+    "scheduledPostRepeated": "Một dòng của tệp chỉ có thể thanh toán một giao dịch định kỳ.",
+    "scheduledPostOutOfOrder": "Giao dịch định kỳ ghi nhận các lần theo thứ tự. Hãy ghi nhận cả lần trước đó, hoặc để lại cả hai.",
+    "scheduledPostLines": "Các dòng chia không khớp với giao dịch định kỳ hoặc không cộng thành số tiền của ngân hàng. Chưa có gì được nhập.",
+    "scheduledEarlierNotPosted": "Không thể ghi nhận một lần trước đó của giao dịch định kỳ này, nên lần này cũng không được ghi nhận.",
+    "scheduledMatchesChanged": "Các giao dịch định kỳ đã thay đổi kể từ khi được kiểm tra. Chưa có gì được nhập; hãy kiểm tra lại.",
     "duplicateActionNotAllowed": "Không thể gộp hoặc thay thế giao dịch đã điều hoà, và không thể thay thế giao dịch chuyển khoản hoặc giao dịch chia nhỏ. Chưa có gì được nhập."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Lần này đã được ghi nhận.",
     "noOccurrencesLeft": "Lịch này không còn lần nào để ghi sổ hoặc bỏ qua.",
     "changedConcurrently": "Giao dịch định kỳ đã thay đổi trong khi thực hiện thao tác. Hãy tải lại và thử lại.",
+    "bankRowOverDeductionMaximum": "Một khoản khấu trừ của giao dịch định kỳ này đã đạt mức tối đa hằng năm. Hãy ghi nhận từ Hóa đơn & Tiền gửi.",
+    "whatIfSlotNotPending": "Lần thanh toán ngày {{ date }} không nằm trong các lần còn lại của lịch này",
+    "whatIfNeedsEditor": "Số tiền mới của \"{{ name }}\" phải được nhập trong trình chỉnh sửa riêng",
+    "whatIfNotYet": "Thay đổi này của \"{{ name }}\" chỉ có thể được lưu khi đến lượt lần thanh toán đó",
+    "whatIfContradiction": "Kế hoạch thay đổi cùng một lần thanh toán hai lần hoặc có một lịch chưa được xem lại",
+    "whatIfEmptyChange": "Thay đổi này không thay đổi gì",
     "fxPlainOnly": "Chỉ có thể dùng đơn vị tiền tệ khác trên giao tác theo lịch thông thường, không dùng được cho giao tác chia nhỏ, chuyển tiền hoặc đầu tư",
     "fxRateUnavailable": "Không có tỷ giá từ {{ from }} sang {{ to }} vào {{ date }}. Hãy nhập số tiền bằng {{ to }} để đăng.",
     "investmentActionRequired": "Hành động đầu tư là bắt buộc cho giao tác đầu tư theo lịch",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Chứng khoán này là chứng khoán cơ sở của quyền chọn {{ symbol }} nên không thể trở thành quyền chọn.",
     "strikePriceOutOfRange": "Giá thực hiện phải lớn hơn 0 và tối đa là {{ max }}.",
     "exercisedOptionTermsFixed": "Không thể thay đổi {{ field }} trên quyền chọn đã được thực hiện hoặc bị chỉ định, vì các giao dịch cổ phiếu của nó được tạo từ quyền chọn đó. Hãy xóa các lần thực hiện và bị chỉ định, thay đổi quyền chọn, rồi ghi nhận lại.",
+    "gicNotQuoted": "Tiền gửi có kỳ hạn không có giá thị trường nên không nhà cung cấp báo giá nào được hỏi giá. Giá được xác định từ các giao dịch, hoặc bạn có thể tự nhập.",
     "lookupQueryRequired": "Nhập mã chứng khoán hoặc tên chứng khoán để tra cứu.",
     "lookupNotFound": "Không tìm thấy chứng khoán nào khớp với \"{{ query }}\". Kiểm tra mã hoặc tên, hoặc chỉ định một sàn giao dịch.",
     "lookupAmbiguous": "\"{{ query }}\" khớp với nhiều chứng khoán: {{ list }}. Chạy lại và chỉ định một sàn giao dịch.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Một giao dịch đã chọn không phải là dòng mới trong dữ liệu của ngân hàng. Chưa có gì được nhập; hãy xem trước lại.",
     "selectionOverlap": "Một giao dịch không thể vừa được nhập vừa được thêm vào danh sách ngoại lệ.",
     "nothingToUpdate": "Hãy gửi autoSync, notifySuccess hoặc tagOperationType để thay đổi một kết nối ngân hàng.",
+    "waitingRowNotFound": "Không có giao dịch ngân hàng nào với ID {{ id }} đang chờ quyết định.",
+    "rowNotWaiting": "Giao dịch ngân hàng này không còn chờ quyết định. Không có gì bị thay đổi.",
+    "rowPairChanged": "Giao dịch của bạn hoặc của ngân hàng đã thay đổi kể từ khi được đề xuất. Không có gì bị thay đổi; hãy bỏ qua đề xuất và quyết định trong phần xem xét của tài khoản ngân hàng.",
+    "rowDecisionNotAllowed": "Không thể gộp giao dịch đã điều hoà. Hãy giữ nó, hoặc thêm giao dịch của ngân hàng vào ngoại lệ.",
+    "rowAlreadyProposed": "Một đề xuất cho giao dịch ngân hàng này đã chờ trong hộp thư xem xét của AI.",
+    "rowNoLongerPairs": "Giao dịch ngân hàng này không còn giống giao dịch nào bạn đã nhập. Hãy mở phần xem xét của tài khoản ngân hàng để quyết định.",
+    "decisionNotFound": "Không tìm thấy quyết định đồng bộ ngân hàng với ID {{ id }}",
+    "decisionAccountClosed": "Tài khoản đã đóng. Hãy mở lại trước; không có gì bị thay đổi.",
+    "decisionUndone": "Quyết định này đã được hoàn tác.",
+    "undoTransactionDeleted": "Giao dịch đã bị xóa nên không thể hoàn tác lần gộp này.",
+    "undoTransactionReconciled": "Giao dịch đã được điều hoà sau đó nên không thể hoàn tác lần gộp này. Hãy bỏ điều hoà trước.",
+    "undoTransactionChanged": "Giao dịch đã thay đổi sau đó: ngày, tham chiếu, trạng thái hoặc tài khoản, hoặc nó đã trở thành giao dịch chia nhỏ hay chuyển khoản. Không thể hoàn tác lần gộp này.",
+    "undoKeyReleased": "Quyết định này không còn hiệu lực: giao dịch của ngân hàng đã được đưa ra lại sau đó. Không có gì để hoàn tác.",
     "simplefinCredentialsMissing": "Kết nối SimpleFIN trước khi đồng bộ tài khoản.",
     "simplefinAccessInvalid": "SimpleFIN trả về URL truy cập không hợp lệ. Hãy tạo mã thiết lập mới trong SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Máy chủ này không thể lưu thông tin xác thực SimpleFIN. Hãy yêu cầu quản trị viên cấu hình ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Mỗi giao dịch chỉ có thể có một quyết định: nhập, thêm vào ngoại lệ, gộp, giữ của bạn hoặc thay thế của bạn.",
     "duplicateNeedsPreview": "Quyết định về một giao dịch có thể trùng lặp cần phần xem trước đã hiển thị nó. Chưa có gì được nhập; hãy xem trước lại.",
     "selectionNotDuplicate": "Một giao dịch được chọn để gộp, giữ hoặc thay thế không còn là giao dịch có thể trùng lặp nữa. Chưa có gì được nhập; hãy xem trước lại.",
-    "duplicateActionNotAllowed": "Không thể gộp hoặc thay thế giao dịch đã điều hoà, và không thể thay thế giao dịch chuyển khoản hoặc giao dịch chia nhỏ. Chưa có gì được nhập; hãy giữ nó hoặc nhập dòng của ngân hàng bên cạnh nó."
+    "duplicateActionNotAllowed": "Không thể gộp hoặc thay thế giao dịch đã điều hoà, và không thể thay thế giao dịch chuyển khoản hoặc giao dịch chia nhỏ. Chưa có gì được nhập; hãy giữ nó hoặc nhập dòng của ngân hàng bên cạnh nó.",
+    "exceptionNotInList": "Danh sách của lần tải xuống gần nhất đã thay đổi kể từ khi bạn mở. Không có gì bị bỏ; hãy kiểm tra lại danh sách.",
+    "transactionPickedTwice": "Một giao dịch của bạn được ghép với hai giao dịch ngân hàng. Chưa có gì được nhập; hãy chỉ ghép với một giao dịch.",
+    "handPickChanged": "Giao dịch bạn chọn đã bị thay đổi, xóa hoặc ghép kể từ khi bạn chọn. Chưa có gì được nhập; hãy tìm lại giao dịch khớp.",
+    "handPickNotMergeable": "Không thể gộp giao dịch đã điều hoà hoặc được ghi trong Chi phí chung. Chưa có gì được nhập; hãy giữ giao dịch của bạn."
   },
   "warranties": {
     "notFound": "Không tìm thấy bảo hành với ID {{ id }}",

@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "共同基金",
       "BOND": "債券",
+      "GIC": "GIC / 定期存款",
       "CASH": "現金"
     },
     "viewType": "證券類型",

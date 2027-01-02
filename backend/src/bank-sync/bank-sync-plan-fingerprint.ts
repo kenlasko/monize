@@ -1,7 +1,10 @@
 import { createHash } from "node:crypto";
 import type { EntityManager } from "typeorm";
 import { returnedRows } from "../common/db/query-result";
-import { BANK_SYNC_MONEY_DECIMALS } from "./bank-sync.constants";
+import {
+  BANK_SYNC_MONEY_DECIMALS,
+  type BankRowOutcome,
+} from "./bank-sync.constants";
 import type { PlannedBankRow } from "./bank-transaction-planner";
 
 /** The ledger row that already holds a planned row. */
@@ -14,7 +17,23 @@ export interface HeldLedgerRow {
   key: string;
   /** True for an exception (spec section 7b): added from the preview, no transaction. */
   excluded: boolean;
+  /**
+   * How the row came to be in Monize; null for an exception, and for a row from
+   * before it was recorded.
+   */
+  outcome: BankRowOutcome | null;
+  /** True when it was imported or linked and its transaction was deleted since. */
+  transactionDeleted: boolean;
 }
+
+/**
+ * What `findHeldRows` needs of a planned row, which the stored list of a
+ * download keeps too (`BankSyncDownloadsService`).
+ */
+export type KeyedBankRow = Pick<
+  PlannedBankRow,
+  "externalKey" | "legacyKeys" | "transactionDate"
+>;
 
 /**
  * The planned rows the Monize account's ledger already holds (INV-BANKSYNC-001),
@@ -40,7 +59,7 @@ export async function findHeldRows(
   m: EntityManager,
   userId: string,
   accountId: string,
-  planned: readonly PlannedBankRow[],
+  planned: readonly KeyedBankRow[],
 ): Promise<Map<string, HeldLedgerRow>> {
   const candidates = new Set<string>();
   for (const row of planned) {
@@ -55,11 +74,14 @@ export async function findHeldRows(
     external_key: string;
     booking_date: string;
     excluded?: boolean | null;
+    outcome?: BankRowOutcome | null;
+    has_transaction?: boolean | null;
   }>(
     await m.query(
       `SELECT external_key,
               TO_CHAR(booking_date, 'YYYY-MM-DD') AS booking_date,
-              (excluded_at IS NOT NULL) AS excluded
+              (excluded_at IS NOT NULL) AS excluded, outcome,
+              (transaction_id IS NOT NULL) AS has_transaction
          FROM bank_sync_imported_transactions
         WHERE account_id = $1
           AND user_id = $2
@@ -82,6 +104,9 @@ export async function findHeldRows(
     held.set(row.externalKey, {
       key: match.external_key,
       excluded: match.excluded === true,
+      outcome: match.outcome ?? null,
+      transactionDeleted:
+        match.excluded !== true && match.has_transaction === false,
     });
   }
   return held;

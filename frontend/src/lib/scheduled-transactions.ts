@@ -12,6 +12,8 @@ import {
   LoanOccurrencesProjection,
   ScheduleAmountEstimate,
   FrequencyType,
+  ApplyWhatIfData,
+  AppliedWhatIf,
 } from '@/types/scheduled-transaction';
 import { dedupe, invalidateBalanceCaches, invalidateCache } from './apiCache';
 
@@ -31,6 +33,29 @@ export const scheduledTransactionsApi = {
     const response = await apiClient.post<ScheduledTransaction>('/scheduled-transactions', data);
     invalidateCache('scheduled:');
     return response.data;
+  },
+
+  /**
+   * Store the ticked changes of a What If plan, all of them or none
+   * (docs/specs/bills-what-if.md section 8). Schedules only: no balance moves.
+   */
+  applyWhatIf: async (data: ApplyWhatIfData): Promise<AppliedWhatIf> => {
+    try {
+      const response = await apiClient.post<AppliedWhatIf>('/scheduled-transactions/what-if/apply', data, {
+        // A long plan is many writes in one transaction.
+        timeout: 120000,
+      });
+      return response.data;
+    } catch (error) {
+      // It may name an account or a category that is gone.
+      invalidateCache('accounts:');
+      invalidateCache('categories:');
+      throw error;
+    } finally {
+      // A refusal says the cached list is out of date, and a lost answer may
+      // follow a plan that was stored: the next read asks the server.
+      invalidateCache('scheduled:');
+    }
   },
 
   // Get all scheduled transactions
@@ -207,7 +232,8 @@ export const scheduledTransactionsApi = {
     const response = await apiClient.get<ScheduledTransactionOverride | null>(
       `/scheduled-transactions/${scheduledTransactionId}/overrides/date/${date}`,
     );
-    return response.data;
+    // None is an empty body, which arrives as "".
+    return response.data || null;
   },
 
   // Create an override for a specific occurrence

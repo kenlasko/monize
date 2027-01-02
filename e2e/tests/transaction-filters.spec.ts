@@ -63,6 +63,9 @@ test.describe('Transaction filters', () => {
     await expect(landlord).toHaveCount(0);
     await expect(register.locator('tr', { hasText: `Corner Shop ${tag}` })).toBeVisible();
 
+    // The router adds the history entry after the rows have changed, and there is
+    // nothing to go back over until it has.
+    await expect(page).toHaveURL(/categoryIds=/);
     await page.goBack();
     await expect(chip).toHaveCount(0);
     await expect(landlord).toBeVisible();
@@ -185,5 +188,38 @@ test.describe('Transaction filters', () => {
     await expect(page).toHaveURL(/startDate=2024-03-01/);
     await expect(page).toHaveURL(new RegExp(`accountIds=${everyday.id}`));
     await expect(row.getByRole('button', { name: `\u2192 Savings ${tag}` })).toBeVisible();
+  });
+
+  test('the account panel\'s switcher shows every account that matches, and still switches in one click', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const names = { visa: `Visa ${uniqueId()}`, master: `Master ${uniqueId()}`, chequing: `Everyday ${uniqueId()}` };
+    const visa = await createAccount(api, { name: names.visa, accountType: 'CREDIT_CARD' });
+    const master = await createAccount(api, { name: names.master, accountType: 'CREDIT_CARD' });
+    const chequing = await createAccount(api, { name: names.chequing });
+    for (const account of [visa, master, chequing]) {
+      await createTransaction(api, { accountId: account.id, amount: -10, payeeName: `Shop ${account.id}` });
+    }
+    const row = (accountId: string) => page.locator('tr', { hasText: `Shop ${accountId}` });
+
+    await page.goto(`/transactions?accountId=${visa.id}`);
+    await expect(row(visa.id)).toBeVisible();
+    const caret = page.getByRole('button', { name: 'Switch to another account' });
+    const menu = page.getByRole('dialog', { name: 'Switch to another account' });
+
+    await caret.click();
+    await menu.getByRole('menuitem', { name: names.chequing }).click();
+    await expect(row(chequing.id)).toBeVisible();
+    await expect(row(visa.id)).toHaveCount(0);
+
+    await caret.click();
+    await menu.getByRole('button', { name: 'Filter', exact: true }).click();
+    await menu.getByRole('button', { name: 'Type' }).click();
+    await menu.getByRole('button', { name: 'Credit Card', exact: true }).click();
+    await menu.getByRole('button', { name: 'Show these 2 accounts' }).click();
+    await expect(row(visa.id)).toBeVisible();
+    await expect(row(master.id)).toBeVisible();
+    await expect(row(chequing.id)).toHaveCount(0);
   });
 });

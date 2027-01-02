@@ -36,6 +36,8 @@ import {
   toBankSyncConnectionView,
 } from "./bank-sync-views";
 import { BankSyncMatchService } from "./bank-sync-match.service";
+import { clearSimplefinDownloads } from "./bank-sync-downloads.service";
+import { clearWaitingRows } from "./bank-sync-waiting-rows";
 import type {
   BankInstitutionView,
   BankSyncAccountView,
@@ -555,6 +557,7 @@ export class BankSyncConnectionsService {
             { id: connectionId, userId },
             { autoSync: false, status: "revoked" },
           );
+        await clearSimplefinDownloads(m, userId, connectionId);
       });
       return;
     }
@@ -563,6 +566,18 @@ export class BankSyncConnectionsService {
     }
 
     await withScopedDb(this.dataSource, async (m) => {
+      // The delete cascades to the waiting rows; the proposals about them
+      // are closed first, while they still name a row.
+      const accounts = await m.getRepository(BankSyncAccount).find({
+        where: { userId, connectionId },
+        select: { id: true },
+        lock: { mode: "pessimistic_write" },
+      });
+      await clearWaitingRows(
+        m,
+        userId,
+        accounts.map((account) => account.id),
+      );
       await m
         .getRepository(BankSyncConnection)
         .delete({ id: connectionId, userId });

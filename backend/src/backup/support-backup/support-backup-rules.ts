@@ -567,6 +567,9 @@ export const RULES: Record<string, TableRules> = {
     // Whether the row is an option exercise's stock leg: a flag of what the
     // row is, which re-identifies nobody and decides how its basis is read.
     exercise_leg: keep,
+    // No foreign key, so a custom currency's code would not be replaced with
+    // the others (`CURRENCY_REFERENCE_COLUMNS`) and would name it.
+    recorded_price_currency: drop,
     created_at: keep,
     updated_at: keep,
   },

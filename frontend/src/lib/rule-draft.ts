@@ -167,7 +167,12 @@ function readAction(input: unknown, repairs: Repairs): EditorAction | null {
     case 'add_tags':
     case 'remove_tags':
       if (!isStringList(input.tagIds)) repairs.note();
-      return { ...blank, tagIds: isStringList(input.tagIds) ? input.tagIds : [] };
+      if (blank.type === 'add_tags' && input.applyToSplits !== undefined && typeof input.applyToSplits !== 'boolean') repairs.note();
+      return {
+        ...blank,
+        tagIds: isStringList(input.tagIds) ? input.tagIds : [],
+        ...(blank.type === 'add_tags' && input.applyToSplits === true ? { applyToSplits: true } : {}),
+      };
     case 'set_category':
     case 'set_payee': {
       const key = blank.type === 'set_category' ? 'categoryId' : 'payeeId';
@@ -233,12 +238,14 @@ function readConvert(
   let direction: TransferDirection = 'to';
   if (hasFrom && !hasTo) direction = 'from';
   const accountId = readOptionalId(direction === 'from' ? input.fromAccountId : input.toAccountId, repairs);
+  if (input.clearPayee !== undefined && typeof input.clearPayee !== 'boolean') repairs.note();
   if (input.clearCategory !== undefined && typeof input.clearCategory !== 'boolean') repairs.note();
   return {
     ...blank,
     direction,
     accountId,
     // A missing flag reads as the server's default: a transfer has no category.
+    ...(input.clearPayee === true ? { clearPayee: true } : {}),
     clearCategory: typeof input.clearCategory === 'boolean' ? input.clearCategory : blank.clearCategory,
     categoryId: readOptionalId(input.categoryId, repairs),
     payeeId: readOptionalId(input.payeeId, repairs),
@@ -260,9 +267,11 @@ function readSplitPart(input: unknown, repairs: Repairs): EditorSplitPart {
   // A payee belongs to the counterpart leg of a transfer part, so it means nothing on a category line.
   if (payeeId !== '' && kind !== 'transfer') repairs.note();
   if (input.description !== undefined && typeof input.description !== 'string') repairs.note();
+  if (input.tagIds !== undefined && !isStringList(input.tagIds)) repairs.note();
   if (typeof input.amount !== 'string') repairs.note();
   return {
     ...blank,
+    ...(isStringList(input.tagIds) ? { tagIds: input.tagIds } : {}),
     ...splitAmountFromApi(typeof input.amount === 'string' ? input.amount : ''),
     kind,
     categoryId: kind === 'category' ? categoryId : '',
@@ -324,6 +333,7 @@ function partToApi(part: EditorSplitPart): SplitActionPart {
     ...(part.kind === 'category' && part.categoryId !== '' ? { categoryId: part.categoryId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' ? { transferAccountId: part.transferAccountId } : {}),
     ...(part.kind === 'transfer' && part.transferAccountId !== '' && part.payeeId !== '' ? { payeeId: part.payeeId } : {}),
+    ...(part.tagIds?.length ? { tagIds: part.tagIds } : {}),
     // Kept as typed; a whitespace-only text is the server's to refuse (VALUE_EMPTY).
     ...(part.description !== '' ? { description: part.description } : {}),
   };
@@ -380,7 +390,11 @@ export function actionToApi(action: EditorAction): RuleAction {
   switch (action.type) {
     case 'add_tags':
     case 'remove_tags':
-      return { type: action.type, tagIds: action.tagIds };
+      return {
+        type: action.type,
+        tagIds: action.tagIds,
+        ...(action.type === 'add_tags' && action.applyToSplits ? { applyToSplits: true } : {}),
+      };
     case 'set_category':
       return { type: 'set_category', categoryId: action.categoryId, onlyIfEmpty: action.onlyIfEmpty };
     case 'set_payee':
@@ -411,8 +425,9 @@ export function actionToApi(action: EditorAction): RuleAction {
             ? { fromAccountId: action.accountId }
             : { toAccountId: action.accountId }),
         clearCategory: action.clearCategory,
+        ...(action.clearPayee ? { clearPayee: true } : {}),
         ...(action.categoryId !== '' ? { categoryId: action.categoryId } : {}),
-        ...(action.payeeId !== '' ? { payeeId: action.payeeId } : {}),
+        ...(!action.clearPayee && action.payeeId !== '' ? { payeeId: action.payeeId } : {}),
       };
     case 'split':
       return {

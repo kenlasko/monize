@@ -2,6 +2,7 @@ import { RESTORE_REFERENCE_COLUMNS } from "../restore-references";
 import type { RefRule } from "./support-backup-integrity";
 import { withRefs as withCategoryTaxRefs } from "./support-backup-refs.category-tax";
 import { withRetirementPlanRefs } from "./support-backup-refs.retirement-plans";
+import { withTermDepositRefs } from "./support-backup-refs.term-deposits";
 
 /** The remaining components of the schema's (id, owner/group) foreign keys. */
 const SCOPES: Record<string, Record<string, readonly string[]>> = {
@@ -67,16 +68,19 @@ export function withSharedSupportRefs(
         })),
     ]),
   );
-  // The category group and tax form rules ride along here so the integrity
-  // file, at the 800-line ceiling, needs no second merge.
-  return withRetirementPlanRefs(
-    withCategoryTaxRefs(
-      Object.fromEntries(
-        [...new Set([...Object.keys(core), ...Object.keys(additions)])].map(
-          (table) => [
-            table,
-            [...(core[table] ?? []), ...(additions[table] ?? [])],
-          ],
+  // The category group, tax form, retirement plan and term deposit rules ride
+  // along here so the integrity file, at the 800-line ceiling, needs no second
+  // merge.
+  return withTermDepositRefs(
+    withRetirementPlanRefs(
+      withCategoryTaxRefs(
+        Object.fromEntries(
+          [...new Set([...Object.keys(core), ...Object.keys(additions)])].map(
+            (table) => [
+              table,
+              [...(core[table] ?? []), ...(additions[table] ?? [])],
+            ],
+          ),
         ),
       ),
     ),

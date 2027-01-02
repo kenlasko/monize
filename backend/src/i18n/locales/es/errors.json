@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Las condiciones de un depósito a plazo solo se pueden indicar en un valor de tipo «GIC / Depósito a plazo».",
+    "maturityNotAfterIssue": "La fecha de vencimiento debe ser posterior a la fecha de emisión.",
+    "paymentDayAtMaturity": "El día de pago solo se aplica cuando los intereses se pagan durante el plazo. Borra el día de pago o elige cada cuánto se pagan los intereses.",
+    "previousNotFound": "No se encontró el depósito que este renueva.",
+    "previousLoops": "Un depósito a plazo no puede renovarse a sí mismo ni renovar uno posterior."
+  },
   "params": {
     "mustBeCalendarDate": "El valor de \"{{ param }}\" debe ser una fecha con formato YYYY-MM-DD",
     "requiredCalendarDate": "Se requiere un valor para \"{{ param }}\", como fecha con formato YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "La transferencia de {{ amount }} de \"{{ from }}\" a \"{{ to }}\" del {{ date }} no se importó: no se pudo asociar a una de las transferencias ya registradas entre estas cuentas ese día. Corrija el importe de la transferencia a la que corresponde o, si es una transferencia distinta, introdúzcala a mano.",
     "duplicatesChanged": "Los posibles duplicados cambiaron desde que se comprobaron. No se importó nada; vuelve a comprobarlos.",
     "duplicateDecisionRepeated": "Una fila del archivo solo puede tener una decisión sobre su posible duplicado.",
+    "scheduledPostRepeated": "Una fila del archivo solo puede pagar una transacción planificada.",
+    "scheduledPostOutOfOrder": "Una transacción planificada registra sus ocurrencias en orden. Registra también la anterior o deja las dos.",
+    "scheduledPostLines": "Las líneas de división no corresponden a la transacción planificada o no suman el importe del banco. No se importó nada.",
+    "scheduledEarlierNotPosted": "No se pudo registrar una ocurrencia anterior de esta transacción planificada, así que esta tampoco se registró.",
+    "scheduledMatchesChanged": "Las transacciones planificadas cambiaron desde que se comprobaron. No se importó nada; vuelve a comprobarlas.",
     "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Esta ocurrencia ya se ha registrado.",
     "noOccurrencesLeft": "Esta programación no tiene más ocurrencias que registrar u omitir.",
     "changedConcurrently": "La transacción planificada cambió durante la operación. Vuelva a cargarla e inténtelo de nuevo.",
+    "bankRowOverDeductionMaximum": "Una deducción de esta transacción planificada ha alcanzado su máximo anual. Regístrala desde Facturas y depósitos.",
+    "whatIfSlotNotPending": "El pago del {{ date }} no es uno de los que quedan por llegar en esta programación",
+    "whatIfNeedsEditor": "El nuevo importe de \"{{ name }}\" se tiene que introducir en su propio editor",
+    "whatIfNotYet": "Este cambio de \"{{ name }}\" solo se puede guardar cuando su pago sea el próximo",
+    "whatIfContradiction": "El plan cambia el mismo pago dos veces o menciona una programación que no se revisó",
+    "whatIfEmptyChange": "Este cambio está vacío",
     "fxPlainOnly": "Solo se puede usar otra moneda en una transacción planificada simple, no en un desglose, una transferencia ni una inversión",
     "fxRateUnavailable": "No hay un tipo de cambio disponible de {{ from }} a {{ to }} el {{ date }}. Introduce el importe en {{ to }} para registrarlo.",
     "investmentActionRequired": "Se requiere acción de inversión para las transacciones de inversión planificadas",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Este valor es el subyacente de la opción {{ symbol }}, por lo que no puede convertirse en una opción.",
     "strikePriceOutOfRange": "El precio de ejercicio debe ser mayor que 0 y como máximo {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} no puede cambiar en una opción que se ha ejercido o asignado, porque sus operaciones de acciones se generaron a partir de ella. Elimina los ejercicios y las asignaciones, cambia la opción y vuelve a registrarlos.",
+    "gicNotQuoted": "Un depósito a plazo no tiene precio de mercado, así que no se consulta a ningún proveedor de cotizaciones. Su precio lo fijan sus transacciones, o puedes introducir uno tú mismo.",
     "lookupQueryRequired": "Proporcione un símbolo bursátil o el nombre de un valor para buscar.",
     "lookupNotFound": "No se encontró ningún valor que coincida con \"{{ query }}\". Comprueba el símbolo o el nombre, o especifica un mercado.",
     "lookupAmbiguous": "\"{{ query }}\" coincide con varios valores: {{ list }}. Vuelve a ejecutar la búsqueda especificando un mercado.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Una transacción seleccionada no es una fila nueva de los datos del banco. No se importó nada; vuelve a generar la vista previa.",
     "selectionOverlap": "Una transacción no puede importarse y añadirse a las excepciones a la vez.",
     "nothingToUpdate": "Envía autoSync, notifySuccess o tagOperationType para cambiar una conexión bancaria.",
+    "waitingRowNotFound": "Ninguna transacción del banco con ID {{ id }} espera una decisión.",
+    "rowNotWaiting": "Esta transacción del banco ya no espera una decisión. No se cambió nada.",
+    "rowPairChanged": "Tu transacción o la del banco cambió desde que se hizo la propuesta. No se cambió nada; descarta la propuesta y decide en la revisión de la cuenta bancaria.",
+    "rowDecisionNotAllowed": "Una transacción conciliada no se puede fusionar. Consérvala o añade la transacción del banco a las excepciones.",
+    "rowAlreadyProposed": "Ya hay una propuesta para esta transacción del banco en la bandeja de revisión de IA.",
+    "rowNoLongerPairs": "Esta transacción del banco ya no se parece a ninguna que hayas introducido. Abre la revisión de la cuenta bancaria para decidir sobre ella.",
+    "decisionNotFound": "Decisión de sincronización bancaria con ID {{ id }} no encontrada",
+    "decisionAccountClosed": "La cuenta está cerrada. Reábrela primero; no se cambió nada.",
+    "decisionUndone": "Esta decisión ya se deshizo.",
+    "undoTransactionDeleted": "La transacción se eliminó, así que esta fusión no se puede deshacer.",
+    "undoTransactionReconciled": "La transacción se concilió después, así que esta fusión no se puede deshacer. Anula primero la conciliación.",
+    "undoTransactionChanged": "La transacción cambió después: su fecha, referencia, estado o cuenta, o se convirtió en una división o una transferencia. Esta fusión no se puede deshacer.",
+    "undoKeyReleased": "Esta decisión ya no está vigente: la transacción del banco se volvió a ofrecer después. No hay nada que deshacer.",
     "simplefinCredentialsMissing": "Conecta SimpleFIN antes de sincronizar cuentas.",
     "simplefinAccessInvalid": "SimpleFIN devolvió una URL de acceso no válida. Genera un nuevo token de configuración en SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Este servidor no puede almacenar las credenciales de SimpleFIN. Pide a un administrador que configure ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Una transacción solo puede tener una decisión: importarla, añadirla a las excepciones, fusionarla, conservar la tuya o reemplazar la tuya.",
     "duplicateNeedsPreview": "Una decisión sobre un posible duplicado necesita la vista previa que lo mostró. No se importó nada; vuelve a generar la vista previa.",
     "selectionNotDuplicate": "Una transacción elegida para fusionar, conservar o reemplazar ya no es un posible duplicado. No se importó nada; vuelve a generar la vista previa.",
-    "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada; consérvala o importa la fila del banco junto a ella."
+    "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada; consérvala o importa la fila del banco junto a ella.",
+    "exceptionNotInList": "La lista de la última descarga cambió desde que la abriste. No se quitó nada; vuelve a mirar la lista.",
+    "transactionPickedTwice": "Una de tus transacciones está asociada a dos transacciones del banco. No se importó nada; asóciala a una sola.",
+    "handPickChanged": "Una transacción que elegiste se cambió, eliminó o asoció después de que la eligieras. No se importó nada; vuelve a buscarle una coincidencia.",
+    "handPickNotMergeable": "Una transacción conciliada o registrada en Gastos compartidos no se puede fusionar. No se importó nada; conserva la tuya."
   },
   "warranties": {
     "notFound": "Garantía con ID {{ id }} no encontrada",

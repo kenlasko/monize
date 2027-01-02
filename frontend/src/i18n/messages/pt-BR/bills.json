@@ -1,17 +1,17 @@
 {
   "page": {
-    "title": "Faturas e depósitos",
-    "subtitle": "Gerenciar suas transações recorrentes e pagamentos agendados",
-    "newButton": "+ Nova agenda",
-    "summaryActiveBills": "Faturas ativas",
-    "summaryActiveDeposits": "Depósitos ativos",
-    "summaryMonthlyNet": "Líquido mensal",
+    "title": "Agendamentos",
+    "subtitle": "Gerencie suas transações recorrentes e pagamentos agendados",
+    "newButton": "+ Novo agendamento",
+    "summaryActiveBills": "Pagamentos",
+    "summaryActiveDeposits": "Recebimentos",
+    "summaryMonthlyNet": "Fluxo líquido mensal",
     "summaryAmountUnavailable": "Não disponível",
     "summaryNetRatesUnavailable": "As taxas de câmbio não estão disponíveis agora, então não é possível calcular o valor líquido.",
     "summaryNetMissingRates": "Sem taxa de câmbio para {currencies} — adicione uma em Moedas",
-    "summaryNetMissingRatesAndUnpriceable": "Sem taxa de câmbio para {currencies} e não foi possível calcular o valor de uma ou mais programações.",
-    "summaryNetUnpriceable": "Não foi possível calcular o valor de uma ou mais programações",
-    "summaryDueNow": "A vencer agora",
+    "summaryNetMissingRatesAndUnpriceable": "Sem taxa de câmbio para {currencies} e não foi possível calcular o valor de um ou mais agendamentos.",
+    "summaryNetUnpriceable": "Não foi possível calcular o valor de um ou mais agendamentos",
+    "summaryDueNow": "Vencimento imediato",
     "loadingText": "Carregando transações agendadas...",
     "chartUnavailable": "Gráfico temporariamente indisponível",
     "eyebrow": "Recorrentes"
@@ -19,10 +19,12 @@
   "viewTabs": {
     "filterLabel": "Tipo de agendamento",
     "filterAll": "Todas ({count})",
-    "filterBills": "Faturas ({count})",
-    "filterDeposits": "Depósitos ({count})",
-    "chipBills": "Faturas",
-    "chipDeposits": "Depósitos"
+    "filterBills": "Pagamentos ({count})",
+    "filterDeposits": "Recebimentos ({count})",
+    "filterTransfers": "Transferências ({count})",
+    "chipBills": "Pagamentos",
+    "chipDeposits": "Recebimentos",
+    "chipTransfers": "Transferências"
   },
   "form": {
     "titleNew": "Nova transação agendada",
@@ -30,44 +32,44 @@
   },
   "forecast": {
     "title": "Previsão de fluxo de caixa",
-    "scheduledCount": "{count, plural, one {# transação agendada} other {# transações agendadas}} na previsão",
+    "scheduledCount": "{count, plural, one {# transação agendada} other {# transações agendadas} =0 {# transações agendadas}} na previsão",
     "tooltipTransactions": "Transações:",
-    "tooltipMore": "+{count} mais",
+    "tooltipMore": "+{count}",
     "noData": "Sem dados para mostrar",
     "noAccounts": "Nenhuma conta encontrada",
     "noScheduled": "Sem transações agendadas",
     "noMatchingAccount": "Selecione uma conta com transações agendadas",
-    "noUpcoming": "Sem transações futuras neste período - exibindo saldo atual",
+    "noUpcoming": "Sem transações previstas neste período — exibindo o saldo atual",
     "summaryStarting": "Inicial",
     "summaryEnding": "Final",
-    "summaryLowest": "Mais baixo",
+    "summaryLowest": "Mínimo",
     "summaryMinBalance": "Saldo mínimo",
-    "spendableAccounts": "Contas disponíveis",
-    "spendableNote": "Total das suas contas correntes, poupança e dinheiro",
-    "noSpendableAccounts": "Você não tem nenhuma conta corrente, poupança ou dinheiro aberta. Escolha as contas para a previsão.",
+    "spendableAccounts": "Contas da previsão",
+    "spendableNote": "Total das contas correntes, poupanças e contas caixa",
+    "noSpendableAccounts": "Você não tem nenhuma conta corrente, poupança ou conta caixa aberta. Escolha as contas para a previsão.",
     "belowZero": {
       "label": "Contas que ficam abaixo de zero",
       "show": "Mostrar a previsão de {account}",
-      "on": "<account></account> fica abaixo de zero em {date}, com {amount}.",
-      "onAndLowest": "<account></account> fica abaixo de zero em {date} e cai até {amount} em {lowestDate}.",
-      "now": "<account></account> está abaixo de zero, com {amount}.",
-      "nowAndLowest": "<account></account> está abaixo de zero e cai até {amount} em {lowestDate}.",
-      "unchecked": "<account></account> não pôde ser verificada: um dos seus pagamentos não tem um valor conhecido. Abra a previsão da conta para ver qual."
+      "on": "<account></account> fica com saldo negativo em {date}, de {amount}.",
+      "onAndLowest": "<account></account> fica com saldo negativo em {date} e cai para {amount} em {lowestDate}.",
+      "now": "<account></account> está com saldo negativo, de {amount}.",
+      "nowAndLowest": "<account></account> está com saldo negativo e cai para {amount} em {lowestDate}.",
+      "unchecked": "Não foi possível verificar <account></account>: um dos pagamentos da conta não tem valor conhecido. Abra a previsão da conta para identificá-lo."
     },
-    "accountsAriaLabel": "Contas da previsão",
+    "accountsAriaLabel": "Contas incluídas na previsão",
     "totalOfAccounts": "Total das contas",
     "legendAriaLabel": "Linhas da previsão",
     "tooltipTransactionForAccount": "{name} ({account})",
-    "unavailableMissingRates": "Esta projeção não pode ser mostrada em {displayCurrency}: não há taxa de câmbio disponível para {currencies}, e um saldo projetado depende de cada dia anterior. Adicione uma taxa, ou escolha uma conta de moeda única.",
+    "unavailableMissingRates": "Não é possível exibir esta previsão em {displayCurrency}: não há taxa de câmbio para {currencies}, e o saldo projetado depende dos saldos de todos os dias anteriores. Adicione uma taxa ou selecione uma conta em uma única moeda.",
     "untitledTransaction": "Transação",
     "tooltipEstimated": "(estimado)",
-    "unavailableUnknownEstimates": "Esta previsão ainda não pode ser exibida: o valor estimado de uma conta incluída é desconhecido, e um saldo projetado se baseia em cada dia anterior. Informe o valor dessa ocorrência ou desative Estimar na conta.",
+    "unavailableUnknownEstimates": "Ainda não é possível exibir esta previsão: o valor estimado de um pagamento incluído é desconhecido, e o saldo projetado depende dos saldos de todos os dias anteriores. Informe o valor dessa ocorrência ou desative a opção Estimar no pagamento.",
     "unknownEstimateItem": "{name}: {reason}",
-    "unavailableUnknownLoanPrincipal": "Não é possível mostrar a previsão porque o valor amortizado em uma das parcelas deste período é desconhecido.",
+    "unavailableUnknownLoanPrincipal": "Ainda não é possível exibir esta previsão: não foi possível determinar quanto de um pagamento de empréstimo neste período corresponde à amortização, e o saldo projetado depende dos saldos de todos os dias anteriores.",
     "unknownLoanPrincipalItem": "{name}: {reason}",
-    "loanProjectionsFailed": "Não foi possível carregar os pagamentos dos empréstimos de {names}.",
+    "loanProjectionsFailed": "Não é possível exibir esta previsão: não foi possível carregar os pagamentos dos empréstimos de {names}.",
     "loanProjectionsRetry": "Tentar novamente",
-    "unavailableCrossCurrencyCredits": "Esta previsão ainda não pode ser exibida: um pagamento vai para uma conta em outra moeda, e o valor que chega lá é definido quando o pagamento é lançado, então não pode ser projetado antecipadamente. Afetados: {names}."
+    "unavailableCrossCurrencyCredits": "Ainda não é possível exibir esta previsão. Um pagamento tem como destino uma conta em outra moeda, e o valor recebido só é definido no lançamento. Agendamentos afetados: {names}."
   },
   "calendar": {
     "days": {
@@ -79,10 +81,10 @@
       "fri": "Sex",
       "sat": "Sáb"
     },
-    "more": "+{count} mais"
+    "more": "+{count}"
   },
   "loadError": {
-    "title": "Falha ao carregar faturas e depósitos",
+    "title": "Falha ao carregar agendamentos",
     "description": "Seus agendamentos não mudaram. Verifique sua conexão e tente novamente.",
     "retry": "Tentar novamente"
   },
@@ -91,28 +93,215 @@
     "loadFailed": "Falha ao carregar transações agendadas"
   },
   "toolbar": {
-    "showing": "Mostrando <b>{shown}</b> de <b>{total}</b> faturas e depósitos",
+    "showing": "Mostrando <b>{shown}</b> de <b>{total}</b> agendamentos",
     "exportButton": "Exportar",
-    "exportTitle": "Exportar faturas e depósitos para CSV",
-    "exported": "{count, plural, one {# agendamento exportado} other {# agendamentos exportados}}"
+    "exportTitle": "Exportar agendamentos para CSV",
+    "exported": "{count, plural, one {# agendamento exportado} other {# agendamentos exportados} =0 {# agendamentos exportados}}"
   },
   "due": {
-    "title": "Em atraso e a vencer em breve",
+    "title": "Em atraso e próximos vencimentos",
     "post": "Lançar",
     "postNamed": "Lançar {name}",
-    "auto": "Lançado automaticamente",
+    "auto": "Lançamento automático",
     "showMore": "Mostrar mais {count}",
     "showFewer": "Mostrar menos"
   },
   "outlook": {
-    "title": "Os próximos catorze dias",
-    "stripLabel": "Contas e depósitos agendados para os próximos catorze dias: entradas acima da linha, saídas abaixo",
+    "title": "Próximos 14 dias",
+    "stripLabel": "Pagamentos e recebimentos agendados para os próximos 14 dias: entradas acima da linha, saídas abaixo",
     "today": "Hoje",
-    "nextUpOn": "Próximo, {date}",
-    "daysLabel": "Os próximos catorze dias, um chip por dia"
+    "nextUpOn": "Próximo agendamento: {date}",
+    "daysLabel": "Os próximos 14 dias, um marcador por dia"
   },
   "filters": {
-    "showResults": "{count, plural, one {Mostrar # fatura ou depósito} other {Mostrar # faturas e depósitos}}",
-    "noMatch": "Nenhuma fatura ou depósito corresponde a estes filtros"
+    "showResults": "{count, plural, one {Mostrar # pagamento ou recebimento} other {Mostrar # pagamentos e recebimentos} =0 {Mostrar # pagamentos e recebimentos}}",
+    "noMatch": "Nenhum pagamento ou recebimento corresponde a estes filtros",
+    "noMatchBody": "Para voltar a exibi-los:",
+    "count": "{count, plural, one {# agendamento} other {# agendamentos} =0 {# agendamentos}}"
+  },
+  "whatIf": {
+    "title": "Simulação",
+    "description": "Simule alterações nos agendamentos e veja o efeito na previsão. Nada é salvo até que você aplique as alterações.",
+    "loanHint": "Pensando em pagar a mais em um empréstimo ou financiamento imobiliário? O Simulador de amortização extra na página da conta mostra o tempo e os juros que você economizaria.",
+    "loanLinks": "Seus empréstimos e financiamentos imobiliários",
+    "changeCount": "{count, plural, one {# alteração} many {# de alterações} other {# alterações} =0 {# alterações}}",
+    "empty": "Altere um agendamento existente ou adicione um que pretende criar. A previsão acima mostra o resultado em uma segunda linha.",
+    "delegate": "Somente o titular destes agendamentos pode aplicar um plano. Você ainda pode editar um agendamento da lista abaixo, se suas permissões permitirem.",
+    "unknownAccount": "uma conta que não está mais disponível",
+    "actions": {
+      "changeBill": "Alterar agendamento",
+      "addNew": "Adicionar novo agendamento",
+      "add": "Adicionar ao plano",
+      "save": "Salvar alteração",
+      "edit": "Editar",
+      "remove": "Remover",
+      "clear": "Limpar plano",
+      "review": "Revisar e aplicar"
+    },
+    "scope": {
+      "one": "Uma ocorrência",
+      "several": "Várias ocorrências",
+      "onwards": "Daí em diante"
+    },
+    "drop": {
+      "one": "Ignorar esta ocorrência",
+      "several": "Ignorar estas ocorrências",
+      "onwards": "Encerrar a partir desta ocorrência"
+    },
+    "type": {
+      "bill": "Pagamento",
+      "deposit": "Recebimento",
+      "transfer": "Transferência"
+    },
+    "fields": {
+      "bill": "Agendamento",
+      "billPlaceholder": "Selecione um agendamento",
+      "payment": "Ocorrência",
+      "firstPayment": "A partir da ocorrência",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Quantidade",
+      "unit": "Ocorrências ou meses",
+      "unitPayments": "Ocorrências",
+      "unitMonths": "Meses",
+      "scope": "Ocorrências a alterar",
+      "direction": "Entrada ou saída",
+      "newAmount": "Novo valor",
+      "amountVaries": "Valores diferentes",
+      "newDate": "Nova data",
+      "newFirstDate": "Primeira ocorrência em",
+      "days": "Dias de adiamento (valor negativo para antecipar)",
+      "frequency": "Frequência",
+      "type": "O que adicionar",
+      "name": "Nome",
+      "amount": "Valor",
+      "account": "Conta",
+      "fromAccount": "Conta de origem",
+      "toAccount": "Conta de destino",
+      "accountPlaceholder": "Selecione uma conta",
+      "date": "Data",
+      "startDate": "Primeira ocorrência em",
+      "payments": "Número de ocorrências",
+      "paymentsPlaceholder": "Sem limite",
+      "category": "Categoria (opcional)",
+      "categoryPlaceholder": "Selecione uma categoria"
+    },
+    "entryProblem": {
+      "bill": "Selecione um agendamento.",
+      "payment": "Selecione uma ocorrência futura.",
+      "nothing": "Ainda não há alterações. Altere o valor, a data ou a frequência, ou marque a caixa de seleção.",
+      "count": "Informe o número de ocorrências ou de meses.",
+      "tooMany": "Uma alteração abrange no máximo 120 ocorrências. Informe um número menor.",
+      "days": "A data de uma ocorrência pode ser alterada em até 366 dias.",
+      "datePast": "Selecione hoje ou uma data posterior.",
+      "dateOverlap": "As ocorrências anteriores continuam previstas. Selecione uma data posterior à última delas.",
+      "dateFar": "A data de uma ocorrência pode ser alterada em até 366 dias.",
+      "daysPast": "Uma ocorrência ficaria antes de hoje. Informe outro número de dias.",
+      "clash": "O plano já tem uma alteração para isso: {when}. Edite essa alteração.",
+      "full": "Um plano pode ter no máximo {max} alterações. Remova uma primeiro.",
+      "name": "Informe um nome.",
+      "account": "Selecione uma conta.",
+      "toAccount": "Selecione a conta de destino.",
+      "sameAccount": "Selecione duas contas diferentes.",
+      "amount": "Informe um valor maior que zero.",
+      "payments": "Informe entre 1 e 999 ocorrências ou deixe em branco para não limitar."
+    },
+    "list": {
+      "label": "Alterações neste plano",
+      "switch": "Incluir {name}, {when}",
+      "edit": "Editar {name}, {when}",
+      "remove": "Remover {name}, {when}"
+    },
+    "remove": {
+      "title": "Remover alteração",
+      "one": "Remover esta alteração do plano: {name}, {when}? Seus agendamentos permanecem como estão.",
+      "all": "{count, plural, one {Remover # alteração do plano? Seus agendamentos permanecem como estão.} many {Remover # de alterações do plano? Seus agendamentos permanecem como estão.} other {Remover as # alterações do plano? Seus agendamentos permanecem como estão.} =0 {Remover as # alterações do plano? Seus agendamentos permanecem como estão.}}"
+    },
+    "when": {
+      "one": "Ocorrência de {date}",
+      "several": "{count, plural, one {# ocorrência} many {# de ocorrências} other {# ocorrências} =0 {# ocorrências}}, de {from} a {to}",
+      "onwards": "A partir de {date}",
+      "once": "Uma vez, em {date}",
+      "repeating": "{frequency}, a partir de {date}",
+      "repeatingTimes": "{frequency}, a partir de {date}, {count, plural, one {# ocorrência} many {# de ocorrências} other {# ocorrências} =0 {# ocorrências}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} em vez de {was}",
+      "skipped": "Ignorar",
+      "stops": "Encerrar",
+      "movedTo": "Transferido para {date}",
+      "daysLater": "{count, plural, one {# dia depois} many {# de dias depois} other {# dias depois} =0 {# dias depois}}",
+      "daysEarlier": "{count, plural, one {# dia antes} many {# de dias antes} other {# dias antes} =0 {# dias antes}}",
+      "firstDate": "Primeira ocorrência em {date}",
+      "frequency": "Repete: {frequency}",
+      "newBill": "Novo pagamento de {amount}, pela conta {account}",
+      "newDeposit": "Novo recebimento de {amount}, na conta {account}",
+      "newTransfer": "Nova transferência de {amount} de {account} para {to}"
+    },
+    "chart": {
+      "scenario": "Com suas alterações",
+      "baseline": "Como está agendado agora",
+      "difference": "Diferença",
+      "onDate": "em {date}",
+      "before": "Antes {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Problemas deste plano",
+      "goodLabel": "O que este plano resolve",
+      "worse": "<account></account> fica com saldo ainda mais negativo, chegando a {amount} em {date} em vez de {before}.",
+      "solved": "<account></account> não fica mais com saldo negativo.",
+      "clear": "Com estas alterações, nenhuma conta fica com saldo negativo."
+    },
+    "withheld": {
+      "baseline": "A própria previsão não pode ser mostrada, então não há com o que comparar suas alterações. O gráfico acima mostra o motivo.",
+      "loan": "Com {names} é pago um empréstimo deste gráfico, e só dá para saber quanto um pagamento alterado abate da dívida depois de salvá-lo. Para ver o efeito da alteração, mostre a conta de onde sai o pagamento.",
+      "missingRates": "Suas alterações não podem ser mostradas em {displayCurrency}: não há taxa de câmbio disponível para {currencies}. Adicione uma taxa, ou mostre contas de uma só moeda.",
+      "crossCurrency": "Suas alterações não podem ser mostradas: o dinheiro vai para uma conta em outra moeda ({names}), e o valor que chega lá só é definido quando o pagamento é lançado. Mostre a conta de onde ele é pago.",
+      "unknownAmounts": "Suas alterações não podem ser mostradas: o valor de {names} nestas contas não é conhecido antecipadamente. Informe um valor no plano, ou mostre outra conta."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Este agendamento não existe mais.",
+        "inactive": "Este agendamento está inativo, portanto a alteração não tem efeito.",
+        "accountClosed": "A conta usada está encerrada, então a alteração não tem efeito.",
+        "noPayments": "Nenhuma destas ocorrências está mais prevista.",
+        "datedPayment": "A ocorrência a que se refere esta nova data não está mais prevista, portanto a alteração não tem efeito. Edite-a para escolher outra ocorrência."
+      },
+      "someGone": "{count, plural, one {# das ocorrências não está mais prevista e não é considerada.} many {# das ocorrências não estão mais previstas e não são consideradas.} other {# das ocorrências não estão mais previstas e não são consideradas.} =0 {# das ocorrências não estão mais previstas e não são consideradas.}}",
+      "laterThanPeriod": "A alteração começa depois do período mostrado. Escolha um período mais longo para vê-la.",
+      "noEffect": "A alteração não afeta as contas mostradas."
+    },
+    "apply": {
+      "title": "Revisar e aplicar",
+      "description": "As alterações selecionadas são salvas em conjunto nos agendamentos. Se uma delas não puder ser salva, nenhuma será. Nenhuma transação é lançada.",
+      "submit": "{count, plural, =0 {Aplicar} one {Aplicar # alteração} many {Aplicar # de alterações} other {Aplicar # alterações}}",
+      "done": "{count, plural, one {# alteração aplicada} many {# de alterações aplicadas} other {# alterações aplicadas} =0 {# alterações aplicadas}}",
+      "failed": "Não foi possível aplicar o plano. Nada foi alterado.",
+      "unconfirmed": "O servidor não confirmou se o plano foi salvo. Os agendamentos foram recarregados: confira-os antes de aplicar o plano novamente.",
+      "laterSkips": "{count, plural, one {# ocorrência é posterior a outra, portanto fica com valor zero, nunca é lançada automaticamente e deve ser ignorada no vencimento.} many {# de ocorrências são posteriores a outra, portanto ficam com valor zero, nunca são lançadas automaticamente e devem ser ignoradas no vencimento.} other {# ocorrências são posteriores a outra, portanto ficam com valor zero, nunca são lançadas automaticamente e devem ser ignoradas no vencimento.} =0 {# ocorrências são posteriores a outra, portanto ficam com valor zero, nunca são lançadas automaticamente e devem ser ignoradas no vencimento.}}",
+      "heldEarlier": "{count, plural, one {# ocorrência anterior mantém o valor atual e é salva como ocorrência editada.} many {# de ocorrências anteriores mantêm o valor atual e são salvas como ocorrências editadas.} other {# ocorrências anteriores mantêm o valor atual e são salvas como ocorrências editadas.} =0 {# ocorrências anteriores mantêm o valor atual e são salvas como ocorrências editadas.}}",
+      "keptEdits": "{count, plural, one {# ocorrência editada mantém o próprio valor.} many {# de ocorrências editadas mantêm o próprio valor.} other {# ocorrências editadas mantêm o próprio valor.} =0 {# ocorrências editadas mantêm o próprio valor.}}",
+      "droppedEdits": "{count, plural, one {# ocorrência editada deixa de fazer parte do agendamento e será removida.} many {# de ocorrências editadas deixam de fazer parte do agendamento e serão removidas.} other {# ocorrências editadas deixam de fazer parte do agendamento e serão removidas.} =0 {# ocorrências editadas deixam de fazer parte do agendamento e serão removidas.}}",
+      "endsEstimate": "O agendamento deixa de usar um valor estimado e passa a usar este valor.",
+      "needs": {
+        "bill": "Salve este valor no próprio agendamento, que será aberto com o valor preenchido.",
+        "payment": "Salve este valor na própria ocorrência, que será aberta com o valor preenchido. Cada ocorrência é tratada individualmente."
+      },
+      "open": {
+        "bill": "Abrir agendamento",
+        "payment": "Abrir ocorrência"
+      },
+      "notYet": {
+        "laterPattern": "Uma nova data ou frequência só pode ser salva a partir da próxima ocorrência. Volte quando esta for a próxima ocorrência.",
+        "laterAmount": "O agendamento só admite um novo valor a partir da próxima ocorrência. Volte quando esta for a próxima ocorrência.",
+        "laterEstimate": "Um agendamento com valor estimado só admite um valor fixo a partir da próxima ocorrência. Volte quando esta for a próxima ocorrência.",
+        "laterSkip": "Em um empréstimo ou investimento, só o próximo pagamento pode ser ignorado. Volte quando este pagamento for o próximo.",
+        "datePast": "A nova data já passou. Edite a alteração para escolher hoje ou uma data posterior.",
+        "needsOther": "Esta ocorrência só passa a fazer parte do agendamento depois que outra alteração deste plano for aplicada.",
+        "unknownRate": "Não há taxa de câmbio conhecida de {from} para {to}, então o novo valor não pode ser preenchido como total. Adicione a taxa na página Moedas.",
+        "category": "A categoria não existe mais ou não é aplicável. Edite a alteração para escolher outra."
+      }
+    }
   }
 }

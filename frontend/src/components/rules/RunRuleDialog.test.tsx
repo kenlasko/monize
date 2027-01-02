@@ -3,7 +3,7 @@ import { AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { act, fireEvent, render, screen } from '@/test/render';
 import { RunRuleDialog } from './RunRuleDialog';
-import { ACCOUNT_ID, JOINT_ACCOUNT_ID, lookupFixtures, makePreview } from './rules-test-fixtures';
+import { ACCOUNT_ID, JOINT_ACCOUNT_ID, lookupFixtures, makePreview, ownAccounts } from './rules-test-fixtures';
 
 Element.prototype.scrollIntoView = vi.fn();
 
@@ -102,7 +102,7 @@ describe('RunRuleDialog', () => {
 
   it('does not fetch accounts when the caller already holds them', async () => {
     await renderDialog({
-      accountOptions: [{ value: ACCOUNT_ID, label: 'Held (CAD)' }],
+      accounts: [{ ...ownAccounts[0], name: 'Held' }],
     });
     expect(mocks.accounts).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('All accounts'));

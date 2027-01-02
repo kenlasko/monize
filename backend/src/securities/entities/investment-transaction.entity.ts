@@ -309,6 +309,21 @@ export class InvestmentTransaction {
   @Column({ type: "boolean", name: "exercise_leg", default: false })
   exerciseLeg: boolean;
 
+  /**
+   * The currency `price` was in before the security moved to another one,
+   * written by the edit, undo or redo that changes the security's currency
+   * (`recordTradePriceCurrency`), never by a request. Null means no such
+   * change since the price was entered (INV-PRICE-001).
+   */
+  @ApiProperty({ required: false, nullable: true, example: "USD" })
+  @Column({
+    type: "varchar",
+    length: 3,
+    name: "recorded_price_currency",
+    nullable: true,
+  })
+  recordedPriceCurrency: string | null;
+
   // Same enum as transactions.status, never forked. A VOID investment row
   // moves no shares and no cash, and its linked cash transaction shares the
   // VOID boundary with it. Spec: docs/specs/investment-transaction-status.md.

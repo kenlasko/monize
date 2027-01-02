@@ -11,7 +11,9 @@ import {
 import {
   CONSENT_REMINDER_THRESHOLDS,
   buildConsentExpiredNotification,
+  BANK_SYNC_LINK_PARAMS,
   buildConsentExpiringNotification,
+  buildDuplicatesHeldNotification,
   buildSyncFailedNotification,
   buildSyncImportedNotification,
   consentExpiredDedupeKey,
@@ -293,7 +295,8 @@ describe("the notifications", () => {
     expect(input).toMatchObject({
       type: NotificationType.BANK_SYNC_FAILED,
       severity: NotificationSeverity.WARNING,
-      target: "/settings/bank-sync",
+      // Several accounts are named by their connection, which lists them.
+      target: `/settings/bank-sync?failedConnection=${CONNECTION}`,
       periodStart: "2027-03-31",
       dedupeKey: `bsc:fail:${CONNECTION}:2027-03-31`,
       data: {
@@ -418,7 +421,81 @@ describe("the notifications", () => {
     ).toEqual(["a", "b"]);
   });
 
-  it("keeps every other bank sync notice on the bank sync settings, where its repair is", () => {
+  describe("the link of a held-duplicates and a failed-sync notice", () => {
+    const failure = (bankAccountId: string) => ({
+      bankAccountId,
+      label: null,
+      code: "refused",
+    });
+    const held = (bankAccountIds: string[]) =>
+      buildDuplicatesHeldNotification(
+        { ...facts, held: 3, bankAccountIds },
+        "2027-03-31",
+      );
+
+    it("names the one account that held: its review opens", () => {
+      const input = held(["bank-1"]);
+      expect(input.target).toBe("/settings/bank-sync?review=bank-1");
+      expect(input.data).toEqual({
+        connectionId: CONNECTION,
+        institutionName: "Test Bank",
+        held: 3,
+        accounts: 1,
+        bankAccountIds: ["bank-1"],
+      });
+    });
+
+    it("names the connection when several accounts held, and keeps their ids in data", () => {
+      const input = held(["bank-1", "bank-2"]);
+      expect(input.target).toBe(
+        `/settings/bank-sync?reviewConnection=${CONNECTION}`,
+      );
+      expect(input.data).toMatchObject({
+        accounts: 2,
+        bankAccountIds: ["bank-1", "bank-2"],
+      });
+    });
+
+    it("names the one account that failed, which is only brought into view", () => {
+      expect(
+        buildSyncFailedNotification(facts, [failure("bank-1")], "2027-03-31")
+          .target,
+      ).toBe("/settings/bank-sync?account=bank-1");
+    });
+
+    it("fits the stored target whatever the number of accounts", () => {
+      const ids = Array.from(
+        { length: 40 },
+        (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+      );
+      for (const input of [
+        held(ids),
+        held([ids[0]]),
+        buildSyncFailedNotification(facts, ids.map(failure), "2027-03-31"),
+      ]) {
+        expect((input.target ?? "").length).toBeLessThanOrEqual(
+          TARGET_MAX_LENGTH,
+        );
+        expect(input.target).toMatch(/^\/settings\/bank-sync\?[a-zA-Z]+=/);
+      }
+    });
+
+    it("writes only query parameters the page reads", () => {
+      const params = [
+        held(["a"]),
+        held(["a", "b"]),
+        buildSyncFailedNotification(facts, [failure("a")], "2027-03-31"),
+        buildSyncFailedNotification(
+          facts,
+          [failure("a"), failure("b")],
+          "2027-03-31",
+        ),
+      ].map((input) => (input.target ?? "").split("?")[1].split("=")[0]);
+      expect(params.sort()).toEqual([...BANK_SYNC_LINK_PARAMS].sort());
+    });
+  });
+
+  it("keeps every consent notice on the bank sync settings, where its repair is", () => {
     expect(
       [
         buildConsentExpiringNotification(
@@ -431,13 +508,8 @@ describe("the notifications", () => {
           { ...facts, validUntil: VALID_UNTIL },
           "2027-03-31",
         ),
-        buildSyncFailedNotification(facts, [], "2027-03-31"),
       ].map((input) => input.target),
-    ).toEqual([
-      "/settings/bank-sync",
-      "/settings/bank-sync",
-      "/settings/bank-sync",
-    ]);
+    ).toEqual(["/settings/bank-sync", "/settings/bank-sync"]);
   });
 
   it("files every type under the category the spec names", () => {

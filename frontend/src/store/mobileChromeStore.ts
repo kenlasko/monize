@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { EntitySwitcherItem } from '@/components/ui/EntitySwitcher';
+import type { ReactNode } from 'react';
+import type { EntitySwitcherItem, EntitySwitcherMenu } from '@/components/ui/EntitySwitcher';
 
 /**
  * The caret a collapsed title carries to switch what the page is narrowed to
@@ -19,6 +20,8 @@ export interface CollapsedHeaderSwitcher {
   secondaryAlign?: 'inline' | 'end';
   /** Let the menu take the room the viewport has (the account switchers). */
   tall?: boolean;
+  /** More in the menu than its rows (the Transactions page's saved account filters). */
+  panel?: (menu: EntitySwitcherMenu) => ReactNode;
 }
 
 /** What the page's scrolled-away title leaves behind in the app header. */

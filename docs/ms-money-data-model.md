@@ -419,11 +419,15 @@ user to be the one who settles it.
 ### `TRN.dRateToBase`: the trade's own exchange rate
 
 `TRN.amt`, `TRN_INV.dPrice` and `TRN_INV.amtCmn` are all in the **account's**
-currency, whatever the security is quoted in. Money Plus works out the security's
-figures from `dRateToBase`. In `sample-moneyplus-regression.mny` (base currency
-BRL), CD-01 is a BRL security bought in a USD account: `amt` 10,100.31, `dPrice`
-1, `amtCmn` 5.31 and `dRateToBase` 5, and Money's own report shows 50,501.55 BRL
-at 5.00 with 26.55 commission (issue #3352).
+currency, whatever the security is quoted in. `dRateToBase` gives the security's
+figures. In `sample-moneyplus-regression.mny` (base currency BRL), CD-01 is a BRL
+security bought in a USD account: `amt` 10,100.31, `dPrice` 1, `amtCmn` 5.31 and
+`dRateToBase` 5, so 50,501.55 BRL at 5.00 with 26.55 commission (issue #3352).
+
+Money's own investment report does not use it. The report converts every row at
+the file's current rate: it showed CD-01 at 5.00 while `CRNC_EXCHG` held 5, and
+shows 51,208.57 BRL at 5.07 now that it holds 5.07, the row itself unchanged. So
+a report's converted figure is no evidence of the rate a trade was made at.
 
 - It is a rate to the **base** currency, so it converts a trade only when the
   security is quoted in the base currency. A foreign security in a
@@ -433,16 +437,17 @@ at 5.00 with 26.55 commission (issue #3352).
   file's USD account 15 carry it. The other five are the CD's interest, other
   income, other expense and reinvestment rows (CD-02 to CD-05) and the option
   side of an exercise.
-- Money's report shows those five at 5 too. The file's one BRL/USD rate in
-  `CRNC_EXCHG` is dated after every trade, so Monize cannot use it for them
-  (INV-FX-001). It reads the rates recorded on the same account's trades as
-  dated observations of the pair instead, and takes the newest on or before the
-  date.
+- The file's one BRL/USD rate in `CRNC_EXCHG` is dated after every trade, so
+  Monize cannot use it for those five (INV-FX-001). It reads the rates recorded
+  on the same account's trades as dated observations of the pair instead, and
+  takes the newest on or before the date.
 - The report shows a price from `dPrice` rounded to two places first (an
-  exercise's 2.323 USD shows as 11.60 BRL, not 11.615), and a bond's in percent
-  of par (`dPrice` 0.1 shows as 50.00). `qty` times `dPrice` does not always
+  exercise's 2.323 USD shows as 11.76 BRL at 5.07, not 11.78), and a bond's in
+  percent of par (`dPrice` 0.1 shows as 50.70). `qty` times `dPrice` does not always
   give `amt`: CD-09 redeems 223.03 units at 1 with 2.01 commission for 215.41.
-  Both figures are Money's, so both are converted.
+  Both figures are Money's, so both are converted. V2-BD05 is the same shape: on a
+  renewed CD the units times the price less the commission come to the cash,
+  interest included, while `amt` leaves the interest (`amtInt`) out.
 
 ### The `act` field
 

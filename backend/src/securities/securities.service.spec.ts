@@ -54,6 +54,7 @@ describe("SecuritiesService", () => {
   let mockYahooFinanceService: Record<string, jest.Mock>;
   let mockBondPriceService: Record<string, jest.Mock>;
   let mockBondSeriesService: { fetchProgramOffer: jest.Mock };
+  let mockTermDepositsService: Record<string, jest.Mock>;
   let mockCurrenciesService: { ensureCurrencyForUser: jest.Mock };
   let queryRunnerManager: Record<string, jest.Mock>;
   let scopedRepository: Record<string, any>;
@@ -128,6 +129,7 @@ describe("SecuritiesService", () => {
     mockSecurityPriceService = {
       backfillSecurity: jest.fn().mockResolvedValue(undefined),
       repriceAfterEdit: jest.fn(),
+      rederiveTradePrices: jest.fn().mockResolvedValue(undefined),
       lookupSecurityCandidates: jest.fn().mockResolvedValue([]),
       // Default: provider reports no currency, so previewCreateSecurity keeps
       // the lookup's exchange-derived currency. Tests that exercise the
@@ -151,6 +153,11 @@ describe("SecuritiesService", () => {
 
     mockCurrenciesService = {
       ensureCurrencyForUser: jest.fn().mockResolvedValue(undefined),
+    };
+    mockTermDepositsService = {
+      apply: jest.fn().mockResolvedValue({ before: null, after: null }),
+      find: jest.fn().mockResolvedValue(null),
+      lockTerms: jest.fn().mockResolvedValue(undefined),
     };
     mockBondSeriesService = {
       fetchProgramOffer: jest.fn().mockResolvedValue({
@@ -236,6 +243,7 @@ describe("SecuritiesService", () => {
       mockBondPriceService as never,
       mockBondSeriesService as never,
       mockCurrenciesService as never,
+      mockTermDepositsService as never,
     );
   });
 
@@ -1863,6 +1871,41 @@ describe("SecuritiesService", () => {
         );
       });
 
+      it.each([
+        // [from, to, prices loaded or repaired, trade prices derived again]
+        ["GIC", "ETF", 1, 0],
+        ["GIC", "GIC", 0, 0],
+        ["ETF", "GIC", 1, 1],
+        ["ETF", "STOCK", 0, 0],
+      ])(
+        "on a %s saved as %s, reprices %i time(s)",
+        async (from, to, repriced, derived) => {
+          lockedRowOf = async () => [
+            {
+              symbol: mockSecurity.symbol,
+              quote_provider: null,
+              security_type: from,
+              currency_code: mockSecurity.currencyCode,
+            },
+          ];
+          securitiesRepository.findOne
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: from })
+            .mockResolvedValueOnce({ ...mockSecurity, securityType: to });
+
+          await service.update("user-1", "sec-1", { securityType: to });
+
+          expect(
+            mockSecurityPriceService.repriceAfterEdit,
+          ).toHaveBeenCalledTimes(repriced);
+          expect(
+            mockSecurityPriceService.rederiveTradePrices,
+          ).toHaveBeenCalledTimes(derived);
+          expect(
+            mockSecurityPriceService.backfillSecurity,
+          ).not.toHaveBeenCalled();
+        },
+      );
+
       it("reprices a coin whose symbol becomes a pair in another currency", async () => {
         const coin = {
           ...mockSecurity,
@@ -3328,6 +3371,28 @@ describe("SecuritiesService", () => {
         assetWeightings: null,
       });
     });
+
+    it.each([
+      ["a GIC with terms made an ETF", "GIC", "ETF", { id: "td-1" }, true],
+      ["a GIC with no terms made an ETF", "GIC", "ETF", null, undefined],
+      ["a GIC that stays one", "GIC", "GIC", { id: "td-1" }, undefined],
+      ["a stock made an ETF", "STOCK", "ETF", null, undefined],
+    ])(
+      "previewUpdateSecurity says whether %s loses its terms",
+      async (_name, from, to, terms, expected) => {
+        securitiesRepository.createQueryBuilder.mockReturnValueOnce(
+          qb({ getOne: { ...sec, securityType: from } }),
+        );
+        mockTermDepositsService.find.mockResolvedValue(terms);
+
+        const preview = await service.previewUpdateSecurity("user-1", {
+          query: "AAPL",
+          securityType: to,
+        });
+
+        expect(preview.deletesTermDeposit).toBe(expected);
+      },
+    );
 
     it("previewUpdateSecurity carries a changed option term the commit would accept", async () => {
       securitiesRepository.createQueryBuilder.mockReturnValueOnce(

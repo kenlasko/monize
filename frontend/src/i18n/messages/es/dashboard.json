@@ -732,6 +732,7 @@
       "ETF": "ETFs",
       "MUTUAL_FUND": "Fondos de inversión",
       "BOND": "Bonos",
+      "GIC": "GIC / Depósitos a plazo",
       "CASH": "Efectivo"
     },
     "viewType": "Tipo de valor",

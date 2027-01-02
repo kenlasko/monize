@@ -51,6 +51,7 @@
       "realized-gains": "已實現損益",
       "portfolio-value": "投資組合價值歷史",
       "investment-transactions": "投資交易記錄",
+      "asset-allocation": "資產配置",
       "security-type-allocation": "證券類型配置",
       "geographic-allocation": "地區/交易所配置",
       "dividend-yield-growth": "股利殖利率與成長",
@@ -102,6 +103,7 @@
       "realized-gains": "追蹤已出售證券的已實現損益，用於稅務規劃及績效檢視。",
       "portfolio-value": "以圖表呈現投資組合總值，包含歷史趨勢及期間報酬。",
       "investment-transactions": "完整的投資交易記錄，可依操作、科目及日期篩選。",
+      "asset-allocation": "依證券、資產類別或國家查看投資組合每個部分的組成，每檔基金只計入相應的份額。",
       "security-type-allocation": "依資產類型（股票、ETF、共同基金、債券）查看投資組合配置，並可深入了解各持倉。",
       "geographic-allocation": "依交易所及地區分析投資組合的地理曝險，取得分散投資洞察。",
       "dividend-yield-growth": "追蹤股利殖利率、個別證券殖利率、年度成長及配息頻率分析。",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "亞太",
       "LATIN_AMERICA": "拉丁美洲",
       "AFRICA_MIDDLE_EAST": "非洲和中東"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "分組方式",
+    "total": "投資組合總值",
+    "noData": "沒有可顯示的投資持倉或現金。",
+    "sliceNotFound": "對於這些帳戶，該部分已不在投資組合中。",
+    "cashDebt": "帳戶現金為淨負債 {amount}，未顯示。",
+    "shorts": "此檢視不顯示空頭部位：{symbols}。",
+    "noneClassifiedAssetClass": "這些持倉都還沒有資產類別。請在證券表單的「資產類別配置」中新增拆分。",
+    "noneClassifiedCountry": "這些持倉都還沒有國家。請在基金表單的「地域配置」中新增拆分，或設定股票的交易所。",
+    "smallerSlices": "較小的部分",
+    "notClassified": "未分類",
+    "colSlice": "部分",
+    "colSymbol": "代號",
+    "colSecurity": "證券",
+    "colAccount": "帳戶",
+    "colValue": "價值",
+    "colPortion": "計入金額",
+    "colShareOfSlice": "佔該部分 %",
+    "colShareOfPortfolio": "佔投資組合 %",
+    "colFullValue": "全部價值",
+    "colCounted": "計入 %",
+    "colCurrency": "貨幣",
+    "colReason": "原因",
+    "reasons": {
+      "noBreakdown": "未儲存拆分。請在證券表單中新增。",
+      "partialBreakdown": "已儲存的拆分合計不足 100%。",
+      "typeHasNoClass": "此類證券沒有資產類別。",
+      "noCountryForExchange": "其交易所所屬國家不明。請在證券表單中設定交易所。",
+      "typeHasNoCountry": "只有基金可以依國家拆分。"
     }
   },
   "securityTypeAllocation": {

@@ -145,7 +145,10 @@
     "allExcluded": "Nessuno",
     "tooMany": "Troppi elementi selezionati. Scegline al massimo {max}.",
     "tooManyUseSelectAll": "Troppi elementi selezionati. Usa Seleziona tutto, poi deseleziona quelli che non vuoi.",
-    "tooManyClearSearch": "Troppi elementi selezionati. Cancella la ricerca, usa Seleziona tutto, poi deseleziona quelli che non vuoi."
+    "tooManyClearSearch": "Troppi elementi selezionati. Cancella la ricerca, usa Seleziona tutto, poi deseleziona quelli che non vuoi.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Scelti",
+    "leftOut": "Esclusi"
   },
   "categoryFilter": {
     "uncategorized": "Senza categoria",
@@ -365,8 +368,10 @@
   "filters": {
     "title": "Filtri",
     "applied": "{count, plural, one {# filtro applicato} other {# filtri applicati}}",
-    "clearAll": "Cancella tutto",
-    "cleared": "Filtri cancellati",
+    "clearAll": "Rimuovi filtri",
+    "cleared": "Filtri rimossi",
+    "removed": "Filtro {label} rimosso",
+    "swap": "Scambia",
     "undo": "Annulla",
     "close": "Chiudi i filtri",
     "any": "Qualsiasi",
@@ -379,7 +384,37 @@
     "suggestions": "Filtri corrispondenti",
     "suggestionCount": "{count, plural, =0 {Nessun filtro corrispondente} one {# filtro corrispondente} other {# filtri corrispondenti}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Vai ai filtri aperti"
+  },
+  "accountPicker": {
+    "filter": "Filtra",
+    "filterCount": "Filtra ({count})",
+    "criteria": {
+      "institutionIds": "Istituto",
+      "accountTypes": "Tipo",
+      "taxAdvantaged": "Fisco",
+      "status": "Stato"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Tutti quelli che corrispondono, anche i futuri",
+    "onlyTicked": "Solo i conti spuntati",
+    "matchesNow": "Quelli che corrispondono ora. Un conto aperto più avanti non viene aggiunto.",
+    "noMatch": "Nessun conto corrisponde",
+    "noAccounts": "Nessun conto",
+    "showOthers": "{count, plural, one {Mostra l’altro conto} other {Mostra gli altri # conti}}",
+    "showMatches": "{count, plural, one {Mostra questo conto} other {Mostra questi # conti}}",
+    "savedFilters": "Filtri dei conti salvati",
+    "accountCount": "{count, plural, =0 {Nessun conto} one {# conto} other {# conti}}",
+    "save": "Salva come filtro dei conti",
+    "nameFilter": "Dai un nome a questo filtro dei conti",
+    "savedAs": "Salvato come {name}",
+    "everyAccount": "Tutti i conti, anche i futuri",
+    "noneTicked": "Niente è spuntato. L’ultima scelta resta finché non spunti un conto.",
+    "notInFilter": "Non in questo filtro",
+    "noInstitutions": "Nessuno di questi conti ha un istituto",
+    "deleteTitle": "Elimina filtro dei conti",
+    "deleteMessage": "Eliminare il filtro dei conti \"{name}\"? I report e i widget che lo usano mantengono i conti che comprendeva l’ultima volta che li hai aperti. Questa azione non può essere annullata."
   },
   "savedFilters": {
     "title": "Filtri salvati",
@@ -391,12 +426,24 @@
     "saveCurrent": "Salva i filtri attivi ora",
     "name": "Nome",
     "replace": "Sostituisci",
+    "update": "Aggiorna \"{name}\"",
+    "saveAsNew": "Salva come nuovo",
     "rename": "Rinomina",
     "change": "Rinomina o elimina {name}",
     "saved": "{name} salvato",
     "replaced": "{name} aggiornato con i filtri attivi ora",
     "deleted": "{name} eliminato",
+    "deleteTitle": "Elimina filtro salvato",
+    "deleteMessage": "Eliminare il filtro salvato \"{name}\"? I filtri attivi restano attivi. Questa azione non può essere annullata.",
     "saveFailed": "Impossibile salvare i filtri.",
-    "deleteFailed": "Impossibile eliminare il filtro salvato."
+    "deleteFailed": "Impossibile eliminare il filtro salvato.",
+    "changed": "{name}, modificato",
+    "scope": {
+      "label": "Cosa salvare",
+      "page": "Tutti i filtri",
+      "accounts": "Solo i conti",
+      "pageHint": "Ripristina in questa pagina tutti i filtri attivi ora.",
+      "accountsHint": "Disponibile in ogni elenco di conti: qui, nei report e nei widget."
+    }
   }
 }

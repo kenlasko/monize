@@ -93,7 +93,7 @@ describe('DashboardEditBar', () => {
     }
 
     it('scrolls to its place under the header on a phone, where the hero can fill the screen', () => {
-      const scroll = openWith('(max-width: 1023px)');
+      const scroll = openWith('(width < 64rem)');
       const bar = screen.getByTestId('dashboard-edit-bar');
       expect(scroll).toHaveBeenCalledTimes(1);
       expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
@@ -102,7 +102,7 @@ describe('DashboardEditBar', () => {
     });
 
     it('jumps there without animation for a reader who asked for less motion', () => {
-      const scroll = openWith('(max-width: 1023px)', '(prefers-reduced-motion: reduce)');
+      const scroll = openWith('(width < 64rem)', '(prefers-reduced-motion: reduce)');
       expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' });
     });
 

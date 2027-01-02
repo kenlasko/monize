@@ -255,6 +255,22 @@ describe('bankSyncApi', () => {
     });
   });
 
+  it('asks for the register entries a row can be matched to, and sends the matches with the sync', async () => {
+    const page = { currencyCode: 'PLN', items: [], nextOffset: null, window: null };
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: page });
+    const query = { date: '2026-09-10', amount: -50, search: 'rent', offset: 20 };
+    await expect(bankSyncApi.listRegisterEntries('ba-1', query)).resolves.toBe(page);
+    expect(apiClient.post).toHaveBeenLastCalledWith('/bank-sync/accounts/ba-1/register-entries', query);
+
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { imported: 0 } });
+    const pick = { key: 'ref:a', bankDate: '2026-09-10', transactionId: 'tx-1', version: 'v1', action: 'keep' as const };
+    await bankSyncApi.syncAccount('ba-1', 'f', { importKeys: [], excludeKeys: [], handPicks: [pick] });
+    expect(vi.mocked(apiClient.post).mock.lastCall?.[1]).toMatchObject({ handPicks: [pick] });
+    // An older server refuses a list it does not know, so an empty one is not sent.
+    await bankSyncApi.syncAccount('ba-1', 'f', { importKeys: [], excludeKeys: [], handPicks: [] });
+    expect(vi.mocked(apiClient.post).mock.lastCall?.[1]).not.toHaveProperty('handPicks');
+  });
+
   describe('previewAccount', () => {
     it('POSTs the preview route with a long timeout and returns the preview', async () => {
       const preview = { planFingerprint: 'f'.repeat(64) };
@@ -283,11 +299,11 @@ describe('bankSyncApi', () => {
       );
     });
 
-    it('writes nothing, so it drops no cache when it succeeds', async () => {
+    it('re-reads bank-sync, and only that, when it succeeded: the server may have stored rows that wait', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
       seedCaches();
       await bankSyncApi.previewAccount('ba-1');
-      expect(getCached('bank-sync:connections')).toBeDefined();
+      expect(getCached('bank-sync:connections')).toBeUndefined();
       expect(getCached('accounts:all:false')).toBeDefined();
       expect(getCached('investments:summary')).toBeDefined();
     });
@@ -297,6 +313,47 @@ describe('bankSyncApi', () => {
       seedCaches();
       await expect(bankSyncApi.previewAccount('ba-1')).rejects.toBeInstanceOf(AxiosError);
       expect(getCached('bank-sync:connections')).toBeUndefined();
+      expect(getCached('accounts:all:false')).toBeDefined();
+    });
+  });
+
+  describe('decisions', () => {
+    it('reads the log', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+      await expect(bankSyncApi.listDecisions()).resolves.toEqual([]);
+      expect(apiClient.get).toHaveBeenCalledWith('/bank-sync/decisions');
+    });
+
+    it('undoes one and drops the balance caches: the transaction moved back to its old date', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { waitsAgain: true } });
+      seedCaches();
+      await expect(bankSyncApi.undoDecision('d-1')).resolves.toEqual({ waitsAgain: true });
+      expect(apiClient.post).toHaveBeenCalledWith('/bank-sync/decisions/d-1/undo');
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+      expect(getCached('accounts:all:false')).toBeUndefined();
+    });
+
+    it('keeps the balance caches when the undo was refused, and rethrows', async () => {
+      const error = axiosFailure(409);
+      vi.mocked(apiClient.post).mockRejectedValue(error);
+      seedCaches();
+      await expect(bankSyncApi.undoDecision('d-1')).rejects.toBe(error);
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+      expect(getCached('accounts:all:false')).toBeDefined();
+    });
+  });
+
+  describe('getDownloadedTransactions', () => {
+    it('GETs the list afresh each time and drops no cache: looking changes nothing', async () => {
+      const list = { bankAccountId: 'ba-1', currencyCode: 'PLN', download: null, missing: 'none' };
+      vi.mocked(apiClient.get).mockResolvedValue({ data: list });
+      seedCaches();
+      await expect(bankSyncApi.getDownloadedTransactions('ba-1')).resolves.toBe(list);
+      await bankSyncApi.getDownloadedTransactions('ba-1');
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(apiClient.get).toHaveBeenCalledWith('/bank-sync/accounts/ba-1/downloaded-transactions');
+      expect(apiClient.post).not.toHaveBeenCalled();
+      expect(getCached('bank-sync:connections')).toBeDefined();
       expect(getCached('accounts:all:false')).toBeDefined();
     });
   });
@@ -337,6 +394,15 @@ describe('bankSyncApi', () => {
         { planFingerprint: 'f'.repeat(64) },
         { timeout: 120_000 },
       );
+    });
+
+    it('names the download that preview showed', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: result(2) });
+      await bankSyncApi.syncAccount('ba-1', 'f'.repeat(64), undefined, '2026-12-18T10:00:00.000Z');
+      expect(vi.mocked(apiClient.post).mock.calls[0][1]).toEqual({
+        planFingerprint: 'f'.repeat(64),
+        downloadedAt: '2026-12-18T10:00:00.000Z',
+      });
     });
 
     it('sends no body without one', async () => {

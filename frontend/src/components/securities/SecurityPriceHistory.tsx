@@ -28,6 +28,7 @@ import {
   defaultOpenPriceGroups,
   priceDecimals,
 } from '@/lib/security-detail';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { GroupToggleButton } from '@/components/ui/GroupToggleButton';
 import { SecurityPriceForm } from './SecurityPriceForm';
 import { formatPriceSource, priceSourceBadgeClass } from './SecurityListParts';
@@ -307,6 +308,11 @@ export function SecurityPriceHistory({
   }, [prices, today, security.id, loadPrices, onPricesChanged, t]);
 
   const isFormOpen = showAddForm || !!editingPrice;
+  // No provider is asked about a GIC (INV-GIC-003) or a bond linked to a
+  // program (INV-BOND-005), so both fetches could only fail. A price is still
+  // added by hand.
+  const canFetchPrices =
+    !security.bondProgramId && !isGicSecurityType(security.securityType);
   // One decimal count across every price column and every row, so the figures
   // form a column instead of a ragged edge. Taken over the whole series rather
   // than per visible month: expanding a month must not reformat the rest.
@@ -345,26 +351,30 @@ export function SecurityPriceHistory({
       <div className="flex items-center justify-end gap-2">
         {!isFormOpen && (
           <>
-            <Button
-              variant="outline"
-              onClick={handleForceUpdate}
-              size="sm"
-              isLoading={isUpdating}
-              disabled={isAddingYear}
-              title={t('priceHistory.forceUpdateTitle')}
-            >
-              {t('priceHistory.forceUpdateButton')}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleAddYear}
-              size="sm"
-              isLoading={isAddingYear}
-              disabled={isUpdating}
-              title={t('priceHistory.addYearTitle')}
-            >
-              {t('priceHistory.addYearButton')}
-            </Button>
+            {canFetchPrices && (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={handleForceUpdate}
+                  size="sm"
+                  isLoading={isUpdating}
+                  disabled={isAddingYear}
+                  title={t('priceHistory.forceUpdateTitle')}
+                >
+                  {t('priceHistory.forceUpdateButton')}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleAddYear}
+                  size="sm"
+                  isLoading={isAddingYear}
+                  disabled={isUpdating}
+                  title={t('priceHistory.addYearTitle')}
+                >
+                  {t('priceHistory.addYearButton')}
+                </Button>
+              </>
+            )}
             <Button
               onClick={() => setShowAddForm(true)}
               size="sm"

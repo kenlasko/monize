@@ -91,6 +91,7 @@ function session(
       billIdByHandle: new Map([[1, "st-1"]]),
     },
     payeeNameByHandle: new Map(),
+    securitySymbolByHandle: new Map(),
     mappedGroups: new Map(),
     classification: {
       outcomes,

@@ -11,11 +11,15 @@ import { InvestmentReportsModule } from "@/investment-reports/investment-reports
 import { InvestmentTransactionSummaryController } from "@/investment-reports/investment-transaction-summary.controller";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { PortfolioPeriodResultService } from "@/net-worth/portfolio-period-result.service";
+import { AllocationBreakdownService } from "@/securities/allocation-breakdown.service";
 import { DailyMovementService } from "@/securities/daily-movement.service";
 import { InvestmentTransactionsService } from "@/securities/investment-transactions.service";
 import { portfolioSummaryMemo } from "@/securities/portfolio-summary-memo";
 import { PortfolioService } from "@/securities/portfolio.service";
-import { SectorWeightingService } from "@/securities/sector-weighting.service";
+import {
+  ALLOCATION_VIEWS,
+  SectorWeightingService,
+} from "@/securities/sector-weighting.service";
 import { SecuritiesModule } from "@/securities/securities.module";
 import {
   cleanTables,
@@ -163,6 +167,17 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
             .getCountryWeightings(ownerId, ids)
         ).totalPortfolioValue,
     ],
+    ...ALLOCATION_VIEWS.map(
+      (view): [string, (accountIds: string[]) => Promise<number | null>] => [
+        `allocation breakdown by ${view}`,
+        async (ids) =>
+          (
+            await module
+              .get(AllocationBreakdownService)
+              .getBreakdown(ownerId, view, ids)
+          ).totalPortfolioValue,
+      ],
+    ),
     [
       "daily value series",
       async (ids) =>
@@ -218,6 +233,72 @@ describe("a delegate and the unshared half of a pair (integration)", () => {
       await expect(asDelegate([cashId], () => read([cashId]))).resolves.toBe(
         500,
       );
+    });
+  });
+
+  describe.each(ALLOCATION_VIEWS)("the allocation breakdown by %s", (view) => {
+    const read = (ids: string[]) =>
+      module.get(AllocationBreakdownService).getBreakdown(ownerId, view, ids);
+
+    it("holds nothing of a half the delegate cannot open", async () => {
+      const securities = await asDelegate([brokerageId], () =>
+        read([brokerageId]),
+      );
+      const cash = await asDelegate([cashId], () => read([cashId]));
+
+      expect(JSON.stringify(securities)).not.toContain(cashId);
+      expect(JSON.stringify(securities)).not.toContain('"key":"cash"');
+      expect(securities).toMatchObject({ undrawnCashDebt: null });
+      expect(JSON.stringify(cash)).not.toContain(brokerageId);
+      expect(JSON.stringify(cash)).not.toContain(securityId);
+      expect(JSON.stringify(cash)).not.toContain("AAA");
+      expect(cash.slices).toHaveLength(1);
+      expect(cash.slices[0]).toMatchObject({ value: 500, percentage: 100 });
+    });
+
+    it("says nothing about a problem in the half they cannot open", async () => {
+      await dataSource.query(
+        `UPDATE accounts SET current_balance = -200 WHERE id = $1`,
+        [cashId],
+      );
+      await dataSource.query(`DELETE FROM security_prices`);
+
+      const cash = await asDelegate([cashId], () => read([cashId]));
+      const securities = await asDelegate([brokerageId], () =>
+        read([brokerageId]),
+      );
+      const owner = await asOwner(() => read([brokerageId]));
+
+      expect(cash).toMatchObject({
+        valuationComplete: true,
+        unpricedSymbols: [],
+        undrawnCashDebt: 200,
+      });
+      expect(securities).toMatchObject({
+        valuationComplete: false,
+        unpricedSymbols: ["AAA"],
+        undrawnCashDebt: null,
+      });
+      expect(owner).toMatchObject({
+        unpricedSymbols: ["AAA"],
+        undrawnCashDebt: 200,
+      });
+    });
+  });
+
+  it("gives another user nothing of the owner's accounts", async () => {
+    const stranger = await requestContextStorage.run(
+      { userId: delegateId, realUserId: delegateId },
+      () =>
+        module
+          .get(AllocationBreakdownService)
+          .getBreakdown(delegateId, "security", [brokerageId, cashId]),
+    );
+
+    expect(stranger).toMatchObject({
+      totalPortfolioValue: 0,
+      slices: [],
+      unclassified: null,
     });
   });
 

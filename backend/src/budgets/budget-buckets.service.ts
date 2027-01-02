@@ -23,9 +23,11 @@ const byOrder = (a: BudgetBucket, b: BudgetBucket): number =>
 /**
  * CRUD for the buckets of a budget the caller owns (design section 6.4). Every
  * refusal is decided inside the write's own `withScopedDb` transaction, before
- * the write. The budget row is locked `FOR UPDATE` on create and update so two
- * concurrent writers cannot both pass the 12-bucket or the case-insensitive
- * name check. Bucket writes are not in the undo history (decision 13).
+ * the write. The budget row is locked `FOR NO KEY UPDATE` on create and update, so
+ * two concurrent writers cannot both pass the 12-bucket or the case-insensitive
+ * name check. Not `FOR UPDATE`: a period close holds the buckets `FOR SHARE`
+ * when its insert of the next period takes the budget's key share, and the two
+ * would deadlock. Bucket writes are not in the undo history (decision 13).
  */
 @Injectable()
 export class BudgetBucketsService {
@@ -141,7 +143,7 @@ export class BudgetBucketsService {
   ): Promise<Budget> {
     const budget = await m.getRepository(Budget).findOne({
       where: { id: budgetId, userId },
-      ...(lock ? { lock: { mode: "pessimistic_write" as const } } : {}),
+      ...(lock ? { lock: { mode: "for_no_key_update" as const } } : {}),
     });
     if (!budget) {
       throw new NotFoundException(

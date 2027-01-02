@@ -20,7 +20,15 @@ const outcome = (
   institutionName: "Test Bank",
   notifySuccess: "when_imported",
   validUntil: new Date("2027-01-01T00:00:00.000Z"),
-  synced: [{ accountId: "acc-1", imported: 2, skipped: 1, heldDuplicates: 0 }],
+  synced: [
+    {
+      bankAccountId: "bank-1",
+      accountId: "acc-1",
+      imported: 2,
+      skipped: 1,
+      newlyHeldDuplicates: 0,
+    },
+  ],
   failures: [],
   ...over,
 });
@@ -53,9 +61,27 @@ describe("BankSyncOutcomeNotifier", () => {
         outcome({
           notifySuccess: "never",
           synced: [
-            { accountId: "acc-1", imported: 0, skipped: 0, heldDuplicates: 2 },
-            { accountId: "acc-2", imported: 1, skipped: 0, heldDuplicates: 1 },
-            { accountId: "acc-3", imported: 0, skipped: 0, heldDuplicates: 0 },
+            {
+              bankAccountId: "bank-1",
+              accountId: "acc-1",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 2,
+            },
+            {
+              bankAccountId: "bank-2",
+              accountId: "acc-2",
+              imported: 1,
+              skipped: 0,
+              newlyHeldDuplicates: 1,
+            },
+            {
+              bankAccountId: "bank-3",
+              accountId: "acc-3",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
           ],
         }),
         DAY,
@@ -68,13 +94,37 @@ describe("BankSyncOutcomeNotifier", () => {
           institutionName: "Test Bank",
           held: 3,
           accounts: 2,
+          bankAccountIds: ["bank-1", "bank-2"],
         },
-        target: "/settings/bank-sync",
+        target: `/settings/bank-sync?reviewConnection=${CONNECTION_ID}`,
         dedupeKey: `bsc:dup:${CONNECTION_ID}:${DAY}`,
       });
     });
 
-    it("writes none when nothing was held", async () => {
+    it("links the one account that held to its review", async () => {
+      await notifier.report(
+        USER_ID,
+        outcome({
+          notifySuccess: "never",
+          synced: [
+            {
+              bankAccountId: "bank-1",
+              accountId: "acc-1",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 2,
+            },
+          ],
+        }),
+        DAY,
+      );
+      expect(dispatch.notify.mock.calls[0][1]).toMatchObject({
+        data: { accounts: 1, bankAccountIds: ["bank-1"] },
+        target: "/settings/bank-sync?review=bank-1",
+      });
+    });
+
+    it("writes none when nothing was newly held: a row already waiting was reported the day it was held", async () => {
       await notifier.report(USER_ID, outcome({ notifySuccess: "never" }), DAY);
       expect(types()).toEqual([]);
     });
@@ -97,7 +147,13 @@ describe("BankSyncOutcomeNotifier", () => {
           outcome({
             notifySuccess: mode,
             synced: [
-              { accountId: "acc-1", imported, skipped: 0, heldDuplicates: 0 },
+              {
+                bankAccountId: "bank-1",
+                accountId: "acc-1",
+                imported,
+                skipped: 0,
+                newlyHeldDuplicates: 0,
+              },
             ],
           }),
           DAY,
@@ -111,9 +167,27 @@ describe("BankSyncOutcomeNotifier", () => {
         USER_ID,
         outcome({
           synced: [
-            { accountId: "acc-1", imported: 2, skipped: 1, heldDuplicates: 0 },
-            { accountId: "acc-2", imported: 5, skipped: 0, heldDuplicates: 0 },
-            { accountId: "acc-3", imported: 0, skipped: 0, heldDuplicates: 0 },
+            {
+              bankAccountId: "bank-1",
+              accountId: "acc-1",
+              imported: 2,
+              skipped: 1,
+              newlyHeldDuplicates: 0,
+            },
+            {
+              bankAccountId: "bank-2",
+              accountId: "acc-2",
+              imported: 5,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
+            {
+              bankAccountId: "bank-3",
+              accountId: "acc-3",
+              imported: 0,
+              skipped: 0,
+              newlyHeldDuplicates: 0,
+            },
           ],
         }),
         DAY,

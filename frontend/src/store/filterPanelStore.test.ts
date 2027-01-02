@@ -8,18 +8,27 @@ describe('filterPanelStore', () => {
 
   it('opens on the section a chip names, and keeps the last one otherwise', () => {
     store().openPanel('payee');
-    expect(store()).toMatchObject({ open: true, section: 'payee' });
+    expect(store()).toMatchObject({ open: true, sections: ['payee'] });
     store().close();
     expect(store().open).toBe(false);
     store().openPanel();
-    expect(store()).toMatchObject({ open: true, section: 'payee' });
+    expect(store()).toMatchObject({ open: true, sections: ['payee'] });
   });
 
-  it('unfolds one section at a time and folds the one pressed again', () => {
+  it('leaves the other sections as they are when one is pressed, and only a chip closes them', () => {
     store().toggleSection('date');
     store().toggleSection('amount');
-    expect(store().section).toBe('amount');
-    store().toggleSection('amount');
-    expect(store().section).toBeNull();
+    expect(store().sections).toEqual(['date', 'amount']);
+    store().toggleSection('date');
+    expect(store().sections).toEqual(['amount']);
+    store().openPanel('payee');
+    expect(store().sections).toEqual(['payee']);
+  });
+
+  it('says it was asked for again when it is open already', () => {
+    store().openPanel('payee');
+    const first = store().asked;
+    store().openPanel('payee');
+    expect(store().asked).not.toBe(first);
   });
 });

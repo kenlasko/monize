@@ -49,20 +49,9 @@
     "typescript-eslint": "^8.76.0"
   },
   "overrides": {
-    "minimatch@>=7": "^11.0.25",
+    "minimatch@>=7": "^11.0.31",
     "semver@~7.7.3": "^7.8.6",
     "tar": "^8.2.2",
-    "@jest/reporters": {
-      "glob": "^14.0.6"
-    },
-    "jest-config": {
-      "glob": "^14.0.6"
-    },
-    "jest-runtime": {
-      "glob": "^14.0.6"
-    },
-    "test-exclude": {
-      "glob": "^14.0.6"
-    }
+    "glob@>=10": "^15.0.20"
   }
 }

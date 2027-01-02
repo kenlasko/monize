@@ -264,7 +264,6 @@
     "actionOptionExercise": "Kullanım (Çalışan Opsiyonu)",
     "actionOptionExpire": "Sona Erme (Çalışan Opsiyonu)",
     "actionAdjustCostBasis": "Maliyet Esasını Düzelt",
-    "allActions": "Tüm Eylemler",
     "feePill": "{count, plural, one {Ücret} other {# ücret}} {amount}",
     "taxPill": "{count, plural, one {Vergi} other {# vergi}} {amount}",
     "grossPill": "Brüt {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "Net yatırılan",
     "summaryFeesSuffix": "{sign} {amount} ücret",
     "summaryTaxesSuffix": "{sign} {amount} vergi",
-    "summaryAccruedInterestSuffix": "+ {amount} birikmiş faiz"
+    "summaryAccruedInterestSuffix": "+ {amount} birikmiş faiz",
+    "keptTotalNote": "Bu, bu işlem için kaydedilen toplam tutardır. Miktar, fiyat, ücretler ve varsa birikmiş faiz {computed} ediyor. Kaydettiğinizde kayıtlı toplam korunur, bu nedenle bu fark nakit kaydına yansımaz. Miktarı veya fiyatı değiştirirseniz toplam yeniden hesaplanır.",
+    "keptTotalReplace": "Bunun yerine {computed} kullan"
   },
   "charges": {
     "heading": "Ücretler ve Vergiler",

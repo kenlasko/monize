@@ -150,7 +150,7 @@ describe('RetirementPlansWidget', () => {
     await renderWidget();
     fireEvent.click(screen.getByRole('button', { name: 'Configure Retirement Plans' }));
     expect(screen.getByText('Plans')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Plans' })).toHaveTextContent('All plans');
+    expect(screen.getByRole('button', { name: /^Plans:/ })).toHaveTextContent('All plans');
   });
 
   it('offers no plan picker for a single plan', async () => {

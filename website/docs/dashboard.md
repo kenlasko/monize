@@ -90,7 +90,7 @@ On a phone, edit mode works the same way: you can add, remove and move widgets, 
 Configurable widgets show a **gear icon** in their header. Click it to open that widget's settings, where (depending on the widget) you can:
 
 - Choose a **Timeframe** preset. Each widget offers the ranges that suit it: the spending and income widgets offer MTD, 1M, 3M, 6M, 1Y and YTD; Portfolio Value offers 1W, MTD, 3M, 6M, YTD, 1Y, 2Y, 5Y and All; Net Worth offers 1Y, 2Y, 5Y and 10Y
-- Filter the widget to specific **Accounts**
+- Choose the **Accounts** the widget covers, with the same selector as the reports: tick them, choose them by institution, type, tax or status under **Filter**, or use a [saved account filter](reports.md#saved-account-filters). A widget set to a filter picks up accounts you open later
 - Pick the **Chart type** or **View** (for example, pie or bar, region or country, labels or legend)
 - Set a custom **Display name** and **Description** so the widget's header reads however you like
 

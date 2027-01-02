@@ -14,6 +14,9 @@ import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { usePersistedAccountFilter } from '@/hooks/usePersistedAccountFilter';
+import type { AccountChoice } from '@/lib/account-choice';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import { usePruneStaleInvestmentFilters } from '@/hooks/usePruneStaleInvestmentFilters';
 import {
   INVESTMENTS_BROKERAGE_FILTERS_KEY,
@@ -45,7 +48,7 @@ import {
   InvestmentTransaction,
   InvestmentTransactionPaginationInfo,
 } from '@/types/investment';
-import { Transaction, type SearchInterpretation } from '@/types/transaction';
+import { Transaction, type SearchInterpretation, type StartingBalanceBasis, type StartingBalanceWithheld } from '@/types/transaction';
 import { Category } from '@/types/category';
 import { Payee } from '@/types/payee';
 import { usePriceRefresh } from '@/hooks/usePriceRefresh';
@@ -55,6 +58,8 @@ import { createLogger } from '@/lib/logger';
 import { PAGE_SIZE } from '@/lib/constants';
 import {
   EMPTY_CASH_FILTERS,
+  brokerageFilterQuery,
+  cashFilterQuery,
   type BrokerageFilterValues,
   type CashFilterValues,
 } from '@/lib/investment-register-filters';
@@ -74,7 +79,30 @@ export function useInvestmentData() {
   const t = useTranslations('investments');
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [selectedAccountIds, setSelectedAccountIds] = useLocalStorage<string[]>('monize-investments-accounts', []);
+  // The page's last accounts, for the first frame and for the choice below.
+  const [accountsSnapshot] = useState(() =>
+    readPageSnapshot<InvestmentAccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY),
+  );
+  const [accounts, setAccounts] = useState<Account[]>(accountsSnapshot?.accounts ?? []);
+  // Get selectable investment accounts (brokerage and standalone), sorted
+  // alphabetically by name. Without an explicit sort the dropdown order follows
+  // whatever order the API returned the accounts in, which can shift between
+  // loads and makes the selection dropdown appear to reorder at random.
+  // filter() returns a fresh array, so sorting it in place does not mutate state.
+  const selectableAccounts = useMemo(
+    () =>
+      accounts
+        .filter((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [accounts],
+  );
+
+  // An investment account is asked for by the half that holds its securities; a
+  // remembered cash half is not one the picker offers, and is dropped.
+  const accountFilter = usePersistedAccountFilter('monize-investments-accounts', selectableAccounts, {
+    mode: 'portfolio',
+  });
+  const { ids: selectedAccountIds, onChange: chooseAccounts } = accountFilter;
   // The column the brokerage register is sorted by. Part of the request, not
   // a filter: a change re-asks the server from page 1, because page 3 of one
   // order is a different set of rows from page 3 of another.
@@ -97,10 +125,8 @@ export function useInvestmentData() {
   // (`?accountId=`) is about to change the selection, so it draws nothing
   // from a snapshot of the remembered one.
   const [snapshot] = useState(() => {
-    const accountsSnapshot = readPageSnapshot<InvestmentAccountsSnapshot>(ACCOUNTS_SNAPSHOT_KEY);
-    if (searchParams.get('accountId')) return { accounts: accountsSnapshot };
+    if (searchParams.get('accountId')) return {};
     return {
-      accounts: accountsSnapshot,
       summary: readSelectionSnapshot<PortfolioSummary>(SUMMARY_SNAPSHOT_KEY, selectedAccountIds),
       // The snapshot holds the unfiltered landing page; a remembered filter is
       // about to ask for other rows, so it draws none from it.
@@ -109,8 +135,7 @@ export function useInvestmentData() {
         : undefined,
     };
   });
-  const [accounts, setAccounts] = useState<Account[]>(snapshot.accounts?.accounts ?? []);
-  const [allAccounts, setAllAccounts] = useState<Account[]>(snapshot.accounts?.allAccounts ?? []);
+  const [allAccounts, setAllAccounts] = useState<Account[]>(accountsSnapshot?.allAccounts ?? []);
   const [portfolioSummary, setPortfolioSummary] = useState<PortfolioSummary | null>(
     snapshot.summary ?? null,
   );
@@ -164,7 +189,8 @@ export function useInvestmentData() {
   const [cashCurrentPage, setCashCurrentPage] = useState(1);
   const [cashTransactionsLoading, setCashTransactionsLoading] = useState(false);
   const [cashStartingBalance, setCashStartingBalance] = useState<number | undefined>();
-  const [cashStartingBalanceWithheld, setCashStartingBalanceWithheld] = useState<'sort' | undefined>();
+  const [cashStartingBalanceWithheld, setCashStartingBalanceWithheld] = useState<StartingBalanceWithheld | undefined>();
+  const [cashStartingBalanceBasis, setCashStartingBalanceBasis] = useState<StartingBalanceBasis | undefined>();
   // The order the cash rows on screen were fetched in (`TransactionList`'s
   // `rowsSort`): the running balance and today divider read it, not the
   // header's sort, while a reload is in flight.
@@ -325,12 +351,7 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
-          action: filters.action,
-          search: filters.search?.trim() ? filters.search : undefined,
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          needsChargeReview: filters.needsChargeReview || undefined,
+          ...brokerageFilterQuery(filters),
           sortBy: sort.field,
           sortDirection: sort.direction,
         }),
@@ -435,12 +456,7 @@ export function useInvestmentData() {
           accountIds: ids ? ids.join(',') : undefined,
           page,
           limit: PAGE_SIZE,
-          securityIds: filters.securityIds?.length ? filters.securityIds : undefined,
-          action: filters.action,
-          search: filters.search?.trim() ? filters.search : undefined,
-          startDate: filters.startDate,
-          endDate: filters.endDate,
-          needsChargeReview: filters.needsChargeReview || undefined,
+          ...brokerageFilterQuery(filters),
           sortBy: sort.field,
           sortDirection: sort.direction,
         });
@@ -513,11 +529,7 @@ export function useInvestmentData() {
         accountIds,
         page,
         limit: PAGE_SIZE,
-        payeeIds: filters.payeeIds?.length ? filters.payeeIds : undefined,
-        categoryIds: filters.categoryIds?.length ? filters.categoryIds : undefined,
-        startDate: filters.startDate || undefined,
-        endDate: filters.endDate || undefined,
-        search: filters.search?.trim() ? filters.search : undefined,
+        ...cashFilterQuery(filters),
         sortBy: sort?.field,
         sortDirection: sort?.direction,
       });
@@ -527,6 +539,7 @@ export function useInvestmentData() {
       setCashSearchInterpretation(response.searchInterpretation);
       setCashStartingBalance(response.startingBalance);
       setCashStartingBalanceWithheld(response.startingBalanceWithheld);
+      setCashStartingBalanceBasis(response.startingBalanceBasis);
       setCashRowsSort(sort && adoptSort(sort));
       setCashPagination(response.pagination ? {
         page: response.pagination.page,
@@ -560,26 +573,11 @@ export function useInvestmentData() {
         (a) => a.id === accountId && (a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType),
       );
       if (matchingAccount) {
-        setSelectedAccountIds([accountId]);
+        chooseAccounts({ accountIds: [accountId] });
       }
       router.replace('/investments', { scroll: false });
     }
-  }, [accounts, searchParams, router, setSelectedAccountIds]);
-
-  // Prune stale/non-selectable account IDs from localStorage when accounts load
-  useEffect(() => {
-    if (accounts.length > 0 && selectedAccountIds.length > 0) {
-      const selectableIds = new Set(
-        accounts
-          .filter((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType)
-          .map((a) => a.id),
-      );
-      const pruned = selectedAccountIds.filter((id) => selectableIds.has(id));
-      if (pruned.length !== selectedAccountIds.length) {
-        setSelectedAccountIds(pruned);
-      }
-    }
-  }, [accounts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accounts, searchParams, router, chooseAccounts]);
 
   // Load summary when account selection changes
   useEffect(() => {
@@ -673,13 +671,17 @@ export function useInvestmentData() {
 
   // Stable, as `selectableAccounts` below is: the page hands both to the app
   // header's collapsed-title switcher, which re-publishes on every new identity.
-  const handleAccountChange = useCallback(
-    (values: string[]) => {
-      setSelectedAccountIds(values);
+  const handleAccountChoice = useCallback(
+    (choice: AccountChoice) => {
+      chooseAccounts(choice);
       setCurrentPage(1);
       setCashCurrentPage(1);
     },
-    [setSelectedAccountIds, setCurrentPage, setCashCurrentPage],
+    [chooseAccounts, setCurrentPage, setCashCurrentPage],
+  );
+  const handleAccountChange = useCallback(
+    (accountIds: string[]) => handleAccountChoice({ accountIds }),
+    [handleAccountChoice],
   );
 
   const handleDeleteTransaction = async (id: string) => {
@@ -813,27 +815,14 @@ export function useInvestmentData() {
   };
 
   const getSelectedBrokerageAccountId = () => {
-    if (selectedAccountIds.length === 0) return undefined;
-    return selectedAccountIds[0];
+    return selectedAccountIds.find((id) => id !== NO_ACCOUNT_ID);
   };
-
-  // Get selectable investment accounts (brokerage and standalone), sorted
-  // alphabetically by name. Without an explicit sort the dropdown order follows
-  // whatever order the API returned the accounts in, which can shift between
-  // loads and makes the selection dropdown appear to reorder at random.
-  // filter() returns a fresh array, so sorting it in place does not mutate state.
-  const selectableAccounts = useMemo(
-    () =>
-      accounts
-        .filter((a) => a.accountSubType === 'INVESTMENT_BROKERAGE' || !a.accountSubType)
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [accounts],
-  );
 
   return {
     // Accounts
     accounts, allAccounts, selectedAccountIds, selectableAccounts,
     handleAccountChange,
+    accountPick: { ...accountFilter, onChange: handleAccountChoice },
 
     // Portfolio. `isSummaryLoading` gates the sections drawn from the summary
     // (summary card, allocation, holdings); `isLoading` gates the brokerage
@@ -865,7 +854,7 @@ export function useInvestmentData() {
     // Cash transactions
     cashAccountIds, cashTransactions, cashPagination, cashCurrentPage,
     cashTransactionsLoading, cashStartingBalance, cashPayees, cashCategories,
-    cashSort, cashRowsSort, cashStartingBalanceWithheld, handleCashSortChange,
+    cashSort, cashRowsSort, cashStartingBalanceWithheld, cashStartingBalanceBasis, handleCashSortChange,
     cashFilters, setCashFilters,
     handleEditCashTransaction, handleCashTransactionUpdate, handleCashFormSuccess,
     handleCashFormCreateAndNew,

@@ -1,5 +1,5 @@
 import { Account } from '@/types/account';
-import { isInvestmentCashHalf } from '@/lib/account-utils';
+import { isInvestmentCashHalf, type StripAccountName } from '@/lib/account-utils';
 import { moneyDecimalsForCurrency, roundMoney } from '@/lib/format';
 import { labelWithForeignCurrency } from '@/lib/default-currency';
 
@@ -213,7 +213,7 @@ function combinedValueFor(
  */
 export function buildLogicalAccounts(
   accounts: Account[],
-  stripName: (name: string) => string,
+  stripName: StripAccountName,
   portfolio?: LogicalAccountPortfolio,
   ledgerBalances?: ReadonlyMap<string, number>,
 ): LogicalAccount[] {
@@ -260,7 +260,7 @@ export function buildLogicalAccounts(
         primary,
         cash,
         memberIds: cash ? [primary.id, cash.id] : [primary.id],
-        displayName: stripName(primary.name),
+        displayName: stripName(primary.name, primary.accountSubType),
         isInvestment,
         cashRegisterId,
         holdingsAccountId,
@@ -392,7 +392,7 @@ function halfSuffixFor(
  */
 export function formatAccountOptionLabel(
   account: Account,
-  stripName: (name: string) => string,
+  stripName: StripAccountName,
   closedLabel = 'Closed',
   options: {
     withCurrency?: boolean;
@@ -407,7 +407,7 @@ export function formatAccountOptionLabel(
 ): string {
   const { withCurrency = true, defaultCurrency, halfSuffixes } = options;
   const half = halfSuffixes ? halfSuffixFor(account, halfSuffixes) : null;
-  const stripped = stripName(account.name);
+  const stripped = stripName(account.name, account.accountSubType);
   const name = half ? `${stripped} - ${half}` : stripped;
   const withCode = withCurrency
     ? labelWithForeignCurrency(name, account.currencyCode, defaultCurrency)

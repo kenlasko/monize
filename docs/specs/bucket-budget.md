@@ -157,7 +157,7 @@ in `docs/verification-contract.md` section 3.
 |---|---|---|
 | INV-BUDGET-001 | Every bucket figure on every surface (dashboard card, period snapshot, assistant, MCP) is produced by one pure function | `computeBudgetBucketFigures` in `budget-bucket-figures.util.ts` is the only place the section 4 arithmetic is written; the live read and the period close both call it; no client component adds, subtracts or divides bucket figures |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | The check runs inside the `withScopedDb` transaction of every write that sets `bucket_id` (add line, update line, bulk update, wizard apply), before the write; an integration test drives a foreign bucket id through each route |
-| INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's `carry_in` equals the closed period's `carry_out` | Both are written inside the existing period-close transaction, under the `FOR UPDATE` lock on the period row that already serialises a close; nothing rewrites a `budget_period_buckets` row whose period is `CLOSED` |
+| INV-BUDGET-003 | A closed period's bucket figures are frozen until its month's transactions change, and the next period's `carry_in` equals the closed period's `carry_out` | Both are written inside the existing period-close transaction, under the `FOR UPDATE` lock on the period row that already serialises a close; only the recalculation of INV-BUDGET-009 (`docs/specs/budget-closed-period-recalculation.md`) updates a `budget_period_buckets` row whose period is `CLOSED`, with the next period's `carry_in` in the same transaction |
 
 ## 6. Data contracts (new)
 

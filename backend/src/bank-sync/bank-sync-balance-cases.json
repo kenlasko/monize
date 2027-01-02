@@ -1,0 +1,199 @@
+{
+  "comment": "What the bank sync preview's balance is for a set of choices. The server works out each row's effects (bank-sync-balance-effects.spec.ts) and the dialog only adds the chosen ones (frontend/src/lib/bank-sync-preview.test.ts), so both read these cases.",
+  "today": "2026-09-30",
+  "currencyCode": "PLN",
+  "monizeBalance": "1000.0000",
+  "rows": [
+    {
+      "key": "new-payment",
+      "date": "2026-09-10",
+      "amount": "-50.0000",
+      "existing": null,
+      "effects": { "import": "-50.0000" }
+    },
+    {
+      "key": "new-salary",
+      "date": "2026-09-30",
+      "amount": "1200.1234",
+      "existing": null,
+      "effects": { "import": "1200.1234" }
+    },
+    {
+      "key": "new-tomorrow",
+      "date": "2026-10-01",
+      "amount": "-75.0000",
+      "existing": null,
+      "effects": { "import": "0.0000" }
+    },
+    {
+      "key": "pair-past",
+      "date": "2026-09-10",
+      "amount": "-20.0000",
+      "existing": {
+        "date": "2026-09-08",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-20.0000",
+        "merge": "0.0000",
+        "replace": "0.0000"
+      }
+    },
+    {
+      "key": "pair-entered-ahead",
+      "date": "2026-09-30",
+      "amount": "-30.0000",
+      "existing": {
+        "date": "2026-10-03",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-30.0000",
+        "merge": "-30.0000",
+        "replace": "-30.0000"
+      }
+    },
+    {
+      "key": "pair-reconciled",
+      "date": "2026-09-12",
+      "amount": "-40.0000",
+      "existing": {
+        "date": "2026-09-12",
+        "status": "RECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": { "import": "-40.0000" }
+    },
+    {
+      "key": "pair-transfer-ahead",
+      "date": "2026-09-30",
+      "amount": "-15.0000",
+      "existing": {
+        "date": "2026-10-02",
+        "status": "UNRECONCILED",
+        "isTransfer": true,
+        "isSplit": false
+      },
+      "effects": { "import": "-15.0000", "merge": "0.0000" }
+    },
+    {
+      "key": "picked-other-amount",
+      "date": "2026-09-10",
+      "amount": "-23.0000",
+      "existing": {
+        "date": "2026-09-01",
+        "amount": "-20.0000",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-23.0000",
+        "merge": "0.0000",
+        "replace": "-3.0000"
+      }
+    },
+    {
+      "key": "picked-other-amount-ahead",
+      "date": "2026-09-30",
+      "amount": "-30.0000",
+      "existing": {
+        "date": "2026-10-09",
+        "amount": "-33.0000",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-30.0000",
+        "merge": "-33.0000",
+        "replace": "-30.0000"
+      }
+    }
+  ],
+  "selections": [
+    {
+      "name": "nothing changed: every new row, every pair left for later",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2150.1234"
+    },
+    {
+      "name": "a row skipped or excepted takes exactly its own amount out",
+      "importKeys": ["new-salary", "new-tomorrow"],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2200.1234"
+    },
+    {
+      "name": "merge and keep mine move nothing",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": ["pair-past", "pair-transfer-ahead"],
+      "keepKeys": ["pair-reconciled", "pair-entered-ahead"],
+      "replaceKeys": [],
+      "balanceAfter": "2150.1234"
+    },
+    {
+      "name": "import anyway adds the row's amount",
+      "importKeys": [
+        "new-payment",
+        "new-salary",
+        "new-tomorrow",
+        "pair-past",
+        "pair-reconciled"
+      ],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2090.1234"
+    },
+    {
+      "name": "delete mine and import adds the row less the deleted transaction",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": ["pair-past"],
+      "balanceAfter": "2150.1234"
+    },
+    {
+      "name": "merging onto a transaction entered ahead moves it to the bank's date, which counts it",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": ["pair-entered-ahead"],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2120.1234"
+    },
+    {
+      "name": "deleting a transaction entered ahead takes nothing off the balance",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": ["pair-entered-ahead"],
+      "balanceAfter": "2120.1234"
+    },
+    {
+      "name": "a transaction of another amount picked by hand counts at its own amount, which a merge leaves",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": ["picked-other-amount", "picked-other-amount-ahead"],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2117.1234"
+    },
+    {
+      "name": "nothing imported leaves the balance as it is",
+      "importKeys": [],
+      "mergeKeys": [],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "1000.0000"
+    }
+  ]
+}

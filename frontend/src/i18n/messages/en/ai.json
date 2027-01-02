@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorize Transaction",
       "manage_payees": "Manage Payees",
       "manage_securities": "Manage Securities",
-      "lookup_securities": "Look Up Securities"
+      "lookup_securities": "Look Up Securities",
+      "bank_sync_matches": "Bank Sync Matches"
     }
   },
   "confirmAction": {
@@ -156,6 +157,7 @@
     "activeState": "Status",
     "activeStateActive": "Active",
     "activeStateInactive": "Inactive",
+    "deletesTermDeposit": "Changing the type deletes this GIC's terms (such as its rate, dates and contract number). Undo brings them back.",
     "investmentType": "Type",
     "security": "Security",
     "shares": "Shares",
@@ -485,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "adds tags: {tags}",
     "bulkTagsRemoved": "removes tags: {tags}",
-    "marksPaidDue": "{name} (due {date})"
+    "marksPaidDue": "{name} (due {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Merge with the bank transaction",
+        "keep": "Keep your transaction",
+        "except": "Add the bank transaction to the exceptions"
+      },
+      "bank": "From the bank",
+      "entry": "Your transaction",
+      "effect": "What happens",
+      "proposedBy": "Proposed by",
+      "monizeAssistant": "The AI assistant in Monize",
+      "unnamedConnection": "An unnamed connection",
+      "done": {
+        "merge": "Transaction merged",
+        "keep": "Your transaction was kept",
+        "except": "Added to the exceptions"
+      },
+      "effects": {
+        "merge": "Your transaction keeps its payee, category and memo, and takes the bank's date, reference and Cleared status.",
+        "mergeKeepsDate": "Your transaction keeps its date, payee, category and memo, and takes the bank's reference and Cleared status.",
+        "keep": "Your transaction stays as it is, and the bank transaction is not imported.",
+        "except": "The bank transaction is never imported, until you take it out of the exceptions."
+      },
+      "transfer": "Transfer",
+      "transferWith": "Transfer with {account}",
+      "split": "Split"
+    }
   },
   "table": {
     "downloadTitle": "Download table as CSV",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
@@ -12,16 +12,27 @@ import { cn, inputBaseClasses } from '@/lib/utils';
 export interface FilterSuggestion {
   id: string;
   label: string;
+  /** What typing matches, where the label says more than the name. */
+  searchText?: string;
   /** Which filter it is, shown beside it: "Payee". */
   kind: string;
   icon?: ReactNode;
 }
+
+/** How long the filters just offered are left to be read before the rows are searched under them. */
+export const FILTER_CHOICE_MS = 700;
 
 interface FilterSearchProps<S extends FilterSuggestion> {
   value: string;
   onChange: (value: string) => void;
   /** Search the rows for the text now, without waiting for the reader to stop typing. */
   onSubmit: () => void;
+  /**
+   * Set while the reader may be about to pick a filter: the caller searches
+   * once it is let go. Typed text that names a filter is seldom a search, and
+   * searching for it first flashes a list nobody asked for.
+   */
+  onHold: (held: boolean) => void;
   /** The filters `value` names, best first; empty for none. */
   suggestions: readonly S[];
   /** Apply one. The caller clears the text: it named the filter, not the rows. */
@@ -43,6 +54,7 @@ export function FilterSearch<S extends FilterSuggestion>({
   value,
   onChange,
   onSubmit,
+  onHold,
   suggestions,
   onChoose,
   label,
@@ -64,9 +76,25 @@ export function FilterSearch<S extends FilterSuggestion>({
   useAnchoredList(inputRef, listRef, listOpen, { minWidth: 384, maxListHeight: 384 });
   const optionId = (index: number) => `${listId}-${index}`;
 
+  // Reading the list is a moment after the last letter; being on it, with the
+  // arrows or the pointer, lasts as long as it lasts. A list that opens under a
+  // resting pointer is not pointed at: only a move since the last letter counts.
+  const [pointed, setPointed] = useState(false);
+  const pointerAt = useRef<{ x: number; y: number } | null>(null);
+  if (pointed && !listOpen) setPointed(false);
+  const [readText, setReadText] = useState('');
+  const held = listOpen && (highlighted >= 0 || pointed || readText !== text);
+  useEffect(() => {
+    if (!listOpen) return;
+    const timer = setTimeout(() => setReadText(text), FILTER_CHOICE_MS);
+    return () => clearTimeout(timer);
+  }, [listOpen, text]);
+  useEffect(() => onHold(held), [held, onHold]);
+
   const dismiss = () => {
     setOpen(false);
     setActive(-1);
+    setPointed(false);
   };
 
   const choose = (index: number) => {
@@ -100,7 +128,11 @@ export function FilterSearch<S extends FilterSuggestion>({
   const optionClass = (index: number) =>
     cn(
       'flex min-h-11 cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-gray-900 sm:min-h-9 dark:text-gray-100',
-      highlighted === index ? 'bg-gray-100 dark:bg-gray-700' : HOVER_ROW_ON_CARD,
+      // An outline: a tint alone is too faint to follow with the arrow keys, and
+      // Windows' contrast themes leave it out.
+      highlighted === index
+        ? 'bg-blue-50 outline-2 -outline-offset-2 outline-blue-600 dark:bg-blue-900/30 dark:outline-blue-400'
+        : HOVER_ROW_ON_CARD,
     );
   const option = (index: number) => ({
     id: optionId(index),
@@ -131,6 +163,7 @@ export function FilterSearch<S extends FilterSuggestion>({
           onChange(event.target.value);
           setOpen(true);
           setActive(-1);
+          setPointed(false);
         }}
         onKeyDown={onKeyDown}
         // Leaving the box closes the list; a press on an option never blurs it.
@@ -140,7 +173,7 @@ export function FilterSearch<S extends FilterSuggestion>({
           // Important: the unlayered `[type='text']` rule in globals.css sets the
           // padding and outranks a plain utility.
           'h-11 truncate pl-10! text-sm sm:h-10',
-          trailing ? 'pr-18!' : 'pr-10!',
+          trailing && value !== '' ? 'pr-18!' : 'pr-10!',
           'placeholder-gray-500 dark:placeholder-gray-400',
         )}
       />
@@ -154,7 +187,7 @@ export function FilterSearch<S extends FilterSuggestion>({
               inputRef.current?.focus();
             }}
             aria-label={t('filters.clearSearch')}
-            className="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
+            className="flex h-11 w-8 items-center justify-center rounded text-gray-500 sm:h-8 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <XMarkIcon className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -170,6 +203,16 @@ export function FilterSearch<S extends FilterSuggestion>({
             aria-label={t('filters.suggestions')}
             // Keep the cursor in the box: a press would blur it before the click.
             onMouseDown={(event) => event.preventDefault()}
+            onMouseEnter={(event) => {
+              pointerAt.current = { x: event.clientX, y: event.clientY };
+            }}
+            onMouseMove={(event) => {
+              const from = pointerAt.current;
+              if (from !== null && from.x === event.clientX && from.y === event.clientY) return;
+              pointerAt.current = { x: event.clientX, y: event.clientY };
+              setPointed(true);
+            }}
+            onMouseLeave={() => setPointed(false)}
             className="fixed z-[100] overflow-y-auto overscroll-contain rounded-md border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
           >
             <li {...option(0)} onClick={() => choose(0)}>
@@ -184,7 +227,7 @@ export function FilterSearch<S extends FilterSuggestion>({
                   </span>
                 )}
                 <span className="min-w-0 flex-1 truncate">{suggestion.label}</span>
-                <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">{suggestion.kind}</span>
+                <span className="shrink-0 text-xs text-gray-600 dark:text-gray-300">{suggestion.kind}</span>
               </li>
             ))}
           </ul>,

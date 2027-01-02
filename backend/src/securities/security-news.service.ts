@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { UserPreference } from "../users/entities/user-preference.entity";
 import { SecuritiesService } from "./securities.service";
+import { isGicSecurityType } from "./security-enums";
 import { YahooFinanceService, SecurityNewsItem } from "./yahoo-finance.service";
 import { DEFAULT_QUOTE_PROVIDER } from "./providers/quote-provider.registry";
 import { QuoteProviderName } from "./providers/quote-provider.interface";
@@ -92,6 +93,11 @@ export class SecurityNewsService {
     securityId: string,
   ): Promise<SecurityNewsResult> {
     const security = await this.securitiesService.findOne(userId, securityId);
+    // A GIC's symbol is one the person made up: its headlines would be another
+    // company's (INV-GIC-003).
+    if (isGicSecurityType(security.securityType)) {
+      return { provider: null, items: [] };
+    }
     const provider = await this.effectiveProvider(userId, security);
 
     if (provider !== "yahoo") {

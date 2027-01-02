@@ -65,10 +65,13 @@ implied.
 | INV-IMPORT-007 | An import never invents a tax meaning it cannot resolve | enforced |
 | INV-IMPORT-008 | An MNY or KMY import is verified against the file's own figures, never its own mapped rows | partial |
 | INV-IMPORT-009 | An OFX statement is imported into an account in its own currency, apart from other bank accounts, unless the person confirms it | enforced |
+| INV-IMPORT-010 | An imported row posts a scheduled occurrence in its place only when the person confirmed that match, atomically with the row | enforced |
 | INV-BANKSYNC-001 | A bank transaction is imported into a Monize account at most once | partial |
 | INV-BANKSYNC-002 | Bank sync provider secrets never leave the server | enforced |
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
-| INV-BANKSYNC-004 | Nothing imports a bank account awaiting its first preview except the confirmed single-account sync | enforced |
+| INV-BANKSYNC-004 | The daily sync and the sync-all routes never import a bank account whose first import, re-link, new cut-off or history batch is not confirmed | enforced |
+| INV-BANKSYNC-005 | A bank row the person left undecided is imported only by a decision that names it | enforced |
+| INV-BANKSYNC-006 | An assistant never decides a bank row: a proposal changes nothing until the user approves it | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
@@ -159,10 +162,16 @@ implied.
 | INV-BONDNOTIFY-003 | Every amount, rate and date in a bond notification is the engine's | enforced |
 | INV-BONDNOTIFY-004 | A bond amount the engine cannot work out is null in a notification and its copy says it is not known and why, never zero | enforced |
 | INV-BONDNOTIFY-005 | The bond notification producer names no country, program, publisher or benchmark | enforced |
+| INV-GIC-001 | A contract term belongs to exactly one GIC security or one deposit account of the same person, and an unknown term is null | enforced |
+| INV-GIC-003 | No quote provider prices a GIC | enforced |
+| INV-GIC-007 | A renewal link names one of the person's own terms, is set explicitly and never loops | enforced |
 | INV-OCCURRENCE-001 | One scheduled occurrence has at most one financial effect | enforced |
 | INV-OCCURRENCE-002 | A stored override price survives reopening | enforced |
 | INV-OCCURRENCE-003 | Every surface reports the effective occurrence: its current amount and currency, its direction, on the date it falls | enforced |
 | INV-OCCURRENCE-004 | An estimated schedule's occurrence is its month's history estimate unless an override states its amount, and is auto-posted only when that override states its amount and opts in | partial |
+| INV-WHATIF-001 | A What If scenario is the forecast of changed schedules: the builder, accounts, period, currency, conversion and day are the baseline's | enforced |
+| INV-WHATIF-002 | A What If plan changes no schedule, reminder, total or other surface until it is applied, and a closed planner changes nothing on the chart | enforced |
+| INV-WHATIF-003 | Applying a What If plan is one transaction judged against what the person reviewed: every selected change is stored or none is, and a repeat stores nothing | enforced |
 | INV-PAYROLL-001 | A payroll deduction rule never writes a ledger row; changing one changes no posted transaction | enforced |
 | INV-PAYROLL-002 | The cap on a deduction line is decided under the posting lock from the ledger as it stands | enforced |
 | INV-PAYROLL-003 | The posting and the projection reduce a line by one definition over the server's own figures | enforced |
@@ -309,12 +318,13 @@ implied.
 | INV-STATEMENT-001 | An account has at most one statement per statement date, and finishing a reconciliation records it in the same transaction as the status writes | enforced |
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
-| INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-BUDGET-003 | A closed period's bucket figures are frozen until its month's transactions change, and the next period's carry_in equals the closed period's carry_out | enforced |
 | INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
 | INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
 | INV-BUDGET-007 | A line's plan for a month is its month amount when one is stored, else its amount, on every surface that reads it | enforced |
 | INV-BUDGET-008 | A wizard draft creates at most one budget, and a refused request keeps the draft | enforced |
+| INV-BUDGET-009 | A change to a transaction marks its month in the same transaction, and the closed budget period of that month and every carry after it are recalculated before a budget is next read | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -499,33 +509,64 @@ the enforcement above lists every path.
 ```text
 Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     transaction already in the destination account (same
-                    amount, dates at most 3 days apart, one to one) is written
+                    amount, dates at most 10 days apart, or 14 for money
+                    coming in on a credit card account, one to one) is written
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
-                    the one shown writes nothing.
+                    the one shown writes nothing. A bank row can also be
+                    matched by hand to a transaction the matcher did not pair it
+                    with, as a merge or a keep; a possible duplicate whose
+                    transaction was picked for another row is still undecided
+                    and waits. A file row that matches a
+                    scheduled occurrence dated nearer than its transaction,
+                    more than 3 days off, is no pair (INV-IMPORT-010), and a
+                    transfer leg that a transfer or loan payment row of the
+                    same file records is no other row's pair. A held
+                    row waits
+                    (INV-BANKSYNC-005) while the rows beside it are imported, and
+                    still waits when the transaction it paired with is gone.
 Source of truth     transactions, bank_sync_imported_transactions,
-                    bank_sync_accounts.held_duplicate_count
-Enforcement         matchPossibleDuplicates / loadDuplicateCandidates
+                    bank_sync_waiting_rows
+Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
+                    taking the window from duplicateWindowDays
                     (backend/src/import-preview/possible-duplicates.ts), called by
                     the preview and inside the write transaction of
                     BankSyncWriterService.write and
                     ImportService.importParsedTransactions; the existing rows a
                     decision names are row-locked and re-paired before the
                     check. Bank sync: planFingerprint covers the pairs, and
-                    merge/keep/replace need it (400 otherwise). File: the
-                    decisions are re-checked against the pairs (409).
+                    merge/keep/replace need it (400 otherwise). A pair made by
+                    hand is not in the fingerprint: checkHandPicks
+                    (backend/src/bank-sync/bank-sync-hand-picks.ts) checks its
+                    owner, account, kind, ledger link, version and action with
+                    the transaction row-locked, before the first write. File: the
+                    decisions are re-checked against the pairs (409). Bank sync
+                    preview, on a re-read: keysWithSamePair
+                    (frontend/src/lib/bank-sync-preview.ts) drops a decision
+                    whose row is paired with another transaction, which the new
+                    fingerprint sent with it would not catch.
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
-Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
-Required tests      Unit: possible-duplicates.spec.ts, bank-sync-writer and
+Failure response    409 (pair changed), 400 (decision not allowed or not a pair,
+                    a match by hand that no longer stands)
+Required tests      Unit: possible-duplicates.spec.ts,
+                    bank-sync-duplicates.spec.ts, bank-sync-writer and
                     import.service specs. Integration: bank-sync.integration.spec.ts
-                    "possible duplicates", import-duplicates.integration.spec.ts.
+                    "possible duplicates",
+                    bank-sync-waiting-rows.integration.spec.ts,
+                    bank-sync-find-match.integration.spec.ts,
+                    import-duplicates.integration.spec.ts. Frontend:
+                    bank-sync-preview.test.ts ("keysWithSamePair") and
+                    BankSyncPreviewModal.test.tsx, a decision across a re-read.
 Status              enforced
 ```
 
 The specification is `docs/specs/import-duplicate-review.md`. Not covered: the
-Microsoft Money and multi-account QIF imports, and investment rows.
+Microsoft Money and multi-account QIF imports, and investment rows. A bank row
+can also be decided by approving an assistant's proposal (INV-BANKSYNC-006);
+the approval is the person's decision, and it can merge, keep or except but
+never import or delete.
 
 ### INV-IMPORT-005 -- a KMyMoney transaction is written at most once per sync file
 
@@ -717,6 +758,43 @@ names no currency, or does not identify its account, cannot be checked and is im
 says so. Two statements of one file sent to one account in separate requests are
 caught by the server only once the first is remembered there.
 
+### INV-IMPORT-010 -- an imported row pays a scheduled occurrence only as confirmed
+
+```text
+Statement           A CSV, QIF or OFX row that looks like a due scheduled
+                    occurrence and is no possible duplicate (INV-IMPORT-004)
+                    is imported as usual unless the person confirmed
+                    that match. A confirmed row is written once, as the
+                    occurrence's posting at the bank's date and amount, with the
+                    lines that were reviewed; the row itself is not. The claim,
+                    the money and the cursor commit with the import or not at all.
+Source of truth     scheduled_transactions, its overrides and splits;
+                    scheduled_transaction_postings; transactions
+Enforcement         matchScheduledOccurrences
+                    (backend/src/import/match-scheduled-occurrences.ts) for the
+                    review and again in ImportScheduledMatchService.plan before
+                    the import's transaction; lockAndVerify row-locks the
+                    schedules FOR UPDATE in id order and compares them with what
+                    was read (ScheduledImportOccurrencesService.stillAsRead);
+                    ScheduledTransactionsService.post writes the occurrence in
+                    the row's savepoint, pinned (occurrencePin), under the claim
+                    of INV-OCCURRENCE-001.
+Concurrency scope   the confirmed schedules (row locks, held to the commit)
+Retry semantics     A refusal wrote nothing; check again. A row posted before is
+                    recognized by its FITID, or as a possible duplicate
+                    (INV-IMPORT-004), and its occurrence is no longer due.
+Failure response    409 (a match, a schedule or a row changed), 400 (a repeated
+                    row, a gap in the occurrences, lines that do not add up)
+Required tests      Unit: match-scheduled-occurrences.spec.ts,
+                    scheduled-import-occurrences.service.spec.ts,
+                    import-scheduled-match.service.spec.ts. Integration:
+                    import-scheduled-match.integration.spec.ts.
+Status              enforced
+```
+
+The specification is `docs/specs/import-scheduled-match.md`. Bank sync, the
+Microsoft Money, KMyMoney and multi-account QIF imports do not offer matches.
+
 ## Bank sync
 
 The specification is `docs/specs/bank-sync.md`.
@@ -773,7 +851,9 @@ Status              partial -- the index holds one row per external key, and
 ```
 
 A deleted transaction keeps its ledger row with `transaction_id` NULL, so a
-deleted row is not brought back by the next sync. The ledger is not in the
+deleted row is not brought back by the next sync. The ledger row's `outcome`
+(imported, merged, kept, replaced) is what "Downloaded transactions" shows and
+decides nothing here. The ledger is not in the
 backup yet (docs/future-plans/bank-sync-tasks.md BS11); the link form's
 default cut-off date is the mitigation after a restore.
 
@@ -792,6 +872,11 @@ Enforcement         Encrypted with EncryptionService (AES-256-GCM). The view typ
                     are encrypted the same way, keyed by the access URL's
                     SHA-256 rather than the URL, excluded from every backup, and
                     reach a client only as the redacted rows the mapping makes.
+                    They are deleted with the credential or its access URL
+                    (storeClaimedAccessUrl, in the same transaction; a save
+                    compares the URL under the credential's lock), after 24
+                    hours, or after 30 days while rows wait for a decision
+                    (SIMPLEFIN_REVIEW_KEEP_DAYS, purgeExpired).
 Concurrency scope   user
 Retry semantics     --
 Crash semantics     --
@@ -799,8 +884,8 @@ Failure response    --
 Required tests      Unit: the credentials view and every controller answer carry
                     no key material (bank-sync-credentials.service.spec.ts and
                     simplefin-credentials.service.spec.ts). Integration: a
-                    stored download is ciphertext at rest and answers no other
-                    user or access URL
+                    stored download is ciphertext at rest, answers no other
+                    user or access URL, and goes when the access URL is replaced
                     (test/integration/simplefin-read-store.integration.spec.ts).
 Status              enforced
 ```
@@ -827,31 +912,149 @@ Required tests      Unit: planner truth table; integration: a mismatched row
 Status              enforced
 ```
 
-### INV-BANKSYNC-004 -- nothing imports an unconfirmed bank account
+### INV-BANKSYNC-004 -- the daily sync and sync-all never import a blocked bank account
 
 ```text
-Statement           A bank account that needs its preview (linked, and
-                    last_success_at NULL after a link or cut-off change, or
-                    possible duplicates held back by the last write) is
-                    imported only by the single-account sync the user confirms
-                    from the preview; the daily sync and the sync-all routes skip
-                    it.
+Statement           A blocked bank account (linked, and last_success_at NULL
+                    after a link or cut-off change, or a SimpleFIN history batch
+                    still to confirm) is skipped by the daily sync and the
+                    sync-all routes, and the page's "Sync now" opens its
+                    preview. Rows waiting for a decision do not block an
+                    account: these syncs import its other rows and leave those
+                    (INV-BANKSYNC-005). A direct single-account sync of a blocked
+                    account without a preview's fingerprint is refused for
+                    SimpleFIN. For Enable Banking it is not: it imports the clear
+                    rows, which before the first confirmed import is every new
+                    row, but never a waiting row or a possible duplicate
+                    (INV-BANKSYNC-005, INV-IMPORT-004), and while it leaves one
+                    waiting the account stays blocked.
 Source of truth     bank_sync_accounts.account_id, sync_from_date,
-                    last_success_at, held_duplicate_count
+                    last_success_at, backfill_through
 Enforcement         One predicate, bankAccountNeedsPreview, read by the account
-                    view, BankSyncService.syncConnection and syncAll, and
-                    the daily cron;
-                    linkAccount clears last_success_at on every link or cut-off
-                    change.
+                    view, BankSyncService.syncConnection and syncAll,
+                    attemptAccountSync (SimpleFIN only), and the daily cron,
+                    which reads it again just before each account. Whether rows
+                    wait is a second one, bankAccountRowsToReview, which stops no
+                    sync. linkAccount clears last_success_at on every link or
+                    cut-off change; BankSyncWriterService sets it for a first
+                    import only when the write was confirmed or left nothing
+                    waiting.
 Concurrency scope   bank account
 Retry semantics     A skipped account stays skipped until the user confirms.
 Crash semantics     --
 Failure response    needs_preview entry in the sync-all answers; the cron
                     leaves the account out
-Required tests      Unit (predicate, sync-all) and integration (the cron does not
-                    import a needs-preview account).
+Required tests      Unit (both predicates, sync-all) and integration (the cron
+                    and sync-all skip a blocked account and sync one whose rows
+                    wait): bank-sync-waiting-rows.integration.spec.ts,
+                    simplefin-import.integration.spec.ts.
 Status              enforced
 ```
+
+### INV-BANKSYNC-005 -- a bank row left undecided is imported only by a decision that names it
+
+```text
+Statement           A bank row a sync left undecided (left with "Skip now", or a
+                    possible duplicate left for later) is written by no later
+                    sync, attended or not, until the person names it in a
+                    selection or approves a proposal about it
+                    (INV-BANKSYNC-006, which never imports). A possible
+                    duplicate whose transaction was picked for another row is
+                    left undecided too. A row skipped
+                    before issue #3488 was not recorded, so this does not cover
+                    it.
+Source of truth     bank_sync_waiting_rows(bank_account_id, external_key)
+Enforcement         BankSyncWriterService.write reads the waiting keys
+                    (loadWaitingRows, bank-sync-waiting-rows.ts) under the
+                    bank_sync_accounts row lock and, without a selection, never
+                    imports one (a selection names it: a review shows every
+                    undecided row it read, needsDecision, and sends the clear
+                    new rows along with the choices); updateWaitingRows stores what is left undecided
+                    and deletes what was decided in the same transaction, which
+                    also sets waiting_row_count. The check is by key, so the
+                    daily sync, sync all and sync now run while rows wait and
+                    last_success_at moves; a preview and its confirmation read
+                    back to the waiting booking_dates (bankReadFor), or show the
+                    row from its stored content when a stored SimpleFIN download
+                    begins after it, or less than a week before it
+                    (withRowsBeforeDownload), so the row can still be decided. A row here claims no ledger key
+                    (INV-BANKSYNC-001). linkAccount deletes the rows with the
+                    last success. A row dated inside a preview the person
+                    confirmed, and missing from it, stops counting as waiting
+                    (unlisted_at) and is kept, so it is not imported if the bank
+                    lists it again. Possible duplicates a release before
+                    issue #3488 counted without storing are stored by the next
+                    write (unrecordedRowsThrough). An exception taken back that
+                    no preview would offer again is stored as waiting in the
+                    transaction that deletes its ledger row, or refused when
+                    its content is not stored any more
+                    (BankSyncDownloadsService.removeExceptions), so the next
+                    sync does not import it unasked.
+Concurrency scope   bank account
+Retry semantics     A retried sync leaves the row waiting again.
+Crash semantics     The waiting rows commit with the rest of the write or not at
+                    all.
+Failure response    --
+Required tests      Integration: bank-sync-waiting-rows.integration.spec.ts
+                    (daily sync, sync all, sync now, every decision, re-link);
+                    bank-sync-find-match.integration.spec.ts (a row whose
+                    transaction was picked for another);
+                    bank-sync-downloads.integration.spec.ts (an exception taken
+                    back).
+                    Unit: bank-sync-writer.service.spec.ts, views and cron.
+Status              enforced
+```
+
+### INV-BANKSYNC-006 -- an assistant never decides a bank row
+
+```text
+Statement           An AI assistant can read the bank rows that wait for a
+                    decision and propose merge, keep or except. A proposal
+                    changes no transaction, ledger row or bank account. The
+                    decision is written only when the user approves a card
+                    built against the register as it is, and only when the
+                    waiting row, the entry it pairs with and that entry's date,
+                    amount, reference and status are the ones the card showed.
+                    Every approved decision is logged, and only the user can
+                    undo it.
+Source of truth     bank_sync_waiting_rows, ai_review_requests.proposal (kind
+                    bank_sync_match), bank_sync_decision_log
+Enforcement         bank_sync_matches (MCP and the built-in assistant) reaches
+                    only BankRowProposalsService, which writes
+                    ai_review_requests and holds no provider and no credential;
+                    its input has no field for an import, a deletion or an
+                    undo. BankRowDecisionsService.apply runs on the signed
+                    decide_bank_row card: it takes the bank account, the Monize
+                    account and the transaction locks, checks again that the
+                    pair the proposal named still fits (loadProposedPair; the
+                    matcher is not asked to choose again), compares the
+                    expectation (meetsExpectation) and refuses before its first
+                    write. The write, the ledger row, the log entry, the
+                    removal of the waiting row and the request's status are one
+                    withScopedDb transaction. uq_bank_sync_waiting_rows_key
+                    keeps one row per bank account and key, and
+                    uq_ai_review_requests_bank_match_open one open proposal per
+                    row. Undo is a REST route under AuthGuard with no tool; it
+                    deletes the ledger row the decision wrote by its id
+                    (ledger_row_id) and refuses when that row is gone.
+Concurrency scope   bank account
+Retry semantics     A second approval finds the row gone and writes nothing
+                    (409). A second undo is refused (409).
+Crash semantics     Before commit: nothing written. The recompute after the
+                    commit follows INV-CACHE-001.
+Failure response    409 (no longer waiting, changed, already proposed), 400
+                    (a decision the entry does not allow), 404
+Required tests      Unit: bank-row-proposals and bank-row-decisions specs, the
+                    tool specs of both surfaces. Integration on two
+                    connections: two approvals and two undos of one row write
+                    once; a changed entry refuses with nothing written; an undo
+                    never deletes a newer exception; another user decides
+                    nothing
+                    (bank-sync-assistant-matches.integration.spec.ts).
+Status              enforced
+```
+
+The specification is `docs/specs/bank-sync-assistant-matches.md`.
 
 ## API writes
 
@@ -1085,8 +1288,9 @@ too.
 ```text
 Statement           A transaction's running balance is the same figure whether
                     the register lists newest first or oldest first, on every
-                    page. Under any order but the date, no running balance is
-                    shown at all, and the response says why.
+                    page. Under any order but the date, and over rows in more
+                    than one currency, no running balance is shown at all, and
+                    the response says why.
 Source of truth     the account's ledger rows in applyRegisterOrder's total
                     order, plus AccountsService.getProjectedBalance (or the
                     matched total, where a content filter makes the balance
@@ -1115,8 +1319,14 @@ Enforcement         The server sends one number per page -- startingBalance,
                     the one walk, and reverses an oldest-first page before
                     walking it. Under a non-date sort findAll computes no
                     balance and sets startingBalanceWithheld: "sort", which the
-                    register reads (=== 'sort') to hide the column and name the
-                    fix; absent means there was no balance to withhold.
+                    register reads to hide the column and name the fix; absent
+                    means there was no balance to withhold. A filtered register
+                    of several accounts whose rows, on any page, are in more than
+                    one currency has no sum: registerMixesCurrencies sets
+                    "currencies" instead, before the sort is asked about.
+                    startingBalanceBasis: "filtered" marks a zero-based seed, and
+                    balanceLabelKey (frontend lib/running-balance.ts) captions it
+                    "Filtered total" rather than "Balance".
                     Guards: register-order.spec.ts holds the service to one
                     applyRegisterOrder call and three restrictToRowsNewerThanPage
                     calls, with no hand-written order or page window beside a
@@ -1133,7 +1343,8 @@ Required tests      PG integration (required): backend/test/integration/register
                     VOID row, a partially filtered split, a future-dated row
                     and a same-created_at credit and debit, and asserts every
                     row's balance agrees and the oldest row anchors to the
-                    opening balance. Unit: register-order.spec.ts (the window
+                    opening balance, and that two currencies withhold it on a
+                    page holding one. Unit: register-order.spec.ts (the window
                     and the order), frontend running-balance.test.ts (the walk,
                     on the same numbers).
 Status              enforced
@@ -3800,7 +4011,11 @@ Enforcement         securities/investment-amount.util.ts is the one door:
                     (map-investments.ts, totalAmountOf).
                     InvestmentTransactionForm makes the total an editable field:
                     the last edited of total and price wins, the same pattern it
-                    already uses between the converted amount and the rate.
+                    already uses between the converted amount and the rate. An
+                    edited trade whose stored total its quantity, price and
+                    charges do not come to (unreproducedTradeTotal, an imported
+                    row) keeps it and sends none, until the person changes one of
+                    them or takes the computed total the form names.
                     A trade email that states only a price proposes the total of
                     the price as written (ParsedTrade.priceUnits8, 1e-8 units),
                     not of the 4-decimal card price: tradeExecutedTotalUnits in
@@ -3809,7 +4024,12 @@ Test                investment-amount.util.spec.ts (both directions and the
                     refusals); investment-transactions.service.spec.ts -- a SELL
                     of 141 shares supplied as 820.91 stores 820.9100 and
                     5.8220567376, a resent description-only edit keeps the stored
-                    total, a quantity change re-derives it. parse-trade.spec.ts:
+                    total, a quantity change re-derives it.
+                    InvestmentTransactionForm.recordedTotal.test.tsx and
+                    redemption-recorded-total.integration.spec.ts: a redemption
+                    of 505.05 at 1 recorded as 489.82 plus 15.05 of interest, its
+                    interest raised by a cent, moves the cash by a cent.
+                    parse-trade.spec.ts:
                     10,000 x 1.23456789 proposes 12,345.6789, not 12,346.0000.
 Status              enforced
 ```
@@ -3879,7 +4099,40 @@ Enforcement         securities/price-currency.util.ts decides it once:
                     and backfillTransactionPrices deletes a transaction-sourced
                     row on any day that has trades but none qualifying (a day
                     with no trade at all is left alone).
-Known gap           **Unverifiable is accepted, not refused.** A provider that
+                    A security whose currency changes (an edit, its undo or its
+                    redo) records the old one on every trade priced in it
+                    (recordTradePriceCurrency, in that write's transaction,
+                    under the holdings locks of the accounts that trade it and
+                    the security's row lock), in
+                    investment_transactions.recorded_price_currency. Where one
+                    is recorded it decides alone, so the price counts only
+                    while the security is in that currency. An edit of the
+                    trade keeps it until the price or the security changes in
+                    value (entersNewPrice: a price worked out again from a total
+                    the old one still comes to, within rounding, is not new,
+                    nor is a new rate, which the form asks for by itself),
+                    a split rebuild carries it
+                    over by price (matchCarriedRows), undoing a deletion
+                    restores it, and an edit that read the row before it was
+                    recorded is refused (lockUnchangedInvestmentRow).
+                    The Money and KMyMoney imports write a file's prices and
+                    trades in the file's currency for the security, so
+                    writeSecurities reuses a security the user has only when its
+                    currency is the same (matchSecurity,
+                    import/mny/writers/match-security.ts); otherwise the file's
+                    is created beside it under a suffixed symbol, with a
+                    securityCurrencyConflict warning (issue #3424).
+Known gap           **A KMyMoney sync writes to a mapped security whatever its
+                    currency.** The mapping an earlier import recorded is kept
+                    (docs/specs/kmymoney-sync.md 6.4), so where that security is
+                    in another currency than the file's (imported before
+                    issue #3424, or its currency changed since) the new trades
+                    and prices are stored on it in the file's currency. It is
+                    disclosed, not prevented: mappedCurrencyWarnings
+                    (import/kmy/sync/kmy-sync-securities.ts) raises
+                    kmySyncSecurityCurrencyDiffers naming the security and both
+                    currencies. Refusing would block every later sync.
+                    **Unverifiable is accepted, not refused.** A provider that
                     reports no currency (MSN's chart series routinely does not,
                     and its Quotes endpoint only sometimes does), or a security
                     with no recorded currency, is stored with a logged warning
@@ -3890,10 +4143,21 @@ Known gap           **Unverifiable is accepted, not refused.** A provider that
                     from the database. Closing that is a column on
                     security_prices plus a migration, which this entry does not
                     claim.
-                    **A trade price's currency is inferred, not recorded.** No
-                    column says which currency investment_transactions.price
-                    is in, so the filter reads it off the rate and the
-                    settlement currency and is conservative where they cannot
+                    **A trade price's currency is inferred until its security's
+                    changes.** recorded_price_currency is written only by that
+                    change. A change made before the column existed left
+                    nothing to record, so those trades are still read in the
+                    security's currency, and changing it back records the
+                    currency in between on them, which leaves their prices
+                    out. The same holds for a currency changed to correct a
+                    wrong one: the change cannot be told from a real one, so
+                    trades whose price was right all along are left out too.
+                    Saving the same price again repairs neither, because a
+                    form resends it on every save. To bring such a trade back,
+                    save a different price and then the right one, or delete
+                    the trade and record it again. Without a recorded currency
+                    the filter reads it off the rate and the settlement
+                    currency and is conservative where they cannot
                     say. A cross-currency row at rate 1 whose price is in
                     fact the security's is left out with the unconverted ones:
                     a QIF/OFX trade the importer found no rate for (it posts
@@ -3908,7 +4172,7 @@ Known gap           **Unverifiable is accepted, not refused.** A provider that
                     in a third currency (applyInvestmentCashSources) stores
                     that row's ratio as its rate, so its account-currency
                     price passes. Telling those apart needs the row to record
-                    the currency its price is in, which no column does.
+                    the currency its price is in when it is imported, which no import does.
 Concurrency scope   security
 Retry semantics     A refusal is deterministic for a given provider answer, so a
                     retry refuses again until the security's currency, symbol or
@@ -3951,7 +4215,17 @@ Required tests      Present: providers/quote-currency.util.spec.ts (the table:
                     day averages only its converted row, both writers delete
                     an old row on an unconverted day (the backfill sparing a
                     day with no trade), and loadValuationSeries' fallback
-                    (window and pre-window boundary) agrees.
+                    (window and pre-window boundary) agrees; and after the
+                    security's currency changes, is undone and is redone, that
+                    no writer and no fallback reads a rated trade in the new
+                    currency. For the imports,
+                    write-investments.spec.ts, and mny-import and
+                    kmy-import-investments under backend/test/integration/: a
+                    symbol held in another currency keeps none of the file's
+                    rows or prices; kmy-sync-securities.spec.ts and
+                    kmy-import-investments, that a sync writing to a mapped
+                    security in another currency warns and leaves the security
+                    as it is.
                     Owed: an integration test that a refused refresh leaves the
                     previous row intact.
 Status              partial
@@ -3980,8 +4254,9 @@ writers average only rows whose own rate converts them or whose settlement
 currency is the security's (`tradePriceInSecurityCurrencySql`), and use the price
 as stored rather than converting it again; the backfill also removes a row it
 stored for such a day before the filter. The entry stays partial for the
-unverifiable-provider gap, for a trade price's currency being inferred rather than
-recorded (the conservative exclusions and the third-currency funding case named
+KMyMoney sync onto a mapped security in another currency, for the
+unverifiable-provider gap, for a trade price's currency being inferred until its
+security's changes (the conservative exclusions and the third-currency funding case named
 under Known gap), and for the owed refused-refresh integration test above.
 
 ### INV-PRICE-002 -- a converted price uses the rate for its own date and says it was converted
@@ -6875,6 +7150,8 @@ Enforcement         Three mechanisms.
                        program's current offer and a bounded piece of its
                        history (INV-BOND-008), then recomputes the engine
                        prices instead of reporting 0 updated.
+                       On the client, SecurityPriceHistory offers a linked
+                       security no price fetch.
                     2. BondPriceService.upsertPrices
                        (backend/src/bonds/bond-price.service.ts): one
                        INSERT ... ON CONFLICT (security_id, price_date) DO UPDATE
@@ -7615,6 +7892,103 @@ Enforcement         backend/src/bonds/country-agnostic.guard.spec.ts
 Status              enforced
 ```
 
+## GICs and term deposits
+
+The specification is `docs/specs/term-deposits.md`; its section 7 lists the
+invariants of the work still to come, which are added here as each is built.
+
+### INV-GIC-001 -- whose term it is
+
+```text
+Statement           A row of term_deposits belongs to exactly one security of
+                    type GIC or one deposit account, of the same person, and a
+                    term that is not known is null, never a default.
+Source of truth     term_deposits
+Enforcement         1. term_deposits_source_check (exactly one of security_id
+                       and account_id), uq_term_deposits_security and the
+                       foreign keys (database/schema.sql).
+                    2. TermDepositsService
+                       (backend/src/term-deposits/term-deposits.service.ts), the
+                       only writer besides a backup restore: it runs in the
+                       security write's own transaction, under the security's
+                       row lock, refuses terms on another type and deletes them
+                       when the type changes away from GIC.
+                    3. An undo or redo of a security writes the recorded terms
+                       back through TermDepositsService.restore, under the
+                       row's own id, with the links in both directions.
+Limits              No route writes an account's terms yet, so the account
+                    half is held by the CHECK and the foreign key alone.
+Status              enforced
+```
+
+### INV-GIC-003 -- a GIC has no quoted price
+
+```text
+Statement           No quote provider is asked for the price of a GIC: its
+                    symbol is one the person made up, so an answer would be
+                    another instrument's price.
+Source of truth     securities.security_type
+Enforcement         isPricedByQuoteProvider
+                    (backend/src/securities/provider-priced.util.ts), the one
+                    predicate every path that asks a provider consults
+                    (INV-BOND-005). Its securityType is a required property, so
+                    a caller that did not load the type does not compile.
+                    provider-priced.guard.spec.ts fails a path that does not
+                    ask. SecurityNewsService asks for no headlines on it either.
+                    A fetch in flight while a security becomes a GIC writes
+                    nothing: the price upserts require the type the fetch began
+                    with (INV-PRICE-002).
+                    A security that becomes a GIC, by an edit, an undo or a redo,
+                    loses its fetched prices (FETCHED_PRICE_SOURCES) in that
+                    write's own transaction (clearPricesAfterEdit), which also
+                    derives its trade prices again (rederiveTradePrices). Typed,
+                    imported and trade prices stay, without the adjusted close a
+                    provider left on them. One that stops being a GIC is loaded
+                    from its provider after the commit (repriceAfterEdit). When
+                    the same write changes the currency, either way, the trade
+                    prices in the old one go too, and only trades priced in the new
+                    one are priced again (INV-PRICE-001). Outside the demo data, other price inserts lock the
+                    security first (lockSecuritiesForPriceWrite), so it waits for
+                    such a write instead of deadlocking with it.
+                    On the client, canRefreshPrice
+                    (frontend/src/lib/price-refresh-eligibility.ts) leaves a GIC
+                    out of both refreshes, and SecurityPriceHistory offers it no
+                    price fetch.
+Limits              A price fetched for a security that was already a GIC
+                    before this rule stays until the person deletes it. The
+                    reload covers the holding period, or a year with no
+                    trade: older deleted prices are loaded by hand from the Price
+                    history tab. With price updates switched off nothing is
+                    loaded. A currency changed before trades recorded theirs
+                    (recorded_price_currency, INV-PRICE-001) left a trade with
+                    its own exchange rate read in the new one: the pass after an
+                    investment import (backfillTransactionPrices), or a trade
+                    saved or a typed price deleted on that day
+                    (upsertTransactionPrice), stores its old-currency price as
+                    if it were in the new one. No provider's price replaces it
+                    on a GIC; a price typed for that day does.
+Status              enforced
+```
+
+### INV-GIC-007 -- a renewal link never loops
+
+```text
+Statement           previous_id names one of the person's own terms, is set
+                    only by an explicit request, and following it never returns
+                    to the same term.
+Source of truth     term_deposits.previous_id
+Enforcement         TermDepositsService locks every term of the person in id
+                    order, reads the links in a second statement (CONC-011) and
+                    refuses a predecessor that is missing or leads back. Two
+                    edits linking two terms to each other run one after the
+                    other and the second is refused. A delete takes the same
+                    locks first, since its foreign key clears the next term's
+                    link. An undo drops a link whose
+                    predecessor is gone or would loop. The CHECK
+                    term_deposits_previous_check holds the one-row case.
+Status              enforced
+```
+
 ## Scheduled occurrences
 
 ### INV-OCCURRENCE-001 -- one occurrence, one effect
@@ -7802,7 +8176,10 @@ Statement           Every surface that presents or aggregates a scheduled
                     GET per loan schedule, and this service prices a loan bill's
                     occurrences after the next, through one year ahead, by the
                     same projection (spec scheduled-loan-installment-pricing.md
-                    8.7); one due later keeps the template's amount.
+                    8.7); one due later keeps the template's amount. A
+                    paycheque with payroll deduction rules is priced at what
+                    the yearly maximums leave of it on its date
+                    (INV-PAYROLL-003).
 Source of truth     Two files, and only two:
                     common/scheduled-occurrences.ts (expandOccurrenceSlots) owns
                     occurrence IDENTITY -- walking a recurrence over a window and
@@ -8150,6 +8527,106 @@ Known scope         GET /scheduled-transactions/due and /upcoming return the raw
 Status              partial
 ```
 
+### INV-WHATIF-001 -- a scenario is the same forecast of changed schedules
+
+```text
+Statement           The What If line on Bills & Deposits differs from the
+                    forecast it is drawn over in its schedules and in nothing
+                    else: same builder, accounts, period, currency, conversion,
+                    day, posted transactions and loan projections
+                    (docs/specs/bills-what-if.md section 3). A scenario with an
+                    unknown amount, rate or loan credit is withheld and says
+                    why; it is never drawn at the baseline's figure.
+Source of truth     The schedules as the page holds them, and the plan.
+Enforcement         useCashFlowForecast exposes one project(schedules), the
+                    closure over every other input that draws the baseline too
+                    (lib/forecast-projection.ts projectForecast), and the
+                    scenario builder takes no other way to a balance
+                    (lib/what-if/scenario.ts). simulateWhatIf hands it modified
+                    copies of the schedules and never touches the ones it was
+                    given. A changed bill that pays a loan on the chart is
+                    withheld (paysLoanAmong): INV-LOAN-009 leaves its credit to
+                    the server, which prices the stored bill only.
+Concurrency scope   -- (a read in the browser)
+Retry semantics     --
+Crash semantics     --
+Failure response    no scenario line, with the bill or the currency named; the
+                    baseline stays.
+Required tests      lib/what-if/simulate.test.ts (the specification's worked
+                    examples through buildForecast), lib/what-if/scenario.test.ts
+                    (withheld scenarios), lib/what-if/compare.test.ts.
+Status              enforced
+```
+
+### INV-WHATIF-002 -- a plan is only a plan
+
+```text
+Statement           Until it is applied, a What If plan changes no schedule and
+                    no figure, list, reminder or notification outside the
+                    planner and the chart above it. With the planner closed or
+                    nothing in it switched on, the chart is exactly its own.
+Source of truth     scheduled_transactions; the plan is a browser note.
+Enforcement         The plan is held in localStorage by lib/what-if/plan-
+                    storage.ts and sent to the server only by the apply request.
+                    useWhatIf answers no scenario unless the planner is open and
+                    a change is switched on, and CashFlowForecastChart then
+                    renders CashFlowForecastPlot, the dashboard widget's own
+                    component, which knows nothing of a scenario. The page's
+                    other surfaces are never handed the simulated schedules. The
+                    key is in IDENTITY_SCOPED_LOCAL_KEYS and the stored value
+                    names its person and owner, so another identity never reads
+                    it (INV-SHARE-003).
+Concurrency scope   browser
+Retry semantics     --
+Crash semantics     a plan that does not parse is dropped change by change.
+Failure response    --
+Required tests      components/bills/what-if/WhatIfPlanner.test.tsx (closed,
+                    switched off, cancelled, chart hidden),
+                    lib/what-if/plan-storage.test.ts.
+Status              enforced
+```
+
+### INV-WHATIF-003 -- a plan is stored whole, against what was reviewed
+
+```text
+Statement           POST /scheduled-transactions/what-if/apply stores every
+                    change it is sent or none of them, and none of them when a
+                    schedule it names, or an edited payment of one, is not as
+                    the person reviewed it. Sending it again stores nothing. It
+                    posts no transaction and moves no balance.
+Source of truth     scheduled_transactions and scheduled_transaction_overrides
+                    under their row locks.
+Enforcement         ScheduledWhatIfService.apply runs in one withScopedDb
+                    transaction: the category-owner lock, then each named
+                    schedule FOR UPDATE in id order and its pending overrides,
+                    compared with the updatedAt, nextDueDate and override set
+                    the request carries, before the first write. Any stored
+                    change moves one of those, so a repeat is refused; a new
+                    schedule is inserted under the id the plan gave it, so the
+                    primary key refuses its repeat. The writes are the ones the
+                    bill form, the payment editor and Skip use.
+Concurrency scope   schedule (row lock); category owner (shared advisory lock)
+Retry semantics     safe: a repeat after a commit is a 409 that writes nothing,
+                    and the page takes a made-up item whose id is a schedule off
+                    the plan.
+Crash semantics     before the commit nothing is stored; after it everything is,
+                    and only history entries can be missing (recorded after the
+                    commit).
+Failure response    409 changedConcurrently for a stale or repeated request; 400
+                    for a change that needs its editor, is not yet possible,
+                    names a payment that is not pending or contradicts another.
+                    With no answer the page says the result is not known and
+                    reads the schedules again. A new first date whose own
+                    payment is gone is never sent (simulateWhatIf, datedPayment):
+                    it would set the bill back to a payment already made.
+Required tests      scheduled-what-if-apply.integration.spec.ts (each stored
+                    form, stale schedule and override, a repeat, one refusal
+                    among several changes, two applies at once),
+                    scheduled-what-if.service.spec.ts,
+                    lib/what-if/apply.test.ts (the request).
+Status              enforced
+```
+
 ## Payroll deductions
 
 Specified in `docs/specs/payroll-deductions.md`. A rule names a payroll
@@ -8189,17 +8666,28 @@ forecast projects the same reduction.
 
 - **Statement.** The posting and the projection reduce a line by
   `capDeductionLine` over `remainingRoom(yearlyMaximum, paidToDate)`; the
-  forecast reads `remaining` from the read model's `payrollDeductions` and
-  never re-derives it from rows.
+  forecast reads `yearlyMaximum` and `paidToDate` from the read model's
+  `payrollDeductions`, clamps their difference the same way, and never
+  re-derives them from rows. Several lines of one category are added up for
+  the expected amount and share the room on both sides, refunds first and then
+  the largest deduction, so the order they were read in changes no total.
 - **Mechanism.** `payroll-deduction-cap.ts` holds the three functions and the
   one query; `loadScheduledPayrollDeductions` stamps the figures onto every
   `findAll` row; `frontend/src/lib/forecast.ts` pools the room per category
   across every bill (`buildDeductionPools`), spends it per occurrence in date
   order (`spendPayrollDeductions`), projects the template less its current
-  line plus the deduction due, refills on the anchor's anniversary, and
+  lines plus the deduction due, line by line (`capDeductionLines` in
+  `frontend/src/lib/payroll-deduction-lines.ts`), refills on the anchor's anniversary, and
   answers one occurrence's lines to the Edit Occurrence dialog
   (`projectPayrollOccurrence`); `forecast.test.ts` and
-  `OverrideEditorDialog.payroll.test.tsx`. The rows "paid" sums are one SQL
+  `OverrideEditorDialog.payroll.test.tsx`. Every server surface reads the
+  same walk from `ScheduledOccurrenceService.expand`, which applies
+  `projectPayrollDeductions` (`payroll-deduction-projection.ts`) over every
+  active bill on the category, whatever the caller asked for;
+  `payroll-deduction-projection.spec.ts` holds it to the browser's cases, and
+  `payroll-occurrence-projection.integration.spec.ts` to the posting.
+  `findAll` carries the next occurrence's result as `nextOccurrenceAmount`
+  (`withNextPaychequeAmounts`), read by `nextOccurrenceEffectiveAmount`. The rows "paid" sums are one SQL
   fragment, `CATEGORY_DEDUCTION_ROWS_SQL`, which the payroll deductions report
   (`payroll-deduction-report.ts`) reads too, so its columns add up to the
   figure the cap spends; `payroll-deduction-report.spec.ts`.
@@ -14313,8 +14801,11 @@ Statement           When a budget period closes, one budget_period_buckets row
                     frozen at the close (bucket_name, target_type,
                     target_value, income_basis, allocated_amount,
                     actual_amount, carry_out), and the next period's carry_in
-                    for that bucket equals that carry_out. Nothing rewrites
-                    the frozen columns of a CLOSED period's rows; deleting a
+                    for that bucket equals that carry_out. Only the
+                    recalculation of INV-BUDGET-009 rewrites the frozen
+                    figures of a CLOSED period's rows, never the name or the
+                    target, and it moves the next period's carry_in with
+                    them; an edit to the budget never does, and deleting a
                     bucket only nulls bucket_id on them.
 Source of truth     budget_period_buckets, budget_periods.status
 Enforcement         BudgetPeriodService.closePeriod writes both inside its one
@@ -14331,8 +14822,11 @@ Enforcement         BudgetPeriodService.closePeriod writes both inside its one
                     are distinct. Each nonzero carry_out is handed to
                     createPeriodForBudget, which inserts the next period's
                     carry_in rows only in the branch that won the
-                    ON CONFLICT claim on budget_periods. Outside the close and
-                    that creation, only the whole-account paths (backup
+                    ON CONFLICT claim on budget_periods. Outside the close,
+                    that creation and BudgetPeriodRecalcService (which
+                    updates the moved columns by row id, closed row and next
+                    carry_in in one transaction), only the whole-account
+                    paths (backup
                     restore, account deletion) write the table, and they
                     replace or remove rows, never edit them.
                     BudgetBucketsService never writes budget_period_buckets,
@@ -14557,6 +15051,91 @@ Required tests      budget-generator.service.spec.ts (a refusal writes nothing);
                     once, a retry, a refused budget)
 Status              enforced
 ```
+
+### INV-BUDGET-009 -- a closed period follows its month's transactions
+
+```text
+Statement           When a transaction, split line, investment posting or
+                    charge line is added, changed in a column a budget actual
+                    reads, or deleted, its month (both months of a moved
+                    date, and the linked leg's) is marked in the same
+                    database transaction. Before a budget is next read, each
+                    marked CLOSED period holds the actuals its month has now,
+                    worked out with the settings it was closed with, and
+                    every later period's carry-in equals the carry-out before
+                    it, up to the open period. A figure no change reaches
+                    keeps what the close recorded.
+Source of truth     the ledger; budget_ledger_changes (the marks);
+                    budget_periods.close_settings (the settings)
+Enforcement         Marks: an AFTER ... FOR EACH STATEMENT trigger per event
+                    on transactions, transaction_splits,
+                    investment_transactions and
+                    investment_transaction_charges
+                    (trg_<table>_budget_months_<event>) inserts through
+                    mark_budget_ledger_changes, so no write path can omit it.
+                    Recalculation: BudgetPeriodRecalcService.settle deletes
+                    the marks and writes the figures in one withScopedDb
+                    transaction. It runs on the post-commit seam
+                    (NetWorthService.triggerDebouncedRecalc) and first in
+                    BudgetsService.findOne and findNewestActiveBudget, the
+                    budget alerts, the trivia budget question and the backup
+                    export, always as the budget's owner (withUserContext).
+                    The arithmetic is restateClosedPeriod, over the
+                    functions the close uses (readPeriodActuals,
+                    lineCarryOut, resolveBudgetLineBudgeted).
+                    closePeriod saves close_settings; parseCloseSettings
+                    reads anything but the whole shape as none, and such a
+                    period, like one closed before the column existed, uses
+                    the budget's settings of today.
+Concurrency scope   the person's budgets, FOR NO KEY UPDATE by id, then the
+                    marks, then the budgets' periods FOR NO KEY UPDATE oldest
+                    first, then the ledger read (READ COMMITTED). A write
+                    whose mark was deleted had committed, so the read sees
+                    it; one still uncommitted keeps its mark. A close that
+                    read the ledger before the write committed holds the
+                    period lock, which settle waits for. A mark has no unique
+                    index, so a writer never waits for another or for settle.
+Retry semantics     settle with no mark is one indexed read; running it twice
+                    writes the same figures
+Crash semantics     the marks' deletion and the figures commit together; a
+                    process that stops before settle leaves the marks for the
+                    next read
+Failure response    settle logs the error, rolls back and returns false; the
+                    reader gets the recorded figures and the next read tries
+                    again. Inside a caller's transaction it does nothing. A
+                    backup whose snapshot still holds a mark after three
+                    settles exports the recorded figures.
+Required tests      Present:
+                    backend/test/integration/budget-closed-period-recalc.integration.spec.ts
+                    on real PostgreSQL with RLS enforced: the issue's example
+                    (580 and a carry of 20), a delete, a moved date, an
+                    edited amount and category, a VOID, two closed periods, a
+                    cap, settings changed after the close, a period without
+                    saved settings, and an income-linked bucket budget equal
+                    to one whose closes had seen the change; the marks of
+                    every table and event, and what does not mark; a write
+                    uncommitted during a close, and a settle waiting for a
+                    close, each on two connections.
+                    backend/test/integration/backup-restore.integration.spec.ts
+                    (a restored closed month keeps its figures, its saved
+                    settings name the restored rows, and a later backdated
+                    transaction moves it and the next carry).
+                    budget-alert.service.spec.ts and
+                    trivia-daily.loader.spec.ts (settle before the carry is
+                    read).
+                    budget-period-restate.util.spec.ts,
+                    budget-close-settings.spec.ts and
+                    budget-period-recalc.service.spec.ts (the arithmetic, the
+                    stored shape, the lock order, the failure path).
+Status              enforced
+```
+
+An exchange rate stored later, a category moved under another parent and an
+edit to the budget are not changes to a transaction, so they mark nothing. A
+month recalculated while a rate was missing keeps its mark with the number of
+rates stored for it (`rates_seen`), and is due again once that number changes.
+`docs/specs/budget-closed-period-recalculation.md` has the decisions, and what
+a period without saved settings can and cannot tell apart.
 
 ## Shared expenses
 

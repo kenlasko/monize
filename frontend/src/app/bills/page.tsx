@@ -5,14 +5,16 @@ import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import { DocumentArrowDownIcon, ExclamationTriangleIcon, FunnelIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/Button';
 import { ScheduledTransactionForm } from '@/components/scheduled-transactions/ScheduledTransactionForm';
 import { CashFlowForecastChart } from '@/components/bills/CashFlowForecastChart';
+import type { WhatIfEditorRequest, WhatIfPageActions } from '@/components/bills/what-if/WhatIfPlanner';
 import { ScheduledCalendarGrid } from '@/components/bills/ScheduledCalendarGrid';
 import { CalendarMonthNav } from '@/components/calendar/CalendarMonthNav';
 import { ScheduledTransactionList } from '@/components/scheduled-transactions/ScheduledTransactionList';
 import { BillsFilterControls } from '@/components/scheduled-transactions/BillsFilterControls';
+import { NoMatchingSchedules } from '@/components/scheduled-transactions/NoMatchingSchedules';
 import { OverrideEditorDialog } from '@/components/scheduled-transactions/OverrideEditorDialog';
 import { OccurrenceDatePicker } from '@/components/scheduled-transactions/OccurrenceDatePicker';
 import { PostTransactionDialog } from '@/components/scheduled-transactions/PostTransactionDialog';
@@ -23,6 +25,7 @@ import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { rangeAnchor } from '@/lib/date-range';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { FILTER_RESULTS } from '@/components/filters/FilterPanel';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { SummaryCard, SummaryIcons } from '@/components/ui/SummaryCard';
 import { Card, CARD_CLASS } from '@/components/ui/Card';
@@ -37,14 +40,21 @@ import { createCategoryFromInput } from '@/lib/category-create';
 import type { CategoryHolder } from '@/lib/category-type';
 import { buildCategoryColorMap, buildCategoryLabelMap } from '@/lib/categoryUtils';
 import { accountsApi } from '@/lib/accounts';
+import { offerAccounts } from '@/lib/account-choice';
+import { useInstitutionChoices } from '@/hooks/useInstitutionChoices';
+import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { SelectedLoanOccurrence, ScheduledTransaction, ScheduledTransactionOverride } from '@/types/scheduled-transaction';
 import { Category } from '@/types/category';
 import { Account } from '@/types/account';
 import { useBillsFilters } from '@/hooks/useBillsFilters';
 import {
+  KIND_OF_BILLS_TYPE,
   filterScheduledTransactions,
+  scheduledAccountIds,
+  scheduledCategoryIds,
+  withOfferedAccounts,
   derivePayeesFromScheduledTransactions,
-  deriveAccountsFromScheduledTransactions,
+  type BillsFilterState,
 } from '@/lib/bills-filters';
 import { BILLS_CSV_HEADERS, buildBillsCsvRows } from '@/lib/bills-export';
 import { exportToCsv } from '@/lib/csv-export';
@@ -57,7 +67,8 @@ import {
   scheduleEffectiveAmount,
 } from '@/lib/scheduled-effective-amount';
 import { monthlyEquivalent } from '@/lib/frequency';
-import { projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { currentSchedule, projectPayrollOccurrence, type FutureTransaction } from '@/lib/forecast';
+import { paymentLines } from '@/lib/what-if/payment-lines';
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useExchangeRates } from '@/hooks/useExchangeRates';
@@ -77,6 +88,7 @@ import { useOnAiAction } from '@/hooks/useOnAiAction';
 import { useHighlightParam } from '@/hooks/useHighlightTarget';
 import { useMobileAddAction } from '@/store/mobileAddActionStore';
 import { readPageSnapshot, writePageSnapshot } from '@/lib/page-snapshot';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import { useRetainScrollPosition } from '@/hooks/useRetainScrollPosition';
 
 const logger = createLogger('Bills');
@@ -97,12 +109,16 @@ interface OverrideEditorState {
   existingOverride: ScheduledTransactionOverride | null;
   // When set (post-reconciliation flow), seeds the Amount field with this value.
   prefillAmount: number | null;
+  // The day to open on in place of the payment's own (a What If plan's).
+  prefillDate?: string | null;
+  // Told of a save, beside the reload (a What If plan drops the payment).
+  onSaved?: () => void;
   // A loan bill's occurrence as the server priced it at its own due date: the
   // editor opens on its amount and lines rather than the template's.
   loanOccurrence: SelectedLoanOccurrence | null;
   // A payroll bill's occurrence as the yearly room leaves its deduction lines,
-  // by category id: the editor opens on those lines rather than the template's.
-  payrollDeductions: Record<string, number> | null;
+  // by line id: the editor opens on those lines rather than the template's.
+  payrollDeductions: PayrollOccurrenceLines | null;
 }
 
 /**
@@ -158,7 +174,10 @@ function BillsContent() {
     snapshot?.scheduledTransactions ?? [],
   );
   const [categories, setCategories] = useState<Category[]>(snapshot?.categories ?? []);
-  const [accounts, setAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
+  // Closed ones too: a schedule can still be on one, and the filters find it.
+  const [allAccounts, setAllAccounts] = useState<Account[]>(snapshot?.accounts ?? []);
+  const accounts = useMemo(() => allAccounts.filter((account) => !account.isClosed), [allAccounts]);
+  const { institutions, retry: retryInstitutions } = useInstitutionChoices();
   const [futureTransactions, setFutureTransactions] = useState<FutureTransaction[]>(
     snapshot?.futureTransactions ?? [],
   );
@@ -178,7 +197,7 @@ function BillsContent() {
   useEffect(() => {
     if (highlightId) setViewMode('table');
   }, [highlightId, setViewMode]);
-  const [filters, setFilters] = useBillsFilters();
+  const [storedFilters, setFilters] = useBillsFilters();
   const [calendarMonth, setCalendarMonth] = useState(() => rangeAnchor({ today: financialToday }));
   const [overrideEditor, setOverrideEditor] = useState<OverrideEditorState>({
     isOpen: false,
@@ -194,6 +213,8 @@ function BillsContent() {
     transferAccountId: string;
     amount: number;
   } | null>(null);
+  // The What If change the bill form is finishing, while it is open.
+  const [whatIfEdit, setWhatIfEdit] = useState<WhatIfEditorRequest | null>(null);
   const [reconcileHandled, setReconcileHandled] = useState(false);
   const [datePicker, setDatePicker] = useState<{
     isOpen: boolean;
@@ -223,6 +244,7 @@ function BillsContent() {
   // Setting isLoading on a refresh unmounted the list and the chart and drew
   // the whole page again for every change.
   const refreshData = useCallback(() => {
+    retryInstitutions();
     // Writes live in `run` so they land after the request, not during the effect.
     const run = async () => {
       const generation = ++loadGenerationRef.current;
@@ -230,7 +252,7 @@ function BillsContent() {
         const [transactionsData, categoriesData, accountsData, futureData] = await Promise.all([
           scheduledTransactionsApi.getAll(),
           categoriesApi.getAll(),
-          accountsApi.getAll(),
+          accountsApi.getAll(true),
           loadFutureTransactions(t('forecast.untitledTransaction')),
         ]);
         // A newer load started while this one was awaiting: discard this result
@@ -238,7 +260,7 @@ function BillsContent() {
         if (generation !== loadGenerationRef.current) return;
         setScheduledTransactions(transactionsData);
         setCategories(categoriesData);
-        setAccounts(accountsData);
+        setAllAccounts(accountsData);
         setFutureTransactions(futureData);
         hasDataRef.current = true;
         setLoadFailed(false);
@@ -265,7 +287,7 @@ function BillsContent() {
       }
     };
     return run();
-  }, [t]);
+  }, [t, retryInstitutions]);
 
 
   useEffect(() => {
@@ -285,6 +307,7 @@ function BillsContent() {
   const handleCreateNew = () => {
     // Clear any stale reconcile prefill so a manual create starts blank.
     setCreatePrefill(null);
+    setWhatIfEdit(null);
     openCreate();
   };
 
@@ -295,8 +318,20 @@ function BillsContent() {
     }
   };
 
+  // Every way into the form says whether it finishes a What If change. The
+  // "Discard" of its unsaved-changes question closes it without telling this
+  // page, so a request left over from there must not fill in the next bill.
+  const openSchedule = useCallback(
+    (schedule: ScheduledTransaction) => {
+      setWhatIfEdit(null);
+      openEdit(schedule);
+    },
+    [openEdit],
+  );
+
   const handleFormClose = () => {
     close();
+    setWhatIfEdit(null);
     if (createPrefill) {
       setCreatePrefill(null);
       clearReconcileParams();
@@ -305,6 +340,8 @@ function BillsContent() {
 
   const handleFormSuccess = () => {
     close();
+    whatIfEdit?.onSaved();
+    setWhatIfEdit(null);
     if (createPrefill) {
       setCreatePrefill(null);
       clearReconcileParams();
@@ -342,6 +379,43 @@ function BillsContent() {
     });
   };
 
+  // A What If change that is finished in the bill's own editor, opened with the
+  // new figures filled in (docs/specs/bills-what-if.md section 8). What it needs
+  // is fetched first: `null` when that failed, else what opens it.
+  const openWhatIfEditor = async (request: WhatIfEditorRequest): Promise<(() => void) | null> => {
+    const { editor, slot, amount, date, onSaved } = request;
+    const schedule = currentSchedule(scheduledTransactions, request.schedule);
+    if (editor === 'bill') {
+      return () => {
+        setWhatIfEdit(request);
+        openEdit(schedule);
+      };
+    }
+    try {
+      const lines = await paymentLines(scheduledTransactions, schedule, slot, date, accounts, financialToday);
+      return () =>
+        setOverrideEditor({
+          isOpen: true,
+          transaction: schedule,
+          date: slot,
+          ...lines,
+          prefillAmount: amount,
+          prefillDate: date,
+          onSaved,
+        });
+    } catch (error) {
+      // An editor without the payment's own edit or lines would save over them unseen.
+      logger.error('Failed to load a What If payment for its editor:', error);
+      toast.error(getErrorMessage(error, t('toasts.loadFailed')));
+      return null;
+    }
+  };
+  const whatIfActions: WhatIfPageActions = {
+    categories,
+    onRefresh: refreshData,
+    onOpenEditor: openWhatIfEditor,
+  };
+
   const handleEditOccurrence = async (transaction: ScheduledTransaction) => {
     // Fetch existing overrides to show which dates are modified (and what changed)
     let overrides: ScheduledTransactionOverride[] = [];
@@ -360,8 +434,8 @@ function BillsContent() {
   };
 
   const handleDatePickerSelect = async (date: string, loanOccurrence?: SelectedLoanOccurrence) => {
-    const transaction = datePicker.transaction;
-    if (!transaction) return;
+    if (!datePicker.transaction) return;
+    const transaction = currentSchedule(scheduledTransactions, datePicker.transaction);
 
     // Check if the selected date is an override date (user clicked on a modified occurrence)
     // or an original calculated date (user clicked on an unmodified occurrence)
@@ -461,6 +535,7 @@ function BillsContent() {
   };
 
   const handleOverrideEditorSave = () => {
+    overrideEditor.onSaved?.();
     refreshData();
   };
 
@@ -504,6 +579,7 @@ function BillsContent() {
     const amount = reconcileAmount ? Number(reconcileAmount) : undefined;
     if (reconcileCreate && reconcileTransferAccountId) {
       setCreatePrefill({ transferAccountId: reconcileTransferAccountId, amount: amount ?? 0 });
+      setWhatIfEdit(null);
       openCreate();
     } else if (reconcileEditId) {
       const target = scheduledTransactions.find((st) => st.id === reconcileEditId);
@@ -521,22 +597,41 @@ function BillsContent() {
     [scheduledTransactions]
   );
 
-  // Accounts that actually appear in Bills & Deposits, for the filter dropdown
-  const billsAccounts = useMemo(
-    () => deriveAccountsFromScheduledTransactions(scheduledTransactions, accounts),
-    [scheduledTransactions, accounts]
+  // Every account, an investment pair as one: a bill names its cash half and a
+  // scheduled investment its brokerage half.
+  const stripName = useMainAccountName();
+  const offeredAccounts = useMemo(
+    () => offerAccounts(allAccounts, 'schedules', undefined, stripName),
+    [allAccounts, stripName],
+  );
+  const scheduledAccounts = useMemo(
+    () => scheduledAccountIds(scheduledTransactions, offeredAccounts),
+    [scheduledTransactions, offeredAccounts],
+  );
+  const scheduledCategories = useMemo(
+    () => scheduledCategoryIds(scheduledTransactions, categories),
+    [scheduledTransactions, categories],
+  );
+  const filters = useMemo(
+    () => withOfferedAccounts(storedFilters, offeredAccounts),
+    [storedFilters, offeredAccounts],
   );
 
-  // Filter by type and the Name/Payee/Account/Category filters; the order is
-  // the list's sort, below.
+  // By type and the Name/Payee/Account/Category filters; the order is the
+  // list's sort, below.
+  const matchingFilters = useCallback(
+    (state: BillsFilterState) => {
+      const { type } = state;
+      const byType =
+        type === 'all'
+          ? scheduledTransactions
+          : scheduledTransactions.filter((t) => billKind(t) === KIND_OF_BILLS_TYPE[type]);
+      return filterScheduledTransactions(byType, state, offeredAccounts);
+    },
+    [scheduledTransactions, offeredAccounts],
+  );
   const shownTransactions = useMemo(() => {
-    const byType = scheduledTransactions.filter((t) => {
-      if (filters.type === 'bills') return billKind(t) === 'bill';
-      if (filters.type === 'deposits') return billKind(t) === 'deposit';
-      return true;
-    });
-
-    const shown = filterScheduledTransactions(byType, filters);
+    const shown = matchingFilters(filters);
     // A link names one row, so the remembered filters must not hide it. Kept
     // while the URL names it, without touching what the reader has saved.
     const linked = shown.some((t) => t.id === linkedBillId)
@@ -544,24 +639,27 @@ function BillsContent() {
       : scheduledTransactions.filter((t) => t.id === linkedBillId);
 
     return [...shown, ...linked];
-  }, [scheduledTransactions, filters, linkedBillId]);
+  }, [scheduledTransactions, filters, matchingFilters, linkedBillId]);
 
   // How many schedules each type segment would show, for its label. The same
   // `billKind` the filter above uses, so a count never disagrees with its list.
-  const typeCounts = useMemo(
-    () => ({
-      all: scheduledTransactions.length,
-      bills: scheduledTransactions.filter((st) => billKind(st) === 'bill').length,
-      deposits: scheduledTransactions.filter((st) => billKind(st) === 'deposit').length,
-    }),
-    [scheduledTransactions],
-  );
+  const typeCounts = useMemo(() => {
+    const kinds = scheduledTransactions.map(billKind);
+    const count = (type: keyof typeof KIND_OF_BILLS_TYPE) =>
+      kinds.filter((kind) => kind === KIND_OF_BILLS_TYPE[type]).length;
+    return {
+      all: kinds.length,
+      bills: count('bills'),
+      deposits: count('deposits'),
+      transfers: count('transfers'),
+    };
+  }, [scheduledTransactions]);
 
   const categoryColorMap = useMemo(() => buildCategoryColorMap(categories), [categories]);
   const categoryLabelMap = useMemo(() => buildCategoryLabelMap(categories), [categories]);
   const accountNameMap = useMemo(
-    () => new Map(accounts.map((account) => [account.id, account.name])),
-    [accounts],
+    () => new Map(allAccounts.map((account) => [account.id, account.name])),
+    [allAccounts],
   );
 
   // The list's order, any column, remembered in this browser; next due first
@@ -821,6 +919,7 @@ function BillsContent() {
                   accounts={accounts}
                   futureTransactions={futureTransactions}
                   isLoading={isLoading}
+                  whatIfActions={whatIfActions}
                 />
               </ErrorBoundary>
             </div>
@@ -831,7 +930,10 @@ function BillsContent() {
                   value={filters}
                   onChange={setFilters}
                   typeCounts={typeCounts}
-                  accounts={billsAccounts}
+                  offered={offeredAccounts}
+                  scheduledAccounts={scheduledAccounts}
+                  scheduledCategories={scheduledCategories}
+                  institutions={institutions}
                   categories={categories}
                   payees={payees}
                   matching={filteredTransactions.length}
@@ -842,7 +944,10 @@ function BillsContent() {
                     left, Export and the density toggle on the right, directly
                     over the column headers. The list is drawn whole, so the bar
                     carries no pager. */}
-                <div className={`${CARD_CLASS} overflow-hidden`}>
+                <div
+                  {...FILTER_RESULTS}
+                  className={`${CARD_CLASS} scroll-mt-20 overflow-hidden outline-none`}
+                >
                   <ListTopToolbar
                     densityView="bills"
                     viewToggle={<ViewModeToggle value={viewMode} onChange={setViewMode} />}
@@ -871,14 +976,15 @@ function BillsContent() {
                   {isLoading ? (
                     <LoadingSpinner text={t('page.loadingText')} />
                   ) : filteredTransactions.length === 0 && scheduledTransactions.length > 0 ? (
-                    <EmptyState
-                      icon={<FunnelIcon />}
-                      title={t('filters.noMatch')}
+                    <NoMatchingSchedules
+                      filters={filters}
+                      onChange={setFilters}
+                      countMatching={(state) => matchingFilters(state).length}
                     />
                   ) : (
                     <ScheduledTransactionList
                       transactions={filteredTransactions}
-                      onEdit={openEdit}
+                      onEdit={openSchedule}
                       onEditOccurrence={handleEditOccurrence}
                       onPost={handlePost}
                       onRefresh={refreshData}
@@ -913,7 +1019,7 @@ function BillsContent() {
                 {/* Calendar View: the grid sits on the page, not in a card, so
                     its weekday row carries no fill, as the Transactions calendar's
                     does. */}
-                <ScheduledCalendarGrid days={calendarDays} onSelect={openEdit} />
+                <ScheduledCalendarGrid days={calendarDays} onSelect={openSchedule} />
               </>
             )}
           </>
@@ -931,6 +1037,11 @@ function BillsContent() {
           <ScheduledTransactionForm
             key={editingTransaction?.id || (createPrefill ? 'new-prefill' : 'new')}
             scheduledTransaction={editingTransaction}
+            prefill={
+              whatIfEdit
+                ? { amount: whatIfEdit.amount, nextDueDate: whatIfEdit.date, frequency: whatIfEdit.frequency }
+                : undefined
+            }
             initialMode={createPrefill ? 'transfer' : undefined}
             initialAmount={createPrefill?.amount}
             initialTransferAccountId={createPrefill?.transferAccountId}
@@ -964,10 +1075,12 @@ function BillsContent() {
           accounts={accounts}
           existingOverride={overrideEditor.existingOverride}
           prefillAmount={overrideEditor.prefillAmount}
+          prefillDate={overrideEditor.prefillDate}
           loanOccurrence={overrideEditor.loanOccurrence}
           payrollDeductions={overrideEditor.payrollDeductions}
           onClose={handleOverrideEditorClose}
           onSave={handleOverrideEditorSave}
+          onDeleted={refreshData}
           onCreateCategory={createCategoryFromTypedName}
         />
       )}

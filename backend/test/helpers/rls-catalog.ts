@@ -225,6 +225,8 @@ const REQUIRED_NULLABLE_PARENTS = new Set([
   "kmy_sync_entities.account_id",
   // ck_kmy_sync_transaction_rows_one_target: a key row names one row.
   "kmy_sync_transaction_rows.transaction_id",
+  // term_deposits_source_check: a term belongs to a security or an account.
+  "term_deposits.security_id",
 ]);
 
 /**
@@ -306,6 +308,9 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   retirement_plan_limit_years: { tax_year: 2026 },
   // saved_filters_surface_check: one of the pages that have saved filters.
   saved_filters: { surface: "transactions" },
+  // ck_bank_sync_decision_log_source: the assistant inside Monize, or one
+  // connected over MCP.
+  bank_sync_decision_log: { assistant_source: "monize" },
 };
 
 /**

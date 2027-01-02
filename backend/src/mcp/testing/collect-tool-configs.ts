@@ -10,6 +10,7 @@ import { McpBudgetsTools } from "../tools/budgets.tool";
 import { McpRelayTools } from "../tools/relay.tool";
 import { McpRulesTools } from "../tools/rules.tool";
 import { McpAiReviewTools } from "../tools/ai-review.tool";
+import { McpBankSyncMatchesTools } from "../tools/bank-sync-matches.tool";
 import { McpEmailReceiptParserTools } from "../tools/email-receipt-parsers.tool";
 import { McpBondSeriesTools } from "../tools/bond-series.tool";
 import { McpWarrantiesTools } from "../tools/warranties.tool";
@@ -102,6 +103,10 @@ export function collectToolConfigs(): CapturedToolConfig[] {
       {} as any,
     ) as unknown as ToolProvider,
     new McpAiReviewTools({} as any, {} as any) as unknown as ToolProvider,
+    new McpBankSyncMatchesTools(
+      {} as any,
+      {} as any,
+    ) as unknown as ToolProvider,
     new McpEmailReceiptParserTools({} as any) as unknown as ToolProvider,
     new McpBondSeriesTools({} as any, {} as any) as unknown as ToolProvider,
     new McpWarrantiesTools({} as any) as unknown as ToolProvider,

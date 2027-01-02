@@ -689,7 +689,7 @@ describe('DividendYieldGrowthReport', () => {
     });
     const initialCallCount = mockGetTransactions.mock.calls.length;
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     });
     await act(async () => {
       fireEvent.click(screen.getByText('TFSA'));
@@ -832,7 +832,7 @@ describe('DividendYieldGrowthReport', () => {
     ]);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     render(<DividendYieldGrowthReport />);
-    const trigger = await screen.findByRole('button', { name: 'Filter by account' });
+    const trigger = await screen.findByRole('button', { name: /^Filter by account:/ });
     await act(async () => { fireEvent.click(trigger); });
     await act(async () => {
       fireEvent.click(screen.getByText('TFSA'));

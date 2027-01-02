@@ -712,7 +712,7 @@ describe("CashFlowReport", () => {
 
     it("sends no accountIds to any of the three reads while nothing is selected", async () => {
       render(<CashFlowReport />);
-      await screen.findByRole("button", { name: "Filter by account" });
+      await screen.findByRole("button", { name: /^Filter by account:/ });
       await waitFor(() => expect(mockGetSpendingByCategory).toHaveBeenCalled());
       for (const mock of [mockGetCashFlow, mockGetIncomeBySource, mockGetSpendingByCategory]) {
         expect(mock.mock.calls.at(-1)?.[0]).not.toHaveProperty("accountIds");
@@ -721,7 +721,7 @@ describe("CashFlowReport", () => {
 
     it("offers non-investment accounts only and sends the chosen accountIds to all three reads", async () => {
       render(<CashFlowReport />);
-      const trigger = await screen.findByRole("button", { name: "Filter by account" });
+      const trigger = await screen.findByRole("button", { name: /^Filter by account:/ });
       await waitFor(() => expect(mockGetAllAccounts).toHaveBeenCalled());
 
       fireEvent.click(trigger);

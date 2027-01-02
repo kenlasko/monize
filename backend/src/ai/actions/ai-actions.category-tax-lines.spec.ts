@@ -56,6 +56,7 @@ describe("AiActionsService category tax line actions", () => {
       {} as never,
       {} as never,
       categories as never,
+      {} as never,
     );
   });
 

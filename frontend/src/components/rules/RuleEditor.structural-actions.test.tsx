@@ -163,6 +163,12 @@ describe('RuleEditor: a split action', () => {
     pickCombobox(part(action, 2), 'Select category...', 'Loans: Interest');
     fireEvent.change(within(part(action, 2)).getByLabelText('Memo'), { target: { value: 'Interest' } });
 
+    for (const [index, tag] of [[1, 'Work'], [2, 'Coffee run']] as const) {
+      fireEvent.click(within(part(action, index)).getByRole('button', { name: 'Tags: Choose tags' }));
+      fireEvent.click(screen.getByLabelText(tag));
+      fireEvent.mouseDown(document.body);
+    }
+
     await save();
 
     expect(mocks.rules.create).toHaveBeenCalledWith({
@@ -175,8 +181,8 @@ describe('RuleEditor: a split action', () => {
           type: 'split',
           payeeId: REPAYMENT,
           parts: [
-            { amount: '{principal}', transferAccountId: LOAN, payeeId: OVERPAYMENT },
-            { amount: '{interest}', categoryId: INTEREST, description: 'Interest' },
+            { amount: '{principal}', transferAccountId: LOAN, payeeId: OVERPAYMENT, tagIds: [lookupFixtures.tags[1].id] },
+            { amount: '{interest}', categoryId: INTEREST, description: 'Interest', tagIds: [lookupFixtures.tags[0].id] },
           ],
         },
       ],
@@ -262,10 +268,11 @@ describe('RuleEditor: a transfer action', () => {
     const action = addAction('convert_to_transfer', 0);
     fireEvent.change(within(action).getByLabelText('Direction'), { target: { value: 'from' } });
     fireEvent.change(nativeSelectOf(within(action).getByLabelText('From Account')), { target: { value: CHECKING } });
+    fireEvent.click(within(action).getByRole('switch', { name: 'Clear the payee' }));
     fireEvent.click(within(action).getByRole('switch', { name: 'Clear the category' }));
     await save();
     expect(mocks.rules.create.mock.calls[0][0].actions).toEqual([
-      { type: 'convert_to_transfer', fromAccountId: CHECKING, clearCategory: false },
+      { type: 'convert_to_transfer', fromAccountId: CHECKING, clearCategory: false, clearPayee: true },
     ]);
   });
 

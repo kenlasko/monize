@@ -436,7 +436,7 @@ select {
 
 /* Placeholder colors */
 ::placeholder {
-  color: var(--color-gray-400);
+  color: var(--color-gray-500);
 }
 
 .dark ::placeholder {
@@ -478,6 +478,22 @@ select:focus {
 .dark select {
   @apply border-gray-600 text-gray-100;
   background-color: var(--color-gray-800); /* matches MultiSelect */
+}
+
+/* The filter bar and panel stand on white, where a field's usual edge is under
+   1.5:1 and the field reads as text on the page. The focused edge keeps its own
+   colour, and a UI style that draws its own fields still does. */
+.ui-filter-fields .ui-field:where(:not(:focus, :focus-within)) {
+  border-color: var(--color-gray-500);
+}
+.dark .ui-filter-fields :where(.ui-field:not(:focus, :focus-within)) {
+  border-color: var(--color-gray-400);
+}
+.ui-filter-fields .ui-field-invalid:where(:not(:focus, :focus-within)) {
+  border-color: var(--color-red-600);
+}
+.dark .ui-filter-fields :where(.ui-field-invalid:not(:focus, :focus-within)) {
+  border-color: var(--color-red-400);
 }
 
 /* Select dropdown arrow for dark mode */
@@ -536,15 +552,22 @@ select {
 
 /* Date input styling - empty date inputs should match placeholder color */
 .date-empty {
-  color: var(--color-gray-400) !important; /* matches placeholder */
+  color: var(--color-gray-500) !important; /* matches placeholder */
+}
+
+.dark .date-empty {
+  color: var(--color-gray-400) !important;
 }
 
 /* Select placeholder color - applied when no option is selected. The selectors
    are scoped tightly enough (class + element) to win against the global
    `.dark select { text-gray-100 }` rule above. */
-select.select-placeholder,
+select.select-placeholder {
+  color: var(--color-gray-500); /* matches MultiSelect placeholder */
+}
+
 .dark select.select-placeholder {
-  color: var(--color-gray-400); /* matches MultiSelect placeholder */
+  color: var(--color-gray-400);
 }
 
 /* Calendar picker indicator for dark mode */

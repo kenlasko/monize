@@ -27,7 +27,7 @@ import {
   mkdirSync,
   statSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,13 +57,32 @@ const ENTRIES = [
   },
   {
     // The base-14 fonts a PDF may reference without embedding. Without them
-    // pdf.js warns on every such document and substitutes system fonts. The
-    // CJK `cmaps/` directory (1.7 MB) is deliberately not copied; a PDF that
-    // needs it still renders, with its CJK text missing, and is the recorded
-    // follow-up.
+    // pdf.js warns on every such document and substitutes system fonts.
     label: "pdf.js standard fonts",
     source: join(modules, "pdfjs-dist", "standard_fonts"),
     target: join(vendor, "pdfjs", "standard_fonts"),
+    directory: true,
+  },
+  {
+    // The decoders for the image formats a scanner writes: CCITT fax and JBIG2
+    // (jbig2.wasm), JPEG 2000 (openjpeg.wasm), and ICC colour (qcms_bg.wasm).
+    // Without them a scanned page is drawn blank and pdf.js only logs a
+    // warning. The JavaScript fallbacks for a browser without WebAssembly are
+    // left out, because every script we serve is reviewed by name
+    // (`src/test/public-scripts.guard.test.ts`), and so is QuickJS, which runs
+    // scripts embedded in a PDF and which the preview never does.
+    label: "pdf.js image decoders",
+    source: join(modules, "pdfjs-dist", "wasm"),
+    target: join(vendor, "pdfjs", "wasm"),
+    directory: true,
+    filter: (source) => !/\.js$|quickjs/i.test(basename(source)),
+  },
+  {
+    // The character maps for Chinese, Japanese and Korean fonts a PDF names
+    // without embedding. Without them that text is missing from the page.
+    label: "pdf.js character maps",
+    source: join(modules, "pdfjs-dist", "cmaps"),
+    target: join(vendor, "pdfjs", "cmaps"),
     directory: true,
   },
 ];
@@ -77,7 +96,10 @@ for (const entry of ENTRIES) {
   }
 
   if (entry.directory) {
-    cpSync(entry.source, entry.target, { recursive: true });
+    cpSync(entry.source, entry.target, {
+      recursive: true,
+      filter: entry.filter,
+    });
     console.log(`[copy-vendor] copied ${entry.label} to ${entry.target}`);
     continue;
   }

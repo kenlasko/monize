@@ -89,7 +89,10 @@ export const STARTUP_SETTLE_MS = 60_000;
  *
  * **Nothing imports a bank account that still needs its preview** (spec section
  * 7a): such an account is left out, never read from the bank, until
- * the person has confirmed its first import. Each connection's outcome is then
+ * the person has confirmed its first import. An account with rows waiting for a
+ * decision is synced like any other, and its `last_success_at` moves with it, so
+ * it too is read once per occurrence; the writer leaves the waiting rows alone
+ * (INV-BANKSYNC-005). Each connection's outcome is then
  * reported through `BankSyncOutcomeNotifier` (docs/specs/bank-sync-
  * notifications.md section 5): the day's result is written after the connection's
  * accounts have all been tried, and a connection whose consent the bank ended
@@ -116,8 +119,10 @@ export class BankSyncCronService
 
   /**
    * Delete the stored SimpleFIN downloads past their 24 hours of reuse, of
-   * every user (issue #3134). A cross-user delete by age alone, so it runs
-   * under a system context and a second replica finds nothing left.
+   * every user (issue #3134), except those the review of waiting rows still
+   * uses, which go at `SIMPLEFIN_REVIEW_KEEP_DAYS` (issue #3491). A cross-user
+   * delete, so it runs under a system context; a second replica finds nothing
+   * left.
    */
   @Cron("41 * * * *", { timeZone: "UTC" })
   async purgeExpiredReads(): Promise<void> {
@@ -362,10 +367,11 @@ export class BankSyncCronService
             });
           } else {
             outcome.synced.push({
+              bankAccountId: account.id,
               accountId: account.accountId,
               imported: entry.imported,
               skipped: entry.skipped,
-              heldDuplicates: entry.heldDuplicates,
+              newlyHeldDuplicates: entry.newlyHeldDuplicates,
             });
           }
         }
@@ -383,22 +389,39 @@ export class BankSyncCronService
     );
   }
 
-  /** Whether the account's last success still predates the occurrence. */
+  /**
+   * Whether the account still owes this occurrence a sync: nothing blocked it
+   * since the run listed its accounts, and nobody synced it meanwhile.
+   */
   private async stillOwed(
     userId: string,
     bankAccountId: string,
     occurrence: DailySyncOccurrence,
   ): Promise<boolean> {
     const rows = await withScopedDb(this.dataSource, async (m) =>
-      returnedRows<{ last_success_at: Date | null }>(
+      returnedRows<{
+        last_success_at: Date | null;
+        account_id: string | null;
+        backfill_through: string | null;
+      }>(
         await m.query(
-          `SELECT last_success_at FROM bank_sync_accounts
+          `SELECT last_success_at, account_id, backfill_through
+             FROM bank_sync_accounts
             WHERE id = $1 AND user_id = $2`,
           [bankAccountId, userId],
         ),
       ),
     );
-    return missedOccurrence(rows[0]?.last_success_at ?? null, occurrence);
+    const row = rows[0];
+    return (
+      row !== undefined &&
+      !bankAccountNeedsPreview({
+        accountId: row.account_id,
+        lastSuccessAt: row.last_success_at,
+        backfillThrough: row.backfill_through,
+      }) &&
+      missedOccurrence(row.last_success_at, occurrence)
+    );
   }
 
   /** The user's linked bank accounts of active auto-sync connections, oldest first. */
@@ -410,7 +433,6 @@ export class BankSyncCronService
         account_id: string;
         last_success_at: Date | null;
         backfill_through: string | null;
-        held_duplicate_count: number;
         display_name: string | null;
         identifier_masked: string | null;
         institution_name: string;
@@ -418,7 +440,7 @@ export class BankSyncCronService
         valid_until: Date | null;
       }>(
         await m.query(
-          `SELECT a.id, a.connection_id, a.account_id, a.last_success_at, a.backfill_through, a.held_duplicate_count,
+          `SELECT a.id, a.connection_id, a.account_id, a.last_success_at, a.backfill_through,
                   a.display_name, a.identifier_masked,
                   c.institution_name, c.notify_success, c.valid_until
              FROM bank_sync_accounts a
@@ -437,7 +459,6 @@ export class BankSyncCronService
         accountId: row.account_id,
         lastSuccessAt: row.last_success_at,
         backfillThrough: row.backfill_through,
-        heldDuplicateCount: Number(row.held_duplicate_count),
         displayName: row.display_name,
         identifierMasked: row.identifier_masked,
         institutionName: row.institution_name,
@@ -461,7 +482,6 @@ interface LinkedBankAccount {
   accountId: string;
   lastSuccessAt: Date | null;
   backfillThrough?: string | null;
-  heldDuplicateCount: number;
   displayName: string | null;
   identifierMasked: string | null;
   institutionName: string;

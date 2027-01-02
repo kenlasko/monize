@@ -30,13 +30,13 @@ const RULE_FIELD_OPERATORS = (() => {
  */
 export const RULE_LANGUAGE_GUIDE =
   'Rule JSON: condition is an OBJECT and actions an ARRAY, never strings. Example: condition {"all":[{"field":"description","op":"contains","value":"ASSECO"}]}, actions [{"type":"set_category","categoryName":"Groceries"}]. ' +
-  "Groups: all|any (an array), optional not:true, at most 4 deep. Leaf keys exactly field, op, value (none for isEmpty). Ops by field: " +
+  "Groups: all|any arrays, optional not:true, depth <=4. Leaf keys exactly field, op, value (none for isEmpty). Ops by field: " +
   RULE_FIELD_OPERATORS +
-  ". matches is a glob over the WHOLE text (* wildcard, {name} capture); else it equals the text (eq, or contains). No regex: | \\ and [xy] are literal; for alternatives use an any group. " +
+  ". matches is a glob over the WHOLE text (* wildcard, {name} capture); else use eq or contains. No regex: | \\ and [xy] are literal; use any for alternatives. " +
   "actions (1-" +
   MAX_RULE_ACTIONS +
-  ', in order) are {type, ...}: set_category(categoryName, onlyIfEmpty?), set_payee(payeeName, onlyIfEmpty?), add_tags|remove_tags(tagNames:[...]), request_ai_review(instruction), set_payee_from_text(template, createIfMissing?, onlyIfEmpty?), set_description(template, mode?: replace|append|prepend, onlyIfEmpty?), convert_to_transfer(see actions), split(payeeName?, parts 2-10: {amount:"{capture}"|"9.5"|"5%"|"rest", categoryName|transferTo, payeeName?, description?}), settle_loan_installment(loanAccountName, dueDateWindow? {daysBefore,daysAfter}, excess?, shortfall?, interestCategoryName?). ' +
-  "activeFrom/activeTo: a rule's dates, YYYY-MM-DD, inclusive. " +
+  ', in order) are {type, ...}: set_category(categoryName, onlyIfEmpty?), set_payee(payeeName, onlyIfEmpty?), add_tags(tagNames:[...], applyToSplits?), remove_tags(tagNames:[...]), request_ai_review(instruction), set_payee_from_text(template, createIfMissing?, onlyIfEmpty?), set_description(template, mode?: replace|append|prepend, onlyIfEmpty?), convert_to_transfer(see actions), split(payeeName?, parts 2-10: {amount:"{capture}"|"9.5"|"5%"|"rest", categoryName|transferTo, payeeName?, tagNames?, description?}), settle_loan_installment(loanAccountName, dueDateWindow? {daysBefore,daysAfter}, excess?, shortfall?, interestCategoryName?). ' +
+  "activeFrom/activeTo: inclusive YYYY-MM-DD. " +
   "Test before create: conditionMatchedCount 0 = condition wrong; matchedCount 0 with conditionMatchedCount > 0 = nothing to change.";
 
 /** The `condition` field: what a leaf's value looks like per field. */

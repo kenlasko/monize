@@ -7,12 +7,14 @@ import { FORECAST_PERIOD_LABELS, FutureTransaction } from '@/lib/forecast';
 import { loadFutureTransactions } from '@/lib/future-transactions';
 import { useReportData } from '@/hooks/useReportData';
 import { useWidgetConfig } from '@/hooks/useWidgetConfig';
-import { MultiSelect } from '@/components/ui/MultiSelect';
+import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMultiSelect';
+import { useWidgetAccountPick } from '@/hooks/useAccountPick';
 import { CashFlowForecastPlot } from '@/components/bills/CashFlowForecastPlot';
 import {
   FORECAST_PERIODS,
   asForecastPeriod,
   useCashFlowForecast,
+  isForecastAccount,
 } from '@/components/bills/useCashFlowForecast';
 import { WidgetCard, WidgetConfigRow, WidgetMessage } from './WidgetCard';
 import { WidgetSegmentedControl } from './WidgetSegmentedControl';
@@ -59,7 +61,12 @@ export function CashFlowForecastWidget({
   // Stored settings are whatever the preference row holds; read each through
   // its shape so a stale value cannot reach the forecast.
   const period = asForecastPeriod(config.period) ?? CASH_FLOW_FORECAST_DEFAULT.period;
-  const accountIds = Array.isArray(config.accountIds) ? config.accountIds : [];
+  const accountPick = useWidgetAccountPick(config, updateConfig, accounts, {
+    offer: isForecastAccount,
+    onlyOffered: true,
+    // Nothing chosen is the spendable accounts, and more than those are offered.
+    partialDefault: true,
+  });
 
   // The current balance excludes posted rows dated after today, so a forecast
   // without them is wrong rather than partial. They are loaded once the
@@ -80,17 +87,16 @@ export function CashFlowForecastWidget({
     scheduledTransactions,
     futureTransactions: futureTransactions ?? NO_FUTURE_TRANSACTIONS,
     period,
-    accountIds,
+    accountIds: accountPick.ids,
   });
 
   const configControls = (
     <WidgetConfigRow label={t('widgets.accounts')}>
-      <MultiSelect
+      <ReportAccountMultiSelect
+        pick={accountPick}
         ariaLabel={tb('forecast.accountsAriaLabel')}
         placeholder={tb('forecast.spendableAccounts')}
-        options={forecast.accountOptions}
-        value={forecast.orderedAccountIds}
-        onChange={(ids) => updateConfig({ accountIds: ids })}
+        className="w-full"
       />
     </WidgetConfigRow>
   );

@@ -19,7 +19,8 @@
     "all": "Все",
     "email_receipt": "Чеки из электронной почты",
     "transaction_review": "Правила",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Банковская синхронизация"
   },
   "status": {
     "pending": "Ожидает",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Черновик профиля готов. <link>Протестируйте и одобрите его в параметрах профилей</link>.",
     "tradePending": "Сделка из письма, ещё не прочитана",
     "tradeEmail": "Письмо с подтверждением сделки",
-    "parserDraftIds": "ID черновиков профилей: {ids}"
+    "parserDraftIds": "ID черновиков профилей: {ids}",
+    "bankMatch": "Банковская синхронизация: {decision}. Предложение от {assistant}.",
+    "bankMatchMonize": "Банковская синхронизация: {decision}. Предложение ИИ-ассистента в Monize.",
+    "bankMatchUnnamed": "Банковская синхронизация: {decision}. Предложение от подключения без названия."
   },
   "actions": {
     "dismiss": "Отклонить"

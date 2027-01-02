@@ -15,6 +15,8 @@ interface ImportPreviewDuplicatePanelProps {
   rowId: string;
   /** What the incoming row is called, for the group's legend. */
   rowLabel: string;
+  /** Replaces "Looks like this transaction", for a pair the matcher did not find. */
+  heading?: string;
   existing: ImportDuplicateExisting;
   /** The account's currency: the existing transaction's amount is in it. */
   currencyCode: string;
@@ -23,6 +25,10 @@ interface ImportPreviewDuplicatePanelProps {
   choice: DuplicateChoice;
   onChange: (choice: DuplicateChoice) => void;
   disabled?: boolean;
+  /** What the decision changes, shown above the choices. */
+  note?: ReactNode;
+  /** Buttons under the choices. */
+  actions?: ReactNode;
 }
 
 /**
@@ -35,12 +41,15 @@ interface ImportPreviewDuplicatePanelProps {
 export function ImportPreviewDuplicatePanel({
   rowId,
   rowLabel,
+  heading,
   existing,
   currencyCode,
   options,
   choice,
   onChange,
   disabled = false,
+  note,
+  actions,
 }: ImportPreviewDuplicatePanelProps) {
   const t = useTranslations('import.preview.duplicate');
   const { formatDate } = useDateFormat();
@@ -77,7 +86,7 @@ export function ImportPreviewDuplicatePanel({
 
   return (
     <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-gray-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-gray-100">
-      <h4 className={IMPORT_PREVIEW_HEADING_CLASS}>{t('looksLike')}</h4>
+      <h4 className={IMPORT_PREVIEW_HEADING_CLASS}>{heading ?? t('looksLike')}</h4>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
         {facts.map(({ label, value, shown }) => (
           <div key={label} className="flex min-w-0 gap-2">
@@ -88,6 +97,7 @@ export function ImportPreviewDuplicatePanel({
           </div>
         ))}
       </dl>
+      {note}
       <fieldset className="space-y-1 pt-1">
         <legend className="mb-1 text-xs font-medium text-gray-700 dark:text-gray-300">
           {t('legend', { payee: rowLabel })}
@@ -109,6 +119,7 @@ export function ImportPreviewDuplicatePanel({
           </label>
         ))}
       </fieldset>
+      {actions}
     </div>
   );
 }

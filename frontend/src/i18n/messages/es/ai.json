@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorizar transacción",
       "manage_payees": "Gestionar beneficiarios",
       "manage_securities": "Gestionar valores",
-      "lookup_securities": "Buscar valores"
+      "lookup_securities": "Buscar valores",
+      "bank_sync_matches": "Coincidencias de sincronización bancaria"
     }
   },
   "confirmAction": {
@@ -230,6 +231,7 @@
     "activeState": "Estado",
     "activeStateActive": "Activo",
     "activeStateInactive": "Inactivo",
+    "deletesTermDeposit": "Al cambiar el tipo se eliminan los datos del contrato de este GIC (como el tipo de interés, las fechas y el número de contrato). Con Deshacer los recuperas.",
     "updateTransactionTitle": "¿Editar esta transacción?",
     "deleteTransactionTitle": "¿Eliminar esta transacción?",
     "unsplitCashLegTitle": "¿Deshacer la división de esta transacción de efectivo?",
@@ -485,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "añade etiquetas: {tags}",
     "bulkTagsRemoved": "quita etiquetas: {tags}",
-    "marksPaidDue": "{name} (vence el {date})"
+    "marksPaidDue": "{name} (vence el {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Fusionar con la transacción del banco",
+        "keep": "Conservar tu transacción",
+        "except": "Añadir la transacción del banco a las excepciones"
+      },
+      "bank": "Del banco",
+      "entry": "Tu transacción",
+      "effect": "Qué ocurre",
+      "proposedBy": "Propuesto por",
+      "monizeAssistant": "El asistente de IA de Monize",
+      "unnamedConnection": "Una conexión sin nombre",
+      "done": {
+        "merge": "Transacción fusionada",
+        "keep": "Se conservó tu transacción",
+        "except": "Añadida a las excepciones"
+      },
+      "effects": {
+        "merge": "Tu transacción conserva su beneficiario, categoría y nota, y toma la fecha, la referencia y el estado Compensada del banco.",
+        "mergeKeepsDate": "Tu transacción conserva su fecha, beneficiario, categoría y nota, y toma la referencia y el estado Compensada del banco.",
+        "keep": "Tu transacción se queda como está y la transacción del banco no se importa.",
+        "except": "La transacción del banco nunca se importa, hasta que la quites de las excepciones."
+      },
+      "transfer": "Transferencia",
+      "transferWith": "Transferencia con {account}",
+      "split": "División"
+    }
   },
   "table": {
     "downloadTitle": "Descargar tabla como CSV",

@@ -135,8 +135,8 @@
   },
   "multiSelect": {
     "search": "Cari...",
-    "selectAll": "Pilih Semua",
-    "clear": "Hapus",
+    "selectAll": "Pilih semua",
+    "clear": "Kosongkan",
     "clearSearch": "Hapus pencarian",
     "noOptions": "Tidak ada opsi ditemukan",
     "selectedCount": "{count} dipilih",
@@ -144,8 +144,11 @@
     "allExcept": "Semua kecuali {count}",
     "allExcluded": "Tidak ada",
     "tooMany": "Terlalu banyak yang dipilih. Pilih {max} atau kurang.",
-    "tooManyUseSelectAll": "Terlalu banyak yang dipilih. Gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan.",
-    "tooManyClearSearch": "Terlalu banyak yang dipilih. Hapus pencarian, gunakan Pilih Semua, lalu hapus centang yang tidak Anda inginkan."
+    "tooManyUseSelectAll": "Terlalu banyak yang dipilih. Gunakan Pilih semua, lalu hapus centang yang tidak Anda inginkan.",
+    "tooManyClearSearch": "Terlalu banyak yang dipilih. Hapus pencarian, gunakan Pilih semua, lalu hapus centang yang tidak Anda inginkan.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Dipilih",
+    "leftOut": "Dikecualikan"
   },
   "categoryFilter": {
     "uncategorized": "Belum Dikategorikan",
@@ -365,8 +368,10 @@
   "filters": {
     "title": "Filter",
     "applied": "{count, plural, other {# filter diterapkan}}",
-    "clearAll": "Hapus semua",
-    "cleared": "Filter dihapus",
+    "clearAll": "Reset filter",
+    "cleared": "Filter direset",
+    "removed": "Filter {label} dihapus",
+    "swap": "Tukar",
     "undo": "Batalkan",
     "close": "Tutup filter",
     "any": "Semua",
@@ -379,7 +384,37 @@
     "suggestions": "Filter yang cocok",
     "suggestionCount": "{count, plural, =0 {Tidak ada filter yang cocok} other {# filter yang cocok}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Ke filter yang terbuka"
+  },
+  "accountPicker": {
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "criteria": {
+      "institutionIds": "Institusi",
+      "accountTypes": "Jenis",
+      "taxAdvantaged": "Pajak",
+      "status": "Status"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Semua yang cocok, termasuk yang dibuka nanti",
+    "onlyTicked": "Hanya akun yang Anda centang",
+    "matchesNow": "Yang cocok saat ini. Akun yang Anda buka nanti tidak ditambahkan.",
+    "noMatch": "Tidak ada akun yang cocok",
+    "noAccounts": "Tidak ada akun",
+    "showOthers": "{count, plural, other {Tampilkan # akun lainnya}}",
+    "showMatches": "{count, plural, other {Tampilkan # akun ini}}",
+    "savedFilters": "Filter akun tersimpan",
+    "accountCount": "{count, plural, =0 {Tidak ada akun} other {# akun}}",
+    "save": "Simpan sebagai filter akun",
+    "nameFilter": "Beri nama filter akun ini",
+    "savedAs": "Disimpan sebagai {name}",
+    "everyAccount": "Semua akun, termasuk yang dibuka nanti",
+    "noneTicked": "Tidak ada yang dicentang. Pilihan terakhir tetap berlaku sampai Anda mencentang akun.",
+    "notInFilter": "Tidak dalam filter ini",
+    "noInstitutions": "Tidak satu pun akun ini memiliki institusi",
+    "deleteTitle": "Hapus Filter Akun",
+    "deleteMessage": "Hapus filter akun \"{name}\"? Laporan dan widget yang memakainya tetap mencakup akun yang ada saat terakhir Anda membukanya. Tindakan ini tidak dapat dibatalkan."
   },
   "savedFilters": {
     "title": "Filter tersimpan",
@@ -391,12 +426,24 @@
     "saveCurrent": "Simpan filter yang sedang aktif",
     "name": "Nama",
     "replace": "Ganti",
+    "update": "Perbarui \"{name}\"",
+    "saveAsNew": "Simpan sebagai baru",
     "rename": "Ubah nama",
     "change": "Ubah nama atau hapus {name}",
     "saved": "{name} disimpan",
     "replaced": "{name} diperbarui dengan filter yang sedang aktif",
     "deleted": "{name} dihapus",
+    "deleteTitle": "Hapus Filter Tersimpan",
+    "deleteMessage": "Hapus filter tersimpan \"{name}\"? Filter yang aktif sekarang tetap aktif. Tindakan ini tidak dapat dibatalkan.",
     "saveFailed": "Filter tidak dapat disimpan.",
-    "deleteFailed": "Filter tersimpan tidak dapat dihapus."
+    "deleteFailed": "Filter tersimpan tidak dapat dihapus.",
+    "changed": "{name}, diubah",
+    "scope": {
+      "label": "Yang disimpan",
+      "page": "Semua filter",
+      "accounts": "Akun saja",
+      "pageHint": "Mengembalikan semua filter yang aktif sekarang di halaman ini.",
+      "accountsHint": "Tersedia di setiap daftar akun: di sini, di laporan, dan di widget."
+    }
   }
 }

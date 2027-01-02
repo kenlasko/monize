@@ -120,9 +120,8 @@ export interface BankSyncAccount {
   lastSkippedCount: number | null;
   lastRefusedCount: number | null;
   /**
-   * Possible duplicates the last sync held back for the person to decide; above
-   * zero, the account needs its preview. Absent from a server older than this
-   * client.
+   * Possible duplicates the last sync held back for the person to decide.
+   * Absent from a server older than this client.
    */
   heldDuplicateCount?: number;
   /** What the bank reported (decimal string), or null when it reported none. */
@@ -131,12 +130,19 @@ export interface BankSyncAccount {
   bankBalanceDate: string | null;
   bankBalanceAt?: string | null;
   /**
-   * True while the account is linked and no sync has succeeded since the link
-   * (or since its account or start date changed): the first import is confirmed
-   * from the preview (spec section 7a). Also true while possible duplicates
-   * wait for a decision (`heldDuplicateCount`).
+   * True while the account is blocked: linked, and its first import (or a
+   * SimpleFIN history batch) still to confirm from the preview (spec section
+   * 7a). "Sync now" opens the preview, and no sync of several accounts reads it.
    */
   needsPreview: boolean;
+  /**
+   * True while rows of the account wait for a decision (spec section 7b). Apart
+   * from `needsPreview`: the account keeps syncing its other rows. Absent from a
+   * server older than this client.
+   */
+  needsReview?: boolean;
+  /** How many rows wait. Absent from a server older than this client. */
+  waitingRowCount?: number;
 }
 
 export interface BankSyncConnection {
@@ -243,8 +249,26 @@ export type BankSyncPreviewRule = ImportPreviewRule;
 /** Names for the ids the rows' rule traces mention, so no raw id reaches the screen. */
 export type BankSyncPreviewLabels = ImportPreviewLabels;
 
+/**
+ * What the account's balance moves by for each decision that writes, as decimal
+ * strings the server worked out. A decision not listed (skip, leave for later,
+ * keep mine, exception) moves nothing; `merge` and `replace` are present on a
+ * possible duplicate that allows them.
+ */
+export interface BankSyncBalanceEffects {
+  import: string;
+  merge?: string;
+  replace?: string;
+}
+
 export interface BankSyncPreviewRow {
   outcome: BankSyncPreviewOutcome;
+  /**
+   * Whether a review lists the row: a possible duplicate, or a new row that waits
+   * for a decision already. Any sync imports the other new rows, and so does the
+   * confirmation of a review. Absent from a server older than this client.
+   */
+  needsDecision?: boolean;
   /**
    * The duplicate key of a planned row (new, already imported or an exception),
    * which a selection names; null for a row that was not planned.
@@ -279,6 +303,8 @@ export interface BankSyncPreviewRow {
   existingTransaction?: ImportDuplicateExisting | null;
   /** What the person may decide about a `possible_duplicate` row; empty otherwise. */
   duplicateActions?: ImportDuplicateAction[];
+  /** Set for a `new` or `possible_duplicate` row; null otherwise. */
+  balanceEffects: BankSyncBalanceEffects | null;
 }
 
 export interface BankSyncPreviewSummary {
@@ -305,6 +331,7 @@ export interface BankSyncPreview {
   summary: BankSyncPreviewSummary;
   /** Decimal strings. */
   monizeBalance: string;
+  /** The balance after an import with nothing changed; the dialog follows the choices (`previewBalances`). */
   balanceAfter: string;
   /** What the bank reported, or null when it reported none. */
   bankBalance: {
@@ -317,11 +344,20 @@ export interface BankSyncPreview {
   /** Sent back with the sync so it imports exactly these rows. */
   planFingerprint: string;
   /**
-   * When the bank data shown was downloaded, and whether a stored download of
-   * the last 24 hours answered instead of a new request (SimpleFIN). Null, or
-   * absent from an older server, for a provider that is always read live.
+   * When the bank data shown was downloaded, and whether a stored download
+   * answered instead of a new request (SimpleFIN): one of the last 24 hours, or,
+   * while rows wait for a decision, of up to 30 days
+   * (`SIMPLEFIN_REVIEW_KEEP_DAYS`). `coversFrom` is the first day a stored
+   * download holds, set only when the review begins before it. Null, or absent
+   * from an older server, for a provider that is always read live.
    */
-  download?: { fetchedAt: string; reused: boolean } | null;
+  download?: { fetchedAt: string; reused: boolean; coversFrom?: string } | null;
+  /**
+   * Rows that wait for a decision and are not among `rows`: `notListed` by the
+   * bank any more, which confirming takes out of the review, and `later` ones,
+   * which stay in it. Absent from a server older than this client.
+   */
+  waitingAbsent?: { notListed: number; later: number };
 }
 
 /** The outcome of syncing one bank account (spec section 7). */
@@ -363,12 +399,116 @@ export interface BankSyncSelection {
   mergeKeys?: string[];
   keepKeys?: string[];
   replaceKeys?: string[];
+  /** Bank rows matched to a transaction by hand; a key here is in no other list. */
+  handPicks?: BankSyncHandPick[];
+}
+
+/** What a match found by hand can do: nothing is imported or deleted. */
+export type BankSyncHandPickAction = Extract<ImportDuplicateAction, "merge" | "keep">;
+
+/** A bank row the person matched to a transaction in the register. */
+export interface BankSyncHandPick {
+  /** The bank row's external key. */
+  key: string;
+  /** Its date as shown: the server refuses a match whose row the bank has redated. */
+  bankDate: string;
+  transactionId: string;
+  /** The `version` the list gave, so a transaction changed since is refused. */
+  version: string;
+  action: BankSyncHandPickAction;
+}
+
+/** A transaction of the account a bank row can be matched to by hand. */
+export interface BankSyncRegisterEntry extends ImportDuplicateExisting {
+  version: string;
+  /** What can be done with it; one reconciled or booked in Shared expenses can only be kept. */
+  actions: BankSyncHandPickAction[];
+  /** Whether a merge gives it the bank's date (not a transfer leg or a split). */
+  mergeMovesDate: boolean;
+  /** What a merge moves the account's balance by; null where it is not allowed. */
+  mergeBalanceEffect: string | null;
+}
+
+/** The body of `POST /bank-sync/accounts/:id/register-entries`. */
+export interface BankSyncRegisterEntriesQuery {
+  /** The bank row's date and signed amount: the list is ordered by how close each one is. */
+  date: string;
+  amount: number;
+  /** Reads every date; without it the list holds the days around `date`. */
+  search?: string;
+  offset?: number;
+  /** Transactions already chosen for another row of the review. */
+  excludeTransactionIds?: string[];
+}
+
+/** One page of it, closest amount first, then closest date. */
+export interface BankSyncRegisterEntries {
+  currencyCode: string;
+  items: BankSyncRegisterEntry[];
+  nextOffset: number | null;
+  /** The days listed; null for a search. */
+  window: { dateFrom: string; dateTo: string } | null;
 }
 
 /** `POST /bank-sync/accounts/:id/exceptions/remove`. */
 export interface BankSyncRemovedExceptions {
   /** How many exceptions were deleted. */
   removed: number;
+  /** How many of them wait for a decision now. Absent from a server older than this client. */
+  waiting?: number;
+}
+
+/**
+ * What happened to a row of the last download (`docs/specs/bank-sync.md` section
+ * 7c). `in_monize` is a row from before Monize recorded how it came to be there.
+ */
+export type BankSyncDownloadedOutcome =
+  | "imported"
+  | "merged"
+  | "kept"
+  | "replaced"
+  | "in_monize"
+  | "excluded"
+  | "waiting"
+  /** Nothing was written for it yet, and nothing waits: the next sync takes it. */
+  | "not_imported"
+  | "refused"
+  | "before_cutoff";
+
+export interface BankSyncDownloadedRow {
+  outcome: BankSyncDownloadedOutcome;
+  /** The key "Remove from exceptions" names; null unless the row is an exception. */
+  exceptionKey: string | null;
+  /** The transaction it was imported as, or linked to, was deleted since. */
+  transactionDeleted: boolean;
+  /** Set when the outcome is `refused`. */
+  refusalReason: string | null;
+  transactionDate: string | null;
+  /** Signed money as a decimal string; null when the bank's amount was unreadable. */
+  amount: string | null;
+  currencyCode: string | null;
+  payeeText: string | null;
+  description: string | null;
+  referenceNumber: string | null;
+}
+
+/** `GET /bank-sync/accounts/:id/downloaded-transactions`: read-only, asks the bank nothing. */
+export interface BankSyncDownloadedTransactions {
+  bankAccountId: string;
+  /** The linked Monize account's currency. */
+  currencyCode: string;
+  /** Null when there is nothing to show; `missing` then says why. */
+  download: {
+    fetchedAt: string;
+    dateFrom: string;
+    dateTo: string;
+    /** Rows the bank had not booked yet: counted, not listed. */
+    pending: number;
+    /** Newest first. */
+    rows: BankSyncDownloadedRow[];
+  } | null;
+  /** `none`: nothing was downloaded yet. `unreadable`: stored under another encryption key. */
+  missing: "none" | "unreadable" | null;
 }
 
 /**

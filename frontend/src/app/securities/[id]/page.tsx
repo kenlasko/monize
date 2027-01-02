@@ -36,6 +36,7 @@ import { ReportError } from '@/components/reports/ReportError';
 import { useFinancialToday } from '@/hooks/useFinancialToday';
 import { useOnUndoRedo } from '@/hooks/useOnUndoRedo';
 import { useOnAiAction } from '@/hooks/useOnAiAction';
+import { isGicSecurityType } from '@/lib/term-deposit';
 import { usePriceRefresh } from '@/hooks/usePriceRefresh';
 import { useOnAutoPriceRefresh } from '@/hooks/useOnAutoPriceRefresh';
 import { BondRefreshProgress } from '@/components/securities/BondRefreshProgress';
@@ -126,10 +127,14 @@ type TabKey = (typeof TAB_KEYS)[number];
 /**
  * A program-linked security gets the terms history in place of the Price
  * history tab (its manual prices sit under the terms); every other security
- * has the reverse. A tab the security does not have falls back to Overview.
+ * has the reverse. A GIC has no News tab: its symbol is made up, so nobody is
+ * asked for headlines (INV-GIC-003). A tab the security does not have falls
+ * back to Overview.
  */
-function tabKeysFor(isBond: boolean): readonly TabKey[] {
-  return TAB_KEYS.filter((key) => key !== (isBond ? 'prices' : 'terms'));
+function tabKeysFor(isBond: boolean, isGic: boolean): readonly TabKey[] {
+  return TAB_KEYS.filter(
+    (key) => key !== (isBond ? 'prices' : 'terms') && !(isGic && key === 'news'),
+  );
 }
 
 /** `?tab=` if it names a real tab, so a link can point at one. */
@@ -426,9 +431,11 @@ function SecurityDetailContent() {
 
   const { security } = detail;
   const isBond = !!security.bondProgramId;
-  const tabKeys = tabKeysFor(isBond);
+  const isGic = isGicSecurityType(security.securityType);
+  const tabKeys = tabKeysFor(isBond, isGic);
   const tabs = tabKeys.map((key) => ({ key, label: t(`tabs.${key}`) }));
-  // A stale `?tab=prices` on a bond (or `?tab=terms` elsewhere) shows Overview.
+  // A stale `?tab=prices` on a bond (`?tab=terms` elsewhere, `?tab=news` on a
+  // GIC) shows Overview.
   const activeTab: TabKey = tabKeys.includes(tab) ? tab : 'overview';
 
   return (
@@ -606,8 +613,8 @@ function SecurityDetailContent() {
                     onChanged={loadData}
                   />
                 </div>
-                {/* A bond does not split. */}
-                {!isBond && (
+                {/* Neither a bond nor a GIC splits. */}
+                {!isBond && !isGic && (
                   <div className="mt-6">
                     <SecuritySplitHistory security={security} />
                   </div>
@@ -671,15 +678,17 @@ function SecurityDetailContent() {
                 />
               </TabPanel>
 
-              <TabPanel
-                idPrefix="securityDetail"
-                tabKey="news"
-                isActive={activeTab === 'news'}
-                keepMounted
-                className="mt-6"
-              >
-                <SecurityNewsTab security={security} />
-              </TabPanel>
+              {!isGic && (
+                <TabPanel
+                  idPrefix="securityDetail"
+                  tabKey="news"
+                  isActive={activeTab === 'news'}
+                  keepMounted
+                  className="mt-6"
+                >
+                  <SecurityNewsTab security={security} />
+                </TabPanel>
+              )}
             </div>
           </div>
         </div>

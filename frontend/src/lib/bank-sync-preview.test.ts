@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   duplicateRowsOf,
+  duplicatesFirst,
   exceptionKeys,
   filterPreviewRows,
   initialPreviewFilter,
+  keysWithSamePair,
   previewAmount,
+  previewBalances,
   previewFilterCounts,
   selectableKeys,
 } from './bank-sync-preview';
@@ -27,6 +32,7 @@ const row = (outcome: BankSyncPreviewRow['outcome'], over: Partial<BankSyncPrevi
   rules: [],
   operationTag: null,
   ruleInput: null,
+  balanceEffects: null,
   ...over,
 });
 
@@ -157,10 +163,102 @@ describe('possible duplicates', () => {
         row('possible_duplicate', { externalKey: 'ref:p', duplicateActions: ['import', 'keep'] }),
         row('new', { externalKey: 'ref:n' }),
       ]),
-    ).toEqual([{ key: 'ref:p', options: ['later', 'keep', 'import', 'except'] }]);
+    ).toEqual([
+      { key: 'ref:p', options: ['later', 'keep', 'import', 'except'], transactionId: null, taken: false },
+    ]);
+  });
+
+  it('offers nothing that touches a transaction matched to another row by hand', () => {
+    const pair = row('possible_duplicate', {
+      externalKey: 'ref:p',
+      duplicateActions: ['import', 'merge', 'keep', 'replace'],
+      existingTransaction: { id: 'tx-1' } as BankSyncPreviewRow['existingTransaction'],
+    });
+    expect(duplicateRowsOf([pair], new Set(['tx-1']))).toEqual([
+      { key: 'ref:p', options: ['later', 'import', 'except'], transactionId: 'tx-1', taken: true },
+    ]);
+    expect(duplicateRowsOf([pair], new Set(['tx-2']))[0].taken).toBe(false);
   });
 
   it('is not a key a plain selection can name', () => {
     expect(selectableKeys([row('possible_duplicate', { externalKey: 'ref:p' })])).toEqual([]);
+  });
+});
+
+// The server works out each row's effects from these cases
+// (backend/src/bank-sync/bank-sync-balance-effects.spec.ts); the dialog adds them.
+const CASES = JSON.parse(
+  readFileSync(
+    join(__dirname, '..', '..', '..', 'backend', 'src', 'bank-sync', 'bank-sync-balance-cases.json'),
+    'utf8',
+  ),
+) as {
+  currencyCode: string;
+  monizeBalance: string;
+  rows: { key: string; existing: object | null; effects: { import: string; merge?: string; replace?: string } }[];
+  selections: {
+    name: string;
+    importKeys: string[];
+    mergeKeys: string[];
+    replaceKeys: string[];
+    balanceAfter: string;
+  }[];
+};
+
+describe('duplicatesFirst', () => {
+  it("lists the possible duplicates first and keeps the bank's order within each group", () => {
+    const rows = (['new', 'possible_duplicate', 'new', 'possible_duplicate'] as const).map(
+      (outcome, index) => ({ outcome, externalKey: `k${index}` }) as BankSyncPreviewRow,
+    );
+    expect(duplicatesFirst(rows).map((row) => row.externalKey)).toEqual(['k1', 'k3', 'k0', 'k2']);
+    expect(rows[0].externalKey).toBe('k0');
+  });
+});
+
+describe('keysWithSamePair', () => {
+  it('keeps a row paired with the same transaction, and a row not shown before', () => {
+    const shown = new Map([['same', 't-1'], ['moved', 't-2'], ['gone', 't-3']]);
+    const read = new Map([['same', 't-1'], ['moved', 't-9'], ['fresh', 't-4']]);
+    expect(keysWithSamePair(shown, read)).toEqual(['same', 'fresh']);
+  });
+});
+
+describe('previewBalances', () => {
+  const BANK = '2200.1234';
+  const preview = (over: Partial<Parameters<typeof previewBalances>[0]> = {}) => ({
+    rows: CASES.rows.map((each) =>
+      row(each.existing ? 'possible_duplicate' : 'new', { externalKey: each.key, balanceEffects: each.effects }),
+    ),
+    currencyCode: CASES.currencyCode,
+    monizeBalance: CASES.monizeBalance,
+    bankBalance: { amount: BANK, currencyCode: CASES.currencyCode, referenceDate: null },
+    difference: '50.0000',
+    ...over,
+  });
+  const nothing = { importKeys: [], mergeKeys: [], replaceKeys: [] };
+
+  it.each(CASES.selections)('$name', (selection) => {
+    const after = Number(selection.balanceAfter);
+    expect(previewBalances(preview(), selection)).toEqual({
+      after,
+      difference: Math.round((Number(BANK) - after) * 10_000) / 10_000,
+    });
+  });
+
+  it('shows no difference when the server compared none, whatever is chosen', () => {
+    expect(previewBalances(preview({ difference: null }), nothing)).toEqual({ after: 1000, difference: null });
+  });
+
+  it('adds what the merges into a transaction found by hand move it by', () => {
+    expect(previewBalances(preview(), nothing, ['-25.0000', '0.0000'])).toEqual({ after: 975, difference: 1225.1234 });
+    expect(previewBalances(preview(), nothing, [null])).toEqual({ after: null, difference: null });
+  });
+
+  it('answers unknown rather than a partial sum when a chosen row says nothing', () => {
+    expect(previewBalances(preview(), { ...nothing, importKeys: ['new-payment', 'gone'] })).toEqual({
+      after: null,
+      difference: null,
+    });
+    expect(previewBalances(preview({ monizeBalance: '' }), nothing)).toEqual({ after: null, difference: null });
   });
 });

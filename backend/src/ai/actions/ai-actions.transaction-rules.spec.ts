@@ -87,6 +87,7 @@ describe("AiActionsService transaction rule actions", () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
   });
 
@@ -270,6 +271,7 @@ describe("AiActionsService transaction rule actions", () => {
       singleUseTokens as never,
       rules as never,
       runs as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,

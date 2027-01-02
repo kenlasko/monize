@@ -128,6 +128,7 @@
       "paidAmount": "결제 금액",
       "feePaid": "부과된 수수료",
       "balance": "잔액",
+      "filteredTotal": "필터 합계",
       "attachments": "첨부 파일",
       "status": "상태",
       "statusHelp": "미조정, 정리됨, 조정됨은 은행 명세서와 일치시키는 단계입니다. 무효는 거래를 취소하지만 기록은 유지되며, 더 이상 계정 잔액에 영향을 주지 않습니다.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "잔액을 보려면 날짜순으로 정렬하세요",
+      "balanceCurrenciesHint": "여러 통화가 표시되어 누계가 없습니다. 보려면 한 가지 통화의 계좌를 선택하세요.",
+      "balanceNoRoomHint": "잔액 열을 표시할 공간이 없습니다. 보려면 열을 숨기거나 창을 넓히세요.",
+      "balanceNoRoomFiltersHint": "잔액 열을 표시할 공간이 없습니다. 보려면 필터를 닫거나, 열을 숨기거나, 창을 넓히세요.",
       "stripLabel": "정렬 기준"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "선택한 거래",
       "balanceAfter": "거래 후 잔액",
+      "filteredTotalAfter": "거래 후 필터 합계",
       "splits": "분할 내역",
       "splitTags": "분할 내역 태그",
       "transactionTags": "거래 태그",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "일말 잔액",
+      "closingFilteredTotal": "일말 필터 합계",
       "continuedPrevious": "이전 페이지에 이어집니다",
       "continuedNext": "다음 페이지에 이어집니다"
     },
@@ -257,6 +263,7 @@
       "title": "이 필터와 일치하는 거래가 없습니다",
       "body": "거래를 다시 보려면:",
       "remove": "{label} 제거",
+      "several": "필터를 하나만 제거해도 결과가 없습니다. 둘 이상 제거하거나 모두 지우세요.",
       "removeSearch": "검색 지우기",
       "clearAll": "모든 필터 지우기",
       "count": "{count, plural, one {# 건의 거래} other {# 건의 거래}}"
@@ -323,13 +330,13 @@
       "yes": "예",
       "no": "아니오"
     },
-    "allPayeesExcept": "{count}개를 제외한 모든 수취인",
+    "allPayeesExcept": "{count}개 제외 전체",
     "onlyNoPayee": "수취인이 없는 거래만",
     "placeholders": {
       "search": "검색하거나 #10 또는 payee:costco를 입력해 보세요",
       "tagKeyValue": "예: usa"
     },
-    "tagKeyNone": "모두(키 필터 없음)",
+    "tagKeyHint": "여행:이탈리아처럼 키와 값으로 쓴 태그용입니다.",
     "tagKeyOps": {
       "hasValue": "값 있음",
       "noValue": "값 없음",
@@ -337,7 +344,7 @@
       "notContains": "값 미포함"
     },
     "chips": {
-      "notPayee": "제외: {name}",
+      "notPayee": "{name} 제외 전체",
       "hasAttachments": "첨부 파일 있음",
       "noAttachments": "첨부 파일 없음"
     },
@@ -376,24 +383,22 @@
       "tags": "태그 찾기",
       "currency": "통화 찾기"
     },
-    "searchPlaceholder": "검색하거나 필터 입력",
+    "searchPlaceholder": "검색 또는 필터",
     "showResults": "{count, plural, other {거래 #건 보기}}",
     "accountRules": {
       "status": "계좌 표시",
       "taxable": "과세 대상",
+      "withCount": "{label} ({count})",
       "mode": "포함할 계좌",
       "ticked": "내가 선택한 계좌",
       "everyMatch": "일치하는 모든 계좌",
       "everyMatchHint": "나중에 개설한 계좌도 일치하면 자동으로 포함됩니다.",
       "tickedHint": "위의 선택은 목록만 줄입니다. 무엇을 포함할지는 선택한 항목이 결정합니다.",
-      "nothingTicked": "선택한 항목이 없으므로 일치하는 모든 계좌가 포함됩니다.",
       "included": "{count, plural, =0 {일치하는 계좌 없음} other {계좌 #개 포함됨}}",
       "outside": "{count, plural, other {선택한 계좌 #개가 이 목록에 없습니다.}}",
       "untickOutside": "선택 해제",
       "institution": "금융기관",
-      "anyInstitution": "전체",
       "type": "계정 유형",
-      "anyType": "전체",
       "tax": "세무 처리",
       "taxAny": "전체",
       "taxAdvantaged": "세제 혜택 계좌",
@@ -401,10 +406,10 @@
       "closed": "마감됨"
     },
     "amount": {
-      "any": "모두",
       "atLeast": "최소",
       "atMost": "최대",
-      "hint": "금액은 마이너스 기호 없이 입력하세요.",
+      "hint": "금액은 마이너스 기호 없이 입력하세요. 마이너스를 입력하면 \"나간 돈\"이 선택됩니다.",
+      "reversed": "\"최소\"가 \"최대\"보다 커서 일치하는 항목이 없습니다.",
       "signedHint": "이 범위는 링크에서 왔으며 금액을 부호와 함께 비교합니다. 크기로 비교하려면 변경하세요.",
       "direction": "방향",
       "out": "나간 돈",
@@ -424,6 +429,8 @@
       "amountBetween": "{from}부터 {to}까지"
     },
     "calendarDates": "달력은 한 번에 한 달씩 표시하므로 여기서는 날짜 필터를 사용하지 않습니다.",
+    "currencyHint": "계좌 통화가 아닌 다른 통화로 결제한 거래입니다.",
+    "datesReversed": "시작일이 종료일보다 늦어 일치하는 항목이 없습니다.",
     "names": {
       "report": "보고서",
       "accounts": "계정",
@@ -435,7 +442,7 @@
       "tagKey": "태그 키",
       "status": "상태",
       "attachments": "첨부 파일",
-      "currency": "통화",
+      "currency": "외화",
       "search": "검색"
     },
     "showResultsUnknown": "거래 보기",
@@ -448,7 +455,7 @@
       "date": "날짜",
       "amount": "금액",
       "attachments": "첨부 파일",
-      "currency": "통화"
+      "currency": "외화"
     }
   },
   "bulk": {

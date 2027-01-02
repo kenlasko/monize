@@ -159,7 +159,7 @@ describe('MultiSelect', () => {
     );
 
     fireEvent.click(screen.getByRole('button'));
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
 
     expect(onChange).toHaveBeenCalledWith(['a', 'b', 'c']);
   });
@@ -573,7 +573,7 @@ describe('MultiSelect', () => {
     const searchInput = screen.getByPlaceholderText('Search...');
     fireEvent.change(searchInput, { target: { value: 'alpha' } });
 
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
 
     // Only 'a' (Alpha) should be added; 'c' should be preserved
     expect(onChange).toHaveBeenCalledWith(expect.arrayContaining(['a', 'c']));
@@ -967,7 +967,7 @@ describe('MultiSelect "all except" mode', () => {
       <MultiSelect placeholder="Choose" options={flatOptions} value={['a']} onSelectionChange={onSelectionChange} />,
     );
     open();
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(onSelectionChange).toHaveBeenLastCalledWith([], true);
 
     rerender(
@@ -1007,7 +1007,7 @@ describe('MultiSelect "all except" mode', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(['c', 'a'], true);
 
     fireEvent.change(search, { target: { value: 'gam' } });
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(onSelectionChange).toHaveBeenLastCalledWith([], true);
   });
 
@@ -1025,7 +1025,7 @@ describe('MultiSelect "all except" mode', () => {
     open();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Gamma' }));
     expect(onSelectionChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('Use Select All');
+    expect(screen.getByRole('alert')).toHaveTextContent('Use Select all');
 
     // Shrinking the list is always allowed.
     fireEvent.click(screen.getByRole('checkbox', { name: 'Alpha' }));
@@ -1065,7 +1065,7 @@ describe('MultiSelect "all except" mode', () => {
     );
     open();
     fireEvent.change(screen.getByPlaceholderText('Search...'), { target: { value: 'a' } });
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(onSelectionChange).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Clear the search');
   });
@@ -1083,14 +1083,14 @@ describe('MultiSelect "all except" mode', () => {
     open();
     const search = screen.getByPlaceholderText('Search...');
     fireEvent.change(search, { target: { value: 'a' } });
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(screen.getByRole('alert')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'al' } });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'a' } });
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(screen.getByRole('alert')).toBeInTheDocument();
     open(); // close
     open(); // reopen
@@ -1122,7 +1122,7 @@ describe('MultiSelect "all except" mode', () => {
     const onChange = vi.fn();
     render(<MultiSelect placeholder="Choose" options={flatOptions} value={[]} onChange={onChange} />);
     open();
-    fireEvent.click(screen.getByText('Select All'));
+    fireEvent.click(screen.getByText('Select all'));
     expect(onChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
   });
 });

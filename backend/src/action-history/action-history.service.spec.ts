@@ -30,6 +30,7 @@ import { SecuritySplit } from "../securities/entities/security-split.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { LockScope } from "../common/db/locks";
 import { BondPriceService } from "../bonds/bond-price.service";
+import { TermDepositsService } from "../term-deposits/term-deposits.service";
 import { SecurityPriceService } from "../securities/security-price.service";
 import { HoldingsService } from "../securities/holdings.service";
 import { NetWorthService } from "../net-worth/net-worth.service";
@@ -144,6 +145,7 @@ describe("ActionHistoryService", () => {
   let holdings: { rebuildAccountsFromTransactions: jest.Mock };
   let netWorth: { triggerDebouncedRecalc: jest.Mock };
   let securityPrices: { repriceAfterEdit: jest.Mock };
+  let termDeposits: { restore: jest.Mock };
   let bondPrices: {
     clearEnginePrices: jest.Mock;
     publishClearedPrices: jest.Mock;
@@ -278,6 +280,7 @@ describe("ActionHistoryService", () => {
     };
     netWorth = { triggerDebouncedRecalc: jest.fn() };
     securityPrices = { repriceAfterEdit: jest.fn() };
+    termDeposits = { restore: jest.fn().mockResolvedValue(undefined) };
     bondPrices = {
       clearEnginePrices: jest
         .fn()
@@ -294,6 +297,7 @@ describe("ActionHistoryService", () => {
           useValue: mockDataSource,
         },
         { provide: BondPriceService, useValue: bondPrices },
+        { provide: TermDepositsService, useValue: termDeposits },
         { provide: HoldingsService, useValue: holdings },
         { provide: NetWorthService, useValue: netWorth },
         { provide: SecurityPriceService, useValue: securityPrices },
@@ -689,6 +693,61 @@ describe("ActionHistoryService", () => {
       ).toBeLessThan(
         mockQueryRunner.manager.delete.mock.invocationCallOrder[0],
       );
+    });
+
+    it("undoing a security edit restores its asset class and country split with its type (#3436)", async () => {
+      const assetWeightings = [{ name: "Fixed Income", weight: 1 }];
+      const countryWeightings = [{ name: "Canada", weight: 1 }];
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "update",
+        entityType: "security",
+        entityId: "sec-1",
+        beforeData: {
+          id: "sec-1",
+          securityType: "GIC",
+          assetWeightings,
+          countryWeightings,
+        },
+        afterData: { id: "sec-1", securityType: "STOCK" },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+      mockQueryRunner.manager.update.mockResolvedValue({ affected: 1 });
+
+      await service.undo(userId);
+
+      expect(mockQueryRunner.manager.update).toHaveBeenCalledWith(
+        Security,
+        "sec-1",
+        { securityType: "GIC", assetWeightings, countryWeightings },
+      );
+      // The type moved, so the contract terms are settled with it.
+      expect(termDeposits.restore).toHaveBeenCalledWith(
+        expect.anything(),
+        userId,
+        "sec-1",
+        undefined,
+      );
+    });
+
+    it("re-inserts a security's JSONB arrays as JSON, not as PostgreSQL arrays (#3436)", async () => {
+      const assetWeightings = [{ name: "Fixed Income", weight: 1 }];
+      mockRepository.findOne.mockResolvedValue({
+        ...mockAction,
+        action: "delete",
+        entityType: "security",
+        entityId: "sec-1",
+        beforeData: { id: "sec-1", symbol: "GIC1", assetWeightings },
+      });
+      mockQueryRunner.query.mockResolvedValue([]);
+
+      await service.undo(userId);
+
+      const insert = mockQueryRunner.query.mock.calls.find(([sql]: [string]) =>
+        String(sql).includes('INSERT INTO "securities"'),
+      );
+      expect(insert[0]).toContain('"asset_weightings"');
+      expect(insert[1]).toContain(JSON.stringify(assetWeightings));
     });
 
     it("undoing a security create records the split history that goes with it", async () => {
@@ -4573,14 +4632,14 @@ describe("ActionHistoryService", () => {
       expect(inserts).toHaveLength(3);
       // The stock legs come back marked as such (stock-options 6.3), the
       // exercise row and a snapshot without the field unmarked.
-      expect(
-        inserts.map((call: any[]) => [call[1][0], call[1][call[1].length - 1]]),
-      ).toEqual([
+      expect(inserts.map((call: any[]) => [call[1][0], call[1][18]])).toEqual([
         ["sell", true],
         ["exo", false],
         ["buy", false],
       ]);
-      expect(inserts[0][0]).toContain("basis_adjustment, exercise_leg)");
+      expect(inserts[0][0]).toContain(
+        "basis_adjustment, exercise_leg, recorded_price_currency)",
+      );
       // Each row's link is set once all three exist.
       const relinks = mockQueryRunner.manager.update.mock.calls
         .filter(

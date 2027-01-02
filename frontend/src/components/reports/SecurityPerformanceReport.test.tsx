@@ -159,7 +159,7 @@ const mockHoldings = [
   },
 ];
 
-const SELECT_PLACEHOLDER = 'Select securities...';
+const SELECT_PLACEHOLDER = /^Select securities\.\.\.:/;
 
 // The security selector is a searchable MultiSelect (trigger button + portal
 // dropdown of checkboxes), not a native <select>. These helpers open it and
@@ -502,6 +502,57 @@ describe('SecurityPerformanceReport', () => {
     expect(tableData.rows.flat()).toContain('5:1');
   });
 
+  // Issue #3427: the interest has no row of its own in this list, so the row
+  // that printed the proceeds alone disagreed with the cash account.
+  it('prints and sorts a redemption with the interest paid out with it', async () => {
+    const { exportToPdf } = await import('@/lib/pdf-export');
+    (exportToPdf as any).mockClear();
+    mockGetSecurities.mockResolvedValue(mockSecurities);
+    mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
+    mockGetSecurityPrices.mockResolvedValue([]);
+    const row = { price: 1, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' };
+    mockGetTransactions.mockResolvedValue({
+      data: [
+        { ...row, id: 'tx-1', transactionDate: '2025-03-05', action: 'REDEEM', quantity: 505.05, totalAmount: 489.82, accruedInterest: 15.05 },
+        // Between the proceeds and what the redemption paid.
+        { ...row, id: 'tx-2', transactionDate: '2025-02-27', action: 'BUY', quantity: 500, totalAmount: 500 },
+      ],
+      pagination: { hasMore: false },
+    });
+    render(<SecurityPerformanceReport />);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: SELECT_PLACEHOLDER })).toBeInTheDocument();
+    });
+    await selectSecurity('AAPL - Apple Inc.');
+    await waitFor(() => expect(screen.getByText('Transactions')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Transactions'));
+    await waitFor(() => expect(screen.getByText('$504.87')).toBeInTheDocument());
+    expect(screen.queryByText('$489.82')).not.toBeInTheDocument();
+
+    // Two header rows carry the column, the phone's and the wide screen's.
+    const totalHeader = () => screen.getAllByRole('columnheader', { name: /Total/ })[0];
+    // The cell carries its phone caption beside the figure.
+    const totals = () => screen.getAllByText(/^\$50[04]\.\d\d$/).map((cell) => cell.textContent?.replace('Total', ''));
+    const orders: (string | undefined)[][] = [];
+    for (let i = 0; i < 2; i++) {
+      await act(async () => {
+        fireEvent.click(totalHeader());
+      });
+      orders.push(totals());
+      const arrow = totalHeader().getAttribute('aria-sort');
+      expect(orders[i]).toEqual(arrow === 'ascending' ? ['$500.00', '$504.87'] : ['$504.87', '$500.00']);
+    }
+    expect(orders[0]).not.toEqual(orders[1]);
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('export-pdf'));
+    });
+    const { tableData } = (exportToPdf as any).mock.calls[0][0];
+    const redemption = tableData.rows.find((cells: string[]) => cells.includes('REDEEM'));
+    expect(redemption).toContain('$504.87');
+    expect(redemption).not.toContain('$489.82');
+  });
+
   it('exports pdf in dividends view', async () => {
     const { exportToPdf } = await import('@/lib/pdf-export');
     (exportToPdf as any).mockClear();
@@ -737,10 +788,11 @@ describe('SecurityPerformanceReport', () => {
     mockGetSecurities.mockResolvedValue(mockSecurities);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetSecurityPrices.mockResolvedValue([]);
-    // BUY from < 1 year ago
+    // BUY from < 1 year ago, dated from today so it never ages past the year
+    const boughtOn = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
     mockGetTransactions.mockResolvedValue({
       data: [
-        { id: 'tx-1', transactionDate: '2026-01-01', action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
+        { id: 'tx-1', transactionDate: boughtOn, action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
       ],
       pagination: { hasMore: false },
     });
@@ -1474,11 +1526,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('S&P 500')).toBeInTheDocument();
@@ -1526,11 +1578,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('Africa & Middle East')).toBeInTheDocument();
@@ -1553,11 +1605,11 @@ describe('SecurityPerformanceReport', () => {
     render(<SecurityPerformanceReport />);
     await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'Add a market index...' }),
+        screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }),
       ).toBeInTheDocument();
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
 
     expect(screen.getByText('S&P 500')).toBeInTheDocument();
@@ -1580,7 +1632,7 @@ describe('SecurityPerformanceReport', () => {
     await waitFor(() => expect(screen.getByText('Price Chart')).toBeInTheDocument());
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add a market index...' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Add a market index\.\.\.:/ }));
     });
     await act(async () => {
       fireEvent.click(screen.getByText('S&P 500'));

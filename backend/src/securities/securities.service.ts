@@ -46,6 +46,7 @@ import {
 } from "./security-option-terms";
 import {
   acceptsManualAssetWeightings,
+  isGicSecurityType,
   SecurityActiveFilter,
 } from "./security-enums";
 import { assertRetypeKeepsOptionEvents } from "./employee-option-write";
@@ -69,9 +70,28 @@ import {
   hasQuantitiesThatAreNotBonds,
 } from "./bond-link.util";
 import { priceConversionOf } from "./price-currency.util";
-import { clearPricesAfterEdit, PriceRepair } from "./price-edit-repair.util";
+import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "./trade-price-currency.util";
+import {
+  becameGic,
+  clearPricesAfterEdit,
+  PriceRepair,
+} from "./price-edit-repair.util";
 import { YahooFinanceService } from "./yahoo-finance.service";
 import { ActionHistoryService } from "../action-history/action-history.service";
+import {
+  TermDepositChange,
+  TermDepositSnapshot,
+  TermDepositsService,
+} from "../term-deposits/term-deposits.service";
+import {
+  assertTermDepositTerms,
+  assertTypeTakesTermDeposit,
+  defaultTermDepositAllocation,
+  mergeTermDepositTerms,
+} from "../term-deposits/term-deposit-rules";
 import { SecurityLookupResult } from "./providers/quote-provider.interface";
 import { normalizeIsin } from "../common/isin.util";
 import { UserPreference } from "../users/entities/user-preference.entity";
@@ -109,6 +129,11 @@ export type SecurityWithLatestPrice = Security & {
   lastPriceSource: string | null;
   lastPrice: number | null;
   isWrittenOff: boolean;
+};
+
+/** A security with its contract terms; the key is absent on any but a GIC. */
+export type SecurityWithTermDeposit = Security & {
+  termDeposit?: TermDepositSnapshot | null;
 };
 
 /** A single {name, weight} allocation slice; weight is a decimal 0-1. */
@@ -196,6 +221,8 @@ export interface UpdateSecurityPreview {
   assetWeightings: { name: string; weight: number }[] | null;
   /** The option terms the edit states, the underlying as an id; absent when none. */
   optionTerms?: StatedOptionTerms;
+  /** True when the type change deletes the GIC's contract terms; else absent. */
+  deletesTermDeposit?: true;
 }
 
 /** Resolved preview of a proposed security deletion. */
@@ -310,6 +337,7 @@ export class SecuritiesService {
     // forwardRef: CurrenciesModule and this module import each other.
     @Inject(forwardRef(() => CurrenciesService))
     private currenciesService: CurrenciesService,
+    private termDepositsService: TermDepositsService,
   ) {}
 
   /**
@@ -860,7 +888,7 @@ export class SecuritiesService {
   async create(
     userId: string,
     createSecurityDto: CreateSecurityDto,
-  ): Promise<Security> {
+  ): Promise<SecurityWithTermDeposit> {
     // tagIds is a relation, not a column on securities -- pull it out so the
     // spread that builds the entity never tries to persist it as a field.
     const {
@@ -874,6 +902,7 @@ export class SecuritiesService {
       contractSize,
       grantDate,
       optionTaxKind,
+      termDeposit,
       ...securityData
     } = createSecurityDto;
     // Refused before the transaction opens: a term on a type that cannot
@@ -887,6 +916,12 @@ export class SecuritiesService {
       grantDate,
       optionTaxKind,
     });
+    // Likewise a GIC's terms: only a predecessor needs the database.
+    assertTypeTakesTermDeposit(securityData.securityType, termDeposit);
+    const contractTerms = termDeposit
+      ? mergeTermDepositTerms(termDeposit)
+      : null;
+    if (contractTerms) assertTermDepositTerms(contractTerms);
 
     // Both address fields are rendered as links, so they are stored absolute.
     if ("website" in securityData) {
@@ -906,7 +941,7 @@ export class SecuritiesService {
       securityData.quoteUrl ?? null,
     );
 
-    const saved = await withScopedDb(this.dataSource, async (m) => {
+    const { saved, terms } = await withScopedDb(this.dataSource, async (m) => {
       // Check if symbol already exists for this user
       const existing = await m.findOne(Security, {
         where: { symbol: securityData.symbol, userId },
@@ -960,7 +995,13 @@ export class SecuritiesService {
         ...optionTerms.terms,
         countryWeightings:
           this.normalizeAllocationWeightings(countryWeightings),
-        assetWeightings: this.normalizeAssetWeightings(assetWeightings),
+        // A new GIC whose dates are known starts in the class its length
+        // suggests; the form sends an empty list for a split left blank.
+        assetWeightings:
+          this.normalizeAssetWeightings(assetWeightings) ??
+          (contractTerms && isGicSecurityType(securityData.securityType)
+            ? defaultTermDepositAllocation(contractTerms)
+            : null),
         userId,
       });
       const persisted = await m.save(security);
@@ -969,7 +1010,14 @@ export class SecuritiesService {
         await this.setSecurityTags(persisted.id, tagIds, userId, m);
       }
 
-      return persisted;
+      const { after } = await this.applyTermDeposit(
+        m,
+        userId,
+        persisted,
+        null,
+        termDeposit,
+      );
+      return { saved: persisted, terms: after };
     });
 
     // Fire-and-forget: backfill 1Y of daily prices for the new security
@@ -987,13 +1035,58 @@ export class SecuritiesService {
       entityType: "security",
       entityId: saved.id,
       action: "create",
-      afterData: { ...saved },
+      afterData: terms ? { ...saved, termDeposit: terms } : { ...saved },
       description: `Created security "${saved.symbol}"`,
       descriptionKey: "createdSecurity",
       descriptionParams: { symbol: saved.symbol },
     });
 
-    return saved;
+    return isGicSecurityType(saved.securityType)
+      ? { ...saved, termDeposit: terms }
+      : saved;
+  }
+
+  /**
+   * Write a security's contract terms with it. Only a GIC has any, so a security
+   * that is not one, was not one and states none is not asked about.
+   */
+  private async applyTermDeposit(
+    m: EntityManager,
+    userId: string,
+    security: { id: string; securityType: string | null },
+    storedType: string | null,
+    input: CreateSecurityDto["termDeposit"],
+  ): Promise<TermDepositChange> {
+    if (
+      input === undefined &&
+      !isGicSecurityType(storedType) &&
+      !isGicSecurityType(security.securityType)
+    ) {
+      return { before: null, after: null };
+    }
+    return this.termDepositsService.apply(
+      m,
+      userId,
+      {
+        kind: "SECURITY",
+        securityId: security.id,
+        securityType: security.securityType,
+      },
+      input,
+    );
+  }
+
+  /** One security for its page and its form, a GIC with its contract terms. */
+  async findOneWithTermDeposit(
+    userId: string,
+    id: string,
+  ): Promise<SecurityWithTermDeposit> {
+    const security = await this.findOne(userId, id);
+    if (!isGicSecurityType(security.securityType)) return security;
+    const termDeposit = await withScopedDb(this.dataSource, (m) =>
+      this.termDepositsService.find(m, userId, id),
+    );
+    return { ...security, termDeposit };
   }
 
   async findAll(
@@ -1116,7 +1209,7 @@ export class SecuritiesService {
     userId: string,
     id: string,
     updateSecurityDto: UpdateSecurityDto,
-  ): Promise<Security> {
+  ): Promise<SecurityWithTermDeposit> {
     const security = await this.findOne(userId, id);
     const beforeData = { ...security };
 
@@ -1239,6 +1332,7 @@ export class SecuritiesService {
     let priceRepair: PriceRepair | null = null;
     // Decided inside the transaction, from the row as locked there.
     let linkChanged = false;
+    let terms: TermDepositChange = { before: null, after: null };
 
     // Persist the scalar fields and the tag set together so a security and its
     // classification never drift apart on a partial failure.
@@ -1249,6 +1343,10 @@ export class SecuritiesService {
       // writer uses (`common/db/locks.ts`); it is re-entrant for the cleanup.
       if (updateSecurityDto.bondProgramId !== undefined) {
         await acquireAdvisoryLock(m, LockScope.BondPriceRecompute, id);
+      }
+      // Before the row lock too: a changed currency is recorded on the trades.
+      if (updateSecurityDto.currencyCode !== undefined) {
+        await lockTradesForCurrencyChange(m, userId, id);
       }
       // The link is read from the row under a lock, not from the read above: a
       // concurrent link or unlink commits before this one proceeds, so whether
@@ -1388,6 +1486,17 @@ export class SecuritiesService {
       Object.assign(security, optionTerms.terms);
       Object.assign(beforeData, storedTerms);
 
+      // A GIC's contract terms, under the row lock taken above. A type change
+      // away from GIC deletes them, as it clears an option's terms; the undo
+      // entry below carries them.
+      terms = await this.applyTermDeposit(
+        m,
+        userId,
+        security,
+        current.security_type,
+        updateSecurityDto.termDeposit,
+      );
+
       // A security is priced in fiat (INV-CRYPTO-001); only a currency that
       // moved is checked, so a resent stored code is not a new decision.
       if (currencyChanged) {
@@ -1430,8 +1539,9 @@ export class SecuritiesService {
         await clearForeignSeries(m, userId, id, security.bondProgramId);
       }
 
-      // A coin whose prices are converted differently from now on loses the
-      // ones the edit makes wrong here, and is priced again after the commit.
+      // A coin whose prices are converted differently from now on, or a security
+      // that becomes a GIC, loses the ones the edit makes wrong here, and is
+      // priced again after the commit.
       priceRepair = await clearPricesAfterEdit(
         m,
         id,
@@ -1448,6 +1558,19 @@ export class SecuritiesService {
       // TypeORM does not try to cascade-write the join table itself.
       const { tags: _tags, ...scalars } = security;
       await m.save(Security, scalars);
+      await recordTradePriceCurrency(
+        m,
+        userId,
+        id,
+        { currencyCode: current.currency_code },
+        security,
+      );
+      if (
+        priceRepair?.cleared &&
+        becameGic({ securityType: current.security_type }, security)
+      ) {
+        await this.securityPriceService.rederiveTradePrices(id);
+      }
       if (updateSecurityDto.tagIds !== undefined) {
         await this.setSecurityTags(id, updateSecurityDto.tagIds, userId, m);
       }
@@ -1469,8 +1592,12 @@ export class SecuritiesService {
       entityType: "security",
       entityId: id,
       action: "update",
-      beforeData,
-      afterData: { ...saved },
+      ...(terms.before || terms.after
+        ? {
+            beforeData: { ...beforeData, termDeposit: terms.before },
+            afterData: { ...saved, termDeposit: terms.after },
+          }
+        : { beforeData, afterData: { ...saved } }),
       description: `Updated security "${saved.symbol}"`,
       descriptionKey: "updatedSecurity",
       descriptionParams: { symbol: saved.symbol },
@@ -1478,8 +1605,9 @@ export class SecuritiesService {
 
     // Updates were just turned back on: fetch history now, as create does,
     // rather than leave the security unpriced until the next scheduled run.
-    // An edit that changed a coin's price conversion loads its whole holding
-    // period again: nothing stored so far was priced that way.
+    // An edit that changed a coin's price conversion, or a GIC into a type a
+    // provider prices, loads the whole holding period: nothing stored so far
+    // was priced that way.
     if (priceRepair) {
       this.securityPriceService.repriceAfterEdit(userId, priceRepair);
     } else if (
@@ -1500,7 +1628,9 @@ export class SecuritiesService {
       });
     }
 
-    return saved;
+    return isGicSecurityType(saved.securityType)
+      ? { ...saved, termDeposit: terms.after }
+      : saved;
   }
 
   async deactivate(userId: string, id: string): Promise<Security> {
@@ -1581,7 +1711,7 @@ export class SecuritiesService {
     // Lock, count and delete in one transaction: a reference committed while
     // this waits for the lock is counted, and a refusal has written nothing.
     // Zero-quantity holdings are bookkeeping and go with the security.
-    const splitHistory = await withScopedDb(this.dataSource, async (m) => {
+    const cascaded = await withScopedDb(this.dataSource, async (m) => {
       const locked = await m.getRepository(Security).findOne({
         where: { id, userId },
         lock: { mode: "pessimistic_write" },
@@ -1611,12 +1741,19 @@ export class SecuritiesService {
         await holdingsRepo.remove(zeroHoldings);
       }
 
-      const splits = await snapshotSplitHistory(m, userId, id);
-      // Prices and the split history cascade-delete via FK constraint
+      const splitHistory = await snapshotSplitHistory(m, userId, id);
+      const isGic = isGicSecurityType(locked.securityType);
+      // The cascade below also writes the terms that renew this one.
+      if (isGic) await this.termDepositsService.lockTerms(m, userId);
+      const termDeposit = isGic
+        ? await this.termDepositsService.find(m, userId, id)
+        : null;
+      // Prices, the split history and a GIC's terms cascade-delete via FK
+      // constraint
       await m.getRepository(Security).remove(locked);
-      return splits;
+      return { splitHistory, ...(termDeposit ? { termDeposit } : {}) };
     });
-    const beforeData = { ...security, splitHistory };
+    const beforeData = { ...security, ...cascaded };
 
     this.actionHistoryService.record(userId, {
       entityType: "security",
@@ -2197,6 +2334,15 @@ export class SecuritiesService {
       currencyCode,
     );
 
+    // Moving a GIC to another type deletes its contract terms (`update`), so
+    // the person is told before they approve it.
+    const deletesTermDeposit =
+      isGicSecurityType(security.securityType) &&
+      !isGicSecurityType(securityType) &&
+      (await withScopedDb(this.dataSource, (m) =>
+        this.termDepositsService.find(m, userId, security.id),
+      )) !== null;
+
     return {
       securityId: security.id,
       symbol: security.symbol,
@@ -2222,6 +2368,7 @@ export class SecuritiesService {
             ? this.normalizeAssetWeightings(input.assetWeightings)
             : (security.assetWeightings ?? null),
       ...(optionTerms ? { optionTerms } : {}),
+      ...(deletesTermDeposit ? { deletesTermDeposit } : {}),
     };
   }
 

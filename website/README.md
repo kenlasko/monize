@@ -91,7 +91,9 @@ Each one is written like this:
 - The figures in the pictures have to agree with each other and with the sample answers in the AI
   section. Some captures add to the demo data, so take the home page's pictures in one run and then
   all of them again with `--no-deps`. The second set shows the same finished data in both themes.
-- A caption or an `alt` says only what its picture shows. No test can check that, so look at the
+- The four looks (`.slice`) are cuts of whole pictures, placed by the offsets beside them in
+  `styles.css`. After retaking one, check that its cut still starts at a column.
+- A caption or an `alt` says only what its picture shows, whole, as the viewer opens it. No test can check that, so look at the
   picture after retaking it.
 
 The UI style pictures (`ui-style-folio`, `ui-style-pebble`, `ui-style-money` and their `-register` pairs) are taken
@@ -118,8 +120,9 @@ the sample answers, the copy buttons, and the star count and download links from
 compares the counts (reports, account types, UI styles, languages) with the code, the install steps
 with what the server needs to start, each report's name with the app's, and each picture with its file.
 
-**The candour section says what the main README says.** It quotes the project's AI disclosure word for
-word, and the same test fails when the two differ. Change the README first.
+**The section on how Monize is made (`#made`) says plainly that AI wrote it and that it has no warranty.**
+What it says about care has to be true: the same test checks that the README makes the same statement
+about AI, and that a release waits for the tests, the package audit and the security scans.
 
 ### Rules for the script
 
@@ -153,6 +156,12 @@ guide does not have.
 A text colour has to reach 4.5:1 on `--bg`, `--card` and `--card2` in both themes, which is why most
 colours have a second value in the light block. The brand teal (`#4fa091`, from the app logo) is
 `--teal`; it is for rules and marks, and buttons are `--btn`.
+
+Two sections stand out and the rest stay quiet so that they do. The first screen and the closing line
+sit on `--field`, and the section on what Monize covers is alone on solid brand teal (`.ground`). Their
+headings are the only ones at the size of the page's headline. The teal section is for the breadth of the
+program: the main areas of a person's finances go on it (`.cover`), and what supports them goes in the
+`.index` below it.
 
 The site keeps its own look and does not imitate the app: ruled lines, plain surfaces, and no motion
 that starts by itself.

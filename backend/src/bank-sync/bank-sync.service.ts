@@ -1,5 +1,9 @@
-import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
-import { syncWindow, simplefinBatchWindow } from "./bank-sync-window";
+import {
+  SimplefinProvider,
+  type StoredReadUse,
+} from "./providers/simplefin/simplefin.provider";
+import { bankReadFor, unreadWindow, withinDays } from "./bank-sync-window";
+import type { BankRead, DateWindow } from "./bank-sync-window";
 import {
   BadRequestException,
   ConflictException,
@@ -16,7 +20,6 @@ import {
   AccountType,
 } from "../accounts/entities/account.entity";
 import { todayYMD } from "../common/date-utils";
-import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   JobClaimService,
@@ -43,19 +46,37 @@ import {
   toBankSyncException,
 } from "./bank-sync-errors";
 import { readLinkDefaults } from "./bank-sync-cutoff";
+import {
+  BankSyncDownloadsService,
+  clearLastDownload,
+} from "./bank-sync-downloads.service";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { resolveConnectionProfile } from "./bank-sync-profiles";
 import {
+  BankSyncSelectionRefusedException,
   assertDisjointSelection,
   type BankSyncSelection,
 } from "./bank-sync-selection";
 import {
   bankAccountNeedsPreview,
+  bankAccountRowsToReview,
   toBankSyncAccountView,
 } from "./bank-sync-views";
 import {
+  canShowFromStore,
+  lacksNewerRow,
+  withRowsBeforeDownload,
+} from "./bank-sync-stored-review";
+import {
+  clearWaitingRows,
+  loadReviewRows,
+  storePreviewedRows,
+  unrecordedRowsThrough,
+  type PreviewedRow,
+  type ReviewRow,
+} from "./bank-sync-waiting-rows";
+import {
   BankSyncPlanChangedException,
-  BankSyncSelectionRefusedException,
   BankSyncWriterService,
 } from "./bank-sync-writer.service";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
@@ -63,8 +84,8 @@ import type {
   BankSyncAccountView,
   BankSyncConnectionSyncEntry,
   BankSyncLinkDefaultsView,
+  BankSyncPreviewDownload,
   BankSyncPreviewView,
-  BankSyncRemovedExceptionsView,
   BankSyncResult,
 } from "./bank-sync.types";
 import { explainBankImport } from "./bank-transaction-planner";
@@ -143,6 +164,31 @@ interface SyncContext {
   connection: BankSyncConnection;
   account: Account;
   usable: "ok" | "inactive" | "expired";
+  /** The rows waiting for a decision, oldest first. */
+  reviewRows: ReviewRow[];
+}
+
+/**
+ * What a read is for. `sync` decides nothing and always downloads. `preview` and
+ * `confirmation` read back to the rows that wait and may use a stored download,
+ * the confirmation the one its preview showed (`downloadedAt`); `refresh` is a
+ * preview the person asked to download again, and `decision` a selection sent
+ * without a preview's fingerprint.
+ */
+type ReadPurpose =
+  | { kind: "sync" | "decision" | "refresh" | "preview" }
+  | { kind: "confirmation"; downloadedAt?: string };
+
+/** A provider read, planned (steps 3 and 4 of a sync). */
+interface PlannedRead {
+  explained: ExplainedBankImport;
+  balance: NormalizedBankBalance | null;
+  download: BankSyncPreviewDownload | null;
+  /** The dates the plan answers for: what was asked of the bank. */
+  window: DateWindow;
+  /** The dates a review would ask for if rows with these booking dates waited. */
+  windowFor: (waitingDates: readonly string[]) => DateWindow;
+  historyBatch: boolean;
 }
 
 /**
@@ -177,16 +223,20 @@ export class BankSyncService {
     private readonly jobClaims: JobClaimService,
     private readonly netWorth: NetWorthService,
     private readonly rateHistoryCatchUp: RateHistoryCatchUpService,
+    private readonly downloads: BankSyncDownloadsService,
     @Optional() private readonly simplefin?: SimplefinProvider,
   ) {}
 
   /**
-   * Let `run`'s SimpleFIN reads be answered from a stored download of the last
-   * 24 hours (issue #3134): only a preview and the confirmation of its plan.
-   * A manual sync and the daily sync always download.
+   * Let `run`'s SimpleFIN reads be answered from a stored download (issues #3134
+   * and #3491): only a preview and the confirmation of its plan. A manual sync
+   * and the daily sync always download.
    */
-  private withStoredReads<T>(run: () => Promise<T>): Promise<T> {
-    return this.simplefin ? this.simplefin.withStoredReads(run) : run();
+  private withStoredReads<T>(
+    use: StoredReadUse,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    return this.simplefin ? this.simplefin.withStoredReads(run, use) : run();
   }
 
   /** Operation-scoped sharing of one read across the accounts a sync reads. */
@@ -208,7 +258,9 @@ export class BankSyncService {
    * (capped at today), or today minus DEFAULT_CUTOFF_LOOKBACK_DAYS for an empty one. Changing the
    * account or the cut-off forgets the last success: the window would otherwise
    * start after the old mapping's last read and skip history the new one is
-   * owed. The ledger makes the re-read free.
+   * owed. The ledger makes the re-read free. The rows waiting for a decision go
+   * with it: the new link's preview asks about every row afresh. Another
+   * account, or none, also deletes the stored list of the last download.
    */
   async linkAccount(
     userId: string,
@@ -224,6 +276,9 @@ export class BankSyncService {
       if (!row) throw this.bankAccountNotFound(bankAccountId);
 
       if (dto.accountId === null) {
+        await clearWaitingRows(m, userId, [row.id]);
+        await clearLastDownload(m, userId, row.id);
+        row.waitingRowCount = 0;
         row.accountId = null;
         return toBankSyncAccountView(await repo.save(row));
       }
@@ -301,6 +356,9 @@ export class BankSyncService {
         row.lastSkippedCount = 0;
         row.lastRefusedCount = 0;
         row.heldDuplicateCount = 0;
+        row.waitingRowCount = 0;
+        await clearWaitingRows(m, userId, [row.id]);
+        if (accountChanged) await clearLastDownload(m, userId, row.id);
       }
       row.accountId = account.id;
       row.syncFromDate = cutoff;
@@ -351,7 +409,8 @@ export class BankSyncService {
    * `selection` is what the person chose in the preview (spec section 7b): only
    * those keys are imported or excepted, and a key that is not a new row of the
    * plan is refused with 400. A selection that contradicts itself is refused
-   * here, before the bank is read.
+   * here, before the bank is read. `downloadedAt` is when the data of that
+   * preview was downloaded, which names the stored download to read.
    */
   async syncAccount(
     userId: string,
@@ -359,6 +418,7 @@ export class BankSyncService {
     psu: PsuContext | null,
     planFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> {
     if (selection !== undefined) assertDisjointSelection(selection);
     try {
@@ -368,6 +428,7 @@ export class BankSyncService {
         psu,
         planFingerprint,
         selection,
+        downloadedAt,
       );
     } catch (error) {
       throw toBankSyncException(error);
@@ -403,9 +464,11 @@ export class BankSyncService {
    * What a sync of this bank account would do now, and nothing else (spec
    * section 7a): steps 1 to 4 of a sync, then the read-only half of step 5 in
    * `BankSyncPreviewService`. It takes the same lease as a sync, so a preview
-   * during a sync is a 409, and it is a user-present read (`psu`). Nothing it
-   * reads or lists is written, and a failure is not recorded on the bank
-   * account: a preview that wrote a "last sync failed" would not be one.
+   * during a sync is a 409, and it is a user-present read (`psu`). Nothing is
+   * imported or changed by it; the possible duplicates it found are kept as
+   * waiting rows (docs/specs/bank-sync-assistant-matches.md section 2), and a
+   * failure is not recorded on the bank account: a preview that wrote a "last
+   * sync failed" would not be one.
    */
   async previewAccount(
     userId: string,
@@ -419,14 +482,12 @@ export class BankSyncService {
         bankAccountId,
         false,
         async ({ ctx, credentials }) => {
-          // A preview reuses the last day's download unless the person asked
-          // to download again.
-          const fetched = refresh
-            ? await this.fetchAndPlan(ctx, credentials, psu)
-            : await this.withStoredReads(() =>
-                this.fetchAndPlan(ctx, credentials, psu),
-              );
-          return this.previewer.build({
+          // A preview reuses a stored download unless the person asked to
+          // download again. It shows the rows that wait, however old.
+          const fetched = await this.fetchAndPlan(ctx, credentials, psu, {
+            kind: refresh ? "refresh" : "preview",
+          });
+          const view = await this.previewer.build({
             userId,
             bankAccountId,
             accountId: ctx.account.id,
@@ -435,9 +496,12 @@ export class BankSyncService {
             explained: fetched.explained,
             balance: fetched.balance,
             download: fetched.download,
+            window: fetched.window,
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
+          await this.keepPreviewedRows(ctx, view, fetched.windowFor);
+          return view;
         },
       );
     } catch (error) {
@@ -446,47 +510,77 @@ export class BankSyncService {
   }
 
   /**
-   * Take exceptions back (spec section 7b): delete the ledger rows with these
-   * keys that are exceptions (`excluded_at` set and no transaction), so the next
-   * sync shows those bank transactions as new again. A key that is not an
-   * exception, such as an imported transaction's, is never touched, so this
-   * cannot re-import anything or forget an import. It runs under the bank
-   * account's row lock, the one a sync's write holds, so it waits for a write in
-   * flight rather than racing it. Answers how many were removed.
+   * Keep what a preview found about rows that wait, and the possible duplicates
+   * no sync stores yet, so an assistant can be asked about them without another
+   * download. In a transaction of its own, after the preview was built, under the
+   * bank account's row lock and only while the link is the one the preview read
+   * for. The preview is already the answer, so a failure here is logged and never
+   * fails it.
+   *
+   * Looking must not change what a sync imports, so a row that did not wait yet is
+   * stored in two cases only. A blocked account (`bankAccountNeedsPreview`) has no
+   * sync to hold its possible duplicates. One that still counts the held rows of an
+   * older release (`unrecordedRowsThrough`) gets every row the next write would
+   * hold, not only the pairs: storing the pairs alone would end that state, and the
+   * rows skipped beside them would be imported.
    */
-  async removeExceptions(
-    userId: string,
-    bankAccountId: string,
-    keys: readonly string[],
-  ): Promise<BankSyncRemovedExceptionsView> {
-    return withScopedDb(this.dataSource, async (m) => {
-      const link = await m.getRepository(BankSyncAccount).findOne({
-        where: { id: bankAccountId, userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!link) throw this.bankAccountNotFound(bankAccountId);
-      if (link.accountId === null) {
-        throw new ConflictException(
-          tr(
-            "errors.bankSync.notLinked",
-            "This bank account is not linked to an account. Link it first.",
+  private async keepPreviewedRows(
+    ctx: SyncContext,
+    view: BankSyncPreviewView,
+    windowFor: PlannedRead["windowFor"],
+  ): Promise<void> {
+    const { link, account } = ctx;
+    try {
+      await withScopedDb(this.dataSource, async (m) => {
+        const current = await m.getRepository(BankSyncAccount).findOne({
+          where: { id: link.id, userId: link.userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          current?.accountId !== account.id ||
+          current.syncFromDate !== link.syncFromDate
+        ) {
+          return;
+        }
+        const through = unrecordedRowsThrough(current);
+        const holds = (row: PreviewedRow) =>
+          through !== null
+            ? row.possibleDuplicate || row.transactionDate <= through
+            : row.possibleDuplicate && bankAccountNeedsPreview(current);
+        await storePreviewedRows(
+          m,
+          {
+            userId: link.userId,
+            bankAccountId: link.id,
+            accountId: account.id,
+            currencyCode: view.currencyCode,
+          },
+          view.rows.flatMap((row) =>
+            row.externalKey !== null &&
+            row.transactionDate !== null &&
+            row.amount !== null &&
+            (row.outcome === "possible_duplicate" || row.outcome === "new")
+              ? [
+                  {
+                    externalKey: row.externalKey,
+                    transactionDate: row.transactionDate,
+                    amount: Number(row.amount),
+                    payeeText: row.payeeText,
+                    description: row.description,
+                    referenceNumber: row.referenceNumber,
+                    possibleDuplicate: row.outcome === "possible_duplicate",
+                  },
+                ]
+              : [],
           ),
+          { holds, windowFor },
         );
-      }
-      const removed = returnedRows<{ id: string }>(
-        await m.query(
-          `DELETE FROM bank_sync_imported_transactions
-            WHERE user_id = $1
-              AND account_id = $2
-              AND external_key = ANY($3::varchar[])
-              AND excluded_at IS NOT NULL
-              AND transaction_id IS NULL
-        RETURNING id`,
-          [userId, link.accountId, [...new Set(keys)]],
-        ),
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not store the waiting rows of bank account ${link.id}: ${describeSyncFailure(error)}`,
       );
-      return { removed: removed.length };
-    });
+    }
   }
 
   /**
@@ -501,6 +595,7 @@ export class BankSyncService {
     psu: PsuContext | null,
     expectedFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> {
     return this.underLease(
       userId,
@@ -519,13 +614,19 @@ export class BankSyncService {
               "Open the preview for this bank account and confirm the first import before it is synced automatically.",
             ),
           );
-        // The confirmation of a preview's plan reads what the preview read
-        // (a stored download, issue #3134); a sync without one downloads.
-        const { explained, balance } = expectedFingerprint
-          ? await this.withStoredReads(() =>
-              this.fetchAndPlan(ctx, credentials, psu),
-            )
-          : await this.fetchAndPlan(ctx, credentials, psu);
+        // The confirmation of a preview's plan reads what the preview read (a
+        // stored download, issue #3134), over the same dates; a sync without
+        // one downloads. A decision can name a row that waited out the sync's
+        // own window.
+        const fetched = await this.fetchAndPlan(
+          ctx,
+          credentials,
+          psu,
+          expectedFingerprint
+            ? { kind: "confirmation", downloadedAt }
+            : { kind: selection === undefined ? "sync" : "decision" },
+        );
+        const { explained, balance } = fetched;
         const { plan } = explained;
 
         // Step 5: the one write transaction.
@@ -536,6 +637,11 @@ export class BankSyncService {
           plannedSyncFromDate: link.syncFromDate,
           plannedCurrencyCode: account.currencyCode,
           plan,
+          window: fetched.window,
+          historyBatch: fetched.historyBatch,
+          fetchedAt: fetched.download?.reused
+            ? fetched.download.fetchedAt
+            : null,
           balance,
           expectedFingerprint,
           tagOperationType: connection.tagOperationType,
@@ -595,6 +701,7 @@ export class BankSyncService {
           kept: written.kept,
           replaced: written.replaced,
           heldDuplicates: written.heldDuplicates,
+          newlyHeldDuplicates: written.newlyHeldDuplicates,
           refused: plan.refused,
           pending: plan.pending,
           beforeCutoff: plan.beforeCutoff,
@@ -684,32 +791,40 @@ export class BankSyncService {
   /**
    * Steps 3 and 4 of a sync: read the bank outside any transaction, then plan.
    * A sync and a preview both come through here, so the preview lists exactly
-   * the plan a sync would write.
+   * the plan its confirmation writes. Every purpose but a sync that decides
+   * nothing reads back to the rows that wait (`bankReadFor`).
    */
   private async fetchAndPlan(
     ctx: SyncContext,
     credentials: BankSyncCredentials,
     psu: PsuContext | null,
-  ): Promise<{
-    explained: ExplainedBankImport;
-    balance: NormalizedBankBalance | null;
-    download: { fetchedAt: string; reused: boolean } | null;
-  }> {
-    const { link, connection, account } = ctx;
+    purpose: ReadPurpose,
+  ): Promise<PlannedRead> {
+    const { link, connection, account, reviewRows } = ctx;
     const today = todayYMD();
-    const window =
-      connection.provider === "simplefin"
-        ? simplefinBatchWindow(link, today)
-        : syncWindow(link, today);
-    const read = await this.registry
-      .getReadProvider(connection.provider)
-      .readAccount(
-        link.userId,
-        credentials,
-        link.externalAccountId,
-        window,
-        psu,
-      );
+    const waiting = [...new Set(reviewRows.map((row) => row.bookingDate))];
+    const readFor = (waitingDates: readonly string[]) =>
+      bankReadFor({
+        provider: connection.provider,
+        link,
+        blocked: bankAccountNeedsPreview(link),
+        hasRowsToReview:
+          waitingDates.length > 0 || bankAccountRowsToReview(link) > 0,
+        waitingDates,
+        today,
+      });
+    const wanted = readFor(purpose.kind === "sync" ? [] : waiting);
+    // What is asked for, not the narrower range a bank may serve instead: every
+    // waiting row older than that range is one the bank refuses to list.
+    const [window] = wanted.windows;
+    const readBank = () => this.readBank(ctx, credentials, psu, wanted);
+    const read =
+      purpose.kind === "preview" || purpose.kind === "confirmation"
+        ? await this.withStoredReads(
+            this.storedReadUse(ctx, purpose, today),
+            readBank,
+          )
+        : await readBank();
     if (
       read.currencyCode !== null &&
       read.currencyCode !== account.currencyCode.toUpperCase()
@@ -734,11 +849,46 @@ export class BankSyncService {
     const balance = normalizeBankBalance(read.balance);
 
     // Step 4: plan.
-    const explained = explainBankImport(rows, {
+    let explained = explainBankImport(rows, {
       accountCurrencyCode: account.currencyCode,
       syncFromDate: link.syncFromDate ?? today,
       today,
     });
+    // What "Downloaded transactions" lists, whatever comes of this read. A stored
+    // download counts only where it is news: one SimpleFIN read holds every
+    // account of its connection, so another account's preview may have asked.
+    // One that holds none of the days of this read (a review of old rows, shown
+    // from what was stored about them) says nothing about the account.
+    const listedDays = withinDays(read.served, read.storedDays);
+    if (listedDays !== null) {
+      await this.downloads.record({
+        link,
+        explained,
+        pending: explained.plan.pending + pending,
+        window: listedDays,
+        fetchedAt: read.download?.fetchedAt ?? new Date().toISOString(),
+      });
+    }
+    let shownDownload: BankSyncPreviewDownload | null = read.download ?? null;
+    if (read.download?.reused && read.storedDays) {
+      const download = {
+        dateFrom: read.storedDays.dateFrom,
+        fetchedAt: read.download.fetchedAt,
+      };
+      if (
+        purpose.kind === "preview" &&
+        lacksNewerRow(explained, reviewRows, window, download)
+      )
+        return this.fetchAndPlan(ctx, credentials, psu, { kind: "refresh" });
+      explained = withRowsBeforeDownload(
+        explained,
+        reviewRows,
+        window,
+        download,
+      );
+      if (download.dateFrom > window.dateFrom)
+        shownDownload = { ...read.download, coversFrom: download.dateFrom };
+    }
     explained.plan.pending += pending;
     if (connection.provider === "simplefin")
       explained.plan.review = {
@@ -747,7 +897,96 @@ export class BankSyncService {
         remaining: window.dateTo < today,
         refused: explained.plan.refused,
       };
-    return { explained, balance, download: read.download ?? null };
+    return {
+      explained,
+      balance,
+      download: shownDownload,
+      window,
+      windowFor: (waitingDates) => readFor(waitingDates).windows[0],
+      historyBatch: wanted.historyBatch,
+    };
+  }
+
+  /**
+   * Which stored downloads may answer a preview or its confirmation. While rows
+   * of a SimpleFIN account wait and all can be shown from what was stored about
+   * them, a download needs to hold only the days no complete sync has read yet.
+   */
+  private storedReadUse(
+    { link, connection, account, reviewRows }: SyncContext,
+    purpose: ReadPurpose,
+    today: string,
+  ): StoredReadUse {
+    const review =
+      connection.provider === "simplefin" &&
+      reviewRows.length > 0 &&
+      unrecordedRowsThrough(link) === null &&
+      canShowFromStore(reviewRows, account.currencyCode);
+    return {
+      ...(purpose.kind === "confirmation"
+        ? { confirmation: true, shown: purpose.downloadedAt }
+        : {}),
+      ...(review
+        ? { review: unreadWindow(link, bankAccountNeedsPreview(link), today) }
+        : {}),
+    };
+  }
+
+  /**
+   * Ask the bank for the widest range; when it does not serve that period, for
+   * the widest it does serve, found by halving (a bank that serves one start
+   * serves every later one), so many waiting rows cost few requests. A refusal
+   * of the narrowest is the caller's.
+   */
+  private async readBank(
+    { link, connection }: SyncContext,
+    credentials: BankSyncCredentials,
+    psu: PsuContext | null,
+    { windows }: BankRead,
+  ) {
+    const provider = this.registry.getReadProvider(connection.provider);
+    // `served`: the range the bank answered for, which can be a narrower one.
+    const read = async (window: DateWindow) => ({
+      ...(await provider.readAccount(
+        link.userId,
+        credentials,
+        link.externalAccountId,
+        window,
+        psu,
+      )),
+      served: window,
+    });
+    type Read = Awaited<ReturnType<typeof read>>;
+    const readIfServed = async (window: DateWindow): Promise<Read | null> => {
+      try {
+        return await read(window);
+      } catch (error) {
+        if (
+          !isBankSyncProviderError(error) ||
+          error.kind !== "period_unavailable"
+        )
+          throw error;
+        this.logger.log(
+          `Bank account ${link.id}: the bank does not serve transactions from ${window.dateFrom}; asking for a later start`,
+        );
+        return null;
+      }
+    };
+    let served: Read | null = null;
+    let first = 0;
+    let last = windows.length - 1;
+    // The widest is tried first: it is refused only for an old waiting row.
+    let next = 0;
+    while (first < last) {
+      const answer = await readIfServed(windows[next]);
+      if (answer === null) first = next + 1;
+      else {
+        served = answer;
+        last = next;
+      }
+      next = Math.floor((first + last) / 2);
+    }
+    return served ?? read(windows[last]);
   }
 
   /**
@@ -893,7 +1132,11 @@ export class BankSyncService {
       if (!connection) throw this.bankAccountNotFound(bankAccountId);
 
       const usable = await this.connectionUsability(m, userId, connection);
-      return { link, connection, account, usable };
+      const reviewRows =
+        link.waitingRowCount > 0
+          ? await loadReviewRows(m, userId, link.id)
+          : [];
+      return { link, connection, account, usable, reviewRows };
     });
   }
 
@@ -997,9 +1240,16 @@ export class BankSyncService {
     }
     try {
       await withScopedDb(this.dataSource, async (m) => {
+        // While a release before issue #3488 left held rows nobody stored, the
+        // day of that write is what tells them from new ones
+        // (`unrecordedRowsThrough`), and a failed sync must not move it.
         await m.query(
           `UPDATE bank_sync_accounts
-              SET last_synced_at = CURRENT_TIMESTAMP,
+              SET last_synced_at = CASE
+                    WHEN held_duplicate_count > waiting_row_count
+                      THEN COALESCE(last_synced_at, CURRENT_TIMESTAMP)
+                    ELSE CURRENT_TIMESTAMP
+                  END,
                   last_sync_status = 'failed',
                   last_sync_error = $3
             WHERE id = $1 AND user_id = $2`,

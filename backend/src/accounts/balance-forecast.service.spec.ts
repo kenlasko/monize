@@ -5,6 +5,7 @@ import { BalanceForecastService } from "./balance-forecast.service";
 import { Account } from "./entities/account.entity";
 import { ScheduledTransaction } from "../scheduled-transactions/entities/scheduled-transaction.entity";
 import { ScheduledTransactionOverride } from "../scheduled-transactions/entities/scheduled-transaction-override.entity";
+import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import { ScheduledEffectiveAmountService } from "../scheduled-transactions/scheduled-effective-amount.service";
 import { ScheduledOccurrenceService } from "../scheduled-transactions/scheduled-occurrence.service";
 import { ScheduledAmountEstimateService } from "../scheduled-transactions/scheduled-amount-estimate.service";
@@ -15,6 +16,7 @@ import {
   createInvestmentFxMock,
   InvestmentFxMock,
 } from "../test-helpers/investment-fx-testing";
+import { todayYMD } from "../common/date-utils";
 import { Currency } from "../currencies/entities/currency.entity";
 import { currencyPlacesRepoMock } from "../test-helpers/currency-places-testing";
 
@@ -29,6 +31,7 @@ jest.mock("../common/date-utils", () => ({
   ...jest.requireActual("../common/date-utils"),
   todayYMD: jest.fn(() => "2024-07-08"),
 }));
+const today = jest.mocked(todayYMD);
 
 describe("BalanceForecastService", () => {
   let service: BalanceForecastService;
@@ -37,18 +40,23 @@ describe("BalanceForecastService", () => {
   let accountsRepo: { findOne: jest.Mock };
   let scheduledRepo: { find: jest.Mock };
   let overridesRepo: { find: jest.Mock };
+  let rulesRepo: { find: jest.Mock };
   let dataSource: { query: jest.Mock };
   let investmentTransactionsService: InvestmentFxMock;
 
   beforeEach(async () => {
+    today.mockReturnValue("2024-07-08");
     accountsRepo = { findOne: jest.fn() };
     scheduledRepo = { find: jest.fn() };
     overridesRepo = { find: jest.fn().mockResolvedValue([]) };
+    // No payroll rule unless a test says so: every bill is as it is stored.
+    rulesRepo = { find: jest.fn().mockResolvedValue([]) };
     const mocks = createScopedDbMocks([
       [Currency, currencyPlacesRepoMock({ BTC: 8 })],
       [Account, accountsRepo],
       [ScheduledTransaction, scheduledRepo],
       [ScheduledTransactionOverride, overridesRepo],
+      [PayrollDeductionRule, rulesRepo],
     ]);
     // Raw SQL runs through the transaction manager; tests program it here.
     dataSource = { query: mocks.manager.query };
@@ -1253,5 +1261,70 @@ describe("BalanceForecastService", () => {
       expect(result.points).toEqual([{ date: "2024-07-08", balance: 1000 }]);
       expect(result.overdue).toBeNull();
     });
+  });
+
+  it("deducts from the first paycheque after the yearly reset, as the bills page does (INV-PAYROLL-003)", async () => {
+    today.mockReturnValue("2026-12-31");
+    // Two paycheques a month whose CPP and EI lines were zeroed when the 2026
+    // maximums were reached. Left at their templates, the 90 days read 3900
+    // too high: 650 on each of six paycheques.
+    const paycheque = (id: string, nextDueDate: string, amount: number) => ({
+      id,
+      name: id,
+      accountId: "acc-1",
+      transferAccountId: null,
+      amount,
+      currencyCode: "CAD",
+      frequency: "MONTHLY",
+      startDate: nextDueDate,
+      nextDueDate,
+      endDate: null,
+      occurrencesRemaining: null,
+      isActive: true,
+      isInvestment: false,
+      isSplit: true,
+      splits: [
+        { id: `${id}-gross`, categoryId: "salary", amount },
+        { id: `${id}-cpp`, categoryId: "cpp", amount: 0 },
+        { id: `${id}-ei`, categoryId: "ei", amount: 0 },
+      ],
+    });
+    const bills = [
+      paycheque("mid", "2027-01-14", 5000),
+      paycheque("end", "2027-01-30", 4000),
+    ];
+    accountsRepo.findOne.mockResolvedValue(chequing);
+    scheduledRepo.find.mockResolvedValue(bills);
+    rulesRepo.find.mockResolvedValue(
+      bills.flatMap(({ id }) =>
+        [
+          { categoryId: "cpp", yearlyMaximum: 4500, expectedPerPaycheque: 500 },
+          { categoryId: "ei", yearlyMaximum: 1100, expectedPerPaycheque: 150 },
+        ].map((figures) => ({
+          id: `${id}-${figures.categoryId}`,
+          scheduledTransactionId: id,
+          resetDate: "2027-01-01",
+          periods: [],
+          ...figures,
+        })),
+      ),
+    );
+    stubBalances("1000");
+    dataSource.query.mockImplementation(async (_sql, params: unknown[]) => [
+      { total: params[1] === "cpp" ? "-4500" : "-1100", foreign_rows: "0" },
+    ]);
+
+    const result = await service.getBalanceForecast("user-1", "acc-1", 90);
+
+    expect(result.complete).toBe(true);
+    expect(result.points).toEqual([
+      { date: "2026-12-31", balance: 1000 },
+      { date: "2027-01-14", balance: 5350 },
+      { date: "2027-01-30", balance: 8700 },
+      { date: "2027-02-14", balance: 13050 },
+      { date: "2027-02-28", balance: 16400 },
+      { date: "2027-03-14", balance: 20750 },
+      { date: "2027-03-30", balance: 24100 },
+    ]);
   });
 });

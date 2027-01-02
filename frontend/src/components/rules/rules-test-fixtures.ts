@@ -1,3 +1,4 @@
+import type { Account } from '@/types/account';
 import type { TransactionRule } from '@/types/transaction-rule';
 import type { RuleApplication, RuleRunPreview } from '@/types/transaction-rule-run';
 
@@ -106,3 +107,8 @@ export function makeApplication(overrides: Partial<RuleApplication> = {}): RuleA
     ...overrides,
   };
 }
+
+/** The caller's own accounts, as a rule's account picker takes them. */
+export const ownAccounts = lookupFixtures.accounts.filter(
+  (account) => !account.isJoint,
+) as unknown as Account[];

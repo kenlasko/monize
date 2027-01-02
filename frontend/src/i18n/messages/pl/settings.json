@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Opłaty i podatki inwestycyjne",
         "scheduledInvestmentCharges": "Zaplanowane opłaty i podatki inwestycyjne",
         "securitySplits": "Wpisy w historii splitów",
+        "termDeposits": "Warunki GIC i lokat terminowych",
         "deletedTransactions": "Usunięte transakcje",
         "kmySyncFiles": "Zsynchronizowane pliki KMyMoney",
         "kmySyncEntities": "Powiązania synchronizacji KMyMoney",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nie powiązano żadnego konta bankowego: żadne nie ma numeru konta pasującego do jednego z Twoich kont.",
       "matchFailed": "Nie udało się dopasować kont bankowych",
-      "syncAllNeedsPreview": "Opcja „Synchronizuj wszystko” czeka, aż pierwszy import każdego nowo powiązanego konta zostanie potwierdzony. Użyj „Synchronizuj teraz” przy tym koncie, aby zobaczyć podgląd.",
+      "syncAllNeedsPreview": "Opcja „Synchronizuj wszystko” czeka, aż pierwszy import każdego konta zostanie potwierdzony, łącznie z pozostałą historią. Użyj „Synchronizuj teraz” przy tym koncie, aby zobaczyć podgląd.",
       "notifySuccess": "Powiadom po codziennej synchronizacji",
       "notifySuccessOptions": {
         "always": "Po każdej synchronizacji",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Konto utworzone i powiązane",
       "createdLinkFailed": "Konto zostało utworzone, ale nie udało się go powiązać",
-      "preview": "Podgląd",
+      "downloadedTransactions": "Pobrane transakcje",
       "firstSyncPreview": "Pierwszy import jest potwierdzany na podstawie podglądu transakcji.",
-      "heldDuplicates": "{count, plural, one {# możliwy duplikat czeka na Twoją decyzję w podglądzie.} few {# możliwe duplikaty czekają na Twoją decyzję w podglądzie.} many {# możliwych duplikatów czeka na Twoją decyzję w podglądzie.} other {# możliwego duplikatu czeka na Twoją decyzję w podglądzie.}}"
+      "needsReview": "Do sprawdzenia: {count, number}",
+      "review": "Sprawdź"
     },
     "link": {
       "title": "Powiąż z kontem {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Otwórz podgląd dla {accounts} i potwierdź pierwszy import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# możliwy duplikat czeka na Twoją decyzję w podglądzie} few {# możliwe duplikaty czekają na Twoją decyzję w podglądzie} many {# możliwych duplikatów czeka na Twoją decyzję w podglądzie} other {# możliwego duplikatu czeka na Twoją decyzję w podglądzie}}",
+      "heldDuplicates": "{count, plural, one {# możliwy duplikat do sprawdzenia} few {# możliwe duplikaty do sprawdzenia} many {# możliwych duplikatów do sprawdzenia} other {# możliwego duplikatu do sprawdzenia}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Pobrano z SimpleFIN: {time}.",
         "reused": "Pokazano dane pobrane z SimpleFIN: {time}; nic nie zostało pobrane ponownie. Transakcje zaksięgowane przez bank od tego czasu nie są wymienione. Ponowne pobranie zużywa jedno z dziennych żądań SimpleFIN.",
+        "coversFrom": "To pobranie zaczyna się od {date}. Transakcje czekające na Twoją decyzję, których nie zawiera, są pokazane tak, jak zostały ostatnio zapisane, a żadne inne transakcje sprzed tej daty nie są wymienione. Pobierz ponownie, aby odczytać je z banku.",
         "again": "Pobierz ponownie"
       },
       "historyBatch": "Partia historii: od {from} do {to}.",
       "historyBatchRemaining": "Partia historii: od {from} do {to}. Pozostała dalsza historia. Po imporcie tej partii otwórz podgląd następnej.",
+      "unsaved": {
+        "removalPending": "Zapisanie nie usuwa wyjątków zaznaczonych do usunięcia. Anuluj i użyj „Usuń z wyjątków” albo odrzuć zmiany.",
+        "notReady": "Podgląd jest jeszcze odczytywany lub zmieniany, więc na razie nie można nic zapisać.",
+        "readFailed": "Nie udało się ponownie odczytać podglądu, więc nie można nic zapisać. Anuluj i spróbuj ponownie albo odrzuć zmiany."
+      },
       "applyDecisions": "Zastosuj decyzje",
       "duplicates": {
+        "mergeAll": "Scal wszystkie dokładne dopasowania",
+        "mergeAllDone": "{set, plural, =0 {Nie ustawiono scalania dla żadnego możliwego duplikatu.} one {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} few {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} many {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} other {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.}}{blocked, plural, =0 {} one { Nie można scalić # duplikatu: jego transakcja jest uzgodniona.} few { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} many { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} other { Nie można scalić # duplikatu: ich transakcje są uzgodnione.}}",
         "intro": "Te transakcje wyglądają jak transakcje, które są już na koncie. Nic nie zostanie dla nich zapisane, dopóki nie zdecydujesz, co zrobić z każdą z nich.",
         "summary": "Możliwe duplikaty: na później: {later}, scalone: {merge}, zachowane: {keep}, zastąpione: {replace}, zaimportowane: {import}, dodane do wyjątków: {except}"
+      },
+      "review": {
+        "title": "Sprawdź transakcje konta {account}",
+        "description": "Te transakcje czekają na Twoją decyzję. Nic nie zostanie zapisane, dopóki nie potwierdzisz.",
+        "loadFailed": "Nie udało się odczytać transakcji do sprawdzenia",
+        "planChanged": "Dane banku zmieniły się od otwarcia tego sprawdzania, więc nic nie zapisano. Zostały odczytane ponownie: sprawdź je i potwierdź jeszcze raz.",
+        "empty": "Żadnej z czekających transakcji nie ma w tym, co odczytano z banku.",
+        "others": "{count, plural, one {# inna nowa transakcja nie wymaga decyzji i zostanie zaimportowana po potwierdzeniu.} few {# inne nowe transakcje nie wymagają decyzji i zostaną zaimportowane po potwierdzeniu.} many {# innych nowych transakcji nie wymaga decyzji i zostanie zaimportowanych po potwierdzeniu.} other {# innych nowych transakcji nie wymaga decyzji i zostanie zaimportowanych po potwierdzeniu.}}",
+        "notListed": "{count, plural, one {# czekającej transakcji bank już nie pokazuje. Potwierdzenie usunie ją ze sprawdzania.} few {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.} many {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.} other {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.}}",
+        "later": "{count, plural, one {Jeszcze # czekającej transakcji nie ma w tym, co tu odczytano. Pozostaje do sprawdzenia i pojawi się, gdy zdecydujesz o tych tutaj.} few {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.} many {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.} other {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.}}"
+      },
+      "match": {
+        "find": "Znajdź dopasowanie",
+        "findFor": "Znajdź dopasowanie dla {payee}",
+        "title": "Znajdź dopasowanie",
+        "description": "Wybierz transakcję na swoim koncie, której odpowiada ta transakcja z banku. Scal zachowuje odbiorcę, kategorię i notatkę z Twojej transakcji, a z banku przejmuje datę, numer referencyjny i status Rozliczona; Zachowaj moją pozostawia Twoją bez zmian. W obu przypadkach transakcja z banku nie zostanie zaimportowana. Transakcje dopasowane już do transakcji z banku nie są wymienione.",
+        "bankRow": "Transakcja z banku",
+        "search": "Szukaj transakcji z dowolną datą",
+        "listLabel": "Transakcje, które możesz dopasować",
+        "window": "Od {from} do {to}, najbliższa kwota na początku. Użyj wyszukiwania, aby zobaczyć wszystkie daty.",
+        "everyDate": "Wszystkie daty, najbliższa kwota na początku.",
+        "empty": "Brak transakcji do dopasowania od {from} do {to}",
+        "emptyHelp": "Użyj wyszukiwania, aby zobaczyć wszystkie daty. Transakcje dopasowane już do transakcji z banku nie są wymienione.",
+        "emptySearch": "Żadna transakcja nie pasuje do wyszukiwania",
+        "loadFailed": "Nie udało się wczytać transakcji",
+        "tryAgain": "Spróbuj ponownie",
+        "previousPage": "Poprzednia",
+        "nextPage": "Następna",
+        "cancel": "Anuluj",
+        "keep": "Zachowaj moją",
+        "merge": "Scal",
+        "amountDiffers": "Kwota z banku to {bank}, a Twoja to {own}, różnica wynosi {difference}. Twoja kwota pozostaje bez zmian.",
+        "movesLater": "Scalenie przesunie Twoją transakcję z {from} na {to}, o {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} później.",
+        "movesEarlier": "Scalenie przesunie Twoją transakcję z {from} na {to}, o {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}} wcześniej.",
+        "dateStays": "Twoja transakcja jest przelewem lub podziałem, więc po scaleniu jej data pozostanie bez zmian: {from}. Data z banku to {to}.",
+        "onlyKeepReconciled": "Twoja transakcja jest uzgodniona, więc nie można jej scalić, tylko zachować.",
+        "onlyKeepShared": "Twoja transakcja jest zaksięgowana w Rozliczeniach, więc nie można jej tu scalić, tylko zachować.",
+        "pickedHeading": "Dopasowano ją do tej transakcji",
+        "findAnother": "Znajdź inne dopasowanie",
+        "remove": "Usuń dopasowanie",
+        "stale": "To dopasowanie jest już nieaktualne: Twoja transakcja lub transakcja z banku zmieniła się od jego wybrania. Nic nie zostanie zapisane dla tego wiersza, dopóki nie znajdziesz dopasowania ponownie lub go nie usuniesz.",
+        "taken": "Ta transakcja została przez Ciebie dopasowana do innej transakcji z banku. Tę nadal można zaimportować, dodać do wyjątków lub dopasować do innej transakcji.",
+        "summary": "Dopasowane ręcznie: {merge} do scalenia, {keep} do zachowania, {again} do ponownego dopasowania"
+      }
+    },
+    "downloads": {
+      "title": "Pobrane transakcje konta {account}",
+      "description": "Co zawierało ostatnie pobranie z banku i co stało się z każdą transakcją. Otwarcie tej listy niczego nie zmienia i o nic nie pyta banku.",
+      "loading": "Wczytywanie ostatniego pobrania...",
+      "loadFailed": "Nie udało się wczytać pobranych transakcji",
+      "downloadedAt": "Pobrano: {time}, za okres od {from} do {to}.",
+      "pending": "{count, plural, one {# transakcja była jeszcze oczekująca w banku. Pojawi się na liście, gdy bank ją zaksięguje.} few {# transakcje były jeszcze oczekujące w banku. Pojawią się na liście, gdy bank je zaksięguje.} many {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.} other {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.}}",
+      "noneBooked": "Brak zaksięgowanych transakcji w tym pobraniu.",
+      "filterAll": "Wszystkie",
+      "outcome": {
+        "imported": "Zaimportowana",
+        "merged": "Scalona",
+        "kept": "Zachowano istniejącą",
+        "replaced": "Zastąpiono istniejącą",
+        "in_monize": "Już w Monize",
+        "excluded": "Wyjątek",
+        "waiting": "Czeka na Twoją decyzję",
+        "not_imported": "Jeszcze niezaimportowana",
+        "refused": "Odrzucona",
+        "before_cutoff": "Przed datą początkową"
+      },
+      "transactionDeleted": "Jej transakcja została usunięta w Monize, nawet jeśli usunięcie później cofnięto. Żadna synchronizacja nie zaimportuje jej ponownie.",
+      "notImportedHint": "Następna synchronizacja ją zaimportuje albo najpierw zapyta Cię, jeśli przypomina transakcję, która już jest na koncie.",
+      "notImportedFirstHint": "Decydujesz o niej w podglądzie pierwszego importu.",
+      "removeException": "Usuń z wyjątków",
+      "removeExceptionOf": "Usuń z wyjątków: {payee}",
+      "removed": "Usunięto z wyjątków.",
+      "removedWaiting": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: otwórz Sprawdź przy koncie.",
+      "removedWaitingInactive": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: odnów zgodę, a potem otwórz Sprawdź przy koncie.",
+      "removedWaitingFirst": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: potwierdź pierwszy import, a potem otwórz Sprawdź przy koncie.",
+      "empty": {
+        "none": "Dla tego konta nie zapisano jeszcze żadnego pobrania",
+        "unreadable": "Nie można odczytać ostatniego pobrania",
+        "noneHelp": "Wybierz Synchronizuj teraz: to, co wyśle bank, pojawi się tutaj. Nie ma tu pobrań sprzed czasu, gdy Monize zaczęło przechowywać tę listę.",
+        "noneHelpInactive": "Odnów zgodę, a potem wybierz Synchronizuj teraz: to, co wyśle bank, pojawi się tutaj.",
+        "unreadableHelp": "Zapisano je innym kluczem szyfrowania. Wybierz Synchronizuj teraz, aby zastąpić je nowym pobraniem.",
+        "unreadableHelpInactive": "Zapisano je innym kluczem szyfrowania. Odnów zgodę, a potem wybierz Synchronizuj teraz, aby zastąpić je nowym pobraniem."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Wznów synchronizację",
       "lastKnownConnected": "Podczas ostatniej udanej kontroli SimpleFIN był połączony."
+    },
+    "decisions": {
+      "title": "Decyzje zaproponowane przez asystenta",
+      "description": "Zatwierdzone przez Ciebie propozycje asystenta AI dotyczące możliwych duplikatów, od najnowszych. Cofnięcie przywraca Twojej transakcji dawną datę, numer referencyjny i status, a transakcja z banku znów czeka na decyzję.",
+      "empty": "Jeszcze nic. Asystent AI może zaproponować, co zrobić z możliwymi duplikatami; jego propozycje czekają w skrzynce przeglądów AI, aż je zatwierdzisz.",
+      "openInbox": "Otwórz skrzynkę przeglądów AI",
+      "loading": "Wczytywanie decyzji...",
+      "loadFailed": "Nie udało się wczytać decyzji",
+      "retry": "Spróbuj ponownie",
+      "noPayee": "Brak odbiorcy",
+      "bankRow": "{account}, data w banku {date}",
+      "by": "Zatwierdzono {time}, propozycja: {assistant}",
+      "byMonize": "Zatwierdzono {time}, propozycja asystenta AI w Monize",
+      "byUnnamed": "Zatwierdzono {time}, propozycja połączenia bez nazwy",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Numer referencyjny: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "brak",
+      "undoneAt": "Cofnięto {time}",
+      "transactionDeleted": "Transakcja została usunięta",
+      "viewTransaction": "Wyświetl transakcję",
+      "undo": "Cofnij",
+      "undoNamed": "Cofnij decyzję dotyczącą {payee}",
+      "undoDialog": {
+        "title": "Cofnąć tę decyzję?",
+        "merge": "Twoja transakcja odzyska dawną datę, numer referencyjny i status, a transakcja z banku znów będzie czekać na decyzję.",
+        "other": "Twoja transakcja się nie zmieni. Transakcja z banku znów będzie czekać na decyzję.",
+        "confirm": "Cofnij decyzję"
+      },
+      "undone": "Cofnięto decyzję. Transakcja z banku znów czeka na decyzję.",
+      "undoneNotOffered": "Cofnięto decyzję. Transakcja z banku nie pojawi się ponownie: jest sprzed daty początkowej albo jej konto bankowe nie jest już powiązane.",
+      "undoFailed": "Nie udało się cofnąć decyzji"
+    },
+    "notificationLink": {
+      "reviewTitle": "Konta do sprawdzenia w {bank}",
+      "failedTitle": "Konta w {bank}, których synchronizacja się nie powiodła",
+      "show": "Pokaż",
+      "notFound": "Link wskazuje konto, które nie jest tu powiązane z żadnym bankiem.",
+      "nothingToReview": "Nie ma tam już nic do sprawdzenia.",
+      "noFailure": "Żadne konto tego banku nie ma teraz nieudanej synchronizacji.",
+      "inactive": "Połączenie z bankiem jest nieaktywne, więc nie można teraz sprawdzić jego transakcji."
     }
   },
   "documents": {

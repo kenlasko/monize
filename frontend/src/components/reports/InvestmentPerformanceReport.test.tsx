@@ -282,6 +282,28 @@ describe('InvestmentPerformanceReport', () => {
     expect(document.querySelector('.animate-pulse')).toBeTruthy();
   });
 
+  it('keeps its account filter on screen when the filter leaves nothing', async () => {
+    window.localStorage.setItem('monize-reports-investment-performance-accounts', JSON.stringify({ accountIds: [], accountTypes: ['LOAN'] }));
+    mockGetPortfolioSummary.mockResolvedValue({
+      holdings: [],
+      holdingsByAccount: [],
+      allocation: [],
+      totalPortfolioValue: 0,
+      totalCostBasis: 0,
+      totalGainLoss: 0,
+      totalGainLossPercent: 0,
+    });
+    mockGetInvestmentAccounts.mockResolvedValue([
+      { id: 'acc-1', name: 'TFSA', accountSubType: 'INVESTMENT_BROKERAGE' },
+    ]);
+    await act(async () => {
+      render(<InvestmentPerformanceReport />);
+    });
+    expect(await screen.findByText(/No investment holdings/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filter by account:/ })).toHaveTextContent('No accounts');
+    window.localStorage.removeItem('monize-reports-investment-performance-accounts');
+  });
+
   it('renders empty state when no holdings', async () => {
     mockGetPortfolioSummary.mockResolvedValue({
       holdings: [],
@@ -340,7 +362,7 @@ describe('InvestmentPerformanceReport', () => {
     // change account filter via the multi-select; selecting the single USD
     // account exercises the foreign-currency summary path
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Filter by account' }));
+      fireEvent.click(screen.getByRole('button', { name: /^Filter by account:/ }));
     });
     await act(async () => {
       fireEvent.click(screen.getByText('RRSP'));
@@ -930,7 +952,7 @@ describe('InvestmentPerformanceReport', () => {
 
     async function addIndex(name: string) {
       await act(async () => {
-        fireEvent.click(await screen.findByRole('button', { name: 'Add a market index...' }));
+        fireEvent.click(await screen.findByRole('button', { name: /^Add a market index\.\.\.:/ }));
       });
       await act(async () => {
         fireEvent.click(screen.getByText(name));
@@ -974,18 +996,18 @@ describe('InvestmentPerformanceReport', () => {
       mockGetInvestmentAccounts.mockResolvedValue(ACCOUNTS);
       render(<InvestmentPerformanceReport />);
       await screen.findByTestId('return-chart');
-      expect(screen.queryByRole('button', { name: 'Add a market index...' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Add a market index\.\.\.:/ })).not.toBeInTheDocument();
     });
 
     it('hides the picker in the allocation view', async () => {
       mockGetPortfolioSummary.mockResolvedValue(fullPortfolio);
       mockGetInvestmentAccounts.mockResolvedValue(ACCOUNTS);
       render(<InvestmentPerformanceReport />);
-      await screen.findByRole('button', { name: 'Add a market index...' });
+      await screen.findByRole('button', { name: /^Add a market index\.\.\.:/ });
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: 'Allocation' }));
       });
-      expect(screen.queryByRole('button', { name: 'Add a market index...' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Add a market index\.\.\.:/ })).not.toBeInTheDocument();
     });
   });
 });

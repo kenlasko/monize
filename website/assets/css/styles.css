@@ -11,7 +11,7 @@
    the light block: teal, blue, green, red, amber and purple all do. */
 :root{
   color-scheme:dark;
-  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;--ctl:#5f7299;--field:#0b1a26;
+  --bg:#070b16;--bg2:#0b1223;--card:#101a2f;--card2:#16223c;--line:#22314f;--ctl:#5f7299;--field:#0a2523;
   --txt:#e9eefc;--mut:#93a4c6;--acc:#3b82f6;--acc2:#60a5fa;--teal:#4fa091;
   --grn:#22c55e;--red:#ef4444;--amb:#f59e0b;--pur:#a855f7;
   --btn:#2563eb;--btn-h:#1d4ed8;
@@ -107,7 +107,7 @@ code{font-family:var(--mono);font-size:.9em}
    past a 390px phone, and every position:fixed overlay with it. min-width:0 lets
    the track shrink and leaves the scrolling to the scroller. Any new layout
    grid that can hold a scroller needs to be on this list. */
-.grid>*,.hero-grid>*,.tour>*,.chat>*{min-width:0}
+.grid>*,.hero-grid>*,.looks>*,.tour>*,.chat>*{min-width:0}
 .grid{display:grid;gap:28px}
 .g2{grid-template-columns:repeat(2,1fr)}
 .g4{grid-template-columns:repeat(4,1fr);gap:22px 18px}
@@ -134,25 +134,30 @@ code{font-family:var(--mono);font-size:.9em}
 html[data-theme=light] .pad .zoom{background:#f9fafb}
 
 /* ---------- hero ---------- */
-.hero{padding:48px 0 0;background:var(--field);border-bottom:3px double var(--line)}
+.hero{padding:44px 0 0;background:var(--field);border-bottom:3px double var(--line)}
 .hero+.sec{border-top:0}
 /* The hero copy is split into two blocks either side of the picture so that the
    one-column phone layout can put the picture between them: straight after the
    headline and lede, before the buttons. The document order is the phone order,
    and named areas move the picture into the second column on a desktop. */
-.hero-grid{display:grid;grid-template-columns:.8fr 1.2fr;
+.hero-grid{display:grid;grid-template-columns:1fr 1.2fr;grid-template-rows:auto 1fr;
   grid-template-areas:"copyTop art" "copyBottom art";
-  column-gap:56px;row-gap:0;align-items:center}
-.hero-copy-top{grid-area:copyTop;align-self:end}
-.hero-copy-bottom{grid-area:copyBottom;align-self:start}
+  column-gap:56px;row-gap:0;align-items:start}
+.hero-copy-top{grid-area:copyTop}
+.hero-copy-bottom{grid-area:copyBottom}
 /* The dashboard with a phone standing in front of its empty corner. The phone
    hangs below the dashboard, and the padding keeps that inside the section. */
 .hero-art{grid-area:art;position:relative;padding:0 0 56px 30px}
-@media (min-width:1400px){.hero-art{margin-right:-90px}}
+@media (min-width:1400px){.hero-art{margin-right:-120px}}
 .hero-art .zoom{box-shadow:var(--sh)}
 .hero-art .hand{position:absolute;left:0;bottom:0;width:21.5%;border:4px solid var(--ctl);border-radius:18px}
 .hero-art .hand .i{display:none}
-.hero h1{margin-bottom:.4em}
+/* The headline has the full width, and its second line is short: the dashboard
+   rises into the space beside it, by one line and the margin under it. */
+.home h1,.cta h2{font-size:clamp(2.5rem,5.55vw,5rem);line-height:1.03;letter-spacing:-.035em}
+.home h1{margin-bottom:.35em}
+.home h1 span,.cta h2 span{display:block}
+@media (min-width:1021px){.hero-art{margin-top:calc(clamp(2.5rem,5.55vw,5rem)*-1.17)}}
 .lede{font-size:1.16rem;color:var(--mut);max-width:50ch}
 .hero .row{margin:10px 0 14px}
 .facts{list-style:none;margin:26px 0 0;padding:0;color:var(--mut);font-size:.94rem;max-width:54ch}
@@ -187,11 +192,44 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .beside h3{font-size:1.3rem}
 .beside p{color:var(--mut)}
 .beside p:last-child{margin-bottom:0}
+/* The steps stay beside the pictures of them. */
+@media (min-width:1021px){.beside>:last-child{position:sticky;top:100px}}
 .steps{margin:0 0 1.2em;padding-left:1.4em;color:var(--mut)}
 .steps li{padding:4px 0 4px 4px}
 .steps li::marker{color:var(--txt);font-weight:700}
 
-/* ---------- one ledger ---------- */
+/* ---------- four looks: one register, cut four ways ----------
+   The cuts run edge to edge and show each picture at three quarters of its size,
+   where the rows can be read. The viewer opens the whole screen. The band stops
+   growing before a column is wider than what is left of its picture. */
+.looks{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;max-width:2560px;margin:0 auto}
+.looks figure+figure .slice{border-left:1px solid var(--line)}
+.slice{height:clamp(420px,38vw,620px);border:0;border-radius:0}
+.slice img{position:absolute;top:0;left:0;width:1200px;max-width:none}
+/* MS Money starts at its first tab, Standard at its account column, and Pebble is
+   cut at its selected transaction, or from its right where there is room. */
+.looks figure:first-child .slice img{left:-155px}
+.looks figure:nth-child(2) .slice img{left:-126px}
+.looks figure:last-child .slice img{left:max(-890px,100% - 1200px)}
+.slice:focus-visible{outline-offset:-4px}
+.looks figcaption{padding:0 22px;margin-top:16px}
+.looks figcaption b{font-size:1.12rem}
+
+/* ---------- what it covers ----------
+   The one section on solid brand teal, the same in both themes: the main areas
+   of a person's finances, large. What supports them is the quiet .index below. */
+.breadth{padding-bottom:84px}
+.ground{background:#2a7265;color:#fff;padding:92px 0 84px}
+.ground ::selection{background:#0d1a2f}
+.ground :focus-visible{outline-color:#fff}
+.ground h2{font-size:clamp(2.5rem,5.55vw,5rem);line-height:1.03;letter-spacing:-.035em;margin-bottom:.4em;max-width:13em}
+.ground p{color:#e0f0ec;font-size:1.16rem;max-width:58ch;margin:0}
+.home .ground a{color:inherit}
+.cover{display:grid;grid-template-columns:repeat(3,1fr);gap:44px 48px;margin:60px 0 0}
+.cover>div{border-top:1px solid #fff;padding-top:16px}
+.cover dt{font-size:clamp(1.45rem,2.15vw,1.9rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:.45em}
+.cover dd{margin:0;color:#e0f0ec;font-size:1.02rem;max-width:44ch}
+
 .index{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;margin:52px 0 0;border-bottom:1px solid var(--line)}
 .index>div{display:grid;grid-template-columns:9.5rem 1fr;gap:4px 18px;padding:16px 0;border-top:1px solid var(--line)}
 .index dt{font-weight:700}
@@ -226,6 +264,15 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .phones p{color:var(--mut);max-width:56ch}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,250px));gap:22px;justify-content:center}
 .pair .zoom{border-radius:22px}
+
+/* ---------- reports: one leads, four beside it, three below ---------- */
+@media (min-width:1021px){
+  #repGrid{grid-template-columns:repeat(24,1fr);gap:28px 0;column-gap:18px}
+  #repGrid>*{grid-column:span 5}
+  #repGrid>:first-child{grid-column:span 14;grid-row:span 2}
+  #repGrid>:nth-child(n+6){grid-column:span 8}
+  #repGrid>:first-child b{font-size:1.4rem;line-height:1.3}
+}
 
 /* ---------- AI ---------- */
 .chat{display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:start}
@@ -269,9 +316,8 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .ways>.way:nth-child(2){grid-column:2;grid-row:1/3}
 .safe .index{grid-template-columns:1fr;margin-top:18px}
 
-/* ---------- who wrote it ---------- */
+/* ---------- how it is made ---------- */
 .said{margin:0 0 14px;padding:0;font-size:clamp(1.2rem,2vw,1.5rem);line-height:1.45;color:var(--txt);max-width:34em}
-.said p{margin:0 0 .6em}
 .cols{grid-template-columns:7fr 5fr;gap:48px;align-items:start}
 
 /* ---------- questions ---------- */
@@ -282,8 +328,8 @@ html[data-theme=light] .pad .zoom{background:#f9fafb}
 .faq .body p:last-child{margin:0}
 
 /* ---------- end + footer ---------- */
-.cta{padding:88px 0;border-top:3px double var(--line)}
-.cta h2{max-width:20ch}
+.cta{padding:104px 0;background:var(--field);border-top:3px double var(--line)}
+.cta h2{margin-bottom:.35em}
 .cta p{color:var(--mut);max-width:56ch;font-size:1.05rem}
 .home footer{margin:0;border-top:1px solid var(--line);padding:44px 0;color:var(--mut);font-size:.92rem}
 .fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:26px}
@@ -329,10 +375,13 @@ html:has(#lb[open]){overflow:hidden}
 }
 html:not(.js) .home :is(#burger,#theme){display:none}
 @media (max-width:1020px){
-  .hero-grid{grid-template-columns:1fr;grid-template-areas:"copyTop" "art" "copyBottom";gap:28px}
+  .hero-grid{grid-template-columns:1fr;grid-template-areas:"copyTop" "art" "copyBottom";grid-template-rows:none;gap:28px}
   /* The lede's own bottom margin stacks on top of the row gap. */
   .hero-copy-top>:last-child{margin-bottom:0}
   .sec-h,.beside,.chat,.cols,.phones{grid-template-columns:1fr}
+  .cover{grid-template-columns:1fr 1fr;gap:36px 32px}
+  .looks{grid-template-columns:1fr 1fr;row-gap:28px}
+  .looks figure:nth-child(odd) .slice{border-left:0}
   .sec-h{gap:12px;margin-bottom:32px}
   .beside,.chat,.cols,.phones{gap:32px}
   .g4{grid-template-columns:repeat(2,1fr)}
@@ -374,7 +423,16 @@ html:not(.js) .home :is(#burger,#theme){display:none}
   .hero-art .hand{left:auto;right:12px;width:27%;border-width:3px;border-radius:12px}
   .does{grid-template-columns:repeat(4,1fr);margin-top:32px}
   .does a{padding:14px 2px;font-size:.84rem}
-  .cta{padding:60px 0}
+  .cta{padding:64px 0}
+  .slice{height:300px}
+  .slice img{width:960px}
+  .looks figure:first-child .slice img{left:-250px}
+  .looks figure:nth-child(2) .slice img{left:-101px}
+  .looks figure:last-child .slice img{left:max(-712px,100% - 960px)}
+  .looks figcaption{padding:0 14px;margin-top:12px}
+  .breadth{padding-bottom:56px}
+  .ground{padding:60px 0 56px}
+  .cover{grid-template-columns:1fr;gap:28px;margin-top:40px}
   .g2{grid-template-columns:1fr}
   .crop{aspect-ratio:388/353}
   .crop img{width:412.371%;left:-225.773%;top:-171.105%}

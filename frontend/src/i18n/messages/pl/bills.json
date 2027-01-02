@@ -21,8 +21,10 @@
     "filterAll": "Wszystkie ({count})",
     "filterBills": "Rachunki ({count})",
     "filterDeposits": "Wpłaty ({count})",
+    "filterTransfers": "Przelewy ({count})",
     "chipBills": "Rachunki",
-    "chipDeposits": "Wpłaty"
+    "chipDeposits": "Wpłaty",
+    "chipTransfers": "Przelewy"
   },
   "form": {
     "titleNew": "Nowa zaplanowana transakcja",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, one {Pokaż # rachunek lub wpłatę} few {Pokaż # rachunki i wpłaty} many {Pokaż # rachunków i wpłat} other {Pokaż # rachunku i wpłaty}}",
-    "noMatch": "Żadne rachunki ani wpłaty nie pasują do tych filtrów"
+    "noMatch": "Żadne rachunki ani wpłaty nie pasują do tych filtrów",
+    "noMatchBody": "Aby znów je zobaczyć:",
+    "count": "{count, plural, one {# rachunek lub wpłata} few {# rachunki i wpłaty} many {# rachunków i wpłat} other {# rachunku i wpłaty}}"
+  },
+  "whatIf": {
+    "title": "Co jeśli?",
+    "description": "Wypróbuj zmiany w swoich rachunkach i wpłatach i zobacz ich wpływ na prognozę. Nic nie zostanie zapisane, dopóki ich nie zastosujesz.",
+    "loanHint": "Myślisz o nadpłacie kredytu lub hipoteki? Symulator nadpłat na stronie konta pokazuje, ile czasu i odsetek zaoszczędzisz.",
+    "loanLinks": "Twoje kredyty i hipoteki",
+    "changeCount": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}}",
+    "empty": "Zmień istniejący rachunek lub wpłatę albo dodaj coś, nad czym się zastanawiasz. Prognoza powyżej pokazuje wynik jako drugą linię.",
+    "delegate": "Tylko właściciel tych rachunków może zastosować plan. Nadal możesz edytować rachunek na liście poniżej, jeśli pozwala na to Twój dostęp.",
+    "unknownAccount": "(już go tu nie ma)",
+    "actions": {
+      "changeBill": "Zmień rachunek",
+      "addNew": "Dodaj coś nowego",
+      "add": "Dodaj do planu",
+      "save": "Zapisz zmianę",
+      "edit": "Edytuj",
+      "remove": "Usuń",
+      "clear": "Wyczyść plan",
+      "review": "Sprawdź i zastosuj"
+    },
+    "scope": {
+      "one": "Jedna płatność",
+      "several": "Kilka płatności",
+      "onwards": "Od tej płatności"
+    },
+    "drop": {
+      "one": "Pomiń tę płatność",
+      "several": "Pomiń te płatności",
+      "onwards": "Zakończ od tej płatności"
+    },
+    "type": {
+      "bill": "Rachunek",
+      "deposit": "Wpłata",
+      "transfer": "Przelew"
+    },
+    "fields": {
+      "bill": "Rachunek lub wpłata",
+      "billPlaceholder": "Wybierz rachunek lub wpłatę",
+      "payment": "Płatność",
+      "firstPayment": "Począwszy od",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Liczba",
+      "unit": "Płatności lub miesiące",
+      "unitPayments": "Płatności",
+      "unitMonths": "Miesiące",
+      "scope": "Które płatności się zmieniają",
+      "direction": "Wpływ czy wydatek",
+      "newAmount": "Nowa kwota",
+      "amountVaries": "Różne kwoty",
+      "newDate": "Nowa data",
+      "newFirstDate": "Data pierwszej płatności",
+      "days": "O ile dni później (z minusem: wcześniej)",
+      "frequency": "Częstotliwość",
+      "type": "Co dodać",
+      "name": "Nazwa",
+      "amount": "Kwota",
+      "account": "Konto",
+      "fromAccount": "Konto źródłowe",
+      "toAccount": "Konto docelowe",
+      "accountPlaceholder": "Wybierz konto",
+      "date": "Data",
+      "startDate": "Data pierwszej płatności",
+      "payments": "Liczba płatności",
+      "paymentsPlaceholder": "Bezterminowo",
+      "category": "Kategoria (opcjonalnie)",
+      "categoryPlaceholder": "Wybierz kategorię"
+    },
+    "entryProblem": {
+      "bill": "Wybierz rachunek lub wpłatę.",
+      "payment": "Wybierz płatność, która dopiero nastąpi.",
+      "nothing": "Na razie nic się nie zmienia. Zmień kwotę, datę lub częstotliwość albo zaznacz pole.",
+      "count": "Wpisz liczbę płatności lub miesięcy.",
+      "tooMany": "Jedna zmiana obejmuje najwyżej 120 płatności. Wpisz mniejszą liczbę.",
+      "days": "Płatność można przesunąć najwyżej o 366 dni.",
+      "datePast": "Wybierz dzisiejszą lub późniejszą datę.",
+      "dateOverlap": "Wcześniejsze płatności nadal są zaplanowane. Wybierz datę po ostatniej z nich.",
+      "dateFar": "Płatność można przesunąć najwyżej o 366 dni.",
+      "daysPast": "Płatność wypadłaby przed dzisiejszą datą. Wpisz inną liczbę dni.",
+      "clash": "Plan ma już zmianę w tym miejscu: {when}. Edytuj tamtą zmianę.",
+      "full": "Plan może zawierać najwyżej {max} zmian. Najpierw usuń jedną z nich.",
+      "name": "Wpisz nazwę.",
+      "account": "Wybierz konto.",
+      "toAccount": "Wybierz konto, na które trafią pieniądze.",
+      "sameAccount": "Wybierz dwa różne konta.",
+      "amount": "Wpisz kwotę większą od zera.",
+      "payments": "Wpisz od 1 do 999 płatności albo zostaw pole puste, jeśli mają trwać bezterminowo."
+    },
+    "list": {
+      "label": "Zmiany w tym planie",
+      "switch": "Uwzględnij: {name}, {when}",
+      "edit": "Edytuj: {name}, {when}",
+      "remove": "Usuń: {name}, {when}"
+    },
+    "remove": {
+      "title": "Usuń zmianę",
+      "one": "Usunąć tę zmianę z planu: {name}, {when}? Twoje prawdziwe rachunki i wpłaty pozostaną bez zmian.",
+      "all": "{count, plural, one {Usunąć # zmianę z planu? Twoje prawdziwe rachunki i wpłaty pozostaną bez zmian.} few {Usunąć wszystkie # zmiany z planu? Twoje prawdziwe rachunki i wpłaty pozostaną bez zmian.} many {Usunąć wszystkie # zmian z planu? Twoje prawdziwe rachunki i wpłaty pozostaną bez zmian.} other {Usunąć # zmiany z planu? Twoje prawdziwe rachunki i wpłaty pozostaną bez zmian.}}"
+    },
+    "when": {
+      "one": "Płatność z {date}",
+      "several": "{count, plural, one {# płatność} few {# płatności} many {# płatności} other {# płatności}}, od {from} do {to}",
+      "onwards": "Od {date}",
+      "once": "Jednorazowo, {date}",
+      "repeating": "{frequency}, od {date}",
+      "repeatingTimes": "{frequency}, od {date}, {count, plural, one {# płatność} few {# płatności} many {# płatności} other {# płatności}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} zamiast {was}",
+      "skipped": "Do pominięcia",
+      "stops": "Kończy się",
+      "movedTo": "Przesunięta na {date}",
+      "daysLater": "{count, plural, one {# dzień później} few {# dni później} many {# dni później} other {# dnia później}}",
+      "daysEarlier": "{count, plural, one {# dzień wcześniej} few {# dni wcześniej} many {# dni wcześniej} other {# dnia wcześniej}}",
+      "firstDate": "Pierwsza płatność: {date}",
+      "frequency": "Powtarzanie: {frequency}",
+      "newBill": "Nowy rachunek na {amount} z konta {account}",
+      "newDeposit": "Nowa wpłata {amount} na konto {account}",
+      "newTransfer": "Nowy przelew {amount} z konta {account} na konto {to}"
+    },
+    "chart": {
+      "scenario": "Z Twoimi zmianami",
+      "baseline": "Według obecnego harmonogramu",
+      "difference": "Różnica",
+      "onDate": "dnia {date}",
+      "before": "Wcześniej {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Problemy w tym planie",
+      "goodLabel": "Co rozwiązuje ten plan",
+      "worse": "<account></account> spadnie jeszcze bardziej poniżej zera i osiągnie {amount} dnia {date} zamiast {before}.",
+      "solved": "<account></account> nie spadnie już poniżej zera.",
+      "clear": "Przy tych zmianach żadne konto nie spadnie poniżej zera."
+    },
+    "withheld": {
+      "baseline": "Samej prognozy nie można pokazać, więc nie ma z czym porównać Twoich zmian. Wykres powyżej podaje przyczynę.",
+      "loan": "Kredyt z tego wykresu jest spłacany przez {names}, a o ile zmieniona płatność zmniejszy dług, będzie wiadomo dopiero po jej zapisaniu. Aby zobaczyć skutek zmiany, pokaż zamiast tego konto, z którego wychodzi płatność.",
+      "missingRates": "Twoich zmian nie można pokazać w {displayCurrency}: brak kursu wymiany dla {currencies}. Dodaj kurs lub pokaż konta w jednej walucie.",
+      "crossCurrency": "Twoich zmian nie można pokazać: pieniądze trafiają na konto w innej walucie ({names}), a kwota, która tam wpłynie, jest ustalana dopiero przy księgowaniu płatności. Pokaż zamiast tego konto, z którego wychodzi płatność.",
+      "unknownAmounts": "Twoich zmian nie można pokazać: nie wiadomo z góry, jaka kwota przejdzie przez te konta ({names}). Podaj kwotę w planie lub pokaż inne konto."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Ten rachunek już nie istnieje.",
+        "inactive": "Ten rachunek jest nieaktywny, więc zmiana nie ma skutku.",
+        "accountClosed": "Używane konto jest zamknięte, więc zmiana nie ma skutku.",
+        "noPayments": "Żadna z tych płatności już nie nastąpi.",
+        "datedPayment": "Płatność, której dotyczy ta nowa data, już nie nastąpi, więc zmiana nie ma skutku. Edytuj zmianę, aby wybrać inną płatność."
+      },
+      "someGone": "{count, plural, one {# z tych płatności już nie nastąpi i nie jest uwzględniana.} few {# z tych płatności już nie nastąpią i nie są uwzględniane.} many {# z tych płatności już nie nastąpi i nie jest uwzględnianych.} other {# z tych płatności już nie nastąpi i nie jest uwzględniane.}}",
+      "laterThanPeriod": "Zmiana zaczyna się po pokazanym okresie. Wybierz dłuższy okres, aby ją zobaczyć.",
+      "noEffect": "Zmiana nie wpływa na pokazane konta."
+    },
+    "apply": {
+      "title": "Sprawdź i zastosuj",
+      "description": "Zaznaczone zmiany są zapisywane razem w Twoich prawdziwych rachunkach i wpłatach. Jeśli którejś nie da się zapisać, nie zostanie zapisana żadna. Żadna transakcja nie zostanie zaksięgowana.",
+      "submit": "{count, plural, =0 {Zastosuj} one {Zastosuj # zmianę} few {Zastosuj # zmiany} many {Zastosuj # zmian} other {Zastosuj # zmiany}}",
+      "done": "{count, plural, one {Zastosowano # zmianę} few {Zastosowano # zmiany} many {Zastosowano # zmian} other {Zastosowano # zmiany}}",
+      "failed": "Nie udało się zastosować planu. Nic nie zostało zmienione.",
+      "unconfirmed": "Serwer nie dał jednoznacznej odpowiedzi, więc nie wiadomo, czy plan został zapisany. Twoje rachunki wczytano ponownie: sprawdź je, zanim jeszcze raz zastosujesz plan.",
+      "laterSkips": "{count, plural, one {# płatność przypada dopiero po innej, więc ma kwotę zero, nigdy nie księguje się automatycznie i trzeba ją pominąć, gdy nadejdzie termin.} few {# płatności przypadają dopiero po innej, więc mają kwotę zero, nigdy nie księgują się automatycznie i trzeba je pominąć, gdy nadejdzie termin.} many {# płatności przypada dopiero po innej, więc ma kwotę zero, nigdy nie księguje się automatycznie i trzeba je pominąć, gdy nadejdzie termin.} other {# płatności przypada dopiero po innej, więc ma kwotę zero, nigdy nie księguje się automatycznie i trzeba je pominąć, gdy nadejdzie termin.}}",
+      "heldEarlier": "{count, plural, one {# wcześniejsza płatność zachowa obecną kwotę i zostanie zapisana jako edytowana.} few {# wcześniejsze płatności zachowają obecną kwotę i zostaną zapisane jako edytowane.} many {# wcześniejszych płatności zachowa obecną kwotę i zostanie zapisanych jako edytowane.} other {# wcześniejszej płatności zachowa obecną kwotę i zostanie zapisane jako edytowane.}}",
+      "keptEdits": "{count, plural, one {# edytowana przez Ciebie płatność zachowa własną kwotę.} few {# edytowane przez Ciebie płatności zachowają własną kwotę.} many {# edytowanych przez Ciebie płatności zachowa własną kwotę.} other {# edytowanej przez Ciebie płatności zachowa własną kwotę.}}",
+      "droppedEdits": "{count, plural, one {# edytowana płatność nie przypada już w harmonogramie i zostanie usunięta.} few {# edytowane płatności nie przypadają już w harmonogramie i zostaną usunięte.} many {# edytowanych płatności nie przypada już w harmonogramie i zostanie usuniętych.} other {# edytowanej płatności nie przypada już w harmonogramie i zostanie usunięte.}}",
+      "endsEstimate": "Rachunek nie będzie już szacowany, lecz przyjmie tę kwotę.",
+      "needs": {
+        "bill": "Tę kwotę zapisujesz w samym rachunku, który otworzy się z już wpisaną kwotą.",
+        "payment": "Tę kwotę zapisujesz w samej płatności, która otworzy się z już wpisaną kwotą. Każdą płatność zapisuje się osobno."
+      },
+      "open": {
+        "bill": "Otwórz rachunek",
+        "payment": "Otwórz płatność"
+      },
+      "notYet": {
+        "laterPattern": "Nową datę lub częstotliwość można zapisać tylko od najbliższej płatności. Wróć, gdy ta płatność będzie najbliższa.",
+        "laterAmount": "W tym rachunku nową kwotę można ustawić tylko od najbliższej płatności. Wróć, gdy ta płatność będzie najbliższa.",
+        "laterEstimate": "W szacowanym rachunku stałą kwotę można ustawić tylko od najbliższej płatności. Wróć, gdy ta płatność będzie najbliższa.",
+        "laterSkip": "W przypadku kredytu lub inwestycji można pominąć tylko najbliższą płatność. Wróć, gdy ta płatność będzie najbliższa.",
+        "datePast": "Nowa data już minęła. Edytuj zmianę i wybierz dzisiejszą lub późniejszą datę.",
+        "needsOther": "Ta płatność pojawi się w harmonogramie dopiero po zastosowaniu innej zmiany z tego planu.",
+        "unknownRate": "Nie jest znany kurs wymiany z {from} na {to}, więc nowej kwoty nie można wpisać jako sumy. Dodaj kurs na stronie Waluty.",
+        "category": "Jej kategoria już nie istnieje albo już nie pasuje. Edytuj zmianę i wybierz inną."
+      }
+    }
   }
 }

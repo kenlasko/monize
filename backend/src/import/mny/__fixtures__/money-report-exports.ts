@@ -24,7 +24,7 @@ export interface MoneyInvestmentRow {
   /**
    * In the security's currency, a bond's in percent of par. Money rounds the
    * price it stores, in the account's currency, to two places before it
-   * converts it: the option exercise's 2.323 USD at 5 shows as 11.60 BRL.
+   * converts it: the option exercise's 2.323 USD at 5.07 shows as 11.76 BRL.
    */
   readonly price: number | null;
   /** In the base currency, BRL, whatever the row's own currency. */
@@ -35,6 +35,12 @@ export interface MoneyInvestmentRow {
   /** As Money shows it: `Investment Income : Capital Gains`, or empty. */
   readonly category: string;
 }
+
+/**
+ * BRL to one USD in every figure the investment report converts. It is the
+ * file's one current rate (`CRNC_EXCHG`), not the 5 each trade records.
+ */
+export const MONEY_REPORT_RATE = 5.07;
 
 const DATED = /^\d{4}-\d{2}-\d{2}$/;
 

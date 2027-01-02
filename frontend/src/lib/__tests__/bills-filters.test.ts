@@ -2,16 +2,21 @@ import { describe, it, expect } from 'vitest';
 import {
   filterScheduledTransactions,
   derivePayeesFromScheduledTransactions,
-  deriveAccountsFromScheduledTransactions,
+  billsAccounts,
   billsFilterNames,
   billsFiltersFromSaved,
   savedFromBillsFilters,
+  scheduledAccountIds,
+  scheduledCategoryIds,
+  withOfferedAccounts,
   withoutBillsFilter,
   EMPTY_BILLS_FILTERS,
   BillsFilterState,
 } from '../bills-filters';
+import { offerAccounts } from '@/lib/account-choice';
 import { ScheduledTransaction } from '@/types/scheduled-transaction';
 import { Account } from '@/types/account';
+import { Category } from '@/types/category';
 
 // Minimal scheduled transaction for filtering tests. Only the fields the
 // filter helpers read are meaningful; the rest are filled enough to satisfy
@@ -36,6 +41,15 @@ function makeTransaction(
     ...overrides,
   } as ScheduledTransaction;
 }
+
+const offered = (accounts: Account[]) =>
+  offerAccounts(accounts, 'schedules', undefined, (name) => name.replace(/ - .*/, ''));
+
+const filterSchedules = (
+  transactions: ScheduledTransaction[],
+  state: BillsFilterState,
+  accounts: Account[] = [],
+) => filterScheduledTransactions(transactions, state, offered(accounts));
 
 const filters = (overrides: Partial<BillsFilterState>): BillsFilterState => ({
   ...EMPTY_BILLS_FILTERS,
@@ -68,21 +82,21 @@ describe('filterScheduledTransactions', () => {
   const all = [netflix, rent, salary];
 
   it('returns everything when no filters are active', () => {
-    expect(filterScheduledTransactions(all, EMPTY_BILLS_FILTERS)).toEqual(all);
+    expect(filterSchedules(all, EMPTY_BILLS_FILTERS)).toEqual(all);
   });
 
   it('filters by name (case-insensitive substring on the name field)', () => {
-    const result = filterScheduledTransactions(all, filters({ search: 'net' }));
+    const result = filterSchedules(all, filters({ search: 'net' }));
     expect(result).toEqual([netflix]);
   });
 
   it('trims whitespace-only name searches', () => {
-    const result = filterScheduledTransactions(all, filters({ search: '   ' }));
+    const result = filterSchedules(all, filters({ search: '   ' }));
     expect(result).toEqual(all);
   });
 
   it('filters by account', () => {
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       all,
       filters({ accountIds: ['acct-2'] }),
     );
@@ -90,7 +104,7 @@ describe('filterScheduledTransactions', () => {
   });
 
   it('filters by payee and excludes transactions without a payee', () => {
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       all,
       filters({ payeeIds: ['payee-netflix', 'payee-landlord'] }),
     );
@@ -98,7 +112,7 @@ describe('filterScheduledTransactions', () => {
   });
 
   it('filters by category', () => {
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       all,
       filters({ categoryIds: ['cat-housing'] }),
     );
@@ -124,7 +138,7 @@ describe('filterScheduledTransactions', () => {
         },
       ],
     });
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       [...all, split],
       filters({ categoryIds: ['cat-housing'] }),
     );
@@ -132,7 +146,7 @@ describe('filterScheduledTransactions', () => {
   });
 
   it('combines multiple filters with AND semantics', () => {
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       all,
       filters({ accountIds: ['acct-1'], search: 'pay' }),
     );
@@ -141,8 +155,49 @@ describe('filterScheduledTransactions', () => {
 
   it('does not mutate the input array', () => {
     const input = [...all];
-    filterScheduledTransactions(input, filters({ search: 'net' }));
+    filterSchedules(input, filters({ search: 'net' }));
     expect(input).toEqual(all);
+  });
+});
+
+describe('filterScheduledTransactions - the accounts that match', () => {
+  const account = (id: string, fields: Partial<Account>) =>
+    ({ id, name: id, accountType: 'CHEQUING', institutionId: null, isClosed: false, isTaxAdvantaged: false, ...fields }) as Account;
+  const accounts = [
+    account('td', { institutionId: 'td' }),
+    account('visa', { institutionId: 'td', accountType: 'CREDIT_CARD' }),
+    account('old', { accountType: 'CREDIT_CARD', isClosed: true }),
+    account('tfsa', { isTaxAdvantaged: true }),
+  ];
+  const schedules = accounts.map(({ id }) => makeTransaction({ id: `on-${id}`, accountId: id }));
+  const shown = (state: Partial<BillsFilterState>) =>
+    filterSchedules(schedules, filters(state), accounts).map((t) => t.id);
+
+  it('shows the schedules of every account that matches', () => {
+    expect(shown({ institutionIds: ['td'] })).toEqual(['on-td', 'on-visa']);
+    expect(shown({ accountTypes: ['CREDIT_CARD'] })).toEqual(['on-visa', 'on-old']);
+    expect(shown({ accountTypes: ['CREDIT_CARD'], accountStatus: 'active' })).toEqual(['on-visa']);
+    expect(shown({ taxAdvantaged: 'yes' })).toEqual(['on-tfsa']);
+  });
+
+  it('shows nothing, never everything, when no account matches', () => {
+    expect(shown({ accountTypes: ['LOAN'] })).toEqual([]);
+  });
+
+  it('goes by the ticks once there are some', () => {
+    expect(shown({ accountTypes: ['CREDIT_CARD'], accountIds: ['td'] })).toEqual(['on-td']);
+  });
+
+  it('is one filter, which taking it off clears whole and saving keeps whole', () => {
+    const state = filters({
+      accountStatus: 'closed',
+      institutionIds: ['td'],
+      accountTypes: ['CREDIT_CARD'],
+      taxAdvantaged: 'no',
+    });
+    expect(billsFilterNames(state)).toEqual(['accounts']);
+    expect({ ...state, ...withoutBillsFilter('accounts') }).toEqual(EMPTY_BILLS_FILTERS);
+    expect(billsFiltersFromSaved(savedFromBillsFilters(state))).toEqual(state);
   });
 });
 
@@ -211,7 +266,7 @@ describe('filterScheduledTransactions - special categories', () => {
     const withCat = makeTransaction({ id: 'c', categoryId: 'cat-1' });
     const transfer = makeTransaction({ id: 't', categoryId: null, isTransfer: true });
     const split = makeTransaction({ id: 's', categoryId: null, isSplit: true });
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       [uncat, withCat, transfer, split],
       filters({ categoryIds: ['uncategorized'] }),
     );
@@ -221,7 +276,7 @@ describe('filterScheduledTransactions - special categories', () => {
   it('matches transfer records', () => {
     const transfer = makeTransaction({ id: 't', isTransfer: true });
     const normal = makeTransaction({ id: 'n' });
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       [transfer, normal],
       filters({ categoryIds: ['transfer'] }),
     );
@@ -246,12 +301,12 @@ describe('filterScheduledTransactions - special categories', () => {
       splits: [{ categoryId: 'cat-bonus', category: { id: 'cat-bonus', categoryType: 'income' as const } }] as any,
     });
     const uncat = makeTransaction({ id: 'u', categoryId: null });
-    const income = filterScheduledTransactions(
+    const income = filterSchedules(
       [salary, rent, split, uncat],
       filters({ categoryIds: ['income'] }),
     );
     expect(income.map((t) => t.id).sort()).toEqual(['inc', 'split']);
-    const expense = filterScheduledTransactions(
+    const expense = filterSchedules(
       [salary, rent, split, uncat],
       filters({ categoryIds: ['expense'] }),
     );
@@ -262,7 +317,7 @@ describe('filterScheduledTransactions - special categories', () => {
     const transfer = makeTransaction({ id: 't', isTransfer: true });
     const rent = makeTransaction({ id: 'r', categoryId: 'cat-housing' });
     const other = makeTransaction({ id: 'o', categoryId: 'cat-food' });
-    const result = filterScheduledTransactions(
+    const result = filterSchedules(
       [transfer, rent, other],
       filters({ categoryIds: ['transfer', 'cat-housing'] }),
     );
@@ -270,24 +325,106 @@ describe('filterScheduledTransactions - special categories', () => {
   });
 });
 
-describe('deriveAccountsFromScheduledTransactions', () => {
-  const accounts = [
-    { id: 'acc-1', name: 'Zeta' } as Account,
-    { id: 'acc-2', name: 'Alpha' } as Account,
-    { id: 'acc-3', name: 'Unused' } as Account,
+describe('the accounts the filters work over', () => {
+  const PAIR = [
+    { id: 'b', name: 'TFSA - Brokerage', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: 'c', isClosed: false },
+    { id: 'c', name: 'TFSA - Cash', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_CASH', linkedAccountId: 'b', isClosed: false },
+  ] as Account[];
+  const ORPHAN = { id: 'o', name: 'Old broker', accountType: 'INVESTMENT', accountSubType: 'INVESTMENT_BROKERAGE', linkedAccountId: null, isClosed: true } as Account;
+  const CHEQUING = { id: 'q', name: 'Everyday', accountType: 'CHEQUING', isClosed: false } as Account;
+  const ALL = [...PAIR, ORPHAN, CHEQUING];
+  // A scheduled investment is on the brokerage half, a transfer in on the cash half.
+  const schedules = [
+    makeTransaction({ id: 'buy', accountId: 'b' }),
+    makeTransaction({ id: 'fee', accountId: 'c' }),
+    makeTransaction({ id: 'old', accountId: 'o' }),
+    makeTransaction({ id: 'rent', accountId: 'q' }),
   ];
+  const shown = (state: Partial<BillsFilterState>) =>
+    filterSchedules(schedules, filters(state), ALL).map((t) => t.id);
 
-  it('returns only accounts referenced by the schedules, sorted by name', () => {
-    const txns = [
-      makeTransaction({ id: '1', accountId: 'acc-1' }),
-      makeTransaction({ id: '2', accountId: 'acc-2' }),
-      makeTransaction({ id: '3', accountId: 'acc-1' }),
-    ];
-    const result = deriveAccountsFromScheduledTransactions(txns, accounts);
-    expect(result.map((a) => a.id)).toEqual(['acc-2', 'acc-1']);
+  it('offers an investment pair once, under its own name, and an orphan brokerage', () => {
+    expect(billsAccounts(offered(ALL)).map((a) => [a.id, a.name]).sort()).toEqual([
+      ['c', 'TFSA'],
+      ['o', 'Old broker'],
+      ['q', 'Everyday'],
+    ]);
   });
 
-  it('returns an empty array when there are no schedules', () => {
-    expect(deriveAccountsFromScheduledTransactions([], accounts)).toEqual([]);
+  it('finds the schedules on either half of the pair, ticked or matched', () => {
+    expect(shown({ accountIds: ['c'] })).toEqual(['buy', 'fee']);
+    expect(shown({ accountIds: ['b'] })).toEqual(['buy', 'fee']);
+    expect(shown({ accountTypes: ['INVESTMENT'] })).toEqual(['buy', 'fee', 'old']);
+  });
+
+  it('finds a scheduled investment under the account that pays for it too', () => {
+    const buy = makeTransaction({ id: 'buy', accountId: 'b', isInvestment: true, investmentFundingAccountId: 'q' });
+    const found = (state: Partial<BillsFilterState>) => filterSchedules([buy], filters(state), ALL).length;
+    expect([found({ accountIds: ['q'] }), found({ accountIds: ['c'] }), found({ accountIds: ['o'] })]).toEqual([1, 1, 0]);
+    expect(scheduledAccountIds([buy], offered(ALL))).toEqual(new Set(['c', 'q']));
+  });
+
+  it('finds the schedules on a closed account', () => {
+    expect(shown({ accountStatus: 'closed' })).toEqual(['old']);
+  });
+
+  it('matches exactly the accounts it says are included', () => {
+    const rule = filters({ accountTypes: ['INVESTMENT'], accountStatus: 'active' });
+    expect(shown(rule)).toEqual(['buy', 'fee']);
+    expect(scheduledAccountIds(schedules, offered(ALL))).toEqual(new Set(['c', 'o', 'q']));
+  });
+
+  it('reads a remembered brokerage half as the account on offer, once', () => {
+    expect(withOfferedAccounts(filters({ accountIds: ['b', 'c', 'gone'] }), offered(ALL)).accountIds).toEqual(['c', 'gone']);
+    const same = filters({ accountIds: ['c', 'q'] });
+    expect(withOfferedAccounts(same, offered(ALL))).toBe(same);
+  });
+});
+
+describe('scheduledCategoryIds', () => {
+  const categories = [
+    { id: 'home', name: 'Home', parentId: null },
+    { id: 'power', name: 'Power', parentId: 'home' },
+    { id: 'hobby', name: 'Hobby', parentId: null },
+  ] as Category[];
+
+  it('names what schedules use, split lines included, and what is above it', () => {
+    const used = scheduledCategoryIds(
+      [
+        makeTransaction({ id: 'plain', categoryId: 'power' }),
+        makeTransaction({ id: 'split', isSplit: true, splits: [{ categoryId: 'hobby' }] as never }),
+      ],
+      categories,
+    );
+    expect(['home', 'power', 'hobby'].every((id) => used.has(id))).toBe(true);
+    expect(used.has('uncategorized')).toBe(false);
+  });
+
+  it('names a kind of category only where a schedule is of it', () => {
+    const used = scheduledCategoryIds([makeTransaction({ id: 'none' })], categories);
+    expect([...used]).toEqual(['uncategorized']);
+  });
+});
+
+describe('a scheduled transfer', () => {
+  const transfer = makeTransaction({
+    id: 't',
+    accountId: 'chequing',
+    isTransfer: true,
+    transferAccountId: 'savings',
+  });
+  const accounts = ['chequing', 'savings', 'card'].map(
+    (id) => ({ id, name: id, accountType: 'CHEQUING', isClosed: false }) as Account,
+  );
+
+  it('is found under the account it goes into, as well as the one it comes from', () => {
+    for (const id of ['chequing', 'savings']) {
+      expect(filterSchedules([transfer], filters({ accountIds: [id] }), accounts)).toHaveLength(1);
+    }
+    expect(filterSchedules([transfer], filters({ accountIds: ['card'] }), accounts)).toEqual([]);
+  });
+
+  it('is a type of its own in a saved filter', () => {
+    expect(billsFiltersFromSaved({ type: 'transfers' }).type).toBe('transfers');
   });
 });

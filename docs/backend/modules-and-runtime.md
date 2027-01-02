@@ -132,7 +132,7 @@ meant to be loud.
 - **Swagger:** Enabled at `/api/docs` in non-production only
 - **DATE column parser:** `pg.types.setTypeParser(1082, val => val)` -- returns DATE columns as strings to prevent timezone-related date shifting
 - **Validation pipe:** Global with `whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`
-- **Security:** Helmet (CSP, HSTS, frame-deny), CORS (credentials, configurable origins)
+- **Security:** Helmet (CSP, HSTS, frame-deny), CORS (credentials, `PUBLIC_APP_URL` plus `CORS_ORIGIN`, each reduced to its origin by `buildAllowedOrigins`). An origin outside that list is refused with a 403 carrying `errorCode: "ORIGIN_NOT_ALLOWED"` (`backend/src/common/http/cors-policy.ts`), which the login, registration and forgot-password pages turn into a translated message naming the address and the setting: same-origin GETs carry no `Origin`, so a wrong `PUBLIC_APP_URL` shows up only when something is submitted
 - **Cookie parser:** Required for OIDC state/nonce and auth tokens
 - **Trust proxy:** Level 1 (Docker/nginx real client IP)
 - **Shutdown:** `installGracefulShutdown` (`src/common/http/graceful-shutdown.ts`) handles SIGTERM/SIGINT: it drains the HTTP server (in-flight requests finish, responses carry `Connection: close`, idle keep-alive sockets are closed, the rest are cut at `SHUTDOWN_DRAIN_TIMEOUT_MS`, held below the desktop supervisor's SIGKILL grace), then calls `app.close()`. Repeated signals join the running shutdown. Never `app.enableShutdownHooks()`, whose order tears modules down under requests still running
@@ -211,10 +211,11 @@ Four decisions are load-bearing:
 
 ## A saved filter is the client's, and only its ids are the server's
 
-`SavedFiltersModule` (`src/saved-filters/`) owns `saved_filters`: the filters a person has on, on one of the pages in `SAVED_FILTER_SURFACES`, under a name. `filters` is the page's own URL parameters. The server checks their shape and size (`@IsSavedFilterParams()`, 64 KB in all) and never their meaning, so a page adds a parameter without a change here.
+`SavedFiltersModule` (`src/saved-filters/`) owns `saved_filters`: the filters a person has on, on one of the surfaces in `SAVED_FILTER_SURFACES`, under a name. A surface is a page, or `accounts`: the account filters every account picker offers. `filters` is the page's own URL parameters; an account filter uses the Transactions page's. The server checks their shape and size (`@IsSavedFilterParams()`, 64 KB in all) and never their meaning, so a page adds a parameter without a change here.
 
 - **A parameter that names records ends in `Id` or `Ids`.** That is the one thing the server reads in the JSON (`isSavedFilterIdKey`, `src/saved-filters/saved-filter-ids.ts`). A payee merge, a restore and the support backup rewrite the ids behind such a key, and nothing finds an id stored behind any other. The one exception is `flowNode`, whose `account:<id>` a restore opens (`rewriteSavedFilterRow`). Every write stores those ids as a list and as PostgreSQL spells them (`savedFilterIdLists`), because a merge finds its candidates by the id's text; the page reads a list and a comma-joined value the same way.
 - **A saved filter never refuses a delete**, so an id in one may name nothing. It stays and matches nothing, because dropping it would show more than the reader asked for (INV-PAYEE-003).
+- **A read narrowed to accounts takes the id nobody has.** An account filter that matches nothing sends the nil UUID, since an empty list means every account, and a v4 check refuses it with a 400. A query DTO's account list is `@IsAccountFilterIds()` (`src/common/validators/is-account-filter-ids.validator.ts`); a controller that checks a list itself uses `UUID_REGEX` (`src/common/query-param-utils.ts`). `is-account-filter-ids.validator.spec.ts` scans for the others.
 - **The unique index decides whether a name is taken** (`uq_saved_filters_user_surface_name`, ignoring case); the service turns the violation into a 409. The limit of 100 per page is a soft check: two saves at once can both pass it.
 - **The routes are not `@AllowDelegate`** and not `@AllowPat`. A filter names accounts a delegate may not see; `saved-filters.controller.spec.ts` runs the real `AccountDelegateGuard` over every route.
 

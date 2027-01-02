@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Phí và thuế đầu tư",
         "scheduledInvestmentCharges": "Phí và thuế đầu tư theo lịch",
         "securitySplits": "Mục lịch sử tách cổ phiếu",
+        "termDeposits": "Điều khoản GIC và tiền gửi có kỳ hạn",
         "deletedTransactions": "Giao dịch đã xóa",
         "kmySyncFiles": "Tệp KMyMoney đã đồng bộ",
         "kmySyncEntities": "Liên kết đồng bộ KMyMoney",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Không có tài khoản ngân hàng nào được liên kết: không tài khoản nào có số khớp với tài khoản của bạn.",
       "matchFailed": "Không thể ghép các tài khoản ngân hàng",
-      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản mới liên kết được xác nhận. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
+      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản được xác nhận, bao gồm cả lịch sử còn lại. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
       "notifySuccess": "Thông báo sau lần đồng bộ hằng ngày",
       "notifySuccessOptions": {
         "always": "Sau mỗi lần đồng bộ",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Đã tạo và liên kết tài khoản",
       "createdLinkFailed": "Đã tạo tài khoản nhưng không thể liên kết",
-      "preview": "Xem trước",
+      "downloadedTransactions": "Giao dịch đã tải xuống",
       "firstSyncPreview": "Lần nhập đầu tiên được xác nhận từ bản xem trước các giao dịch.",
-      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp đang chờ bạn quyết định trong phần xem trước.}}"
+      "needsReview": "Cần xem xét: {count, number}",
+      "review": "Xem xét"
     },
     "link": {
       "title": "Liên kết với {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Mở bản xem trước của {accounts} và xác nhận lần nhập đầu tiên",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp đang chờ bạn quyết định trong phần xem trước}}",
+      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp cần xem xét}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Đã tải xuống từ SimpleFIN lúc {time}.",
         "reused": "Đang hiển thị dữ liệu đã tải xuống từ SimpleFIN lúc {time}; không tải xuống lại. Các giao dịch ngân hàng ghi nhận sau thời điểm đó không được liệt kê. Tải xuống lại sẽ dùng một trong các yêu cầu hằng ngày của SimpleFIN.",
+        "coversFrom": "Bản tải xuống này bắt đầu từ {date}. Các giao dịch đang chờ bạn quyết định mà không có trong đó được hiển thị như lần lưu gần nhất, và không có giao dịch nào khác trước ngày đó được liệt kê. Tải xuống lại để đọc chúng từ ngân hàng.",
         "again": "Tải xuống lại"
       },
       "historyBatch": "Lô lịch sử: từ {from} đến {to}.",
       "historyBatchRemaining": "Lô lịch sử: từ {from} đến {to}. Vẫn còn lịch sử. Sau khi nhập lô này, hãy mở bản xem trước của lô tiếp theo.",
+      "unsaved": {
+        "removalPending": "Lưu không bỏ các ngoại lệ đã đánh dấu để bỏ. Hãy hủy rồi dùng \"Bỏ khỏi ngoại lệ\", hoặc hủy bỏ thay đổi.",
+        "notReady": "Bản xem trước vẫn đang được đọc hoặc thay đổi, nên chưa thể lưu gì.",
+        "readFailed": "Không thể đọc lại bản xem trước, nên không thể lưu gì. Hãy hủy rồi thử lại, hoặc hủy bỏ thay đổi."
+      },
       "applyDecisions": "Áp dụng quyết định",
       "duplicates": {
+        "mergeAll": "Gộp tất cả giao dịch khớp chính xác",
+        "mergeAllDone": "{set, plural, =0 {Không chọn Gộp cho giao dịch có thể trùng lặp nào.} other {Đã chọn Gộp cho # giao dịch có thể trùng lặp. Không có gì được ghi cho đến khi bạn xác nhận.}}{blocked, plural, =0 {} other { # giao dịch không thể gộp: giao dịch tương ứng đã điều hoà.}}",
         "intro": "Các giao dịch này trông giống những giao dịch đã có trong tài khoản. Không có gì được ghi cho chúng cho đến khi bạn quyết định làm gì với từng giao dịch.",
         "summary": "Có thể trùng lặp: {later} để sau, {merge} đã gộp, {keep} đã giữ, {replace} đã thay thế, {import} đã nhập, {except} đã thêm vào ngoại lệ"
+      },
+      "review": {
+        "title": "Xem xét giao dịch của {account}",
+        "description": "Các giao dịch này đang chờ quyết định của bạn. Không có gì được ghi cho đến khi bạn xác nhận.",
+        "loadFailed": "Không thể đọc các giao dịch cần xem xét",
+        "planChanged": "Dữ liệu của ngân hàng đã thay đổi kể từ khi phần xem xét này được mở, nên chưa có gì được ghi. Dữ liệu đã được đọc lại: hãy kiểm tra và xác nhận lần nữa.",
+        "empty": "Không có giao dịch đang chờ nào trong dữ liệu đã đọc từ ngân hàng.",
+        "others": "{count, plural, other {# giao dịch mới khác không cần quyết định và được nhập khi bạn xác nhận.}}",
+        "notListed": "{count, plural, other {# giao dịch đang chờ không còn được ngân hàng liệt kê. Khi bạn xác nhận, chúng sẽ rời khỏi phần xem xét.}}",
+        "later": "{count, plural, other {# giao dịch đang chờ khác không có trong dữ liệu đã đọc ở đây. Chúng vẫn ở trong phần xem xét và được hiển thị sau khi các giao dịch ở đây đã được quyết định.}}"
+      },
+      "match": {
+        "find": "Tìm giao dịch khớp",
+        "findFor": "Tìm giao dịch khớp cho {payee}",
+        "title": "Tìm giao dịch khớp",
+        "description": "Chọn giao dịch trong tài khoản của bạn tương ứng với giao dịch ngân hàng này. Gộp giữ người nhận, danh mục và ghi chú của bạn, và lấy ngày, tham chiếu cùng trạng thái Đã xong từ ngân hàng; Giữ của tôi để nguyên giao dịch của bạn. Trong cả hai trường hợp, giao dịch của ngân hàng không được nhập. Các giao dịch đã khớp với một giao dịch ngân hàng không được liệt kê.",
+        "bankRow": "Giao dịch ngân hàng",
+        "search": "Tìm giao dịch vào bất kỳ ngày nào",
+        "listLabel": "Các giao dịch bạn có thể ghép",
+        "window": "Từ {from} đến {to}, số tiền gần nhất trước. Tìm kiếm để xem mọi ngày.",
+        "everyDate": "Mọi ngày, số tiền gần nhất trước.",
+        "empty": "Không có gì để ghép từ {from} đến {to}",
+        "emptyHelp": "Tìm kiếm để xem mọi ngày. Các giao dịch đã khớp với một giao dịch ngân hàng không được liệt kê.",
+        "emptySearch": "Không có giao dịch nào khớp với tìm kiếm này",
+        "loadFailed": "Không thể tải các giao dịch",
+        "tryAgain": "Thử lại",
+        "previousPage": "Trước",
+        "nextPage": "Tiếp",
+        "cancel": "Hủy",
+        "keep": "Giữ của tôi",
+        "merge": "Gộp",
+        "amountDiffers": "Số tiền của ngân hàng là {bank} và của bạn là {own}, chênh lệch {difference}. Số tiền của bạn được giữ nguyên.",
+        "movesLater": "Gộp chuyển giao dịch của bạn từ {from} sang {to}, muộn hơn {days, plural, other {# ngày}}.",
+        "movesEarlier": "Gộp chuyển giao dịch của bạn từ {from} sang {to}, sớm hơn {days, plural, other {# ngày}}.",
+        "dateStays": "Giao dịch của bạn là chuyển khoản hoặc được chia nhỏ, nên Gộp giữ nguyên ngày {from}. Ngày của ngân hàng là {to}.",
+        "onlyKeepReconciled": "Giao dịch của bạn đã được điều hoà nên không thể gộp, chỉ có thể giữ.",
+        "onlyKeepShared": "Giao dịch của bạn được ghi trong Chi phí chung nên không thể gộp ở đây, chỉ có thể giữ.",
+        "pickedHeading": "Bạn đã ghép nó với giao dịch này",
+        "findAnother": "Tìm giao dịch khớp khác",
+        "remove": "Bỏ ghép",
+        "stale": "Kết quả ghép này không còn đúng: giao dịch của bạn hoặc của ngân hàng đã thay đổi kể từ khi bạn chọn. Không có gì được ghi cho dòng này cho đến khi bạn tìm lại giao dịch khớp hoặc bỏ ghép.",
+        "taken": "Bạn đã ghép giao dịch này với một giao dịch ngân hàng khác. Giao dịch ngân hàng này vẫn có thể được nhập, thêm vào ngoại lệ hoặc ghép với một giao dịch khác.",
+        "summary": "Ghép thủ công: {merge} gộp, {keep} giữ, {again} cần ghép lại"
+      }
+    },
+    "downloads": {
+      "title": "Giao dịch đã tải xuống của {account}",
+      "description": "Nội dung của lần tải xuống gần nhất từ ngân hàng và điều gì đã xảy ra với từng giao dịch. Mở danh sách này không thay đổi gì và không gửi yêu cầu nào đến ngân hàng.",
+      "loading": "Đang tải lần tải xuống gần nhất...",
+      "loadFailed": "Không thể tải các giao dịch đã tải xuống",
+      "downloadedAt": "Đã tải xuống lúc {time}, cho các ngày từ {from} đến {to}.",
+      "pending": "{count, plural, other {# giao dịch vẫn đang chờ xử lý tại ngân hàng. Chúng được liệt kê khi ngân hàng ghi sổ.}}",
+      "noneBooked": "Không có giao dịch đã ghi sổ nào trong lần tải xuống này.",
+      "filterAll": "Tất cả",
+      "outcome": {
+        "imported": "Đã nhập",
+        "merged": "Đã gộp",
+        "kept": "Đã giữ giao dịch hiện có",
+        "replaced": "Đã thay giao dịch hiện có",
+        "in_monize": "Đã có trong Monize",
+        "excluded": "Ngoại lệ",
+        "waiting": "Đang chờ quyết định của bạn",
+        "not_imported": "Chưa nhập",
+        "refused": "Bị từ chối",
+        "before_cutoff": "Trước ngày bắt đầu"
+      },
+      "transactionDeleted": "Giao dịch tương ứng đã bị xóa trong Monize, ngay cả khi việc xóa được hoàn tác sau đó. Không lần đồng bộ nào nhập lại giao dịch này.",
+      "notImportedHint": "Lần đồng bộ tiếp theo sẽ nhập giao dịch này, hoặc hỏi bạn trước nếu nó giống một giao dịch đã có trong tài khoản.",
+      "notImportedFirstHint": "Bạn quyết định về giao dịch này trong bản xem trước của lần nhập đầu tiên.",
+      "removeException": "Bỏ khỏi ngoại lệ",
+      "removeExceptionOf": "Bỏ {payee} khỏi ngoại lệ",
+      "removed": "Đã bỏ khỏi ngoại lệ.",
+      "removedWaiting": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: mở Xem xét ở tài khoản.",
+      "removedWaitingInactive": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: gia hạn sự đồng ý, rồi mở Xem xét ở tài khoản.",
+      "removedWaitingFirst": "Đã bỏ khỏi ngoại lệ. Giao dịch này hiện chờ quyết định của bạn: xác nhận lần nhập đầu tiên, rồi mở Xem xét ở tài khoản.",
+      "empty": {
+        "none": "Chưa có lần tải xuống nào được lưu cho tài khoản này",
+        "unreadable": "Không thể đọc lần tải xuống gần nhất",
+        "noneHelp": "Chọn Đồng bộ ngay: những gì ngân hàng gửi sẽ được liệt kê ở đây. Danh sách không có các lần tải xuống trước khi Monize lưu danh sách này.",
+        "noneHelpInactive": "Gia hạn sự đồng ý, rồi chọn Đồng bộ ngay: những gì ngân hàng gửi sẽ được liệt kê ở đây.",
+        "unreadableHelp": "Dữ liệu này được lưu bằng một khóa mã hóa khác. Chọn Đồng bộ ngay để thay bằng một lần tải xuống mới.",
+        "unreadableHelpInactive": "Dữ liệu này được lưu bằng một khóa mã hóa khác. Gia hạn sự đồng ý, rồi chọn Đồng bộ ngay để thay bằng một lần tải xuống mới."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Tiếp tục đồng bộ",
       "lastKnownConnected": "SimpleFIN đã kết nối ở lần kiểm tra thành công gần nhất."
+    },
+    "decisions": {
+      "title": "Các quyết định do trợ lý đề xuất",
+      "description": "Những gì trợ lý AI đề xuất cho các giao dịch có thể trùng lặp và bạn đã phê duyệt, mới nhất trước. Hoàn tác trả lại ngày, tham chiếu và trạng thái cũ cho giao dịch của bạn, và giao dịch của ngân hàng lại chờ quyết định.",
+      "empty": "Chưa có gì. Trợ lý AI có thể đề xuất cách xử lý các giao dịch có thể trùng lặp; các đề xuất chờ trong hộp thư xem xét của AI cho đến khi bạn phê duyệt.",
+      "openInbox": "Mở hộp thư xem xét của AI",
+      "loading": "Đang tải các quyết định...",
+      "loadFailed": "Không thể tải các quyết định",
+      "retry": "Thử lại",
+      "noPayee": "Không có người nhận",
+      "bankRow": "{account}, ngày của ngân hàng {date}",
+      "by": "Phê duyệt {time}, do {assistant} đề xuất",
+      "byMonize": "Phê duyệt {time}, do trợ lý AI trong Monize đề xuất",
+      "byUnnamed": "Phê duyệt {time}, do một kết nối không tên đề xuất",
+      "changed": {
+        "date": "Ngày: {before} → {after}",
+        "reference": "Tham chiếu: {before} → {after}",
+        "status": "Trạng thái: {before} → {after}"
+      },
+      "noReference": "không có",
+      "undoneAt": "Đã hoàn tác {time}",
+      "transactionDeleted": "Giao dịch đã bị xóa",
+      "viewTransaction": "Xem giao dịch",
+      "undo": "Hoàn tác",
+      "undoNamed": "Hoàn tác quyết định về {payee}",
+      "undoDialog": {
+        "title": "Hoàn tác quyết định này?",
+        "merge": "Giao dịch của bạn lấy lại ngày, tham chiếu và trạng thái cũ, và giao dịch của ngân hàng lại chờ quyết định.",
+        "other": "Giao dịch của bạn không thay đổi. Giao dịch của ngân hàng lại chờ quyết định.",
+        "confirm": "Hoàn tác quyết định"
+      },
+      "undone": "Đã hoàn tác quyết định. Giao dịch của ngân hàng lại chờ quyết định.",
+      "undoneNotOffered": "Đã hoàn tác quyết định. Giao dịch của ngân hàng sẽ không được đưa ra lại: nó có ngày trước ngày bắt đầu, hoặc tài khoản ngân hàng của nó không còn được liên kết.",
+      "undoFailed": "Không thể hoàn tác quyết định"
+    },
+    "notificationLink": {
+      "reviewTitle": "Tài khoản cần xem xét tại {bank}",
+      "failedTitle": "Tài khoản đồng bộ thất bại tại {bank}",
+      "show": "Hiển thị",
+      "notFound": "Liên kết trỏ đến một tài khoản không được liên kết với ngân hàng nào ở đây.",
+      "nothingToReview": "Không còn gì để xem xét ở đó.",
+      "noFailure": "Hiện không có tài khoản nào của ngân hàng đó bị đồng bộ thất bại.",
+      "inactive": "Kết nối ngân hàng không hoạt động nên hiện không thể xem xét các giao dịch của nó."
     }
   },
   "documents": {

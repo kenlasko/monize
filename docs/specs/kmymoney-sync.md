@@ -457,6 +457,10 @@ Consequences, each named so the review can disagree:
   5.2.2). Stock accounts (type 15) map to securities, not accounts.
 - A category's mapping is by its KMyMoney account id, so a category moved under another parent in
   KMyMoney stays where it is in Monize.
+- A mapped security keeps its Monize currency even where KMyMoney's differs (imported before the
+  currency was part of the match, or changed in Monize since). New trades and prices are still written to
+  it with the file's figures, and the commit reports `kmySyncSecurityCurrencyDiffers` naming the security
+  and both currencies; a sync that adds neither reports nothing (INV-PRICE-001).
 - `writePayeeExtras` and `writeLoans` run only for payees and loan accounts this sync created.
 - A schedule (bill) is created only when new. A mapped bill's next due date is not advanced; the
   preview reports a mapped bill whose KMyMoney next due date is later than Monize's
@@ -594,6 +598,7 @@ after the commit).
 | A gated job without `wipeExistingData` or `importAlongside` fails with `kmySyncNeedsStartFresh`, `dataCommitted` false and no row written; with either option it writes | integration | |
 | A sync job leaves `content_sha256` null and a re-upload of its bytes syncs as a no-op; a re-upload of a first import's bytes is refused at start as today | integration | beside the INV-IMPORT-002 cases |
 | Straddling share transfer 5.6 | unit and integration | |
+| A mapped security in another currency: a new trade or a new price warns, a sync that adds neither does not, and the security is unchanged | unit and integration | |
 | Prices: a provider's close on a date is kept by a sync, overwritten by a first import | integration | |
 | RLS: the four tables return no other user's rows under enforcement | integration | `rls-enforcement.integration.spec.ts` buckets |
 | Backup round-trip keeps the keys and the keyless marker; the next sync writes nothing | integration | `backup-restore.integration.spec.ts` |

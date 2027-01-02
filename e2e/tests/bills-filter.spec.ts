@@ -48,6 +48,48 @@ test.describe('Bills & Deposits filtering', () => {
     await expect(row(bravo)).toHaveCount(0);
   });
 
+  test('an account type narrows the list, and is saved as an account filter for every picker', async ({
+    authedPage: page,
+    api,
+  }) => {
+    const chequing = await createAccount(api);
+    const card = await createAccount(api, { accountType: 'CREDIT_CARD' });
+    const rent = `Rent ${uniqueId()}`;
+    const phone = `Phone ${uniqueId()}`;
+    await seedSchedule(api, { accountId: chequing.id, name: rent });
+    await seedSchedule(api, { accountId: card.id, name: phone });
+
+    await page.goto('/bills');
+    const row = (name: string) => page.locator('tr', { hasText: name });
+    await expect(row(rent)).toBeVisible();
+
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    const panel = page.getByRole('region', { name: 'Filters' });
+    await panel.getByRole('button', { name: /^Accounts/ }).click();
+    await panel.getByRole('button', { name: /^Account type/ }).click();
+    await panel
+      .getByRole('group', { name: 'Account type' })
+      .getByRole('button', { name: 'Credit Card' })
+      .click();
+    await expect(row(rent)).toHaveCount(0);
+    await expect(row(phone)).toBeVisible();
+
+    // The one save button asks which: the page's filters, or the accounts for everywhere.
+    await panel.getByRole('button', { name: 'Save these filters' }).click();
+    await panel.getByRole('button', { name: 'Accounts only' }).click();
+    await panel.getByRole('textbox', { name: 'Name' }).fill('My cards');
+    await panel.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(panel.getByText('Saved as My cards')).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('list', { name: '1 filter applied' })).toContainText('Credit Card');
+    await expect(row(rent)).toHaveCount(0);
+
+    await page.goto('/reports/spending-by-category');
+    await page.getByRole('button', { name: 'Filter by account' }).click();
+    await expect(page.getByRole('button', { name: /^My cards/ })).toBeVisible();
+  });
+
   test('the panel and a typed filter narrow the list, and the filters outlive a reload', async ({
     authedPage: page,
     api,
@@ -86,5 +128,13 @@ test.describe('Bills & Deposits filtering', () => {
     await page.getByRole('button', { name: 'Remove the Payee filter' }).click();
     await expect(row(rent)).toBeVisible();
     await expect(row(pay)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(row(rent)).toHaveCount(0);
+
+    // A dead end names the filter to drop, with what it would bring back.
+    await page.getByRole('combobox', { name: 'Search', exact: true }).fill('nothing says this');
+    await expect(page.getByText('No bills or deposits match')).toBeVisible();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    await expect(row(power)).toBeVisible();
   });
 });

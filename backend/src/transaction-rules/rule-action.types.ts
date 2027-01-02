@@ -42,6 +42,7 @@ export const SETTLE_LOAN_INSTALLMENT = "settle_loan_installment";
 
 export interface AddTagsAction {
   readonly type: "add_tags";
+  readonly applyToSplits?: boolean;
   readonly tagIds: readonly string[];
 }
 
@@ -106,6 +107,7 @@ export interface ConvertToTransferAction {
    * legs. Ignored when `categoryId` names one.
    */
   readonly clearCategory: boolean;
+  readonly clearPayee?: boolean;
   /**
    * The category both legs take, of any type: a transfer accepts Income,
    * Expense and Transfer categories (INV-CATEGORY-001, INV-CATEGORY-002).
@@ -120,6 +122,7 @@ export const SPLIT_REST_AMOUNT = "rest";
 
 /** One part of a `split`: its amount and where it goes. */
 export interface SplitActionPart {
+  readonly tagIds?: readonly string[];
   /** `"{capture}"` naming a capture of the rule's `matches` patterns, or `"rest"`. */
   readonly amount: string;
   readonly categoryId?: string;

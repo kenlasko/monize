@@ -44,6 +44,10 @@ import {
 } from "./kmy-sync-fingerprint";
 import { KmySyncResolution, resolveKmySyncMode } from "./kmy-sync-mode";
 import {
+  mappedCurrencyWarnings,
+  readMappedSecurities,
+} from "./kmy-sync-securities";
+import {
   KmyMappedGroup,
   KmySyncUpdatePlan,
   kmyMappedGroups,
@@ -85,6 +89,8 @@ export interface KmySyncSession {
   readonly mapped: KmySyncMappedIds;
   /** Payee handle -> name, a mapped payee's as Monize has it. */
   readonly payeeNameByHandle: ReadonlyMap<number, string>;
+  /** Security handle -> symbol, a mapped security's as Monize has it. */
+  readonly securitySymbolByHandle: ReadonlyMap<number, string>;
   readonly mappedGroups: ReadonlyMap<string, KmyMappedGroup>;
   readonly classification: KmySyncClassification;
   /** The groups KMyMoney changed and Monize did not, paired (6.2). */
@@ -309,15 +315,30 @@ export async function prepareKmySync(
   const accountNameByKey = new Map(
     parsed.accounts.accounts.map((account) => [account.key, account.name]),
   );
+  const mappedSecurities = await readMappedSecurities(
+    manager,
+    userId,
+    mapped.securityIdByHandle,
+  );
+  const securitySymbolByHandle = new Map(
+    [...mappedSecurities].map(([handle, held]) => [handle, held.symbol]),
+  );
   const straddling = unpairStraddling(
     parsed.investments.transactions.filter((row) => writes(row.sourceId)),
     accountNameByKey,
     new Map(
       parsed.securities.securities.map((security) => [
         security.handle,
-        security.symbol,
+        securitySymbolByHandle.get(security.handle) ?? security.symbol,
       ]),
     ),
+  );
+
+  const currencyWarnings = await mappedCurrencyWarnings(
+    manager,
+    parsed,
+    mappedSecurities,
+    straddling.rows,
   );
 
   const view: MnyParsedFile = {
@@ -400,12 +421,13 @@ export async function prepareKmySync(
     view,
     mapped,
     payeeNameByHandle,
+    securitySymbolByHandle,
     mappedGroups,
     classification,
     plans: classification.outcomes.flatMap((outcome) =>
       outcome.kind === "updated" ? [outcome.plan] : [],
     ),
-    warnings: straddling.warnings,
+    warnings: [...straddling.warnings, ...currencyWarnings],
     storedKeys: new Set(stored.keys()),
   };
 }
@@ -623,6 +645,10 @@ export function mergeKmySecurities(
         idByHandle: new Map([
           ...written.idByHandle,
           ...session.mapped.securityIdByHandle,
+        ]),
+        storedSymbols: new Map([
+          ...(written.storedSymbols ?? []),
+          ...session.securitySymbolByHandle,
         ]),
       }
     : written;

@@ -9,6 +9,7 @@ import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
 import { useFormModal } from '@/hooks/useFormModal';
 import { investmentsApi } from '@/lib/investments';
 import { createLogger } from '@/lib/logger';
+import { NO_ACCOUNT_ID } from '@/lib/no-account';
 import type {
   EmployeeOptionGrantSummary,
   EmployeeOptionSummaryResponse,
@@ -125,7 +126,9 @@ export function EmployeeOptionsSection({
         title={t('grantForm.title')}
       >
         <EmployeeOptionGrantForm
-          defaultAccountId={accountIds?.length === 1 ? accountIds[0] : undefined}
+          defaultAccountId={
+            accountIds?.length === 1 && accountIds[0] !== NO_ACCOUNT_ID ? accountIds[0] : undefined
+          }
           onSuccess={afterWrite}
           onCancel={grantModal.close}
           onDirtyChange={grantModal.setFormDirty}

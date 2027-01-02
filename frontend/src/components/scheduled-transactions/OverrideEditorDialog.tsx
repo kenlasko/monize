@@ -30,6 +30,7 @@ import {
   SelectedLoanOccurrence,
 } from '@/types/scheduled-transaction';
 import { loanOccurrenceLines } from '@/lib/loan-occurrence';
+import { tradeTotalFromCash } from '@/lib/scheduled-trade-total';
 import { useLoanOccurrenceMissingText } from './useLoanOccurrenceMissingText';
 import { estimatedOccurrenceAmount, occurrenceFollowsEstimate } from '@/lib/scheduled-effective-amount';
 import { estimateSubjectOf, useAmountEstimateText } from './useAmountEstimateText';
@@ -55,6 +56,7 @@ import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { TRANSACTION_NOTE_MAX_LENGTH } from '@/lib/transaction-note';
+import type { PayrollOccurrenceLines } from '@/lib/payroll-deduction-lines';
 import { categoryPickerIcon } from '@/components/categories/CategoryPickerIcon';
 import {
   ScheduledChargeLinesSummary,
@@ -74,23 +76,27 @@ interface OverrideEditorDialogProps {
   // the post-reconciliation flow to prefill a liability payment with the
   // reconciled balance.
   prefillAmount?: number | null;
+  /** The day to open on instead of the payment's own (a What If plan's). */
+  prefillDate?: string | null;
   /**
    * For a loan bill, the occurrence as the server priced it at its own due
    * date (INV-LOAN-009): the dialog opens on its amount and its principal,
    * interest and extra principal lines, never the template's. An override
-   * with lines of its own keeps them; `prefillAmount` outranks it.
+   * with lines of its own keeps them; `prefillAmount` outranks its total.
    */
   loanOccurrence?: SelectedLoanOccurrence | null;
   /**
    * For a payroll bill with deduction rules, what each ruled category deducts
    * on this occurrence once the yearly room is spent (`projectPayrollOccurrence`),
-   * by category id: the dialog opens on those lines and their sum, never the
+   * by line id: the dialog opens on those lines and their sum, never the
    * template's. An override with lines or an amount of its own keeps them;
-   * `prefillAmount` outranks it.
+   * `prefillAmount` outranks their sum.
    */
-  payrollDeductions?: Record<string, number> | null;
+  payrollDeductions?: PayrollOccurrenceLines | null;
   onClose: () => void;
   onSave: () => void;
+  /** The occurrence's edit was removed, and nothing saved in its place. Without it, `onSave` is told. */
+  onDeleted?: () => void;
   /**
    * Create a category from text typed into any of this dialog's category
    * pickers -- the Category field and each split line's own -- resolving to the
@@ -112,10 +118,12 @@ export function OverrideEditorDialog({
   accounts,
   existingOverride,
   prefillAmount,
+  prefillDate,
   loanOccurrence,
   payrollDeductions,
   onClose,
   onSave,
+  onDeleted,
   onCreateCategory,
 }: OverrideEditorDialogProps) {
   const t = useTranslations('scheduledTransactions');
@@ -233,6 +241,7 @@ export function OverrideEditorDialog({
     scheduledTransaction,
     overrideDate,
     prefillAmount,
+    prefillDate,
     loanOccurrence,
     payrollDeductions,
     isInvestmentKind,
@@ -260,7 +269,9 @@ export function OverrideEditorDialog({
       }
     };
     if (isOpen) {
-      if (existingOverride) {
+      if (prefillDate) {
+        setSelectedDate(prefillDate);
+      } else if (existingOverride) {
         // Use the existing override's date (which may differ from the original calculated date)
         setSelectedDate(existingOverride.overrideDate);
       } else {
@@ -268,11 +279,17 @@ export function OverrideEditorDialog({
         setSelectedDate(overrideDate);
       }
 
+      // A total filled in, a transfer's as its size like any other. It stays the
+      // total below, and takes only the lines this occurrence has under it.
+      const filledIn =
+        prefillAmount == null
+          ? null
+          : toLoadedPlaces(scheduledTransaction.isTransfer ? Math.abs(prefillAmount) : prefillAmount);
       if (existingOverride) {
         // Use override values (absolute value for transfers - sign is applied on save)
         const rawAmt = toLoadedPlaces(existingOverride.amount ?? scheduledTransaction.amount);
         const amt = scheduledTransaction.isTransfer ? Math.abs(rawAmt) : rawAmt;
-        setAmount(prefillAmount != null ? toLoadedPlaces(prefillAmount) : amt);
+        setAmount(filledIn ?? amt);
         setCategoryId(existingOverride.categoryId ?? scheduledTransaction.categoryId ?? '');
         setDescription(existingOverride.description ?? scheduledTransaction.description ?? '');
         setIsSplit(existingOverride.isSplit ?? scheduledTransaction.isSplit);
@@ -296,7 +313,7 @@ export function OverrideEditorDialog({
         // Use base transaction values (absolute value for transfers - sign is applied on save)
         const rawAmt = toLoadedPlaces(scheduledTransaction.amount);
         const amt = scheduledTransaction.isTransfer ? Math.abs(rawAmt) : rawAmt;
-        setAmount(prefillAmount != null ? toLoadedPlaces(prefillAmount) : amt);
+        setAmount(filledIn ?? amt);
         setCategoryId(scheduledTransaction.categoryId ?? '');
         setDescription(scheduledTransaction.description ?? '');
         setIsSplit(scheduledTransaction.isSplit);
@@ -337,7 +354,7 @@ export function OverrideEditorDialog({
         setAmount(toLoadedPlaces(seed));
       }
       const overrideHasOwnLines = !!(existingOverride?.isSplit && existingOverride.splits);
-      if (loanOccurrence && !isInvestmentKind && prefillAmount == null && !overrideHasOwnLines) {
+      if (loanOccurrence && !isInvestmentKind && !overrideHasOwnLines) {
         const { occurrence, loanAccountId } = loanOccurrence;
         // Direction only: the projection's money is unsigned, and the bill
         // moves it the way the template does.
@@ -346,7 +363,9 @@ export function OverrideEditorDialog({
           scheduledTransaction.isSplit && scheduledTransaction.splits
             ? toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true })
             : null;
-        if (occurrence.amount === null) {
+        if (occurrence.amount === null && filledIn !== null) {
+          if (templateRows) setLoanSeedGap({ part: 'lines', missing: occurrence.missing });
+        } else if (occurrence.amount === null) {
           setAmount(0);
           setAmountUnknown(true);
           setLoanSeedGap({ part: 'amount', missing: occurrence.missing });
@@ -363,6 +382,7 @@ export function OverrideEditorDialog({
           }
           setAmount(toLoadedPlaces(parent));
           if (lines ?? templateRows) initSplits(lines ?? templateRows, parent, parent);
+          if (filledIn !== null) setAmount(filledIn);
         }
       }
 
@@ -372,23 +392,23 @@ export function OverrideEditorDialog({
       if (
         payrollDeductions &&
         !isInvestmentKind &&
-        prefillAmount == null &&
         !overrideHasOwnLines &&
         existingOverride?.amount == null &&
         scheduledTransaction.isSplit &&
         scheduledTransaction.splits
       ) {
-        const lines = toSplitRows(scheduledTransaction.splits, { holdInvestmentAmounts: true }).map((row) =>
-          row.categoryId && row.categoryId in payrollDeductions
-            ? { ...row, amount: -payrollDeductions[row.categoryId] }
-            : row,
-        );
+        const { splits } = scheduledTransaction;
+        const lines = toSplitRows(splits, { holdInvestmentAmounts: true }).map((row, index) => ({
+          ...row,
+          amount: payrollDeductions[splits[index].id] ?? row.amount,
+        }));
         const parent = sumMoney(
           lines.map((row) => Number(row.amount)),
           moneyDecimalsForCurrency(scheduledTransaction.currencyCode),
         );
         setAmount(toLoadedPlaces(parent));
         initSplits(lines, parent, parent);
+        if (filledIn !== null) setAmount(filledIn);
       }
 
       // Investment-mode prefill: existing override values fall back to the
@@ -435,6 +455,27 @@ export function OverrideEditorDialog({
         );
       } else {
         setInvestmentTotalValue('');
+      }
+      // A total filled in is the amount invested, as if typed: the shares
+      // follow from the price, and no fetched price rescales it.
+      const prefillTotal =
+        prefillAmount != null && isInvestmentKind ? tradeTotalFromCash(scheduledTransaction, prefillAmount) : null;
+      if (prefillTotal !== null) {
+        if (isInvestmentAmountOnly) setInvestmentTotalAmount(prefillTotal);
+        if (isInvestmentQuantityPrice) {
+          setInvestmentTotalValue(prefillTotal);
+          setUserEditedTotal(true);
+          if (typeof initialPrice === 'number' && initialPrice > 0) {
+            setInvestmentQuantity(
+              quantityFromTotal(
+                prefillTotal,
+                initialPrice,
+                baseInvestmentAction(scheduledTransaction.investmentAction as InvestmentAction) === 'SELL' ? -1 : 1,
+                Number(scheduledTransaction.investmentCommission ?? 0),
+              ),
+            );
+          }
+        }
       }
       setMarketPrice(null);
       setMarketPriceDate(null);
@@ -759,7 +800,7 @@ export function OverrideEditorDialog({
     try {
       await scheduledTransactionsApi.deleteOverride(scheduledTransaction.id, existingOverride.id);
       toast.success(t('overrideEditor.toasts.deleted'));
-      onSave();
+      (onDeleted ?? onSave)();
       onClose();
     } catch (error) {
       toast.error(getErrorMessage(error, t('overrideEditor.toasts.deleteFailed')));

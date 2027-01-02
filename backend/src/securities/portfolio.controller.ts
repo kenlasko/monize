@@ -17,6 +17,8 @@ import {
 import { AuthGuard } from "@nestjs/passport";
 import { PortfolioService } from "./portfolio.service";
 import { SectorWeightingService } from "./sector-weighting.service";
+import { AllocationBreakdownService } from "./allocation-breakdown.service";
+import { AllocationBreakdownQueryDto } from "./dto/allocation-breakdown-query.dto";
 import { IntradayValueQueryDto } from "./dto/intraday-value.dto";
 import {
   DailyMovementDetailQueryDto,
@@ -49,6 +51,7 @@ export class PortfolioController {
     private readonly sectorWeightingService: SectorWeightingService,
     private readonly delegationService: DelegationService,
     private readonly dailyMovementService: DailyMovementService,
+    private readonly allocationBreakdownService: AllocationBreakdownService,
   ) {}
 
   /**
@@ -454,6 +457,32 @@ export class PortfolioController {
       req.user.id,
       await this.scopeIds(req, aIds),
       sIds,
+    );
+  }
+
+  @Get("allocation-breakdown")
+  @AllowDelegate()
+  @DelegateRequiresSection("investments")
+  @ApiOperation({
+    summary: "Get what makes up each slice of the portfolio's allocation",
+    description:
+      "The current portfolio by security, asset class or country, with the securities and cash accounts in each slice and the portion of each that counts. Slices equal those of the matching chart; items sum to their slice. A named account includes its linked pair.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Allocation breakdown retrieved successfully",
+  })
+  @ApiResponse({ status: 400, description: "Invalid view or account id" })
+  @ApiResponse({ status: 401, description: "Unauthorized" })
+  async getAllocationBreakdown(
+    @Request() req,
+    @Query() query: AllocationBreakdownQueryDto,
+  ) {
+    const ids = this.parseUuidList(query.accountIds, "account");
+    return this.allocationBreakdownService.getBreakdown(
+      req.user.id,
+      query.by,
+      await this.scopeIds(req, ids),
     );
   }
 

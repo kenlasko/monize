@@ -732,6 +732,7 @@
       "ETF": "ETF",
       "MUTUAL_FUND": "投資信託",
       "BOND": "債券",
+      "GIC": "GIC / 定期預金",
       "CASH": "現金"
     },
     "viewType": "証券種別",

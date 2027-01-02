@@ -1,9 +1,9 @@
 {
   "header": {
-    "viewTransactions": "Ver Transações",
-    "reconcile": "Reconciliar",
+    "viewTransactions": "Ver transações",
+    "reconcile": "Conciliar",
     "edit": "Editar Conta",
-    "back": "Voltar às Contas",
+    "back": "Voltar às contas",
     "switchAccount": "Mudar para outra conta",
     "switchFavourites": "Favoritos",
     "switchOtherAccounts": "Outras contas",
@@ -11,7 +11,7 @@
     "switchNoMatches": "Nenhuma conta corresponde",
     "jointBadge": "Conjunta",
     "jointSharedBy": "Compartilhada por {owner}",
-    "jointSharedWith": "Compartilhada com {count, plural, one {# pessoa} other {# pessoas}}"
+    "jointSharedWith": "Compartilhada com {count, plural, one {# pessoa} other {# pessoas} =0 {# pessoas}}"
   },
   "loading": "Carregando detalhes da conta...",
   "error": {
@@ -19,15 +19,15 @@
   },
   "recurring": {
     "title": "Cobranças Recorrentes",
-    "subtitle": "Contas agendadas nesta conta, além de possíveis assinaturas encontradas em suas transações",
+    "subtitle": "Pagamentos agendados nesta conta e possíveis assinaturas identificadas nas transações.",
     "empty": "Nenhuma cobrança recorrente detectada nesta conta",
     "scheduledTitle": "Agendadas",
     "detectedTitle": "Possíveis cobranças recorrentes",
     "detectedSubtitle": "Encontradas no seu histórico de transações, mas ainda não agendadas",
     "nextDue": "Próximo vencimento em {date}",
-    "createBill": "Criar conta",
-    "createBillAria": "Criar uma conta agendada para {payee}",
-    "createTitle": "Nova Conta Agendada",
+    "createBill": "Criar pagamento agendado",
+    "createBillAria": "Criar pagamento agendado para {payee}",
+    "createTitle": "Novo pagamento agendado",
     "frequency": {
       "weekly": "Semanal",
       "biweekly": "A cada 2 semanas",
@@ -38,15 +38,15 @@
     }
   },
   "forecastUnavailable": {
-    "intro": "O saldo previsto não é exibido porque pelo menos um item agendado próximo ainda não pode ser valorado. Uma projeção leva cada dia para o seguinte, então um único valor desconhecido deixaria errados todos os dias posteriores.",
+    "intro": "O saldo projetado não é exibido porque ainda não é possível determinar o valor de pelo menos um agendamento próximo. Como a projeção usa o saldo de cada dia para calcular o seguinte, um valor desconhecido comprometeria todos os dias posteriores.",
     "requestFailed": "Não foi possível carregar o saldo previsto. Recarregue a página para tentar novamente.",
     "reasonUnavailable": "O motivo não foi informado. Verifique as taxas de câmbio de itens programados em moeda estrangeira.",
     "missingRatePair": "{name}: não há taxa de câmbio disponível de {from} para {to}, então o valor que esta ocorrência vai lançar é desconhecido.",
-    "missingRate": "{name}: a taxa de câmbio em que esta ocorrência é liquidada não está disponível, então o valor é desconhecido.",
-    "crossCurrencyTransfer": "{name}: uma transferência chegando de uma conta em {from} enquanto esta conta está em {to}. O valor que entra aqui é definido no momento do lançamento, então não pode ser projetado com antecedência.",
-    "unknownEstimate": "{name}: o valor estimado ainda não pode ser calculado, porque não há pagamentos a partir dos quais estimá-lo. Informe o valor desta ocorrência ou registre um pagamento.",
-    "unknownEstimatePair": "{name}: um pagamento usado pela estimativa está em {from} e não há taxa de câmbio de {from} para {to}, então o valor estimado é desconhecido.",
+    "missingRate": "{name}: não há taxa de câmbio disponível para a liquidação desta ocorrência, portanto o valor a lançar é desconhecido.",
+    "crossCurrencyTransfer": "{name}: transferência recebida de uma conta em {from}, enquanto esta conta está em {to}. O valor creditado é definido no lançamento, por isso não pode ser projetado antecipadamente.",
+    "unknownEstimate": "{name}: ainda não é possível estimar o valor porque não há histórico de pagamentos. Informe o valor desta ocorrência ou registre um pagamento.",
+    "unknownEstimatePair": "{name}: um pagamento usado na estimativa está em {from}. Como não há taxa de câmbio disponível de {from} para {to}, o valor estimado é desconhecido.",
     "howToFix": "Para corrigir uma taxa ausente: abra Moedas e atualize as taxas, ou verifique se o ativo e sua conta de liquidação estão nas moedas que você espera.",
-    "unknownLoanPrincipal": "{name}: ainda não se sabe que parte deste pagamento vai para {account}, então o saldo seguinte não pode ser projetado."
+    "unknownLoanPrincipal": "{name}: ainda não se sabe qual parte do pagamento corresponde à amortização em {account}, portanto não é possível projetar o saldo após o pagamento."
   }
 }

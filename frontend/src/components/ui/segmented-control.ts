@@ -33,13 +33,19 @@ export const SEGMENTED_GROUP_CLASS = 'inline-flex rounded-md bg-gray-100 dark:bg
 export const SEGMENT_BASE_CLASS =
   'px-3 py-1 text-sm font-medium rounded transition-colors motion-reduce:transition-none ui-seg-btn';
 
-/** The one segment that is pressed. */
+/**
+ * The one segment that is pressed. Its ground is barely lighter than the pill's,
+ * so an outline in its own text colour marks it, at the half strength that still
+ * reads as an edge in every colour theme; Windows' contrast themes drop both,
+ * and get the system's selection colours (as in `choice-button.ts`).
+ */
 export const SEGMENT_ACTIVE_CLASS =
-  'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm ui-seg-on';
+  'bg-white dark:bg-gray-600 text-gray-900 dark:text-gray-100 shadow-sm ring-1 ring-current/50 ' +
+  'forced-colors:forced-color-adjust-none forced-colors:bg-[Highlight]! forced-colors:text-[HighlightText]! ui-seg-on';
 
 /** Every segment that is not. */
 export const SEGMENT_INACTIVE_CLASS =
-  'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200';
+  'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100';
 
 /** The classes for one segment, given whether it is the pressed one. */
 export function segmentClass(isActive: boolean): string {

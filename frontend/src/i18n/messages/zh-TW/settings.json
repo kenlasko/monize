@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "投資費用與稅費",
         "scheduledInvestmentCharges": "排程的投資費用與稅費",
         "securitySplits": "股票分割歷史項目",
+        "termDeposits": "GIC 與定期存款條款",
         "deletedTransactions": "已刪除的交易",
         "kmySyncFiles": "已同步的 KMyMoney 檔案",
         "kmySyncEntities": "KMyMoney 同步對應",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}。{suggested}",
       "matchNone": "沒有關聯任何銀行帳戶：沒有帳號與您的科目相符。",
       "matchFailed": "無法比對銀行帳戶",
-      "syncAllNeedsPreview": "在每個新關聯科目的首次匯入獲得確認之前，無法使用「全部同步」。請在該科目上使用「立即同步」開啟預覽。",
+      "syncAllNeedsPreview": "在每個科目的首次匯入（包括剩餘的歷史記錄）獲得確認之前，無法使用「全部同步」。請在該科目上使用「立即同步」開啟預覽。",
       "notifySuccess": "每日同步後通知",
       "notifySuccessOptions": {
         "always": "每次同步後",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "科目已建立並關聯",
       "createdLinkFailed": "科目已建立，但無法關聯",
-      "preview": "預覽",
+      "downloadedTransactions": "已下載的交易",
       "firstSyncPreview": "首次匯入需透過交易預覽來確認。",
-      "heldDuplicates": "{count, plural, other {# 筆可能重複項目正在預覽中等待您決定。}}"
+      "needsReview": "待審核：{count, number}",
+      "review": "審核"
     },
     "link": {
       "title": "關聯到 {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "請開啟 {accounts} 的預覽並確認首次匯入",
       "withNeedsPreview": "{message}。{needsPreview}",
-      "heldDuplicates": "{count, plural, other {# 筆可能重複項目正在預覽中等待您決定}}",
+      "heldDuplicates": "{count, plural, other {# 筆可能重複項目待審核}}",
       "withHeldDuplicates": "{message}。{held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "已於 {time} 從 SimpleFIN 下載。",
         "reused": "顯示的是 {time} 從 SimpleFIN 下載的內容；未重新下載。此後銀行入帳的交易未列出。重新下載會使用 SimpleFIN 的一次每日請求。",
+        "coversFrom": "此次下載從 {date} 開始。等待您決定但未包含在其中的交易按上次儲存的內容顯示，該日期之前的其他交易未列出。重新下載即可從銀行讀取。",
         "again": "重新下載"
       },
       "historyBatch": "歷史批次：{from} 至 {to}。",
       "historyBatchRemaining": "歷史批次：{from} 至 {to}。 仍有更多歷史記錄。匯入此批次後，請預覽下一批次。",
+      "unsaved": {
+        "removalPending": "儲存不會移除勾選待移除的例外。請取消後使用「從例外中移除」，或捨棄變更。",
+        "notReady": "預覽仍在讀取或變更中，暫時無法儲存任何內容。",
+        "readFailed": "無法重新讀取預覽，因此無法儲存任何內容。請取消後重試，或捨棄變更。"
+      },
       "applyDecisions": "套用決定",
       "duplicates": {
+        "mergeAll": "合併所有完全相符項目",
+        "mergeAllDone": "{set, plural, =0 {沒有任何可能重複項目被設為合併。} other {已將 # 筆可能重複項目設為合併。在您確認之前不會寫入任何內容。}}{blocked, plural, =0 {} other {另有 # 筆無法合併：對應的交易已對帳。}}",
         "intro": "這些交易看起來與帳戶中已有的交易相似。在您決定如何處理每一筆之前，不會為它們寫入任何內容。",
         "summary": "可能重複：{later} 筆留待稍後，{merge} 筆已合併，{keep} 筆已保留，{replace} 筆已取代，{import} 筆已匯入，{except} 筆已加入例外"
+      },
+      "review": {
+        "title": "審核 {account} 的交易",
+        "description": "這些交易正在等待您的決定。在您確認之前不會寫入任何內容。",
+        "loadFailed": "無法讀取待審核的交易",
+        "planChanged": "自開啟此審核以來銀行的資料已變更，因此沒有寫入任何內容。資料已重新讀取：請檢查後再次確認。",
+        "empty": "從銀行讀取的內容中沒有任何等待決定的交易。",
+        "others": "{count, plural, other {另有 # 筆新交易無需決定，將在您確認時匯入。}}",
+        "notListed": "{count, plural, other {銀行已不再列出 # 筆等待決定的交易。確認後，這些交易將從審核中移除。}}",
+        "later": "{count, plural, other {另有 # 筆等待決定的交易不在此處讀取的內容中。它們會留在審核中，待此處的交易決定後再顯示。}}"
+      },
+      "match": {
+        "find": "尋找相符交易",
+        "findFor": "為 {payee} 尋找相符交易",
+        "title": "尋找相符交易",
+        "description": "選擇您帳戶中與這筆銀行交易對應的交易。「合併」保留您的收款人、類別與備註，並採用銀行的日期、參考號碼與「已結清」狀態；「保留我的」讓您的交易維持原樣。無論哪種方式，都不會匯入銀行的交易。已與銀行交易配對的交易不會列出。",
+        "bankRow": "銀行交易",
+        "search": "搜尋任何日期的交易",
+        "listLabel": "您可以配對的交易",
+        "window": "{from} 至 {to}，金額最接近的在前。搜尋可查看所有日期。",
+        "everyDate": "所有日期，金額最接近的在前。",
+        "empty": "{from} 至 {to} 沒有可配對的交易",
+        "emptyHelp": "搜尋可查看所有日期。已與銀行交易配對的交易不會列出。",
+        "emptySearch": "沒有符合此搜尋的交易",
+        "loadFailed": "無法載入交易",
+        "tryAgain": "重試",
+        "previousPage": "上一頁",
+        "nextPage": "下一頁",
+        "cancel": "取消",
+        "keep": "保留我的",
+        "merge": "合併",
+        "amountDiffers": "銀行的金額為 {bank}，您的金額為 {own}，相差 {difference}。您的金額維持不變。",
+        "movesLater": "合併會將您的交易從 {from} 移到 {to}，延後 {days, plural, other {# 天}}。",
+        "movesEarlier": "合併會將您的交易從 {from} 移到 {to}，提前 {days, plural, other {# 天}}。",
+        "dateStays": "您的交易是轉帳或分割交易，因此合併後日期仍為 {from}。銀行的日期為 {to}。",
+        "onlyKeepReconciled": "您的交易已對帳，因此不能合併，只能保留。",
+        "onlyKeepShared": "您的交易記錄在共同支出中，因此不能在此合併，只能保留。",
+        "pickedHeading": "您已將其與此交易配對",
+        "findAnother": "尋找其他相符交易",
+        "remove": "取消配對",
+        "stale": "此配對已失效：自您選擇後，您的交易或銀行的交易已變更。在您重新尋找相符交易或取消配對之前，不會為此列寫入任何內容。",
+        "taken": "您已將此交易與另一筆銀行交易配對。這筆銀行交易仍可匯入、加入例外或與其他交易配對。",
+        "summary": "手動配對：合併 {merge} 筆，保留 {keep} 筆，需重新配對 {again} 筆"
+      }
+    },
+    "downloads": {
+      "title": "{account} 的已下載交易",
+      "description": "上次從銀行下載的內容，以及每筆交易的處理結果。開啟此清單不會變更任何內容，也不會向銀行發出請求。",
+      "loading": "正在載入上次下載...",
+      "loadFailed": "無法載入已下載的交易",
+      "downloadedAt": "下載時間：{time}，日期範圍：{from} 至 {to}。",
+      "pending": "{count, plural, other {有 # 筆交易在銀行仍待處理。銀行入帳後會列在此處。}}",
+      "noneBooked": "此次下載中沒有已入帳的交易。",
+      "filterAll": "全部",
+      "outcome": {
+        "imported": "已匯入",
+        "merged": "已合併",
+        "kept": "已保留現有交易",
+        "replaced": "已取代現有交易",
+        "in_monize": "已在 Monize 中",
+        "excluded": "例外",
+        "waiting": "等待您的決定",
+        "not_imported": "尚未匯入",
+        "refused": "已拒絕",
+        "before_cutoff": "早於開始日期"
+      },
+      "transactionDeleted": "對應的交易已在 Monize 中刪除，即使後來復原了刪除也是如此。任何同步都不會再次匯入它。",
+      "notImportedHint": "下次同步會匯入它；如果它與科目中已有的交易相似，則會先詢問您。",
+      "notImportedFirstHint": "您可在首次匯入的預覽中對它作出決定。",
+      "removeException": "從例外中移除",
+      "removeExceptionOf": "將 {payee} 從例外中移除",
+      "removed": "已從例外中移除。",
+      "removedWaiting": "已從例外中移除。該交易現在等待您的決定：請在科目上開啟「審核」。",
+      "removedWaitingInactive": "已從例外中移除。該交易現在等待您的決定：請先續期授權，然後在科目上開啟「審核」。",
+      "removedWaitingFirst": "已從例外中移除。該交易現在等待您的決定：請先確認首次匯入，然後在科目上開啟「審核」。",
+      "empty": {
+        "none": "此科目尚未儲存任何下載",
+        "unreadable": "無法讀取上次下載",
+        "noneHelp": "選擇「立即同步」後，銀行傳送的內容將列在此處。Monize 開始儲存此清單之前的下載不包含在內。",
+        "noneHelpInactive": "請先續期授權，然後選擇「立即同步」，銀行傳送的內容將列在此處。",
+        "unreadableHelp": "它是用另一個加密金鑰儲存的。選擇「立即同步」以用新的下載取代它。",
+        "unreadableHelpInactive": "它是用另一個加密金鑰儲存的。請先續期授權，然後選擇「立即同步」以用新的下載取代它。"
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "恢復同步",
       "lastKnownConnected": "上次成功檢查時 SimpleFIN 已連線。"
+    },
+    "decisions": {
+      "title": "助理提議的決定",
+      "description": "AI 助理針對可能重複項目提議並經您核准的決定，最新的在前。復原會還原您的交易原本的日期、參考號碼與狀態，銀行交易將重新等待決定。",
+      "empty": "尚無內容。AI 助理可以提議如何處理可能重複項目；其提議會在 AI 審核收件匣中等待您核准。",
+      "openInbox": "開啟 AI 審核收件匣",
+      "loading": "正在載入決定...",
+      "loadFailed": "無法載入決定",
+      "retry": "重試",
+      "noPayee": "無收款人",
+      "bankRow": "{account}，銀行日期 {date}",
+      "by": "{time} 核准，由 {assistant} 提議",
+      "byMonize": "{time} 核准，由 Monize 中的 AI 助理提議",
+      "byUnnamed": "{time} 核准，由未命名的連線提議",
+      "changed": {
+        "date": "日期：{before} → {after}",
+        "reference": "參考號碼：{before} → {after}",
+        "status": "狀態：{before} → {after}"
+      },
+      "noReference": "無",
+      "undoneAt": "{time} 已復原",
+      "transactionDeleted": "該交易已被刪除",
+      "viewTransaction": "檢視交易",
+      "undo": "復原",
+      "undoNamed": "復原關於 {payee} 的決定",
+      "undoDialog": {
+        "title": "要復原此決定嗎？",
+        "merge": "您的交易將還原原本的日期、參考號碼與狀態，銀行交易將重新等待決定。",
+        "other": "您的交易不會改變。銀行交易將重新等待決定。",
+        "confirm": "復原決定"
+      },
+      "undone": "決定已復原。銀行交易正在重新等待決定。",
+      "undoneNotOffered": "決定已復原。該銀行交易不會再次顯示：它早於開始日期，或其銀行科目已不再關聯。",
+      "undoFailed": "無法復原該決定"
+    },
+    "notificationLink": {
+      "reviewTitle": "{bank} 中待審核的科目",
+      "failedTitle": "{bank} 中同步失敗的科目",
+      "show": "顯示",
+      "notFound": "此連結指向的科目在這裡未與任何銀行關聯。",
+      "nothingToReview": "那裡沒有需要審核的項目了。",
+      "noFailure": "該銀行目前沒有同步失敗的科目。",
+      "inactive": "銀行連線未啟用，因此目前無法審核其交易。"
     }
   },
   "documents": {

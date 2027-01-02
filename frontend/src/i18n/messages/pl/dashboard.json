@@ -732,6 +732,7 @@
       "ETF": "ETF-y",
       "MUTUAL_FUND": "Fundusze inwestycyjne",
       "BOND": "Obligacje",
+      "GIC": "GIC / Lokaty terminowe",
       "CASH": "Gotówka"
     },
     "viewType": "Typ papieru",

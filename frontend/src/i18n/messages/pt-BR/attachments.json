@@ -22,7 +22,7 @@
   "scan": {
     "button": "Digitalizar documento",
     "title": "Digitalizar documento",
-    "description": "Endireite e limpe a foto de um documento antes de anexá-la.",
+    "description": "Corrija o alinhamento e melhore a imagem de um documento antes de anexá-la.",
     "analysing": "Procurando um documento na foto…",
     "failed": "Não foi possível digitalizar o documento. Você ainda pode anexar a foto como está.",
     "viewEnhanced": "Melhorada",
@@ -37,9 +37,9 @@
     },
     "styleHints": {
       "colour": "Uniformiza a iluminação, aumenta o contraste e deixa o texto mais nítido.",
-      "grayscale": "A mesma limpeza sem a cor. Menor e livre do tom que o papel ganha sob luz artificial.",
-      "blackAndWhite": "Apenas tinta e papel. Ideal para texto impresso; vai achatar fotos e logotipos.",
-      "none": "Endireitado e recortado, no mais exatamente como foi fotografado. Use quando a melhoria estraga o assunto."
+      "grayscale": "O mesmo tratamento, sem cores. Arquivo menor e sem a tonalidade que a luz artificial dá ao papel.",
+      "blackAndWhite": "Apenas tinta e papel. Ideal para texto impresso; elimina os detalhes tonais de fotos e logotipos.",
+      "none": "Imagem alinhada e recortada, sem outras alterações. Use esta opção se o tratamento prejudicar o conteúdo da foto."
     },
     "adjustments": {
       "brightness": "Brilho ({value})",
@@ -55,11 +55,11 @@
     "keepOriginal": "Manter apenas o original",
     "retake": "Tirar de novo",
     "cancel": "Cancelar",
-    "originalTooLarge": "A foto original passa de {max}, então apenas a digitalização melhorada será anexada.",
+    "originalTooLarge": "A foto original excede {max}, por isso apenas a digitalização aprimorada será anexada.",
     "warnings": {
       "blurry": "A foto parece tremida. Tirá-la de novo dará uma digitalização mais nítida.",
       "edgesOutsideFrame": "O documento chega à borda da foto, então um lado pode ficar cortado. Tire a foto novamente deixando uma margem ao redor de toda a página, sem que nenhum lado encoste na borda.",
-      "lowResolution": "A digitalização ficou pequena, letras miúdas podem ser difíceis de ler."
+      "lowResolution": "A digitalização tem resolução baixa, o que pode dificultar a leitura de letras miúdas."
     },
     "corners": {
       "label": "Cantos do documento",
@@ -73,7 +73,7 @@
   "preview": {
     "loading": "Carregando a pré-visualização…",
     "failed": "Não foi possível carregar a pré-visualização. Você ainda pode baixar o arquivo.",
-    "storeUnavailable": "Este arquivo está em um armazenamento que este servidor não consegue acessar agora, então não pode ser visualizado nem baixado. Nada foi perdido: peça à administração para restaurar as configurações de armazenamento de anexos.",
+    "storeUnavailable": "Este arquivo está em um armazenamento que o servidor não consegue acessar no momento, por isso não pode ser visualizado nem baixado. Nada foi perdido: solicite ao administrador que restaure as configurações de armazenamento de anexos.",
     "unsupported": "Este tipo de arquivo não pode ser pré-visualizado. Você ainda pode baixá-lo.",
     "fit": "Ajustar à tela",
     "actualSize": "Tamanho real",
@@ -83,17 +83,17 @@
     "zoomLevel": "Nível de zoom",
     "versionLabel": "Versão",
     "zoomLabel": "Zoom",
-    "pageCount": "{count, plural, one {# página} other {# páginas}}",
+    "pageCount": "{count, plural, one {# página} other {# páginas} =0 {# páginas}}",
     "page": "Página {page} de {total}",
     "open": "Pré-visualizar {name}"
   },
   "fromEmail": "Do e-mail: {subject}",
   "account": {
     "title": "Documentos",
-    "empty": "Nenhum documento ainda",
+    "empty": "Ainda não há documentos",
     "tooMany": "Máximo de {max} documentos por conta",
     "pendingHint": "Os documentos serão enviados quando você salvar a conta.",
-    "uploadFailedAfterCreate": "Conta criada, mas {count, plural, one {não foi possível enviar este documento} other {não foi possível enviar estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os}} pela seção Documentos da conta."
+    "uploadFailedAfterCreate": "Conta criada, mas {count, plural, one {não foi possível enviar este documento} other {não foi possível enviar estes documentos} =0 {não foi possível enviar estes documentos}}: {names}. {count, plural, one {Adicione-o} other {Adicione-os} =0 {Adicione-os}} pela seção Documentos da conta."
   },
   "statement": {
     "title": "Arquivos do extrato",

@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "定期預金の条件は、種類が「GIC / 定期預金」の証券にのみ設定できます。",
+    "maturityNotAfterIssue": "満期日は発行日より後の日付にしてください。",
+    "paymentDayAtMaturity": "支払日は、期間中に利息が支払われる場合にのみ適用されます。支払日を消去するか、利息の支払い頻度を選択してください。",
+    "previousNotFound": "この定期預金の更新元が見つかりませんでした。",
+    "previousLoops": "定期預金を、それ自体またはそれより後の預金の更新として設定することはできません。"
+  },
   "params": {
     "mustBeCalendarDate": "\"{{ param }}\" の値は YYYY-MM-DD 形式の日付でなければなりません",
     "requiredCalendarDate": "\"{{ param }}\" の値は必須で、YYYY-MM-DD 形式の日付で指定してください",
@@ -720,6 +727,11 @@
     "transferNotMatched": "{{ date }} の「{{ from }}」から「{{ to }}」への振替 {{ amount }} はインポートされませんでした：同じ日にこれらの口座間ですでに記録されている振替のどれに当たるかを特定できませんでした。該当する振替の金額を修正するか、別の振替である場合は手動で入力してください。",
     "duplicatesChanged": "確認した後に重複の可能性が変わりました。何もインポートされていません。もう一度確認してください。",
     "duplicateDecisionRepeated": "ファイルの 1 行に対して、重複の可能性に関する判断は 1 つだけです。",
+    "scheduledPostRepeated": "ファイルの1行で支払えるスケジュール取引は1件だけです。",
+    "scheduledPostOutOfOrder": "スケジュール取引は各回を順番に記帳します。前の回も記帳するか、両方とも記帳しないでください。",
+    "scheduledPostLines": "分割行がスケジュール取引と一致しないか、合計が銀行の金額になりません。何もインポートされていません。",
+    "scheduledEarlierNotPosted": "このスケジュール取引の前の回を記帳できなかったため、この回も記帳されませんでした。",
+    "scheduledMatchesChanged": "確認した後にスケジュール取引が変わりました。何もインポートされていません。もう一度確認してください。",
     "duplicateActionNotAllowed": "照合済みの取引はマージも置き換えもできず、振替や分割取引は置き換えできません。何もインポートされていません。"
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "この回はすでに記帳されています。",
     "noOccurrencesLeft": "このスケジュールには、記帳またはスキップできる回が残っていません。",
     "changedConcurrently": "操作中にスケジュール取引が変更されました。再読み込みしてもう一度お試しください。",
+    "bankRowOverDeductionMaximum": "このスケジュール取引の控除が年間上限額に達しています。「請求・入金」から記帳してください。",
+    "whatIfSlotNotPending": "{{ date }} の回は、このスケジュールに残っている回ではありません",
+    "whatIfNeedsEditor": "「{{ name }}」の新しい金額は、専用の編集画面で入力する必要があります",
+    "whatIfNotYet": "「{{ name }}」のこの変更は、対象の回が次回になるまで保存できません",
+    "whatIfContradiction": "プランが同じ回を2度変更しているか、確認していないスケジュールを含んでいます",
+    "whatIfEmptyChange": "この変更には内容がありません",
     "fxPlainOnly": "別の通貨を使用できるのは通常のスケジュール取引のみで、分割、振替、投資では使用できません",
     "fxRateUnavailable": "{{ date }} の {{ from }} から {{ to }} への為替レートが利用できません。投稿するには金額を {{ to }} で入力してください。",
     "investmentActionRequired": "スケジュール投資取引には投資アクションが必要です",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "この証券はオプション {{ symbol }} の原資産のため、オプションにすることはできません。",
     "strikePriceOutOfRange": "権利行使価格は0より大きく、{{ max }}以下である必要があります。",
     "exercisedOptionTermsFixed": "行使または割当済みのオプションでは、株式取引がそのオプションから作成されているため、{{ field }}を変更できません。行使と割当を削除し、オプションを変更してから、もう一度記録してください。",
+    "gicNotQuoted": "定期預金には市場価格がないため、株価プロバイダーには問い合わせません。価格は取引から決まります。ご自身で入力することもできます。",
     "lookupQueryRequired": "検索するティッカーシンボルまたは証券名を入力してください。",
     "lookupNotFound": "「{{ query }}」に一致する証券が見つかりませんでした。シンボルまたは名前を確認するか、取引所を指定してください。",
     "lookupAmbiguous": "「{{ query }}」は複数の証券に一致します: {{ list }}。取引所を指定して再実行してください。",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "選択した取引は、銀行データの新しい行ではありません。何もインポートされませんでした。もう一度プレビューしてください。",
     "selectionOverlap": "1件の取引をインポートと除外リストへの追加の両方に指定することはできません。",
     "nothingToUpdate": "銀行接続を変更するには、autoSync, notifySuccess または tagOperationType を送信してください。",
+    "waitingRowNotFound": "判断待ちの銀行取引 (ID {{ id }}) はありません。",
+    "rowNotWaiting": "この銀行取引はもう判断待ちではありません。何も変更されていません。",
+    "rowPairChanged": "提案後に、あなたの取引または銀行の取引が変更されました。何も変更されていません。提案を却下し、銀行口座の確認画面で決めてください。",
+    "rowDecisionNotAllowed": "照合済みの取引はマージできません。そのまま残すか、銀行の取引を例外に追加してください。",
+    "rowAlreadyProposed": "この銀行取引の提案は、すでにAIレビュー受信箱で待機しています。",
+    "rowNoLongerPairs": "この銀行取引は、入力済みのどの取引とも似ていません。銀行口座の確認画面を開いて決めてください。",
+    "decisionNotFound": "ID {{ id }} の銀行同期の決定が見つかりません",
+    "decisionAccountClosed": "口座は閉鎖されています。先に再開してください。何も変更されていません。",
+    "decisionUndone": "この決定はすでに元に戻されています。",
+    "undoTransactionDeleted": "取引が削除されたため、このマージは元に戻せません。",
+    "undoTransactionReconciled": "その後に取引が照合されたため、このマージは元に戻せません。先に照合を解除してください。",
+    "undoTransactionChanged": "その後に取引の日付、参照番号、ステータス、口座のいずれかが変更されたか、分割または振替になりました。このマージは元に戻せません。",
+    "undoKeyReleased": "この決定はもう有効ではありません。その後、銀行の取引が再び表示されました。元に戻すものはありません。",
     "simplefinCredentialsMissing": "口座を同期する前に SimpleFIN に接続してください。",
     "simplefinAccessInvalid": "SimpleFIN が無効なアクセス URL を返しました。SimpleFIN Bridge で新しいセットアップトークンを生成してください。",
     "simplefinEncryptionRequired": "このサーバーでは SimpleFIN の認証情報を保存できません。管理者に ENCRYPTION_KEY の設定を依頼してください。",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "1 つの取引に指定できる判断は 1 つだけです: インポート、例外に追加、マージ、自分の取引を残す、自分の取引を置き換えるのいずれかです。",
     "duplicateNeedsPreview": "重複の可能性に関する判断には、それを表示したプレビューが必要です。何もインポートされていません。もう一度プレビューしてください。",
     "selectionNotDuplicate": "マージ、保持、置き換えに選んだ取引は、もう重複の可能性ではありません。何もインポートされていません。もう一度プレビューしてください。",
-    "duplicateActionNotAllowed": "照合済みの取引はマージも置き換えもできず、振替や分割取引は置き換えできません。何もインポートされていません。既存の取引を残すか、銀行の行を別にインポートしてください。"
+    "duplicateActionNotAllowed": "照合済みの取引はマージも置き換えもできず、振替や分割取引は置き換えできません。何もインポートされていません。既存の取引を残すか、銀行の行を別にインポートしてください。",
+    "exceptionNotInList": "開いた後に、前回のダウンロードの一覧が変わりました。何も削除されていません。一覧をもう一度確認してください。",
+    "transactionPickedTwice": "あなたの取引の 1 つが 2 つの銀行取引と対応付けられています。何もインポートされていません。どちらか 1 つとだけ対応付けてください。",
+    "handPickChanged": "選択した取引が、その後に変更、削除、または対応付けされました。何もインポートされていません。もう一度対応する取引を探してください。",
+    "handPickNotMergeable": "照合済みの取引、または共同支出で記帳された取引はマージできません。何もインポートされていません。代わりに自分の取引を残してください。"
   },
   "warranties": {
     "notFound": "ID {{ id }} の保証が見つかりません",

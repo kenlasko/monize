@@ -21,8 +21,10 @@
     "filterAll": "전체 ({count})",
     "filterBills": "청구서 ({count})",
     "filterDeposits": "입금 ({count})",
+    "filterTransfers": "이체 ({count})",
     "chipBills": "청구서",
-    "chipDeposits": "입금"
+    "chipDeposits": "입금",
+    "chipTransfers": "이체"
   },
   "form": {
     "titleNew": "새 예정 거래",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, other {청구서 및 입금 #건 보기}}",
-    "noMatch": "이 필터와 일치하는 청구서나 입금이 없습니다"
+    "noMatch": "이 필터와 일치하는 청구서나 입금이 없습니다",
+    "noMatchBody": "다시 보려면:",
+    "count": "{count, plural, other {청구서 및 입금 #건}}"
+  },
+  "whatIf": {
+    "title": "만약에?",
+    "description": "청구서와 입금을 바꿔 보고 예측이 어떻게 달라지는지 확인하세요. 적용하기 전에는 아무것도 저장되지 않습니다.",
+    "loanHint": "대출이나 주택담보대출을 추가로 상환할 생각이신가요? 계좌 페이지의 조기 상환 시뮬레이터에서 단축되는 기간과 절약되는 이자를 확인할 수 있습니다.",
+    "loanLinks": "내 대출 및 주택담보대출",
+    "changeCount": "{count, plural, one {변경 #건} other {변경 #건}}",
+    "empty": "기존 청구서나 입금을 변경하거나, 생각 중인 항목을 추가하세요. 위의 예측에 결과가 두 번째 선으로 표시됩니다.",
+    "delegate": "이 청구서의 소유자만 계획을 적용할 수 있습니다. 편집 권한이 있는 청구서는 아래 목록에서 계속 편집할 수 있습니다.",
+    "unknownAccount": "더 이상 없는 계좌",
+    "actions": {
+      "changeBill": "청구서 변경",
+      "addNew": "새 항목 추가",
+      "add": "계획에 추가",
+      "save": "변경사항 저장",
+      "edit": "편집",
+      "remove": "제거",
+      "clear": "계획 지우기",
+      "review": "검토 후 적용"
+    },
+    "scope": {
+      "one": "한 회차",
+      "several": "여러 회차",
+      "onwards": "이 회차부터"
+    },
+    "drop": {
+      "one": "이 회차 건너뛰기",
+      "several": "이 회차들 건너뛰기",
+      "onwards": "이 회차부터 중단"
+    },
+    "type": {
+      "bill": "청구서",
+      "deposit": "입금",
+      "transfer": "이체"
+    },
+    "fields": {
+      "bill": "청구서 또는 입금",
+      "billPlaceholder": "청구서 또는 입금 선택",
+      "payment": "회차",
+      "firstPayment": "시작 회차",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "적용 기간",
+      "unit": "단위(회차 또는 개월)",
+      "unitPayments": "회차",
+      "unitMonths": "개월",
+      "scope": "변경할 회차",
+      "direction": "입금 또는 출금",
+      "newAmount": "새 금액",
+      "amountVaries": "금액이 서로 다름",
+      "newDate": "새 날짜",
+      "newFirstDate": "첫 회차 날짜",
+      "days": "늦출 일수(앞당기려면 음수)",
+      "frequency": "빈도",
+      "type": "추가할 항목",
+      "name": "이름",
+      "amount": "금액",
+      "account": "계좌",
+      "fromAccount": "출금 계좌",
+      "toAccount": "입금 계좌",
+      "accountPlaceholder": "계좌 선택",
+      "date": "날짜",
+      "startDate": "첫 회차 날짜",
+      "payments": "횟수",
+      "paymentsPlaceholder": "종료 없음",
+      "category": "카테고리 (선택사항)",
+      "categoryPlaceholder": "카테고리 선택"
+    },
+    "entryProblem": {
+      "bill": "청구서 또는 입금을 선택하세요.",
+      "payment": "아직 남아 있는 회차를 선택하세요.",
+      "nothing": "아직 바뀐 내용이 없습니다. 금액, 날짜 또는 빈도를 변경하거나 확인란을 선택하세요.",
+      "count": "회차 수 또는 개월 수를 입력하세요.",
+      "tooMany": "변경 하나는 최대 120회차까지 포함합니다. 더 작은 수를 입력하세요.",
+      "days": "한 회차는 최대 366일까지 옮길 수 있습니다.",
+      "datePast": "오늘 또는 이후 날짜를 선택하세요.",
+      "dateOverlap": "이전 회차가 아직 남아 있습니다. 그중 마지막 회차 이후의 날짜를 선택하세요.",
+      "dateFar": "한 회차는 최대 366일까지 옮길 수 있습니다.",
+      "daysPast": "오늘 이전으로 옮겨지는 회차가 있습니다. 다른 일수를 입력하세요.",
+      "clash": "계획에 이미 이 항목의 변경이 있습니다: {when}. 해당 변경을 편집하세요.",
+      "full": "계획에는 변경을 최대 {max}건까지 담을 수 있습니다. 먼저 하나를 제거하세요.",
+      "name": "이름을 입력하세요.",
+      "account": "계좌를 선택하세요.",
+      "toAccount": "돈이 들어갈 계좌를 선택하세요.",
+      "sameAccount": "서로 다른 두 계좌를 선택하세요.",
+      "amount": "0보다 큰 금액을 입력하세요.",
+      "payments": "횟수를 1에서 999 사이로 입력하거나, 종료 없이 계속하려면 비워 두세요."
+    },
+    "list": {
+      "label": "이 계획의 변경",
+      "switch": "{name}, {when} 포함",
+      "edit": "{name}, {when} 편집",
+      "remove": "{name}, {when} 제거"
+    },
+    "remove": {
+      "title": "변경 제거",
+      "one": "이 변경을 계획에서 제거할까요? {name}, {when}. 실제 청구서와 입금은 그대로 유지됩니다.",
+      "all": "{count, plural, other {계획에서 변경 #건을 모두 제거할까요? 실제 청구서와 입금은 그대로 유지됩니다.}}"
+    },
+    "when": {
+      "one": "{date} 회차",
+      "several": "{count, plural, one {#회} other {#회}}, {from}부터 {to}까지",
+      "onwards": "{date}부터",
+      "once": "1회, {date}",
+      "repeating": "{frequency}, {date}부터",
+      "repeatingTimes": "{frequency}, {date}부터 {count, plural, one {#회} other {#회}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{was} 대신 {amount}",
+      "skipped": "건너뜀",
+      "stops": "중단",
+      "movedTo": "날짜 변경: {date}",
+      "daysLater": "{count, plural, one {#일 늦춤} other {#일 늦춤}}",
+      "daysEarlier": "{count, plural, one {#일 앞당김} other {#일 앞당김}}",
+      "firstDate": "첫 회차: {date}",
+      "frequency": "반복: {frequency}",
+      "newBill": "새 청구서 {amount}, 출금 계좌: {account}",
+      "newDeposit": "새 입금 {amount}, 입금 계좌: {account}",
+      "newTransfer": "새 이체 {amount}, {account} → {to}"
+    },
+    "chart": {
+      "scenario": "변경 후",
+      "baseline": "현재 일정",
+      "difference": "차액",
+      "onDate": "{date} 기준",
+      "before": "변경 전 {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "이 계획의 문제점",
+      "goodLabel": "이 계획으로 해결되는 점",
+      "worse": "<account></account> 계좌가 0 미만으로 더 내려가 {date}에 {before} 대신 {amount}까지 떨어집니다.",
+      "solved": "<account></account> 계좌가 더 이상 0 미만으로 내려가지 않습니다.",
+      "clear": "이렇게 변경하면 0 미만으로 내려가는 계좌가 없습니다."
+    },
+    "withheld": {
+      "baseline": "예측 자체를 표시할 수 없어 변경 내용을 비교할 대상이 없습니다. 이유는 위의 차트에 나와 있습니다.",
+      "loan": "이 차트에 있는 대출을 상환하는 청구서가 있습니다: {names}. 변경된 상환으로 대출 잔액이 얼마나 줄어드는지는 저장한 후에만 알 수 있습니다. 변경의 영향을 보려면 대신 상환금이 빠져나가는 계좌를 표시하세요.",
+      "missingRates": "변경 내용을 {displayCurrency}(으)로 표시할 수 없습니다. {currencies}의 환율이 없습니다. 환율을 추가하거나 단일 통화 계좌를 표시하세요.",
+      "crossCurrency": "변경 내용을 표시할 수 없습니다. 다른 통화의 계좌로 들어가는 항목이 있으며({names}), 그 계좌에 들어갈 금액은 게시될 때에야 정해집니다. 대신 돈이 나가는 계좌를 표시하세요.",
+      "unknownAmounts": "변경 내용을 표시할 수 없습니다. 이 계좌들에서 움직일 금액을 미리 알 수 없는 항목이 있습니다: {names}. 계획에서 금액을 입력하거나 다른 계좌를 표시하세요."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "이 청구서는 더 이상 존재하지 않습니다.",
+        "inactive": "이 청구서는 비활성 상태이므로 변경해도 효과가 없습니다.",
+        "accountClosed": "사용하는 계좌가 해지되어 변경해도 효과가 없습니다.",
+        "noPayments": "이 중 남아 있는 회차가 없습니다.",
+        "datedPayment": "새 날짜를 지정한 회차가 더 이상 남아 있지 않아 변경해도 효과가 없습니다. 편집해서 다른 회차를 선택하세요."
+      },
+      "someGone": "{count, plural, one {이 중 회차 #건은 더 이상 남아 있지 않아 제외되었습니다.} other {이 중 회차 #건은 더 이상 남아 있지 않아 제외되었습니다.}}",
+      "laterThanPeriod": "표시된 기간 이후에 시작됩니다. 확인하려면 더 긴 기간을 선택하세요.",
+      "noEffect": "표시된 계좌에는 영향을 주지 않습니다."
+    },
+    "apply": {
+      "title": "검토 후 적용",
+      "description": "선택한 변경이 실제 청구서와 입금에 한꺼번에 저장됩니다. 하나라도 저장할 수 없으면 아무것도 저장되지 않습니다. 거래는 게시되지 않습니다.",
+      "submit": "{count, plural, =0 {적용} one {변경 #건 적용} other {변경 #건 적용}}",
+      "done": "{count, plural, one {변경 #건을 적용했습니다} other {변경 #건을 적용했습니다}}",
+      "failed": "계획을 적용할 수 없습니다. 아무것도 변경되지 않았습니다.",
+      "unconfirmed": "서버에서 명확한 응답이 없어 계획이 저장되었는지 알 수 없습니다. 청구서를 다시 불러왔으니, 다시 적용하기 전에 확인하세요.",
+      "laterSkips": "{count, plural, one {회차 #건은 아직 다음 차례가 아니므로 금액이 0으로 유지되고 자동으로 게시되지 않으며, 만기일이 되면 건너뛰라는 안내가 표시됩니다.} other {회차 #건은 아직 다음 차례가 아니므로 금액이 0으로 유지되고 자동으로 게시되지 않으며, 만기일이 되면 건너뛰라는 안내가 표시됩니다.}}",
+      "heldEarlier": "{count, plural, other {이전 회차 #건은 현재 금액을 유지하며 편집한 회차로 저장됩니다.}}",
+      "keptEdits": "{count, plural, one {직접 편집한 회차 #건은 편집한 금액을 유지합니다.} other {직접 편집한 회차 #건은 편집한 금액을 유지합니다.}}",
+      "droppedEdits": "{count, plural, one {편집한 회차 #건은 더 이상 일정에 해당하지 않아 삭제됩니다.} other {편집한 회차 #건은 더 이상 일정에 해당하지 않아 삭제됩니다.}}",
+      "endsEstimate": "이 청구서는 더 이상 예상하지 않고 이 금액을 사용합니다.",
+      "needs": {
+        "bill": "이 금액은 청구서에서 직접 마무리해야 합니다. 금액이 입력된 상태로 열립니다.",
+        "payment": "이 금액은 해당 회차에서 직접 마무리해야 합니다. 금액이 입력된 상태로 열립니다. 한 회차씩 진행하세요."
+      },
+      "open": {
+        "bill": "청구서 열기",
+        "payment": "회차 열기"
+      },
+      "notYet": {
+        "laterPattern": "새 날짜나 빈도는 다음 회차부터만 저장할 수 있습니다. 이 회차가 다음 차례가 되면 다시 시도하세요.",
+        "laterAmount": "이 청구서의 새 금액은 다음 회차부터만 지정할 수 있습니다. 이 회차가 다음 차례가 되면 다시 시도하세요.",
+        "laterEstimate": "예상 금액인 청구서의 고정 금액은 다음 회차부터만 지정할 수 있습니다. 이 회차가 다음 차례가 되면 다시 시도하세요.",
+        "laterSkip": "대출이나 투자는 다음 회차만 건너뛸 수 있습니다. 이 회차가 다음 차례가 되면 다시 시도하세요.",
+        "datePast": "새 날짜가 지났습니다. 변경을 편집하여 오늘 또는 이후 날짜를 선택하세요.",
+        "needsOther": "이 회차는 이 계획의 다른 변경을 적용해야 일정에 생깁니다.",
+        "unknownRate": "{from}에서 {to}(으)로의 환율을 알 수 없어 새 금액을 합계로 채울 수 없습니다. 통화 페이지에서 환율을 추가하세요.",
+        "category": "카테고리가 더 이상 없거나 이 항목에 맞지 않습니다. 변경을 편집하여 다른 카테고리를 선택하세요."
+      }
+    }
   }
 }

@@ -1,4 +1,6 @@
 import type { EntityManager } from "typeorm";
+import { AccountType } from "../accounts/entities/account.entity";
+import { addDaysYMD } from "../common/date-utils";
 import type { DuplicateCandidate } from "../import-preview/possible-duplicates";
 import { TransactionStatus } from "../transactions/entities/transaction.entity";
 import {
@@ -7,6 +9,7 @@ import {
   loanCategoryNames,
   mergeFileRow,
   pairFileRows,
+  planFileDuplicates,
 } from "./import-duplicates";
 import type { HeldBankRow } from "./ofx-external-id";
 import type { QifTransaction } from "./qif-parser";
@@ -46,10 +49,13 @@ function existing(over: Partial<DuplicateCandidate> = {}): DuplicateCandidate {
     isTransfer: false,
     isSplit: false,
     transferAccountName: null,
+    transferAccountId: null,
     externalId: null,
     ...over,
   };
 }
+
+const NO_MAPPINGS = { accountMappings: [], categoryMappings: [] };
 
 describe("fileDuplicateIncoming", () => {
   it("names each compared row by its 0-based position in the file", () => {
@@ -127,7 +133,48 @@ describe("loanCategoryNames", () => {
   });
 });
 
+const CHEQUING = { id: "acc-1", accountType: AccountType.CHEQUING };
+
 describe("pairFileRows", () => {
+  /** What the candidate query answers for a register entry on `date`. */
+  const recorded = (id: string, date: string) => ({
+    id,
+    transaction_date: date,
+    amount: "-42.50000000",
+    status: "CLEARED",
+    is_transfer: false,
+    is_split: false,
+    external_id: null,
+  });
+  const week = (day: number) => addDaysYMD("2026-11-02", day);
+
+  it.each([
+    ["every entry is in the register", [0, 7, 14, 21], 4],
+    ["the newest is missing", [0, 7, 14], 3],
+  ])(
+    "pairs a weekly series one to one by the closest date when %s",
+    async (_label, entered, paired) => {
+      const query = jest
+        .fn()
+        .mockResolvedValue(
+          entered.map((day) => recorded(`week-${day}`, week(day))),
+        );
+      const pairs = await pairFileRows(
+        { query } as unknown as EntityManager,
+        "user-1",
+        CHEQUING,
+        // The file books each one two days after the register's date.
+        [0, 7, 14, 21].map((day) => fileRow({ date: week(day + 2) })),
+        new Map(),
+        NO_MAPPINGS,
+      );
+      expect([...pairs].sort(([a], [b]) => a - b)).toHaveLength(paired);
+      for (const [row, candidate] of pairs) {
+        expect(candidate.id).toBe(`week-${row * 7}`);
+      }
+    },
+  );
+
   it("does not pair another row with the transaction holding a skipped row's bank id", async () => {
     const candidate = {
       id: "tx-holder",
@@ -147,11 +194,186 @@ describe("pairFileRows", () => {
     const pairs = await pairFileRows(
       { query } as unknown as EntityManager,
       "user-1",
-      "acc-1",
+      CHEQUING,
       [fileRow({ fitId: "A" }), fileRow({ date: "2026-11-11" })],
       new Map([["ofx:A", { transactionDate: "2026-11-10", amount: -42.5 }]]),
+      NO_MAPPINGS,
     );
     expect(pairs.size).toBe(0);
+  });
+});
+
+describe("pairFileRows and the legs the file's own rows record", () => {
+  const leg = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    transaction_date: "2026-11-01",
+    amount: "-100.00000000",
+    status: "CLEARED",
+    is_transfer: true,
+    is_split: false,
+    transfer_account_id: "acc-savings",
+    external_id: null,
+    ...over,
+  });
+  const mappings = {
+    accountMappings: [
+      { originalName: "Savings", accountId: "acc-savings" },
+      { originalName: "New Card", createNew: "New Card" },
+    ],
+    categoryMappings: [
+      {
+        originalName: "Car Loan",
+        isLoanCategory: true,
+        loanAccountId: "acc-loan",
+      },
+    ],
+  };
+  const money = (over: Partial<QifTransaction> = {}) =>
+    fileRow({ date: "2026-11-01", amount: -100, ...over });
+  const transfer = (name = "Savings", over: Partial<QifTransaction> = {}) =>
+    money({ isTransfer: true, transferAccount: name, payee: "", ...over });
+  // An unrelated purchase of the same amount, a week later.
+  const purchase = money({ date: "2026-11-08", payee: "Hardware Store" });
+
+  async function paired(
+    rows: QifTransaction[],
+    candidates: ReturnType<typeof leg>[],
+    totals: unknown[] = [],
+    held = new Map<string, HeldBankRow>(),
+  ) {
+    const query = jest.fn(async (sql: string) =>
+      sql.includes("transaction_splits") ? totals : candidates,
+    );
+    const pairs = await pairFileRows(
+      { query } as unknown as EntityManager,
+      "user-1",
+      CHEQUING,
+      rows,
+      held,
+      mappings,
+    );
+    return [...pairs].map(([row, { id }]) => [row, id]);
+  }
+
+  it("leaves the leg to the transfer row that records it", async () => {
+    expect(await paired([transfer(), purchase], [leg("tx-leg")])).toEqual([]);
+  });
+
+  it("pairs with the leg when no row of the file records it", async () => {
+    expect(await paired([purchase], [leg("tx-leg")])).toEqual([[0, "tx-leg"]]);
+  });
+
+  it.each([
+    ["is dated another day", transfer("Savings", { date: "2026-11-02" })],
+    ["names an account still to be created", transfer("New Card")],
+    ["is void", transfer("Savings", { void: true })],
+  ])("pairs with the leg when the transfer row %s", async (_label, row) => {
+    expect(await paired([row, purchase], [leg("tx-leg")])).toEqual([
+      [1, "tx-leg"],
+    ]);
+  });
+
+  it("does not claim a leg going elsewhere than the row names", async () => {
+    const other = leg("tx-other", { transfer_account_id: "acc-other" });
+    expect(await paired([transfer(), purchase], [other])).toEqual([
+      [1, "tx-other"],
+    ]);
+  });
+
+  it("claims one leg per row", async () => {
+    const legs = [leg("tx-a"), leg("tx-b")];
+    expect(await paired([transfer(), purchase], legs)).toEqual([[1, "tx-b"]]);
+  });
+
+  it("lets a row naming an account claim before a row naming none", async () => {
+    const legs = [
+      leg("tx-a"),
+      leg("tx-b", { transfer_account_id: "acc-other" }),
+    ];
+    const rows = [transfer("Unmapped"), transfer(), purchase];
+    expect(await paired(rows, legs)).toEqual([]);
+  });
+
+  it("claims the leg of a loan payment row", async () => {
+    const loan = money({ category: "Car Loan", payee: "Lender" });
+    const legs = [leg("tx-leg", { transfer_account_id: "acc-loan" })];
+    expect(await paired([loan, purchase], legs)).toEqual([]);
+  });
+
+  it("leaves the leg of a transfer row skipped by its bank id to that row", async () => {
+    const held = new Map([
+      ["ofx:T", { transactionDate: "2026-11-01", amount: -100 }],
+    ]);
+    const legs = [leg("tx-leg", { external_id: "ofx:T" })];
+    const rows = [transfer("Savings", { fitId: "T" }), purchase];
+    expect(await paired(rows, legs, [], held)).toEqual([]);
+  });
+
+  describe("a row of the total of a split's lines", () => {
+    const part = (id: string, amount: string) => ({
+      id,
+      d: "2026-11-01",
+      amount,
+      parent_id: "split-1",
+      into: "acc-savings",
+    });
+    const parts = [
+      part("tx-leg", "-100.00000000"),
+      part("tx-rest", "-50.00000000"),
+    ];
+
+    it("claims every leg of the total", async () => {
+      const rows = [transfer("Savings", { amount: -150 }), purchase];
+      expect(await paired(rows, [leg("tx-leg")], parts)).toEqual([]);
+    });
+
+    it("claims none when the lines do not add up to the row", async () => {
+      const rows = [transfer("Savings", { amount: -151 }), purchase];
+      expect(await paired(rows, [leg("tx-leg")], parts)).toEqual([
+        [1, "tx-leg"],
+      ]);
+    });
+  });
+});
+
+describe("planFileDuplicates with rows a schedule took", () => {
+  // One row, and a transaction of its amount dated a week before it.
+  const manager = () =>
+    ({
+      query: jest.fn().mockResolvedValue([
+        {
+          id: "tx-1",
+          transaction_date: "2026-11-03",
+          amount: "-42.50000000",
+          status: "CLEARED",
+          is_transfer: false,
+          is_split: false,
+          external_id: null,
+        },
+      ]),
+    }) as unknown as EntityManager;
+  const plan = (takenBySchedule: Map<number, number>) =>
+    planFileDuplicates(
+      manager(),
+      "user-1",
+      CHEQUING,
+      [fileRow()],
+      new Map(),
+      [],
+      NO_MAPPINGS,
+      takenBySchedule,
+    );
+
+  it("is no pair when the occurrence is dated nearer than the transaction", async () => {
+    expect((await plan(new Map([[0, 0]]))).size).toBe(0);
+  });
+
+  it.each([
+    ["no schedule took it", new Map<number, number>()],
+    ["the transaction is as near as the occurrence", new Map([[0, 7]])],
+    ["a nearer transaction has appeared since", new Map([[0, 8]])],
+  ])("stays a pair when %s", async (_label, taken) => {
+    expect((await plan(taken)).get(0)?.existing.id).toBe("tx-1");
   });
 });
 

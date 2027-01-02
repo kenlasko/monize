@@ -19,6 +19,7 @@ export function QuickAddDialogPlaceholder() {
     <Modal
       isOpen
       maxWidth="2xl"
+      anchorTopOnPhone
       className="p-6"
       title={t('quickAdd.title')}
       description={t('quickAdd.description')}

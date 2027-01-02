@@ -87,6 +87,10 @@ interface ModalProps {
    *  ordinary z-50 backdrop sits *below* the tour overlay so in-form spotlight
    *  cutouts work. */
   elevated?: boolean;
+  /** Raise the backdrop above the menus and pickers (`z-[100]`), for a dialog
+   *  one of them opens (`ConfirmDialog`'s `overMenu`). Never for a dialog with
+   *  a picker of its own, whose list would open underneath it. */
+  overMenus?: boolean;
   /** Heading for the dialog. Supplying it draws the standard heading -- the
    *  New Transaction dialog's large bold title, with no rule under it and no
    *  close button beside it -- and wires `aria-labelledby`, so the dialog
@@ -99,6 +103,9 @@ interface ModalProps {
   /** Keep `title` as the dialog's accessible name but draw no heading, for a
    *  surface whose first line is its own control (the command palette's box). */
   titleHidden?: boolean;
+  /** The dialog's accessible name where the caller draws its own heading
+   *  instead of passing `title` (`ConfirmDialog`). */
+  label?: string;
   /** Optional explanation, drawn as an `InfoTooltip` beside the title rather
    *  than a paragraph every reader must read again on each open, and wired to
    *  `aria-describedby`. */
@@ -155,6 +162,13 @@ interface ModalProps {
    *  panel starts 4dvh down; a caller that scrolls its own content caps it at
    *  `96dvh - 1rem`. Centre variant only. */
   anchorTop?: boolean;
+  /** Sit at the top of a phone's screen, and stay the centred card everywhere
+   *  else. For a short dialog that opens with its text field focused: the
+   *  on-screen keyboard covers the lower half of a phone without changing the
+   *  layout viewport, so a centred card ends up partly behind it. Clears the
+   *  notch, and caps the panel so it still ends inside the viewport. Centre
+   *  variant only. */
+  anchorTopOnPhone?: boolean;
 }
 
 const maxWidthClasses = {
@@ -180,8 +194,10 @@ export function Modal({
   allowOverflow = false,
   variant = 'center',
   elevated = false,
+  overMenus = false,
   title,
   titleHidden = false,
+  label,
   description,
   descriptionLearnMore,
   footer,
@@ -190,6 +206,7 @@ export function Modal({
   fullScreenOnPhone = false,
   fixedHeight = false,
   anchorTop = false,
+  anchorTopOnPhone = false,
 }: ModalProps) {
   const generatedId = useId();
   const titleId = `${generatedId}-title`;
@@ -262,6 +279,16 @@ export function Modal({
     }
   }, [isOpen, pushHistory]);
 
+  // The popstate listener reads the close through this, so it is subscribed once
+  // per opening. The router renders inside the popstate event, and a listener
+  // removed and added again while the event is being dispatched is never called:
+  // with `attemptClose` as a dependency (a new `onClose` on each render), Back
+  // did nothing on a page that reads the URL.
+  const attemptCloseRef = useRef(attemptClose);
+  useEffect(() => {
+    attemptCloseRef.current = attemptClose;
+  }, [attemptClose]);
+
   // Listen for popstate (browser back button)
   useEffect(() => {
     if (!isOpen || !pushHistory || !historyPushedRef.current) return;
@@ -283,13 +310,13 @@ export function Modal({
         // Mark as consumed so other modal handlers in this tick skip it
         popstateConsumed = true;
         queueMicrotask(() => { popstateConsumed = false; });
-        attemptClose('popstate');
+        attemptCloseRef.current('popstate');
       }
     };
 
     window.addEventListener('popstate', handlePopstate);
     return () => window.removeEventListener('popstate', handlePopstate);
-  }, [isOpen, pushHistory, attemptClose]);
+  }, [isOpen, pushHistory]);
 
   // Strict Mode replays effects on mount. Only a real unmount removes history;
   // otherwise its queued back() can consume the next modal's history entry.
@@ -417,6 +444,7 @@ export function Modal({
 
   const isDrawer = variant === 'drawer-left';
   const fillPhone = fullScreenOnPhone && !isDrawer;
+  const anchorPhone = anchorTopOnPhone && !isDrawer;
   const fixed = fixedHeight !== false && !isDrawer;
   // `'viewport'` is the viewport less the backdrop's insets, which `anchorTop`
   // changes at the top.
@@ -430,14 +458,16 @@ export function Modal({
   // Backdrop alignment: drawer pins its panel to the left edge; the default
   // centers the card with padding.
   const backdropClassName = `fixed inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity duration-200 ease-out opacity-100 starting:opacity-0 motion-reduce:transition-none ${
-    elevated ? 'z-[65]' : 'z-50'
+    overMenus ? 'z-[110]' : elevated ? 'z-[65]' : 'z-50'
   } flex ${
     isDrawer
       ? 'justify-start'
       : anchorTop
         ? 'items-start justify-center p-4 pt-[4dvh]'
         : 'items-center justify-center p-4'
-  }${fillPhone ? ' max-sm:p-0' : ''}`;
+  }${fillPhone ? ' max-sm:p-0' : ''}${
+    anchorPhone ? ' max-sm:items-start max-sm:pt-[max(1rem,env(safe-area-inset-top))]' : ''
+  }`;
 
   // Panel shape. The drawer is a full-height left sheet that slides in from
   // off-screen via the CSS @starting-style (`starting:`) variant -- no extra
@@ -460,7 +490,11 @@ export function Modal({
         fixed
           ? `${fixedHeightClass} flex flex-col ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`
           : `max-h-[calc(100dvh-2rem)] ${overflowClass}`
-      } outline-none transition duration-200 ease-out opacity-100 scale-100 starting:opacity-0 starting:scale-95 motion-reduce:transition-none${fillPhone ? ' max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none' : ''} ${className}`;
+      } outline-none transition duration-200 ease-out opacity-100 scale-100 starting:opacity-0 starting:scale-95 motion-reduce:transition-none${fillPhone ? ' max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none' : ''}${
+        anchorPhone
+          ? ' max-sm:max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-top)))]'
+          : ''
+      } ${className}`;
 
   // The title and the button row follow the New Transaction dialog: a large
   // bold heading and a right-aligned row, separated from the body by space
@@ -486,6 +520,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : label}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={panelClassName}

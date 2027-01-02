@@ -13,6 +13,7 @@ import { InstitutionLogoData } from '@/components/institutions/InstitutionLogo';
 import { ActionIcon } from '@/components/ui/row-actions/ActionIcon';
 import {
   AccountIdentity,
+  type AccountIdentityProps,
   accountWidgetBalance,
   accountWidgetReconcileTargetId,
 } from '@/components/transactions/AccountIdentity';
@@ -25,6 +26,8 @@ interface AccountInfoBarProps {
   /** The accounts the caret beside the name may switch to. */
   switchableAccounts?: readonly Account[];
   onSwitchAccount?: (accountId: string) => void;
+  /** See `AccountIdentity`. */
+  switcherPanel?: AccountIdentityProps['switcherPanel'];
   /** Lands on the account's name (see `AccountIdentity`). */
   nameRef?: Ref<HTMLHeadingElement>;
   /** Open the shared account edit modal for this account (desktop only). */
@@ -58,6 +61,7 @@ export function AccountInfoBar({
   institution,
   switchableAccounts,
   onSwitchAccount,
+  switcherPanel,
   nameRef,
   onEdit,
   onExpand,
@@ -82,6 +86,7 @@ export function AccountInfoBar({
         institution={institution}
         switchableAccounts={switchableAccounts}
         onSwitchAccount={onSwitchAccount}
+        switcherPanel={switcherPanel}
         nameRef={nameRef}
         size="compact"
       />

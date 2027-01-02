@@ -6,7 +6,7 @@
   "notification": {
     "payments": {
       "title": "Lembrete de pagamento",
-      "body": "Uma conta ou um pagamento agendado precisa da sua atenção. Abra o Monize para ver os detalhes."
+      "body": "Um pagamento ou uma transação agendada precisa da sua atenção. Abra o Monize para ver os detalhes."
     },
     "budgets": {
       "title": "Alerta de orçamento",
@@ -21,8 +21,8 @@
       "body": "O saldo de uma conta ultrapassou um limite que você definiu. Abra o Monize para ver os detalhes."
     },
     "investments": {
-      "title": "Movimento de investimentos",
-      "body": "Seus investimentos se movimentaram hoje. Abra o Monize para ver os detalhes."
+      "title": "Variação dos investimentos",
+      "body": "O valor de seus investimentos variou hoje. Abra o Monize para ver os detalhes."
     },
     "strategies": {
       "title": "Sinal de estratégia",
@@ -37,16 +37,16 @@
       "body": "Sua sincronização bancária tem novidades. Abra o Monize para ver os detalhes."
     },
     "email_receipts": {
-      "title": "Recibos de e-mail precisam de atenção",
+      "title": "Recibos por e-mail precisam de atenção",
       "body": "Alguns e-mails na sua caixa de entrada de recibos precisam de um perfil ou uma correção. Abra o Monize para obter os detalhes."
     },
     "bonds": {
-      "title": "Aviso de obrigações",
-      "body": "Uma das suas obrigações tem novidades. Abra o Monize para ver os detalhes."
+      "title": "Aviso sobre títulos",
+      "body": "Há novidades sobre um de seus títulos. Abra o Monize para ver os detalhes."
     },
     "ai_review": {
-      "title": "Propostas de revisão de IA",
-      "body": "Algumas propostas de revisão de IA aguardam sua decisão. Abra o Monize para ver os detalhes."
+      "title": "Propostas de revisão por IA",
+      "body": "Algumas propostas de revisão por IA aguardam sua decisão. Abra o Monize para ver os detalhes."
     },
     "warranties": {
       "title": "Lembrete de garantia",
@@ -54,7 +54,7 @@
     },
     "security": {
       "title": "Aviso de segurança",
-      "body": "Algo mudou em quem pode acessar sua conta do Monize. Abra o Monize para ver os detalhes."
+      "body": "Houve uma alteração nas permissões de acesso à sua conta do Monize. Abra o Monize para ver os detalhes."
     },
     "shared_expenses": {
       "title": "Despesas compartilhadas",
@@ -62,6 +62,6 @@
     }
   },
   "actions": {
-    "stopReminder": "Parar lembretes"
+    "stopReminder": "Cancelar lembretes"
   }
 }

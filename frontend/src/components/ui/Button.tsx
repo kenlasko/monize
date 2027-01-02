@@ -18,9 +18,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const baseStyles =
   'ui-btn inline-flex items-center justify-center font-medium rounded-(--ui-radius-control) transition-[color,background-color,border-color,box-shadow,scale] duration-150 not-disabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:not-disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed dark:focus-visible:ring-offset-gray-900';
 
+// Primary is one blue in both modes: white on `blue-500`, a step lighter for a
+// dark page, is under 4.5:1 in most colour themes (`theme-contrast.test.ts`).
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 focus-visible:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-600 dark:active:bg-blue-700',
+    'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800 focus-visible:ring-blue-500',
   secondary:
     'bg-gray-600 text-white hover:bg-gray-700 active:bg-gray-800 focus-visible:ring-gray-500 dark:bg-gray-500 dark:hover:bg-gray-600 dark:active:bg-gray-700',
   outline:

@@ -35,6 +35,13 @@ export const SECURITY_TYPES = [
 
 export type SecurityType = (typeof SECURITY_TYPES)[number];
 
+/** A GIC or other term deposit held as a security: it carries contract terms. */
+export function isGicSecurityType(
+  securityType: string | null | undefined,
+): boolean {
+  return securityType === "GIC";
+}
+
 /**
  * Canonical country names for manual ETF/fund country allocations.
  *

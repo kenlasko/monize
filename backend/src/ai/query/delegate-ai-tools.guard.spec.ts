@@ -41,6 +41,7 @@ describe("delegate AI tool classification", () => {
     for (const name of [
       "email_receipt_parsers",
       "ai_review_requests",
+      "bank_sync_matches",
       "fetch_bond_series",
       "list_transaction_rules",
       "manage_transaction_rules",

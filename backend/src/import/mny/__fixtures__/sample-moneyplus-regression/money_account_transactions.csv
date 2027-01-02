@@ -112,6 +112,33 @@ Num,Date,Payee,C,Account,Memo,Category,Amount
 ,2024-08-21,,,TESTE Invest USD 1 (Cash),"Buy : TST_MERGER_NEW_USD 27 @ US$12,03",Buy Investment/CD : TESTE Invest USD 1,-327.4600
 ,2024-08-23,,,TESTE Invest USD 1 (Cash),"Buy : TST_SPIN_PARENT_USD 25 @ US$10,03",Buy Investment/CD : TESTE Invest USD 1,-252.6000
 ,2024-08-24,,,TESTE Invest USD 1 (Cash),"Buy : TST_SPIN_CHILD_USD 33 @ US$11,02",Buy Investment/CD : TESTE Invest USD 1,-366.1600
+,2025-01-10,,,TESTE Banco BRL 1,V2-FX01,Transfer To : TESTE Banco USD 1,-1251.0000
+,2025-01-10,,,TESTE Banco USD 1,V2-FX01,Transfer From : TESTE Banco BRL 1,250.2000
+,2025-01-11,TESTE V2 FX02,,TESTE Banco USD 1,V2-FX02,Transfer To : TESTE Banco BRL 1,-231.4000
+,2025-01-11,TESTE V2 FX02,,TESTE Banco BRL 1,V2-FX02,Transfer From : TESTE Banco USD 1,1226.4200
+,2025-01-12,,,TESTE Banco BRL 1,V2-FX03,Transfer To : TESTE Invest USD 1 (Cash),-1320.0000
+,2025-01-12,,,TESTE Invest USD 1 (Cash),V2-FX03,Transfer From : TESTE Banco BRL 1,240.0000
+,2025-01-13,,,TESTE Banco USD 1,V2-FX04,Transfer To : TESTE Invest BRL 1 (Cash),-220.0000
+,2025-01-13,,,TESTE Invest BRL 1 (Cash),V2-FX04,Transfer From : TESTE Banco USD 1,1188.0000
+,2025-01-14,,,TESTE Invest BRL 1 (Cash),V2-FX05,Transfer To : TESTE Invest USD 2 (Cash),-1092.0000
+,2025-01-14,,,TESTE Invest USD 2 (Cash),V2-FX05,Transfer From : TESTE Invest BRL 1 (Cash),210.0000
+,2025-01-15,TESTE V2 FX06,,TESTE Invest USD 1 (Cash),V2-FX06,Transfer To : TESTE Invest BRL 2 (Cash),-205.0000
+,2025-01-15,TESTE V2 FX06,,TESTE Invest BRL 2 (Cash),V2-FX06,Transfer From : TESTE Invest USD 1 (Cash),1086.5000
+,2025-02-01,,,TESTE Banco BRL 1,"Buy : TST_V2_LK_BRL 21,01 @ R$10,00",Buy Investment/CD : TESTE Invest BRL Cashless,-210.1000
+,2025-02-01,,,TESTE Banco USD 1,"Buy : TST_V2_LK_USD 22,01 @ US$11,00",Buy Investment/CD : TESTE Invest USD Cashless,-242.1100
+,2025-02-02,,,TESTE Banco BRL 2,"Sell : TST_V2_LK_BRL 8,02 @ R$12,00",Transfer From : TESTE Invest BRL Cashless,96.2400
+,2025-02-02,,,TESTE Banco USD 2,"Sell : TST_V2_LK_USD 9,02 @ US$13,00",Transfer From : TESTE Invest USD Cashless,117.2600
+,2025-02-03,,,TESTE Banco BRL 1,Dividend : TST_V2_LK_BRL,Transfer From : TESTE Invest BRL Cashless,113.0300
+,2025-02-03,,,TESTE Banco USD 1,Dividend : TST_V2_LK_USD,Transfer From : TESTE Invest USD Cashless,113.1300
+,2025-02-04,,,TESTE Banco USD 1,Other Expense : TST_ACAO_USD,Transfer To : TESTE Invest USD 1,-114.0400
+,2025-02-05,TESTE V2 LK05,,TESTE Banco BRL 1,V2-LK05,Split/Multiple Categories,-225.0500
+,2025-02-27,,,TESTE Invest USD 1 (Cash),Buy : TST_V2_BOND_REDEEM_USD,Buy Investment/CD : TESTE Invest USD 1,-300.2000
+,2025-02-27,,,TESTE Banco USD 1,Buy : TST_V2_CD_RENEW_USD,Buy Investment/CD : TESTE Invest USD 1,-505.0500
+,2025-02-27,,,TESTE Invest USD 1 (Cash),Buy : TST_V2_CD_RENEW_USD #2,Buy Investment/CD : TESTE Invest USD 1,-503.9800
+,2025-03-01,,,TESTE Banco USD 1,,Redeem CD,111.4300
+,2025-03-02,,,TESTE Banco USD 1,,Redeem CD,193.0100
+,2025-03-05,,,TESTE Invest USD 2 (Cash),,Redeem CD,504.8700
+,2025-03-05,,,TESTE Invest USD 2 (Cash),Buy : TST_V2_CD_RENEW_USD #3,Buy Investment/CD : TESTE Invest USD 1,-504.8700
 
-Grand Total,798808.6100,798808.6100,798808.6100,798808.6100,798808.6100,798808.6100,798808.6100
+Grand Total,802957.0900,802957.0900,802957.0900,802957.0900,802957.0900,802957.0900,802957.0900
  

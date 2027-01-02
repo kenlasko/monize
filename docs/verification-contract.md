@@ -82,10 +82,13 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-IMPORT-007 an import never invents a tax meaning | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-IMPORT-008 import verified against the file's own figures | **required** | required | supporting | -- | -- | -- | -- | -- |
 | INV-IMPORT-009 OFX statement goes only where confirmed | required | -- | required | **required** | -- | -- | -- | -- |
+| INV-IMPORT-010 imported row pays an occurrence only as confirmed | required | -- | **required** | supporting | -- | -- | -- | -- |
 | INV-BANKSYNC-001 imported at most once | supporting | -- | **required** | required | supporting | -- | -- | -- |
 | INV-BANKSYNC-002 key never leaves the server | **required** | supporting | -- | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-003 account currency or nothing | **required** | -- | required | -- | -- | -- | -- | -- |
-| INV-BANKSYNC-004 no import before the preview | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BANKSYNC-004 no daily or sync-all import of a blocked account | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BANKSYNC-005 an undecided row is not imported | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BANKSYNC-006 an assistant never decides a bank row | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-API-001 an externalId makes at most one row | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-BALANCE-001 balance equals ledger | supporting | -- | required | **required** | optional | required | -- | required |
 | INV-HOLDING-001 holding replay | supporting | -- | required | **required** | optional | required | -- | optional |
@@ -176,10 +179,16 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BONDNOTIFY-003 a bond notification carries the engine's figures | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BONDNOTIFY-004 an unknown bond amount is null and said so | **required** | -- | -- | -- | -- | -- | -- | -- |
 | INV-BONDNOTIFY-005 the bond notification producer names no country | -- | -- | **required** | -- | -- | -- | -- | -- |
+| INV-GIC-001 one term per GIC, of the same person, unknown as null | **required** | -- | **required** | -- | -- | -- | -- | -- |
+| INV-GIC-003 no quote provider prices a GIC | **required** | **required** | required | -- | -- | -- | -- | -- |
+| INV-GIC-007 a renewal link never loops | -- | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-OCCURRENCE-001 one effect | supporting | -- | required | required | **required** | required | -- | required |
 | INV-OCCURRENCE-002 override price | required | -- | -- | -- | -- | -- | -- | required |
 | INV-OCCURRENCE-003 one effective occurrence | **required** | **required** | -- | -- | -- | -- | optional | optional |
 | INV-OCCURRENCE-004 an estimated occurrence is its month's estimate | **required** | -- | -- | -- | -- | -- | -- | optional |
+| INV-WHATIF-001 a scenario is the same forecast of changed schedules | **required** | -- | -- | -- | -- | -- | -- | -- |
+| INV-WHATIF-002 a plan is only a plan | **required** | -- | -- | -- | -- | -- | -- | -- |
+| INV-WHATIF-003 a plan is stored whole, against what was reviewed | supporting | -- | **required** | required | -- | -- | -- | -- |
 | INV-CLAIM-001 single-use claim | supporting | -- | required | **required** | optional | optional | -- | required |
 | INV-AUTH-001 refresh rotation | supporting | -- | required | **required** | -- | -- | -- | optional |
 | INV-AUTH-002 login counter | supporting | -- | required | **required** | -- | -- | -- | -- |
@@ -302,6 +311,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BUDGET-006 one float line, shaped as a float | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-007 a line plans its month amount in that month | required | **required** | **required** | **required** | -- | -- | -- | -- |
 | INV-BUDGET-008 one wizard draft creates one budget | **required** | -- | **required** | **required** | -- | -- | -- | supporting |
+| INV-BUDGET-009 a closed period follows its month's transactions | **required** | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-PAYROLL-001 a deduction rule never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
 | INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | required | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |

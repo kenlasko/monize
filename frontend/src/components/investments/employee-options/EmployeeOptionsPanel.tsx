@@ -129,7 +129,7 @@ function GrantBlock({
   ];
 
   return (
-    <article className="py-4 first:pt-0 last:pb-0" data-testid="employee-option-grant">
+    <article className="@container py-4 first:pt-0 last:pb-0" data-testid="employee-option-grant">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -166,7 +166,7 @@ function GrantBlock({
         </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm @min-[36rem]:grid-cols-4 @min-[48rem]:grid-cols-7">
         {counts.map(([key, value]) => (
           <div key={key}>
             <dt className="text-xs text-gray-500 dark:text-gray-400">{t(`panel.counts.${key}`)}</dt>
@@ -177,7 +177,7 @@ function GrantBlock({
         ))}
       </dl>
 
-      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm @min-[36rem]:grid-cols-2 @min-[56rem]:grid-cols-4">
         <div>
           <dt className="text-xs text-gray-500 dark:text-gray-400">{t('panel.nextVest')}</dt>
           <dd className="font-medium text-gray-900 dark:text-gray-100" data-testid="next-vest">

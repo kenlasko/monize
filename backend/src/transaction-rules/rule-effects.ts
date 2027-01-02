@@ -119,7 +119,15 @@ export type PayeeResolutions = ReadonlyMap<string, PayeeResolution | null>;
 export const payeeLookupKey = (name: string): string =>
   name.trim().toLowerCase();
 
+export interface RuleSplitTags {
+  readonly leg?: { readonly id: string; readonly tagIds: readonly string[] };
+  readonly id: string;
+  readonly tagIds: readonly string[];
+}
+
 export interface RulePlanContext {
+  readonly previewSplitLines?: boolean;
+  readonly existingSplitTags?: readonly RuleSplitTags[];
   /** The payee name stored on the row, for the trace only. */
   readonly payeeName?: string | null;
   readonly payeeResolutions?: PayeeResolutions;
@@ -203,6 +211,8 @@ export interface RuleFieldChange<T> {
 
 /** What one rule changed, in the `{field: {before, after}}` shape of the trace. */
 export interface RuleTraceChanges {
+  readonly splitTagAdds?: readonly RuleSplitTags[];
+  readonly plannedSplitTagIds?: readonly string[];
   readonly categoryId?: RuleFieldChange<string | null>;
   readonly payeeId?: RuleFieldChange<string | null>;
   /** Set by `set_payee_from_text` only: the name the payee is written with. */
@@ -259,6 +269,8 @@ export interface AiReviewRequest {
 
 /** The net change to the row after every rule ran; absent means untouched. */
 export interface RuleNetChanges {
+  readonly splitTagAdds?: readonly RuleSplitTags[];
+  readonly plannedSplitTagIds?: readonly string[];
   readonly categoryId?: string | null;
   readonly payeeId?: string | null;
   /** The name the payee is written with, when `set_payee_from_text` chose it. */
@@ -542,10 +554,14 @@ function structural(
   );
   if (!planned.ok) return skip(state, action, planned.reason);
   const { structure } = planned;
+  const payeeId =
+    action.type === "convert_to_transfer" && action.clearPayee
+      ? null
+      : action.payeeId;
   const payee =
-    action.payeeId === undefined
+    payeeId === undefined
       ? {}
-      : { payeeId: action.payeeId, payeeName: null, payeeCreate: null };
+      : { payeeId, payeeName: null, payeeCreate: null };
   // A conversion naming a category gives both legs that one, of any type; one
   // that clears it leaves none; one that keeps it keeps the row's on both.
   const namedCategory =
@@ -704,7 +720,8 @@ function diffState(
     ...(before.payeeId !== after.payeeId
       ? { payeeId: { before: before.payeeId, after: after.payeeId } }
       : {}),
-    ...(after.payeeName !== null && after.payeeName !== before.payeeName
+    ...((after.payeeName !== null || after.payeeId === null) &&
+    after.payeeName !== before.payeeName
       ? { payeeName: { before: before.payeeName, after: after.payeeName } }
       : {}),
     ...(after.payeeCreate !== null && after.payeeCreate !== before.payeeCreate
@@ -794,7 +811,10 @@ function netChanges(first: WorkingState, last: WorkingState): RuleNetChanges {
     ...(categoryWritten(first, last) ? { categoryId: last.categoryId } : {}),
     ...(last.payeeCreate !== null
       ? { createPayee: last.payeeCreate, payeeName: last.payeeCreate }
-      : first.payeeId !== last.payeeId
+      : first.payeeId !== last.payeeId ||
+          (first.payeeName !== null &&
+            last.payeeName === null &&
+            last.payeeId === null)
         ? {
             payeeId: last.payeeId,
             ...(last.payeeName !== null ? { payeeName: last.payeeName } : {}),
@@ -849,6 +869,9 @@ export function planRuleEffects(
   };
   let state = initial;
   const trace: RuleTraceEntry[] = [];
+  const propagate = new Set<string>();
+  const requested = new Map<string, string[]>();
+  const splitTagAdds: RuleSplitTags[] = [];
   const aiReviewRequests: AiReviewRequest[] = [];
   const lookups: string[] = [];
   const loanLookups: LoanFactsLookup[] = [];
@@ -885,6 +908,7 @@ export function planRuleEffects(
     }
 
     const before = state;
+    const lineChanges: RuleSplitTags[] = [];
     const applied: RuleAppliedAction[] = [];
     const skipped: RuleSkippedAction[] = [];
     for (const action of rule.actions) {
@@ -894,6 +918,29 @@ export function planRuleEffects(
           instruction: action.instruction,
         });
         continue;
+      }
+      if (action.type === "add_tags" && action.applyToSplits) {
+        const ids = [...new Set(action.tagIds)].filter(
+          (id) => !propagate.has(id),
+        );
+        for (const id of ids) propagate.add(id);
+        if (ids.length)
+          requested.set(rule.id, [...(requested.get(rule.id) ?? []), ...ids]);
+        for (const line of context.existingSplitTags ?? []) {
+          const tagIds = ids.filter((id) => !line.tagIds.includes(id));
+          const leg = line.leg;
+          const missing = leg
+            ? ids.filter((id) => !leg.tagIds.includes(id))
+            : [];
+          if (tagIds.length || missing.length)
+            lineChanges.push({
+              id: line.id,
+              tagIds,
+              ...(leg && missing.length
+                ? { leg: { id: leg.id, tagIds: missing } }
+                : {}),
+            });
+        }
       }
       const result = step(state, action, {
         facts: withState(facts, state),
@@ -911,9 +958,12 @@ export function planRuleEffects(
       matched: true,
       applied,
       skipped,
-      changes: diffState(before, state),
+      changes: lineChanges.length
+        ? { ...diffState(before, state), splitTagAdds: lineChanges }
+        : diffState(before, state),
       stopped: rule.stopProcessing,
     });
+    splitTagAdds.push(...lineChanges);
     if (rule.stopProcessing) break;
   }
 
@@ -922,7 +972,45 @@ export function planRuleEffects(
   // so `payeeCreated` stays only on the entries that planned the final name.
   const finalKey =
     state.payeeCreate === null ? null : payeeLookupKey(state.payeeCreate);
-  const finalTrace = trace.map((entry) => {
+  // Resolve after all actions so Add tags may precede or follow a split.
+  const original = state.structure;
+  if (original?.kind === "split" && propagate.size) {
+    const structure = {
+      ...original,
+      parts: original.parts.map((part) => ({
+        ...part,
+        tagIds: [...new Set([...(part.tagIds ?? []), ...propagate])],
+      })),
+    };
+    state = { ...state, structure };
+  }
+  // Keep the combined write plan separate from each contributing rule's history.
+  const finalTrace = trace.map((item) => {
+    let entry = item;
+    const ids = requested.get(item.ruleId);
+    if (ids && (original?.kind === "split" || context.previewSplitLines)) {
+      const ownSplit =
+        original?.kind === "split" &&
+        item.changes.structure?.after === original;
+      const changes = ownSplit
+        ? {
+            structure: {
+              before: null,
+              after:
+                ids.length === propagate.size
+                  ? state.structure
+                  : {
+                      ...original,
+                      parts: original.parts.map((part) => ({
+                        ...part,
+                        tagIds: [...new Set([...(part.tagIds ?? []), ...ids])],
+                      })),
+                    },
+            },
+          }
+        : { plannedSplitTagIds: ids };
+      entry = { ...item, changes: { ...item.changes, ...changes } };
+    }
     if (!entry.changes.payeeCreated) return entry;
     const planned = entry.changes.payeeName?.after ?? null;
     if (
@@ -937,7 +1025,13 @@ export function planRuleEffects(
   });
 
   return {
-    changes: netChanges(initial, state),
+    changes: {
+      ...netChanges(initial, state),
+      ...(context.previewSplitLines && propagate.size
+        ? { plannedSplitTagIds: [...propagate] }
+        : {}),
+      ...(splitTagAdds.length ? { splitTagAdds } : {}),
+    },
     trace: finalTrace,
     aiReviewRequests,
     ...(lookups.length > 0 ? { payeeLookups: [...new Set(lookups)] } : {}),

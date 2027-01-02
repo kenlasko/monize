@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "투자 수수료 및 세금",
         "scheduledInvestmentCharges": "예약된 투자 수수료 및 세금",
         "securitySplits": "분할 이력 항목",
+        "termDeposits": "GIC 및 정기예금 조건",
         "deletedTransactions": "삭제된 거래",
         "kmySyncFiles": "동기화된 KMyMoney 파일",
         "kmySyncEntities": "KMyMoney 동기화 연결",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "연결된 은행 계정이 없습니다: 계정 번호가 내 계정과 일치하는 것이 없습니다.",
       "matchFailed": "은행 계정을 매칭하지 못했습니다",
-      "syncAllNeedsPreview": "새로 연결한 각 계정의 첫 번째 가져오기를 확인하기 전에는 '모두 동기화'를 사용할 수 없습니다. 해당 계정의 '지금 동기화'로 미리보기를 여세요.",
+      "syncAllNeedsPreview": "남은 내역을 포함하여 각 계정의 첫 번째 가져오기를 확인하기 전에는 '모두 동기화'를 사용할 수 없습니다. 해당 계정의 '지금 동기화'로 미리보기를 여세요.",
       "notifySuccess": "일일 동기화 후 알림",
       "notifySuccessOptions": {
         "always": "동기화할 때마다",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "계정을 만들고 연결했습니다",
       "createdLinkFailed": "계정은 만들었지만 연결하지 못했습니다",
-      "preview": "미리보기",
+      "downloadedTransactions": "다운로드한 거래",
       "firstSyncPreview": "첫 번째 가져오기는 거래 미리보기로 확인합니다.",
-      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건이 미리보기에서 결정을 기다리고 있습니다.}}"
+      "needsReview": "검토 필요: {count, number}",
+      "review": "검토"
     },
     "link": {
       "title": "{account}에 연결",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "{accounts}의 미리보기를 열어 첫 번째 가져오기를 확인하세요",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건이 미리보기에서 결정을 기다리고 있습니다}}",
+      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건을 검토해야 합니다}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "{time}에 SimpleFIN에서 다운로드했습니다.",
         "reused": "{time}에 SimpleFIN에서 다운로드한 내용을 표시합니다. 다시 다운로드하지 않았습니다. 그 이후 은행이 기록한 거래는 표시되지 않습니다. 다시 다운로드하면 SimpleFIN의 일일 요청 중 하나를 사용합니다.",
+        "coversFrom": "이 다운로드는 {date}부터 시작합니다. 결정을 기다리는 거래 중 여기에 없는 것은 마지막으로 저장된 내용으로 표시되며, 그 날짜 이전의 다른 거래는 표시되지 않습니다. 은행에서 읽으려면 다시 다운로드하세요.",
         "again": "다시 다운로드"
       },
       "historyBatch": "거래 내역 묶음: {from}~{to}.",
       "historyBatchRemaining": "거래 내역 묶음: {from}~{to}. 남은 내역이 있습니다. 이 묶음을 가져온 후 다음 묶음의 미리보기를 여세요.",
+      "unsaved": {
+        "removalPending": "저장해도 제거하려고 선택한 예외는 제거되지 않습니다. 취소하고 \"예외에서 제거\"를 사용하거나 변경 사항을 버리세요.",
+        "notReady": "미리보기를 아직 읽거나 변경하는 중이므로 지금은 저장할 수 없습니다.",
+        "readFailed": "미리보기를 다시 읽지 못해 저장할 수 없습니다. 취소하고 다시 시도하거나 변경 사항을 버리세요."
+      },
       "applyDecisions": "결정 적용",
       "duplicates": {
+        "mergeAll": "정확히 일치하는 항목 모두 병합",
+        "mergeAllDone": "{set, plural, =0 {병합으로 설정한 중복 가능 거래가 없습니다.} other {중복 가능 거래 #건을 병합으로 설정했습니다. 확인하기 전에는 아무것도 기록되지 않습니다.}}{blocked, plural, =0 {} other { #건은 거래가 조정되어 병합할 수 없습니다.}}",
         "intro": "이 거래들은 계정에 이미 있는 거래와 같아 보입니다. 각 거래의 처리 방법을 결정하기 전에는 아무것도 기록되지 않습니다.",
         "summary": "중복 가능 거래: 나중에 결정 {later}, 병합 {merge}, 유지 {keep}, 대체 {replace}, 가져옴 {import}, 예외에 추가 {except}"
+      },
+      "review": {
+        "title": "{account} 거래 검토",
+        "description": "이 거래들은 결정을 기다리고 있습니다. 확인하기 전에는 아무것도 기록되지 않습니다.",
+        "loadFailed": "검토할 거래를 읽을 수 없습니다",
+        "planChanged": "이 검토를 연 이후 은행 데이터가 변경되어 아무것도 기록하지 않았습니다. 데이터를 다시 읽었습니다. 살펴본 뒤 다시 확인하세요.",
+        "empty": "은행에서 읽은 내용에 대기 중인 거래가 없습니다.",
+        "others": "{count, plural, other {다른 새 거래 #건은 결정이 필요 없으며 확인하면 가져옵니다.}}",
+        "notListed": "{count, plural, other {대기 중인 거래 #건이 더 이상 은행 목록에 없습니다. 확인하면 검토에서 빠집니다.}}",
+        "later": "{count, plural, other {대기 중인 거래 #건이 여기서 읽은 내용에 없습니다. 검토에 그대로 남아 있으며, 여기 있는 거래를 결정하면 표시됩니다.}}"
+      },
+      "match": {
+        "find": "일치 거래 찾기",
+        "findFor": "{payee}의 일치 거래 찾기",
+        "title": "일치 거래 찾기",
+        "description": "이 은행 거래에 해당하는 내 계정의 거래를 선택하세요. 병합은 내 거래의 수취인, 카테고리, 메모를 유지하고 은행의 날짜, 참조 번호, 정리됨 상태를 가져옵니다. 내 거래 유지는 내 거래를 그대로 둡니다. 어느 쪽이든 은행 거래는 가져오지 않습니다. 이미 은행 거래와 연결된 거래는 표시되지 않습니다.",
+        "bankRow": "은행 거래",
+        "search": "모든 날짜의 거래 검색",
+        "listLabel": "연결할 수 있는 거래",
+        "window": "{from}부터 {to}까지, 가장 가까운 금액순입니다. 모든 날짜를 보려면 검색하세요.",
+        "everyDate": "모든 날짜, 가장 가까운 금액순입니다.",
+        "empty": "{from}부터 {to}까지 연결할 거래가 없습니다",
+        "emptyHelp": "모든 날짜를 보려면 검색하세요. 이미 은행 거래와 연결된 거래는 표시되지 않습니다.",
+        "emptySearch": "이 검색과 일치하는 거래가 없습니다",
+        "loadFailed": "거래를 불러오지 못했습니다",
+        "tryAgain": "다시 시도",
+        "previousPage": "이전",
+        "nextPage": "다음",
+        "cancel": "취소",
+        "keep": "내 거래 유지",
+        "merge": "병합",
+        "amountDiffers": "은행 금액은 {bank}, 내 금액은 {own}이며 차이는 {difference}입니다. 내 금액은 그대로 유지됩니다.",
+        "movesLater": "병합하면 내 거래가 {from}에서 {to}(으)로 {days, plural, other {#일}} 뒤로 이동합니다.",
+        "movesEarlier": "병합하면 내 거래가 {from}에서 {to}(으)로 {days, plural, other {#일}} 앞으로 이동합니다.",
+        "dateStays": "내 거래는 이체 또는 분할이므로 병합해도 날짜가 {from}(으)로 유지됩니다. 은행 날짜는 {to}입니다.",
+        "onlyKeepReconciled": "내 거래는 조정된 상태이므로 병합할 수 없고 유지만 할 수 있습니다.",
+        "onlyKeepShared": "내 거래는 공동 지출에 기록되어 있으므로 여기서 병합할 수 없고 유지만 할 수 있습니다.",
+        "pickedHeading": "이 거래와 연결했습니다",
+        "findAnother": "다른 일치 거래 찾기",
+        "remove": "연결 해제",
+        "stale": "이 연결은 더 이상 유효하지 않습니다. 선택한 이후 내 거래 또는 은행 거래가 변경되었습니다. 일치 거래를 다시 찾거나 연결을 해제할 때까지 이 행에 대해 아무것도 기록되지 않습니다.",
+        "taken": "이 거래를 다른 은행 거래와 연결했습니다. 이 은행 거래는 여전히 가져오거나 예외에 추가하거나 다른 거래와 연결할 수 있습니다.",
+        "summary": "직접 연결: 병합 {merge}건, 유지 {keep}건, 다시 연결 필요 {again}건"
+      }
+    },
+    "downloads": {
+      "title": "{account}의 다운로드한 거래",
+      "description": "은행에서 마지막으로 다운로드한 내용과 각 거래가 어떻게 처리되었는지 보여 줍니다. 이 목록을 열어도 아무것도 바뀌지 않으며 은행에 요청하지 않습니다.",
+      "loading": "마지막 다운로드를 불러오는 중...",
+      "loadFailed": "다운로드한 거래를 불러올 수 없습니다",
+      "downloadedAt": "{time}에 다운로드했습니다. 기간: {from} ~ {to}.",
+      "pending": "{count, plural, other {거래 #건이 은행에서 아직 대기 중이었습니다. 은행에서 기장하면 목록에 표시됩니다.}}",
+      "noneBooked": "이 다운로드에는 기장된 거래가 없습니다.",
+      "filterAll": "전체",
+      "outcome": {
+        "imported": "가져옴",
+        "merged": "병합됨",
+        "kept": "기존 거래 유지",
+        "replaced": "기존 거래 대체",
+        "in_monize": "이미 Monize에 있음",
+        "excluded": "예외",
+        "waiting": "결정 대기 중",
+        "not_imported": "아직 가져오지 않음",
+        "refused": "거부됨",
+        "before_cutoff": "시작일 이전"
+      },
+      "transactionDeleted": "이 거래는 Monize에서 삭제되었습니다(나중에 삭제를 취소한 경우 포함). 동기화로 다시 가져오지 않습니다.",
+      "notImportedHint": "다음 동기화에서 가져옵니다. 계정에 이미 있는 거래와 비슷하면 먼저 물어봅니다.",
+      "notImportedFirstHint": "첫 번째 가져오기의 미리보기에서 결정합니다.",
+      "removeException": "예외에서 제거",
+      "removeExceptionOf": "{payee}을(를) 예외에서 제거",
+      "removed": "예외에서 제거했습니다.",
+      "removedWaiting": "예외에서 제거했습니다. 이제 결정을 기다립니다. 계정에서 '검토'를 여세요.",
+      "removedWaitingInactive": "예외에서 제거했습니다. 이제 결정을 기다립니다. 동의를 갱신한 다음 계정에서 '검토'를 여세요.",
+      "removedWaitingFirst": "예외에서 제거했습니다. 이제 결정을 기다립니다. 첫 번째 가져오기를 확인한 다음 계정에서 '검토'를 여세요.",
+      "empty": {
+        "none": "이 계정에 보관된 다운로드가 아직 없습니다",
+        "unreadable": "마지막 다운로드를 읽을 수 없습니다",
+        "noneHelp": "'지금 동기화'를 선택하면 은행이 보내는 내용이 여기에 표시됩니다. Monize가 이 목록을 보관하기 전의 다운로드는 포함되지 않습니다.",
+        "noneHelpInactive": "동의를 갱신한 다음 '지금 동기화'를 선택하면 은행이 보내는 내용이 여기에 표시됩니다.",
+        "unreadableHelp": "다른 암호화 키로 저장되었습니다. 새 다운로드로 바꾸려면 '지금 동기화'를 선택하세요.",
+        "unreadableHelpInactive": "다른 암호화 키로 저장되었습니다. 새 다운로드로 바꾸려면 동의를 갱신한 다음 '지금 동기화'를 선택하세요."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "동기화 재개",
       "lastKnownConnected": "마지막으로 확인에 성공했을 때 SimpleFIN이 연결되어 있었습니다."
+    },
+    "decisions": {
+      "title": "어시스턴트가 제안한 결정",
+      "description": "중복 가능 거래에 대해 AI 어시스턴트가 제안하고 사용자가 승인한 내용입니다(최신순). 실행 취소하면 내 거래의 날짜, 참조 번호, 상태가 이전 값으로 돌아가고 은행 거래는 다시 결정을 기다립니다.",
+      "empty": "아직 없습니다. AI 어시스턴트는 중복 가능 거래를 어떻게 처리할지 제안할 수 있으며, 제안은 승인할 때까지 AI 검토 수신함에서 기다립니다.",
+      "openInbox": "AI 검토 수신함 열기",
+      "loading": "결정을 불러오는 중...",
+      "loadFailed": "결정을 불러올 수 없습니다",
+      "retry": "다시 시도",
+      "noPayee": "수취인 없음",
+      "bankRow": "{account}, 은행 날짜 {date}",
+      "by": "{time} 승인, 제안자: {assistant}",
+      "byMonize": "{time} 승인, Monize의 AI 어시스턴트가 제안",
+      "byUnnamed": "{time} 승인, 이름 없는 연결이 제안",
+      "changed": {
+        "date": "날짜: {before} → {after}",
+        "reference": "참조 번호: {before} → {after}",
+        "status": "상태: {before} → {after}"
+      },
+      "noReference": "없음",
+      "undoneAt": "{time} 취소됨",
+      "transactionDeleted": "거래가 삭제되었습니다",
+      "viewTransaction": "거래 보기",
+      "undo": "실행 취소",
+      "undoNamed": "{payee}에 대한 결정 실행 취소",
+      "undoDialog": {
+        "title": "이 결정을 실행 취소하시겠습니까?",
+        "merge": "내 거래의 날짜, 참조 번호, 상태가 이전 값으로 돌아가고 은행 거래는 다시 결정을 기다립니다.",
+        "other": "내 거래는 바뀌지 않습니다. 은행 거래는 다시 결정을 기다립니다.",
+        "confirm": "결정 실행 취소"
+      },
+      "undone": "결정을 취소했습니다. 은행 거래가 다시 결정을 기다립니다.",
+      "undoneNotOffered": "결정을 취소했습니다. 은행 거래는 다시 표시되지 않습니다. 시작일 이전이거나, 은행 계정이 더 이상 연결되어 있지 않습니다.",
+      "undoFailed": "결정을 취소할 수 없습니다"
+    },
+    "notificationLink": {
+      "reviewTitle": "{bank}에서 검토할 계정",
+      "failedTitle": "{bank}에서 동기화에 실패한 계정",
+      "show": "보기",
+      "notFound": "이 링크가 가리키는 계정은 여기에서 어떤 은행에도 연결되어 있지 않습니다.",
+      "nothingToReview": "검토할 항목이 남아 있지 않습니다.",
+      "noFailure": "해당 은행에는 현재 동기화에 실패한 계정이 없습니다.",
+      "inactive": "은행 연결이 활성 상태가 아니므로 지금은 거래를 검토할 수 없습니다."
     }
   },
   "documents": {

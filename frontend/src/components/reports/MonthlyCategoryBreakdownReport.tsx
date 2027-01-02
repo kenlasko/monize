@@ -45,7 +45,6 @@ import { ReportAccountMultiSelect } from '@/components/reports/ReportAccountMult
 import { TaggedFundsControls } from '@/components/reports/TaggedFundsControls';
 import { MonthlyTaggedBalanceSummary } from '@/components/reports/MonthlyTaggedBalanceSummary';
 import { useFundingReportControls } from '@/hooks/useFundingReportControls';
-import { nonInvestmentAccounts } from '@/hooks/useReportAccountScope';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SEGMENTED_GROUP_CLASS, segmentClass } from '@/components/ui/segmented-control';
 import {
@@ -1127,7 +1126,7 @@ export function MonthlyCategoryBreakdownReport() {
         {
           names: funds.scope.offeredAccounts
             .filter((a) => selectedAccountIds.includes(a.id))
-            .map((a) => mainAccountName(a.name)),
+            .map((a) => mainAccountName(a.name, a.accountSubType)),
           count: selectedAccountIds.length,
           countLabel: ta('list.groupCount', { count: selectedAccountIds.length }),
         },
@@ -1646,12 +1645,7 @@ export function MonthlyCategoryBreakdownReport() {
       <div className={`${CARD_CLASS} p-4`}>
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={funds.scope.offeredAccounts}
-              value={funds.scope.selectedAccountIds}
-              onChange={funds.scope.setSelectedAccountIds}
-              filter={nonInvestmentAccounts}
-            />
+            <ReportAccountMultiSelect pick={funds.scope.accountFilter} />
           }
           dateRange={
             <DateRangeSelector

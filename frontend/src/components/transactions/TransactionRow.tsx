@@ -6,7 +6,9 @@ import { HOVER_ROW_ON_PAGE } from '@/components/ui/Card';
 import { CategoryPill } from '@/components/transactions/CategoryPill';
 import { registerDateColumnPadding } from '@/components/transactions/register-date-columns';
 import {
+  registerActionsPin,
   registerColumnClass,
+  type RegisterColumnId,
   REGISTER_DESCRIPTION_CELL_FLEX,
   REGISTER_ACCOUNT_CELL_CAP,
   REGISTER_PAYEE_CELL_FLOOR,
@@ -16,7 +18,8 @@ import {
 import { PayeeLogo } from '@/components/payees/PayeeLogo';
 import { DeliveryStatusBadge, rowHasDeliveries } from '@/components/deliveries/DeliveryStatusBadge';
 import { SharedLinkBadge } from '@/components/shared-expenses/SharedLinkBadge';
-import { Transaction, TransactionStatus } from '@/types/transaction';
+import { Transaction, TransactionStatus, type StartingBalanceBasis } from '@/types/transaction';
+import { balanceLabelKey } from '@/lib/running-balance';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { CategoryBudgetStatus } from '@/types/budget';
 import { DensityLevel } from '@/hooks/useTableDensity';
@@ -57,6 +60,8 @@ export interface TransactionRowProps {
   density: DensityLevel;
   cellPadding: string;
   isSingleAccountView: boolean;
+  /** The columns the rows are filtered by, kept on screen below their tier. */
+  filteredColumns?: ReadonlySet<RegisterColumnId>;
   /**
    * Render the row as a wrapped two-line card instead of the tier table's
    * cells. The list sets it for phones at Normal density only (Model B: on a
@@ -65,6 +70,8 @@ export interface TransactionRowProps {
    */
   wrapped?: boolean;
   showRunningBalance?: boolean;
+  /** Whether that balance is an account's, or the total of the filtered rows. */
+  balanceBasis?: StartingBalanceBasis;
   runningBalance: number | undefined;
   /** When set, a filter has reduced which splits are visible.  Show this
    *  amount instead of the full transaction amount and flag as partial. */
@@ -171,6 +178,7 @@ export const TransactionRow = memo(function TransactionRow({
   isSingleAccountView,
   wrapped = false,
   showRunningBalance = isSingleAccountView,
+  balanceBasis,
   runningBalance,
   displayAmount,
   isDeleting,
@@ -209,6 +217,7 @@ export const TransactionRow = memo(function TransactionRow({
   isHighlighted,
   showFxColumns = false,
   hidden = NO_HIDDEN_COLUMNS,
+  filteredColumns,
   hideMemo = false,
   uiStyle = 'standard',
   groupedByDate = false,
@@ -499,7 +508,7 @@ export const TransactionRow = memo(function TransactionRow({
                 {showRunningBalance && (
                   <span className="text-right whitespace-nowrap text-sm font-medium">
                     <span className="block text-[10px] uppercase tracking-wide text-gray-400 dark:text-gray-500 leading-tight">
-                      {t('list.header.balance')}
+                      {t(balanceLabelKey(balanceBasis))}
                     </span>
                     {runningBalance !== undefined
                       ? formatBalance(runningBalance, transaction.currencyCode)
@@ -576,7 +585,7 @@ export const TransactionRow = memo(function TransactionRow({
       {!isSingleAccountView && (
         <td
           title={transaction.account?.name}
-          className={`${cellPadding} ${REGISTER_ACCOUNT_CELL_CAP} text-sm text-gray-900 dark:text-gray-100 ${isVoid ? 'line-through' : ''} ${registerColumnClass('account')}`}
+          className={`${cellPadding} ${REGISTER_ACCOUNT_CELL_CAP} text-sm text-gray-900 dark:text-gray-100 ${isVoid ? 'line-through' : ''} ${registerColumnClass('account', filteredColumns)}`}
         >
           {transaction.account?.name || '-'}
         </td>
@@ -646,7 +655,7 @@ export const TransactionRow = memo(function TransactionRow({
           )}
         </div>
       </td>
-      <td className={`${cellPadding} ${density !== 'normal' ? 'whitespace-nowrap' : ''} ${registerColumnClass('category')}`}>
+      <td className={`${cellPadding} ${density !== 'normal' ? 'whitespace-nowrap' : ''} ${registerColumnClass('category', filteredColumns)}`}>
         <RegisterCategoryContent
           transaction={transaction}
           density={density}
@@ -689,7 +698,7 @@ export const TransactionRow = memo(function TransactionRow({
         </td>
       )}
       {isVisible('tags') && (
-      <td className={`${cellPadding} text-sm ${registerColumnClass('tags')}`}>
+      <td className={`${cellPadding} text-sm ${registerColumnClass('tags', filteredColumns)}`}>
         {transaction.tags && transaction.tags.length > 0 ? (
           <RegisterTagChips tags={transaction.tags} onTagClick={onTagClick} className="flex flex-wrap gap-1" />
         ) : (
@@ -779,7 +788,7 @@ export const TransactionRow = memo(function TransactionRow({
         </td>
       )}
       {isVisible('status') && (
-        <td className={`${cellPadding} whitespace-nowrap text-center ${registerColumnClass('status')}`}>
+        <td className={`${cellPadding} whitespace-nowrap text-center ${registerColumnClass('status', filteredColumns)}`}>
           {/* Not posted, so it has no status to cycle. */}
           {!scheduled && (
           <StatusCellButton
@@ -791,7 +800,7 @@ export const TransactionRow = memo(function TransactionRow({
           )}
         </td>
       )}
-      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium ${density === 'dense' ? 'space-x-0.5' : 'space-x-1'} ${registerColumnClass('actions')} sticky right-0 ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
+      <td className={`${cellPadding} whitespace-nowrap text-right text-sm font-medium ${density === 'dense' ? 'space-x-0.5' : 'space-x-1'} ${registerColumnClass('actions')} ${registerActionsPin(filteredColumns)} ${stickyCellBg} group-hover:bg-gray-100 dark:group-hover:bg-gray-800 ${isHighlighted ? HIGHLIGHT_FLASH_CELL : ''}`}>
         <RegisterRowActions
           transaction={transaction}
           density={density}

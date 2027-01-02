@@ -57,6 +57,24 @@ export function withDuplicateChoice(
   return new Map(choices).set(key, choice);
 }
 
+/**
+ * What "merge all" does: the keys of the possible duplicates nobody decided
+ * about that allow a merge, and how many undecided ones do not (a Reconciled
+ * transaction). A decision already made, "decide later" included, is left as
+ * it is; one the row no longer offers is no decision.
+ */
+export function mergeableUndecided(
+  rows: readonly { key: string; options: readonly DuplicateChoice[] }[],
+  choices: DuplicateChoices,
+): { keys: string[]; blocked: number } {
+  const undecided = rows.filter(({ key, options }) => {
+    const choice = choices.get(key);
+    return choice === undefined || !options.includes(choice);
+  });
+  const keys = undecided.filter(({ options }) => options.includes('merge')).map(({ key }) => key);
+  return { keys, blocked: undecided.length - keys.length };
+}
+
 /** Drops the decisions about keys a fresh answer no longer offers. */
 export function pruneDuplicateChoices(
   choices: DuplicateChoices,

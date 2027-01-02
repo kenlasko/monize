@@ -1,3 +1,4 @@
+import type { HandPickAction } from "./bank-sync-hand-picks";
 import type {
   BankSyncConnectionStatus,
   BankSyncNotifySuccessMode,
@@ -102,8 +103,8 @@ export interface BankSyncAccountView {
   lastRefusedCount: number;
   /**
    * Possible duplicates the last write held back for the person to decide
-   * (docs/specs/import-duplicate-review.md section 4); above zero, the account
-   * needs its preview.
+   * (docs/specs/import-duplicate-review.md section 4). `waitingRowCount` is how
+   * many rows wait in all.
    */
   heldDuplicateCount: number;
   /** What the bank reported (decimal string); null means "not reported", never 0. */
@@ -112,12 +113,19 @@ export interface BankSyncAccountView {
   bankBalanceDate: string | null;
   bankBalanceAt?: string | null;
   /**
-   * True while the bank account is linked and its link has no successful sync
-   * yet: the first sync after a link, or after its account or cut-off date
-   * changed, is confirmed from the preview (spec section 7a). Also true while
-   * possible duplicates wait for the person's decision (`heldDuplicateCount`).
+   * True while the bank account is blocked: linked, and its first import (or a
+   * SimpleFIN history batch) still to confirm from the preview, after a link or
+   * a change of its account or cut-off date (spec section 7a). No sync of
+   * several accounts reads it.
    */
   needsPreview: boolean;
+  /**
+   * True while rows of the account wait for the person's decision (spec section
+   * 7b). Apart from `needsPreview`: the account keeps syncing its other rows.
+   */
+  needsReview: boolean;
+  /** How many rows wait: left with "Skip now", or possible duplicates. */
+  waitingRowCount: number;
 }
 
 export interface BankSyncConnectionView {
@@ -164,6 +172,11 @@ export interface BankSyncResult {
   replaced: number;
   /** Possible duplicates held back because nobody decided about them. */
   heldDuplicates: number;
+  /**
+   * Of `heldDuplicates`, those that did not wait before this sync: what the
+   * daily sync notifies about, so the same row is not reported every day.
+   */
+  newlyHeldDuplicates: number;
   refused: Record<RefusalReason, number>;
   /** Rows the bank has not booked yet; counted, not an error. */
   pending: number;
@@ -199,12 +212,6 @@ export interface BankSyncScheduleView {
 /** One entry per linked account: its result, or why it has none. */
 export type BankSyncConnectionSyncEntry =
   BankSyncResult | BankSyncAccountFailure;
-
-/** `POST /bank-sync/accounts/:id/exceptions/remove` (spec section 7b). */
-export interface BankSyncRemovedExceptionsView {
-  /** How many exceptions were deleted; a key that is not an exception is not counted. */
-  removed: number;
-}
 
 /** A bank account linked to a Monize account by `POST .../match` or the callback. */
 export interface BankSyncLinkedMatch {
@@ -260,9 +267,31 @@ export type BankSyncPreviewRuleChanges = ImportPreviewRuleChanges;
 export type BankSyncPreviewRuleView = ImportPreviewRuleView;
 export type BankSyncPreviewLabels = ImportPreviewLabels;
 
+/**
+ * What the account's balance moves by for each decision that writes, as decimal
+ * strings (spec section 7a). A decision not listed (skip, leave for later, keep
+ * mine, exception) moves nothing. `merge` and `replace` are present on a
+ * possible duplicate that allows them.
+ */
+export interface BankSyncBalanceEffects {
+  /** Import, or import anyway: the row's amount, or zero for a later date. */
+  import: string;
+  /** Zero unless the merge moves the transaction across today. */
+  merge?: string;
+  /** Delete mine and import: the row's effect less the deleted transaction's. */
+  replace?: string;
+}
+
 /** One provider row as the preview lists it (spec section 7a). */
 export interface BankSyncPreviewRowView {
   outcome: BankSyncPreviewOutcome;
+  /**
+   * True for the rows a review lists (spec section 7a): a possible duplicate, and
+   * a new row that waits for a decision already, or whose account has its first
+   * import still to confirm. Any other `new` row needs none:
+   * every sync imports it, and so does the confirmation of a review.
+   */
+  needsDecision: boolean;
   /**
    * The duplicate key of a planned row (a `new`, `possible_duplicate`,
    * `duplicate` or `excluded` one),
@@ -307,10 +336,63 @@ export interface BankSyncPreviewRowView {
   existingTransaction: DuplicateExistingView | null;
   /** What the person may decide about a `possible_duplicate` row; empty otherwise. */
   duplicateActions: DuplicateAction[];
+  /** Set for a `new` or `possible_duplicate` row; null otherwise. */
+  balanceEffects: BankSyncBalanceEffects | null;
+}
+
+/**
+ * A transaction of the account a bank row can be matched to by hand
+ * (docs/specs/import-duplicate-review.md section 4a).
+ */
+export interface BankSyncRegisterEntryView extends DuplicateExistingView {
+  /** What the confirmation sends back, so a transaction changed since is refused. */
+  version: string;
+  /** What section 3 allows for it, of merge and keep. */
+  actions: HandPickAction[];
+  /** Whether a merge gives it the bank's date (not a transfer leg or a split). */
+  mergeMovesDate: boolean;
+  /** What a merge moves the account's balance by; null where it is not allowed. */
+  mergeBalanceEffect: string | null;
+}
+
+/** `POST /bank-sync/accounts/:id/register-entries`: one page, closest first. */
+export interface BankSyncRegisterEntriesView {
+  currencyCode: string;
+  items: BankSyncRegisterEntryView[];
+  /** Ask for the next page with it; null on the last one. */
+  nextOffset: number | null;
+  /** The days listed; null for a search, which reads every date. */
+  window: { dateFrom: string; dateTo: string } | null;
+}
+
+/** When the bank data of a preview was downloaded (SimpleFIN, issue #3134). */
+export interface BankSyncPreviewDownload {
+  fetchedAt: string;
+  /** Whether a stored download answered instead of a new request. */
+  reused: boolean;
+  /**
+   * The first day a stored download holds, set only when the review begins
+   * before it (issue #3491): the waiting rows it lacks are then shown from what
+   * was stored about them, and no other older row is listed.
+   */
+  coversFrom?: string;
+}
+
+/** The rows that wait for a decision and are not among a preview's rows. */
+export interface BankSyncPreviewAbsentView {
+  /**
+   * In the dates shown, and the bank does not list them any more: confirming
+   * ends their wait.
+   */
+  notListed: number;
+  /** Not in this read; they wait on, and a later review shows them. */
+  later: number;
 }
 
 /** `POST /bank-sync/accounts/:id/preview`: nothing in it was written. */
 export interface BankSyncPreviewView {
+  /** Why a review can hold fewer rows than the account says wait. */
+  waitingAbsent: BankSyncPreviewAbsentView;
   history?: { dateFrom: string; dateTo: string; remaining: boolean };
   bankAccountId: string;
   /** The Monize account's currency: every amount of a new row is in it. */
@@ -333,8 +415,9 @@ export interface BankSyncPreviewView {
   /** The Monize account's current balance, a decimal string. */
   monizeBalance: string;
   /**
-   * The balance after the new rows: the current balance plus their sum. A
-   * possible duplicate is left out: nothing is written for it by default.
+   * The balance after an import with nothing changed: the current balance plus
+   * what each new row adds (`balanceEffects.import`). A possible duplicate is
+   * left out: nothing is written for it by default.
    */
   balanceAfter: string;
   /** What the bank reported; null when it reported none. */
@@ -355,5 +438,5 @@ export interface BankSyncPreviewView {
    * answered instead of a new request (SimpleFIN, issue #3134). Null for a
    * provider that is always read live.
    */
-  download: { fetchedAt: string; reused: boolean } | null;
+  download: BankSyncPreviewDownload | null;
 }

@@ -810,6 +810,7 @@ export class TransactionSplitService {
         securityId: split.investment!.securityId,
         action: split.investment!.action,
         quantity: split.investment!.quantity,
+        price: split.investment!.price,
         transactionDate: parentDateStr,
       })),
     );
@@ -841,6 +842,7 @@ export class TransactionSplitService {
           options?.parentStatus,
           carry.series[position],
           carry.charges[position],
+          carry.priceCurrencies[position],
         );
       if (embedded?.securityId) {
         options?.touchedSecurityIds?.add(embedded.securityId);

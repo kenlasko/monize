@@ -51,12 +51,9 @@ describe("NetWorthService read-path FX fill", () => {
         return rateRows;
       }
       if (sql.includes("target_accounts")) {
-        // One EUR cash account holding 1,000 on every day of the window.
-        return [
-          { account_id: "cash-1", date: "2026-01-05", balance: "1000" },
-          { account_id: "cash-1", date: "2026-01-06", balance: "1000" },
-          { account_id: "cash-1", date: "2026-02-03", balance: "1000" },
-        ];
+        // One EUR cash account holding 1,000 on every day of the window: the
+        // query answers with the opening day and the days the ledger moved.
+        return [{ account_id: "cash-1", date: "2026-01-05", balance: "1000" }];
       }
       if (sql.includes("FROM accounts a")) {
         return [
@@ -104,7 +101,7 @@ describe("NetWorthService read-path FX fill", () => {
     expect(exchangeRates.ensureRatesForDate).toHaveBeenNthCalledWith(
       2,
       [{ from: "EUR", to: "PLN" }],
-      "2026-02-03",
+      "2026-02-01",
     );
   });
 

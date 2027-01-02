@@ -21,8 +21,10 @@
     "filterAll": "Semua ({count})",
     "filterBills": "Tagihan ({count})",
     "filterDeposits": "Setoran ({count})",
+    "filterTransfers": "Transfer ({count})",
     "chipBills": "Tagihan",
-    "chipDeposits": "Setoran"
+    "chipDeposits": "Setoran",
+    "chipTransfers": "Transfer"
   },
   "form": {
     "titleNew": "Transaksi Terjadwal Baru",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, other {Tampilkan # tagihan dan setoran}}",
-    "noMatch": "Tidak ada tagihan atau setoran yang cocok dengan filter ini"
+    "noMatch": "Tidak ada tagihan atau setoran yang cocok dengan filter ini",
+    "noMatchBody": "Untuk melihatnya lagi:",
+    "count": "{count, plural, other {# tagihan dan setoran}}"
+  },
+  "whatIf": {
+    "title": "Bagaimana Jika?",
+    "description": "Coba ubah tagihan dan setoran Anda, lalu lihat hasilnya pada prakiraan. Tidak ada yang disimpan sampai Anda menerapkannya.",
+    "loanHint": "Ingin membayar lebih untuk pinjaman atau KPR? Simulator Pelunasan Dipercepat di halaman akunnya menunjukkan waktu dan bunga yang akan Anda hemat.",
+    "loanLinks": "Pinjaman dan KPR Anda",
+    "changeCount": "{count, plural, other {# perubahan}}",
+    "empty": "Ubah tagihan atau setoran yang sudah ada, atau tambahkan yang sedang Anda pertimbangkan. Prakiraan di atas menampilkan hasilnya sebagai garis kedua.",
+    "delegate": "Hanya pemilik tagihan ini yang dapat menerapkan rencana. Anda tetap dapat mengedit tagihan di daftar di bawah jika akses Anda mengizinkannya.",
+    "unknownAccount": "akun yang sudah tidak ada",
+    "actions": {
+      "changeBill": "Ubah Tagihan",
+      "addNew": "Tambah yang Baru",
+      "add": "Tambahkan ke Rencana",
+      "save": "Simpan Perubahan",
+      "edit": "Edit",
+      "remove": "Hapus",
+      "clear": "Kosongkan Rencana",
+      "review": "Tinjau dan Terapkan"
+    },
+    "scope": {
+      "one": "Satu Pembayaran",
+      "several": "Beberapa Pembayaran",
+      "onwards": "Seterusnya"
+    },
+    "drop": {
+      "one": "Lewati pembayaran ini",
+      "several": "Lewati semua pembayaran ini",
+      "onwards": "Hentikan mulai pembayaran ini"
+    },
+    "type": {
+      "bill": "Tagihan",
+      "deposit": "Setoran",
+      "transfer": "Transfer"
+    },
+    "fields": {
+      "bill": "Tagihan atau Setoran",
+      "billPlaceholder": "Pilih tagihan atau setoran",
+      "payment": "Pembayaran",
+      "firstPayment": "Mulai dari",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Berapa Banyak",
+      "unit": "Pembayaran atau Bulan",
+      "unitPayments": "Pembayaran",
+      "unitMonths": "Bulan",
+      "scope": "Pembayaran yang berubah",
+      "direction": "Uang Masuk atau Keluar",
+      "newAmount": "Jumlah Baru",
+      "amountVaries": "Jumlah berbeda-beda",
+      "newDate": "Tanggal Baru",
+      "newFirstDate": "Tanggal Pembayaran Pertama",
+      "days": "Hari Lebih Lambat (Minus untuk Lebih Awal)",
+      "frequency": "Frekuensi",
+      "type": "Yang ditambahkan",
+      "name": "Nama",
+      "amount": "Jumlah",
+      "account": "Akun",
+      "fromAccount": "Dari Akun",
+      "toAccount": "Ke Akun",
+      "accountPlaceholder": "Pilih akun",
+      "date": "Tanggal",
+      "startDate": "Tanggal Pembayaran Pertama",
+      "payments": "Banyaknya Pembayaran",
+      "paymentsPlaceholder": "Tanpa batas",
+      "category": "Kategori (Opsional)",
+      "categoryPlaceholder": "Pilih kategori"
+    },
+    "entryProblem": {
+      "bill": "Pilih tagihan atau setoran.",
+      "payment": "Pilih pembayaran mendatang.",
+      "nothing": "Belum ada yang berbeda. Ubah jumlah, tanggal, atau frekuensinya, atau centang kotaknya.",
+      "count": "Masukkan banyaknya pembayaran atau bulan.",
+      "tooMany": "Satu perubahan mencakup paling banyak 120 pembayaran. Masukkan jumlah yang lebih kecil.",
+      "days": "Pembayaran dapat digeser paling banyak 366 hari.",
+      "datePast": "Pilih hari ini atau tanggal setelahnya.",
+      "dateOverlap": "Pembayaran sebelumnya masih akan datang. Pilih tanggal setelah pembayaran terakhir di antaranya.",
+      "dateFar": "Pembayaran dapat digeser paling banyak 366 hari.",
+      "daysPast": "Ini akan menempatkan pembayaran sebelum hari ini. Masukkan jumlah hari yang lain.",
+      "clash": "Rencana ini sudah memiliki perubahan untuk ini: {when}. Edit saja perubahan itu.",
+      "full": "Satu rencana memuat paling banyak {max} perubahan. Hapus salah satu terlebih dahulu.",
+      "name": "Masukkan nama.",
+      "account": "Pilih akun.",
+      "toAccount": "Pilih akun yang menerima uangnya.",
+      "sameAccount": "Pilih dua akun yang berbeda.",
+      "amount": "Masukkan jumlah di atas nol.",
+      "payments": "Masukkan 1 sampai 999 pembayaran, atau kosongkan jika tanpa batas."
+    },
+    "list": {
+      "label": "Perubahan dalam rencana ini",
+      "switch": "Sertakan {name}, {when}",
+      "edit": "Edit {name}, {when}",
+      "remove": "Hapus {name}, {when}"
+    },
+    "remove": {
+      "title": "Hapus Perubahan",
+      "one": "Hapus perubahan ini dari rencana: {name}, {when}? Tagihan dan setoran Anda yang sebenarnya tidak berubah.",
+      "all": "{count, plural, other {Hapus semua # perubahan dari rencana? Tagihan dan setoran Anda yang sebenarnya tidak berubah.}}"
+    },
+    "when": {
+      "one": "Pembayaran {date}",
+      "several": "{count, plural, other {# pembayaran}}, {from} sampai {to}",
+      "onwards": "Mulai {date}",
+      "once": "Sekali, pada {date}",
+      "repeating": "{frequency}, mulai {date}",
+      "repeatingTimes": "{frequency}, mulai {date}, {count, plural, other {# pembayaran}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount}, semula {was}",
+      "skipped": "Dilewati",
+      "stops": "Berhenti",
+      "movedTo": "Dipindahkan ke {date}",
+      "daysLater": "{count, plural, other {# hari lebih lambat}}",
+      "daysEarlier": "{count, plural, other {# hari lebih awal}}",
+      "firstDate": "Pembayaran pertama pada {date}",
+      "frequency": "Berulang: {frequency}",
+      "newBill": "Tagihan baru sebesar {amount}, dibayar dari {account}",
+      "newDeposit": "Setoran baru sebesar {amount} ke {account}",
+      "newTransfer": "Transfer baru sebesar {amount} dari {account} ke {to}"
+    },
+    "chart": {
+      "scenario": "Dengan perubahan Anda",
+      "baseline": "Sesuai jadwal saat ini",
+      "difference": "Selisih",
+      "onDate": "pada {date}",
+      "before": "Sebelumnya {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Masalah pada rencana ini",
+      "goodLabel": "Yang diatasi rencana ini",
+      "worse": "<account></account> turun lebih jauh di bawah nol, menjadi {amount} pada {date}, semula {before}.",
+      "solved": "<account></account> tidak lagi turun di bawah nol.",
+      "clear": "Dengan perubahan ini, tidak ada akun yang turun di bawah nol."
+    },
+    "withheld": {
+      "baseline": "Prakiraannya sendiri tidak dapat ditampilkan, jadi tidak ada pembanding untuk perubahan Anda. Alasannya tertera pada grafik di atas.",
+      "loan": "Pinjaman pada grafik ini dibayar melalui {names}, dan besarnya utang yang berkurang dari pembayaran yang diubah baru diketahui setelah disimpan. Untuk melihat dampak perubahannya, tampilkan akun asal pembayarannya.",
+      "missingRates": "Perubahan Anda tidak dapat ditampilkan dalam {displayCurrency}: tidak ada nilai tukar untuk {currencies}. Tambahkan kurs, atau tampilkan akun dengan satu mata uang.",
+      "crossCurrency": "Perubahan Anda tidak dapat ditampilkan: uangnya masuk ke akun dengan mata uang lain ({names}), dan jumlah yang sampai di sana baru ditetapkan saat pembayaran diposting. Tampilkan akun asal pembayarannya.",
+      "unknownAmounts": "Perubahan Anda tidak dapat ditampilkan: jumlah {names} pada akun ini tidak diketahui sebelumnya. Isikan jumlahnya dalam rencana, atau tampilkan akun lain."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Tagihan ini sudah tidak ada.",
+        "inactive": "Tagihan ini tidak aktif, jadi perubahannya tidak berpengaruh.",
+        "accountClosed": "Akun yang digunakan sudah ditutup, jadi perubahannya tidak berpengaruh.",
+        "noPayments": "Semua pembayaran ini bukan lagi pembayaran mendatang.",
+        "datedPayment": "Pembayaran yang dituju tanggal baru ini bukan lagi pembayaran mendatang, jadi perubahannya tidak berpengaruh. Edit perubahan ini untuk memilih pembayaran lain."
+      },
+      "someGone": "{count, plural, other {# dari pembayaran ini bukan lagi pembayaran mendatang dan tidak diperhitungkan.}}",
+      "laterThanPeriod": "Perubahan ini dimulai setelah periode yang ditampilkan. Pilih periode yang lebih panjang untuk melihatnya.",
+      "noEffect": "Perubahan ini tidak memengaruhi akun yang ditampilkan."
+    },
+    "apply": {
+      "title": "Tinjau dan Terapkan",
+      "description": "Perubahan yang dicentang disimpan sekaligus ke tagihan dan setoran Anda yang sebenarnya. Jika salah satu tidak dapat disimpan, tidak ada yang disimpan. Tidak ada transaksi yang diposting.",
+      "submit": "{count, plural, =0 {Terapkan} other {Terapkan # Perubahan}}",
+      "done": "{count, plural, other {# perubahan diterapkan}}",
+      "failed": "Rencana tidak dapat diterapkan. Tidak ada yang diubah.",
+      "unconfirmed": "Server tidak memberikan jawaban yang jelas, jadi belum pasti apakah rencana sudah disimpan. Tagihan Anda telah dimuat ulang: periksa dahulu sebelum menerapkannya lagi.",
+      "laterSkips": "{count, plural, other {# pembayaran berada setelah pembayaran lain, jadi jumlahnya dibiarkan nol, tidak pernah diposting otomatis, dan perlu Anda lewati saat jatuh tempo.}}",
+      "heldEarlier": "{count, plural, other {# pembayaran sebelumnya tetap memakai jumlahnya yang sekarang dan disimpan sebagai pembayaran yang diedit.}}",
+      "keptEdits": "{count, plural, other {# pembayaran yang Anda edit tetap memakai jumlahnya sendiri.}}",
+      "droppedEdits": "{count, plural, other {# pembayaran yang diedit tidak lagi sesuai dengan jadwal dan akan dihapus.}}",
+      "endsEstimate": "Tagihan ini tidak lagi diperkirakan dan memakai jumlah ini.",
+      "needs": {
+        "bill": "Jumlah ini Anda simpan di tagihannya sendiri, yang terbuka dengan jumlah sudah terisi.",
+        "payment": "Jumlah ini Anda simpan di pembayarannya sendiri, yang terbuka dengan jumlah sudah terisi. Setiap pembayaran dikerjakan satu per satu."
+      },
+      "open": {
+        "bill": "Buka Tagihan",
+        "payment": "Buka Pembayaran"
+      },
+      "notYet": {
+        "laterPattern": "Tanggal atau frekuensi baru hanya dapat disimpan mulai dari pembayaran berikutnya. Kembalilah saat pembayaran ini menjadi yang berikutnya.",
+        "laterAmount": "Jumlah baru untuk tagihan ini hanya dapat berlaku mulai dari pembayaran berikutnya. Kembalilah saat pembayaran ini menjadi yang berikutnya.",
+        "laterEstimate": "Jumlah tetap untuk tagihan yang diperkirakan hanya dapat berlaku mulai dari pembayaran berikutnya. Kembalilah saat pembayaran ini menjadi yang berikutnya.",
+        "laterSkip": "Untuk pinjaman atau investasi, hanya pembayaran berikutnya yang dapat dilewati. Kembalilah saat pembayaran ini menjadi yang berikutnya.",
+        "datePast": "Tanggal barunya sudah lewat. Edit perubahan ini untuk memilih hari ini atau tanggal setelahnya.",
+        "needsOther": "Pembayaran ini baru ada di jadwal setelah perubahan lain dalam rencana ini diterapkan.",
+        "unknownRate": "Kurs dari {from} ke {to} tidak diketahui, jadi jumlah baru tidak dapat diisikan sebagai total. Tambahkan kursnya di halaman Mata Uang.",
+        "category": "Kategorinya sudah tidak ada atau tidak cocok lagi. Edit perubahan ini untuk memilih kategori lain."
+      }
+    }
   }
 }

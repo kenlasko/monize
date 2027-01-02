@@ -515,6 +515,25 @@ describe('getMainAccountName', () => {
   it('escapes regex metacharacters in localized suffixes', () => {
     expect(getMainAccountName('TFSA - (Cash)', ['(Cash)'])).toBe('TFSA');
   });
+
+  // #3501: pt-BR reworded both suffixes, and the stored names kept the old ones.
+  it('strips a word from an earlier translation or another language off a pair half', () => {
+    const ptBR = ['Conta de investimento', 'Caixa'];
+    expect(getMainAccountName('TFSA - Corretagem', ptBR, 'INVESTMENT_BROKERAGE')).toBe('TFSA');
+    expect(getMainAccountName('TFSA - Dinheiro', ptBR, 'INVESTMENT_CASH')).toBe('TFSA');
+    expect(getMainAccountName('TFSA - Depot', [], 'INVESTMENT_BROKERAGE')).toBe('TFSA');
+  });
+
+  it("keeps another language's word on an account that is no pair half", () => {
+    expect(getMainAccountName('Comdirect - Depot', [], null)).toBe('Comdirect - Depot');
+    expect(getMainAccountName('Comdirect - Depot')).toBe('Comdirect - Depot');
+  });
+
+  it('strips one suffix only', () => {
+    expect(
+      getMainAccountName('Comdirect - Depot - Brokerage', [], 'INVESTMENT_BROKERAGE'),
+    ).toBe('Comdirect - Depot');
+  });
 });
 
 describe('maskAccountNumber', () => {

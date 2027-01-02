@@ -21,8 +21,10 @@
     "filterAll": "すべて ({count})",
     "filterBills": "請求 ({count})",
     "filterDeposits": "入金 ({count})",
+    "filterTransfers": "振替 ({count})",
     "chipBills": "請求",
-    "chipDeposits": "入金"
+    "chipDeposits": "入金",
+    "chipTransfers": "振替"
   },
   "form": {
     "titleNew": "新規スケジュール済み取引",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, other {# 件の請求と入金を表示}}",
-    "noMatch": "これらのフィルターに一致する請求や入金はありません"
+    "noMatch": "これらのフィルターに一致する請求や入金はありません",
+    "noMatchBody": "再び表示するには:",
+    "count": "{count, plural, other {請求と入金 # 件}}"
+  },
+  "whatIf": {
+    "title": "もしもシミュレーション",
+    "description": "請求や入金の変更を試して、予測がどう変わるかを確認できます。適用するまで何も保存されません。",
+    "loanHint": "ローンや住宅ローンの追加返済をお考えですか？口座ページの繰上返済シミュレーターで、短縮できる期間と節約できる利息を確認できます。",
+    "loanLinks": "ローンと住宅ローン",
+    "changeCount": "{count, plural, one {変更 # 件} other {変更 # 件}}",
+    "empty": "登録済みの請求や入金を変更するか、検討中のものを追加してください。結果は上の予測に2本目の線で表示されます。",
+    "delegate": "プランを適用できるのは、これらの請求の所有者だけです。編集権限のある請求は、引き続き下の一覧から編集できます。",
+    "unknownAccount": "存在しない口座",
+    "actions": {
+      "changeBill": "請求を変更",
+      "addNew": "新しく追加",
+      "add": "プランに追加",
+      "save": "変更を保存",
+      "edit": "編集",
+      "remove": "削除",
+      "clear": "プランをクリア",
+      "review": "確認して適用"
+    },
+    "scope": {
+      "one": "1回分",
+      "several": "複数回分",
+      "onwards": "この回以降"
+    },
+    "drop": {
+      "one": "この回をスキップ",
+      "several": "これらの回をスキップ",
+      "onwards": "この回から停止"
+    },
+    "type": {
+      "bill": "請求",
+      "deposit": "入金",
+      "transfer": "振替"
+    },
+    "fields": {
+      "bill": "請求または入金",
+      "billPlaceholder": "請求または入金を選択",
+      "payment": "対象の回",
+      "firstPayment": "開始する回",
+      "paymentOption": "{date}：{amount}",
+      "howMany": "適用する期間",
+      "unit": "単位（回数または月数）",
+      "unitPayments": "回",
+      "unitMonths": "か月",
+      "scope": "変更する回",
+      "direction": "入金または出金",
+      "newAmount": "新しい金額",
+      "amountVaries": "金額が異なります",
+      "newDate": "新しい日付",
+      "newFirstDate": "最初の回の日付",
+      "days": "ずらす日数（早める場合はマイナス）",
+      "frequency": "頻度",
+      "type": "追加するもの",
+      "name": "名前",
+      "amount": "金額",
+      "account": "口座",
+      "fromAccount": "振替元口座",
+      "toAccount": "振替先口座",
+      "accountPlaceholder": "口座を選択",
+      "date": "日付",
+      "startDate": "初回の日付",
+      "payments": "回数",
+      "paymentsPlaceholder": "終了なし",
+      "category": "カテゴリ（任意）",
+      "categoryPlaceholder": "カテゴリを選択"
+    },
+    "entryProblem": {
+      "bill": "請求または入金を選択してください。",
+      "payment": "まだ済んでいない回を選択してください。",
+      "nothing": "まだ何も変わっていません。金額、日付、頻度のいずれかを変更するか、チェックボックスをオンにしてください。",
+      "count": "回数または月数を入力してください。",
+      "tooMany": "1つの変更の対象は最大120回分です。より小さい数を入力してください。",
+      "days": "日付をずらせるのは最大366日です。",
+      "datePast": "今日以降の日付を選択してください。",
+      "dateOverlap": "これより前の回の支払いはまだ残っています。その最後の回より後の日付を選択してください。",
+      "dateFar": "日付をずらせるのは最大366日です。",
+      "daysPast": "支払日が今日より前になる回があります。別の日数を入力してください。",
+      "clash": "プランにはすでにこの対象の変更があります（{when}）。その変更を編集してください。",
+      "full": "1つのプランに登録できる変更は最大 {max} 件です。先に1件削除してください。",
+      "name": "名前を入力してください。",
+      "account": "口座を選択してください。",
+      "toAccount": "お金の移動先の口座を選択してください。",
+      "sameAccount": "異なる2つの口座を選択してください。",
+      "amount": "ゼロより大きい金額を入力してください。",
+      "payments": "1から999の回数を入力してください。終了を決めない場合は空欄のままにします。"
+    },
+    "list": {
+      "label": "このプランの変更",
+      "switch": "{name}（{when}）を含める",
+      "edit": "{name}（{when}）を編集",
+      "remove": "{name}（{when}）を削除"
+    },
+    "remove": {
+      "title": "変更を削除",
+      "one": "この変更をプランから削除しますか？ {name}（{when}） 実際の請求と入金は変わりません。",
+      "all": "{count, plural, other {プランから # 件の変更をすべて削除しますか？ 実際の請求と入金は変わりません。}}"
+    },
+    "when": {
+      "one": "{date} の回",
+      "several": "{count, plural, one {# 回分} other {# 回分}}、{from} から {to} まで",
+      "onwards": "{date} 以降",
+      "once": "1回のみ、{date}",
+      "repeating": "{frequency}、{date} から",
+      "repeatingTimes": "{frequency}、{date} から {count, plural, one {# 回} other {# 回}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{was} から {amount} に変更",
+      "skipped": "スキップ",
+      "stops": "停止",
+      "movedTo": "{date} に変更",
+      "daysLater": "{count, plural, one {# 日遅らせる} other {# 日遅らせる}}",
+      "daysEarlier": "{count, plural, one {# 日早める} other {# 日早める}}",
+      "firstDate": "最初の回は {date}",
+      "frequency": "繰り返し：{frequency}",
+      "newBill": "新しい請求 {amount}（{account} から）",
+      "newDeposit": "新しい入金 {amount}（{account} へ）",
+      "newTransfer": "新しい振替 {amount}（{account} から {to} へ）"
+    },
+    "chart": {
+      "scenario": "変更後",
+      "baseline": "現在のスケジュール",
+      "difference": "差額",
+      "onDate": "{date} 時点",
+      "before": "変更前 {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "このプランの問題点",
+      "goodLabel": "このプランで解決すること",
+      "worse": "<account></account> はマイナスがさらに大きくなり、{date} に {before} ではなく {amount} まで下がります。",
+      "solved": "<account></account> はマイナスにならなくなります。",
+      "clear": "この変更では、マイナスになる口座はありません。"
+    },
+    "withheld": {
+      "baseline": "予測そのものを表示できないため、変更後と比較できません。理由は上のグラフに表示されています。",
+      "loan": "{names} は、このグラフに表示されているローンの返済です。変更した支払いでローン残高がいくら減るかは、保存するまでわかりません。変更の影響を確認するには、代わりに支払い元の口座を表示してください。",
+      "missingRates": "変更を {displayCurrency} で表示できません。{currencies} の為替レートがありません。レートを追加するか、単一通貨の口座を表示してください。",
+      "crossCurrency": "変更を表示できません。{names} は別の通貨の口座に入金され、そこに届く金額は記帳されるまで決まらないためです。代わりに支払元の口座を表示してください。",
+      "unknownAmounts": "変更を表示できません。{names} によってこれらの口座で動く金額が事前にわからないためです。プランで金額を入力するか、別の口座を表示してください。"
+    },
+    "notice": {
+      "gone": {
+        "deleted": "この請求はもう存在しません。",
+        "inactive": "この請求は非アクティブのため、変更しても影響はありません。",
+        "accountClosed": "使用している口座が解約済みのため、変更しても影響はありません。",
+        "noPayments": "対象の回はもう残っていません。",
+        "datedPayment": "新しい日付を指定した回はもう残っていないため、変更しても影響はありません。編集して別の回を選択してください。"
+      },
+      "someGone": "{count, plural, one {対象のうち # 回分はもう残っていないため、除外されています。} other {対象のうち # 回分はもう残っていないため、除外されています。}}",
+      "laterThanPeriod": "表示中の期間より後に始まります。確認するには、より長い期間を選択してください。",
+      "noEffect": "表示中の口座には影響しません。"
+    },
+    "apply": {
+      "title": "確認して適用",
+      "description": "チェックを入れた変更は、実際の請求と入金にまとめて保存されます。1件でも保存できない場合は、どれも保存されません。取引は記帳されません。",
+      "submit": "{count, plural, =0 {適用} one {# 件の変更を適用} other {# 件の変更を適用}}",
+      "done": "{count, plural, one {# 件の変更を適用しました} other {# 件の変更を適用しました}}",
+      "failed": "プランを適用できませんでした。何も変更されていません。",
+      "unconfirmed": "サーバーから明確な応答がなかったため、プランが保存されたかどうかわかりません。請求を読み込み直しました。もう一度適用する前に、内容を確認してください。",
+      "laterSkips": "{count, plural, one {# 回分はまだ次回ではないため、金額ゼロのまま残ります。自動では記帳されず、期日になるとスキップするよう求められます。} other {# 回分はまだ次回ではないため、金額ゼロのまま残ります。自動では記帳されず、期日になるとスキップするよう求められます。}}",
+      "heldEarlier": "{count, plural, other {それより前の # 回分は現在の金額のまま、編集済みの回として保存されます。}}",
+      "keptEdits": "{count, plural, one {個別に編集した # 回分は、編集した金額のままです。} other {個別に編集した # 回分は、編集した金額のままです。}}",
+      "droppedEdits": "{count, plural, one {編集済みの # 回分はスケジュールに当たらなくなるため、削除されます。} other {編集済みの # 回分はスケジュールに当たらなくなるため、削除されます。}}",
+      "endsEstimate": "この請求の見積もりは終了し、この金額が使用されます。",
+      "needs": {
+        "bill": "この金額は請求の編集画面で確定します。金額が入力された状態で開きます。",
+        "payment": "この金額はその回の編集画面で確定します。金額が入力された状態で開きます。1回分ずつ行ってください。"
+      },
+      "open": {
+        "bill": "請求を開く",
+        "payment": "この回を開く"
+      },
+      "notYet": {
+        "laterPattern": "新しい日付や頻度は、次回分からしか保存できません。この回が次回になったら、もう一度お試しください。",
+        "laterAmount": "この請求の新しい金額は、次回分からしか設定できません。この回が次回になったら、もう一度お試しください。",
+        "laterEstimate": "見積もりの請求に固定の金額を設定できるのは、次回分からです。この回が次回になったら、もう一度お試しください。",
+        "laterSkip": "ローンや投資でスキップできるのは、次回分だけです。この回が次回になったら、もう一度お試しください。",
+        "datePast": "新しい日付が過ぎています。変更を編集して、今日以降の日付を選択してください。",
+        "needsOther": "この回は、プラン内の別の変更を適用するまでスケジュールにありません。",
+        "unknownRate": "{from}から{to}への為替レートが不明なため、新しい金額を合計として入力できません。「通貨」ページでレートを追加してください。",
+        "category": "カテゴリがなくなったか、この項目に合わなくなっています。変更を編集して、別のカテゴリを選択してください。"
+      }
+    }
   }
 }

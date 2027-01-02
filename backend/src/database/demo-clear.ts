@@ -24,6 +24,8 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["investment_transactions", "user_id"],
   ["security_documents", "user_id"],
   ["security_splits", "user_id"],
+  // Cascades from `securities` and `accounts`; listed for its owner column.
+  ["term_deposits", "user_id"],
   ["transactions", "user_id"],
   // After `transactions`: that delete writes a record per row.
   ["deleted_transactions", "user_id"],
@@ -61,6 +63,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["transaction_rules", "user_id"],
   ["budgets", "user_id"],
   ["budget_wizard_drafts", "user_id"],
+  ["budget_ledger_changes", "user_id"],
   ["tags", "user_id"],
   // A plan references accounts, categories, payees and tax forms only through
   // its accounts and kinds, which cascade from it or clear; it has no parent
@@ -123,9 +126,12 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   attachment_blob_tombstones: "cascades with the transactions' attachments",
   bank_sync_accounts: "cascades from bank_sync_connections",
   bank_sync_credentials: "cascades from bank_sync_connections",
+  bank_sync_decision_log: "cascades from accounts",
   bank_sync_imported_transactions: "cascades from bank_sync_connections",
+  bank_sync_last_downloads: "cascades from bank_sync_connections",
   bank_sync_provider_requests: "cascades from bank_sync_connections",
   bank_sync_simplefin_reads: "cascades from bank_sync_credentials",
+  bank_sync_waiting_rows: "cascades from bank_sync_connections",
   email_receipt_links: "cascades from email_receipts",
   gem_strategy_accounts: "cascades from gem_strategies",
   gem_strategy_assets: "cascades from gem_strategies",

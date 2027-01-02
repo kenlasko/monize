@@ -1756,6 +1756,50 @@ describe("MnyImportService", () => {
       expect(result.warnings).toEqual([]);
     });
 
+    // Issue #3424: the report and the cash rows name what was written.
+    it("names a security kept apart from the user's own by its own symbol", async () => {
+      mockedWriteSecurities.mockResolvedValue({
+        idByHandle: new Map([[20, "security-1"]]),
+        created: 1,
+        reused: 0,
+        storedSymbols: new Map([[20, "VOO-2"]]),
+        warnings: [
+          {
+            code: "securityCurrencyConflict",
+            subject: "VOO (CAD) -> VOO-2 (USD)",
+          },
+        ],
+      });
+      parser.parse.mockReturnValue(
+        parsedFile({
+          holdingChecks: [
+            {
+              accountKey: "acct-1",
+              securityHandle: 20,
+              symbol: "VOO",
+              lotQuantity: 0,
+              replayQuantity: 0,
+              delta: 0,
+              matches: true,
+            },
+          ],
+        }),
+      );
+
+      const result = await run();
+
+      const [, , input] = mockedWriteInvestments.mock.calls[0];
+      expect(input.symbolByHandle.get(20)).toBe("VOO-2");
+      expect(result.holdings.map((line) => line.symbol)).toEqual(["VOO-2"]);
+      expect(result.warnings).toEqual([
+        expect.objectContaining({
+          code: "securityCurrencyConflict",
+          count: 1,
+          samples: ["VOO (CAD) -> VOO-2 (USD)"],
+        }),
+      ]);
+    });
+
     it("raises a holdings mismatch as a warning rather than failing", async () => {
       accountRepo.find.mockImplementation((options: { select?: string[] }) =>
         options.select?.includes("quantity")

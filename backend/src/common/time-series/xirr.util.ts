@@ -175,12 +175,15 @@ export function xirrAnnualRate(flows: readonly XirrFlow[]): number | null {
     );
   }
 
+  // A day on which no money moved adds nothing to any NPV. A daily schedule is
+  // mostly such days, and the crossing count below prices each one a thousand
+  // times over (issue #3419).
   const folded: XirrFlow[] = [...byDay.entries()]
     .map(([dayOffset, amountMinor]) => ({ dayOffset, amountMinor }))
+    .filter((flow) => flow.amountMinor !== 0)
     .sort((a, b) => a.dayOffset - b.dayOffset);
 
   if (folded.length < 2) return null;
-  if (folded.every((flow) => flow.amountMinor === 0)) return null;
   if (!hasSingleRate(folded)) return null;
 
   let low = RATE_LOW;

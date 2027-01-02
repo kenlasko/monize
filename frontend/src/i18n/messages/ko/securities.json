@@ -31,6 +31,7 @@
       "deleteFailed": "유가증권 삭제에 실패했습니다",
       "favouriteFailed": "즐겨찾기 업데이트에 실패했습니다",
       "updateFailed": "유가증권 업데이트에 실패했습니다",
+      "editLoadFailed": "정기예금의 세부 정보를 불러올 수 없어 편집 화면을 열지 않았습니다. 다시 시도해 주세요.",
       "createFailed": "유가증권 생성에 실패했습니다"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "뮤추얼 펀드",
     "BOND": "채권",
+    "GIC": "GIC / 정기예금",
     "OPTION": "옵션",
     "CRYPTO": "암호화폐",
     "OTHER": "기타",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "MF",
     "BOND_short": "채권",
+    "GIC_short": "정기예금",
     "OPTION_short": "옵션",
     "CRYPTO_short": "암호",
     "OTHER_short": "기타"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "뮤추얼 펀드",
       "bond": "채권",
+      "gic": "GIC / 정기예금",
       "option": "옵션",
       "employeeOption": "직원 스톡옵션",
       "crypto": "암호화폐",
@@ -182,6 +186,48 @@
       "nso": "비적격(NSO)",
       "iso": "인센티브(ISO)",
       "taxKindHint": "비적격(NSO)과 캐나다의 모든 직원 옵션은 행사 시 시장 가격을 취득원가로 삼고, ISO는 행사가격을 취득원가로 삼습니다."
+    },
+    "gic": {
+      "legend": "GIC / 정기예금 세부 정보",
+      "help": "증서나 계약서의 내용을 그대로 입력하세요. 모든 항목은 선택 사항이며, 모르는 항목은 비워 두세요.",
+      "notStated": "명시되지 않음",
+      "annualRate": "연이율",
+      "contractNumber": "계약 번호",
+      "issueDate": "발행일",
+      "maturityDate": "만기일",
+      "paymentFrequency": "이자 지급",
+      "paymentFrequencies": {
+        "MONTHLY": "매월",
+        "QUARTERLY": "분기별",
+        "SEMI_ANNUAL": "6개월마다",
+        "ANNUAL": "매년",
+        "AT_MATURITY": "만기 시"
+      },
+      "paymentDay": "지급일",
+      "paymentDays": {
+        "ISSUE_DAY": "발행일과 같은 날짜",
+        "MONTH_END": "매월 말일"
+      },
+      "compounding": "복리",
+      "compoundings": {
+        "NONE": "없음(단리)",
+        "MONTHLY": "매월",
+        "QUARTERLY": "분기별",
+        "SEMI_ANNUAL": "6개월마다",
+        "ANNUAL": "매년"
+      },
+      "moreDetails": "추가 세부 정보",
+      "dayCount": "일수 계산",
+      "dayCounts": {
+        "ACTUAL_365_366": "실제 일수, 1년 365일(윤년은 366일)",
+        "ACTUAL_365": "실제 일수, 항상 1년 365일",
+        "ACTUAL_360": "실제 일수, 1년 360일",
+        "THIRTY_360": "한 달 30일, 1년 360일"
+      },
+      "dayCountAssumed": "명시되지 않음. 가정: {method}",
+      "dayCountHint": "계약에서 이자를 계산할 때 일수를 세는 방식입니다. 계약서에 명시된 경우에만 선택하세요. 선택하지 않으면 명시되지 않은 것으로 기록됩니다.",
+      "assetClassHint": "이 항목을 비워 두고 두 날짜를 모두 입력하면 새 정기예금은 기간이 1년 이하일 때 현금으로, 그보다 길면 채권으로 분류됩니다. 나중에 변경할 수 있습니다.",
+      "typeChangeWarning": "이 유형으로 저장하면 GIC의 계약 조건(이율, 날짜, 계약 번호 등)이 삭제됩니다. 실행 취소하면 복원됩니다."
     },
     "quoteProviderUseDefault": "기본값 사용 ({provider})",
     "symbolPlaceholder": "예: AAPL, XEQT, BTC",
@@ -424,6 +470,7 @@
     "nameRequired": "이름은 필수입니다",
     "nameMax": "이름은 255자 이하여야 합니다",
     "isinInvalid": "유효한 12자리 ISIN을 입력하거나 비워 두세요.",
+    "maturityAfterIssue": "만기일은 발행일 이후여야 합니다.",
     "currencyRequired": "통화는 필수입니다",
     "bondProgramRequired": "채권 종류는 필수입니다",
     "descriptionMax": "설명은 5000자 이하여야 합니다",

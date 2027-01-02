@@ -2,6 +2,7 @@ import { EntityManager } from "typeorm";
 import { PayrollDeductionRule } from "./entities/payroll-deduction-rule.entity";
 import {
   PayrollDeductionFigures,
+  TemplateDeductionLine,
   memoisedPaidLookup,
   resolvePayrollDeductionFigures,
 } from "./payroll-deduction-cap";
@@ -19,7 +20,7 @@ export type ScheduledPayrollDeduction = PayrollDeductionFigures & {
 export interface ScheduleForDeductions {
   id: string;
   currencyCode: string;
-  splits?: { categoryId?: string | null; amount: number }[] | null;
+  splits?: TemplateDeductionLine[] | null;
 }
 
 /**

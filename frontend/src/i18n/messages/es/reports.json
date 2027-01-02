@@ -51,6 +51,7 @@
       "realized-gains": "Ganancias y pérdidas realizadas",
       "portfolio-value": "Valor de la cartera a lo largo del tiempo",
       "investment-transactions": "Historial de transacciones de inversión",
+      "asset-allocation": "Asignación de Activos",
       "security-type-allocation": "Asignación por tipo de valor",
       "geographic-allocation": "Asignación geográfica/por bolsa",
       "dividend-yield-growth": "Rendimiento y crecimiento de dividendos",
@@ -102,6 +103,7 @@
       "realized-gains": "Rastrea las ganancias y pérdidas realizadas de valores vendidos para planificación fiscal y revisión de rendimiento.",
       "portfolio-value": "Visualiza el valor total de tu cartera de inversiones con tendencias históricas y rendimientos por período.",
       "investment-transactions": "Historial completo de todas las transacciones de inversión con filtrado por acción, cuenta y fecha.",
+      "asset-allocation": "Vea qué compone cada porción de su cartera por valor, clase de activo o país, contando solo la parte de cada fondo que corresponde.",
       "security-type-allocation": "Visualiza la asignación de la cartera por tipo de activo (acciones, ETFs, fondos de inversión, bonos) con desglose de posiciones.",
       "geographic-allocation": "Analiza la exposición geográfica de la cartera por bolsa y región para obtener información sobre diversificación.",
       "dividend-yield-growth": "Rastrea el rendimiento de dividendos, rendimientos por valor, crecimiento año a año y análisis de frecuencia de pagos.",
@@ -1765,6 +1767,37 @@
       "ASIA_PACIFIC": "Asia-Pacífico",
       "LATIN_AMERICA": "América Latina",
       "AFRICA_MIDDLE_EAST": "África y Oriente Medio"
+    }
+  },
+  "assetAllocation": {
+    "viewLabel": "Agrupar por",
+    "total": "Total de la cartera",
+    "noData": "No hay inversiones ni efectivo que mostrar.",
+    "sliceNotFound": "Esa porción ya no está en la cartera para estas cuentas.",
+    "cashDebt": "El efectivo de las cuentas es una deuda neta de {amount} y no se muestra.",
+    "shorts": "Las posiciones cortas no se muestran en esta vista: {symbols}.",
+    "noneClassifiedAssetClass": "Ninguna de estas inversiones tiene una clase de activo. Añada un reparto en «Asignación por clase de activo» en el formulario del valor.",
+    "noneClassifiedCountry": "Ninguna de estas inversiones tiene un país. Añada un reparto en «Asignación geográfica» en el formulario del fondo o indique la bolsa de la acción.",
+    "smallerSlices": "Porciones más pequeñas",
+    "notClassified": "Sin clasificar",
+    "colSlice": "Porción",
+    "colSymbol": "Símbolo",
+    "colSecurity": "Valor",
+    "colAccount": "Cuenta",
+    "colValue": "Importe",
+    "colPortion": "Parte",
+    "colShareOfSlice": "% de la porción",
+    "colShareOfPortfolio": "% de la cartera",
+    "colFullValue": "Importe total",
+    "colCounted": "% contado",
+    "colCurrency": "Divisa",
+    "colReason": "Motivo",
+    "reasons": {
+      "noBreakdown": "No hay ningún reparto guardado. Añada uno en el formulario del valor.",
+      "partialBreakdown": "El reparto guardado suma menos del 100 %.",
+      "typeHasNoClass": "Este tipo de valor no tiene clase de activo.",
+      "noCountryForExchange": "No se conoce el país de su bolsa. Indique la bolsa en el formulario del valor.",
+      "typeHasNoCountry": "Solo los fondos pueden tener un reparto por países."
     }
   },
   "securityTypeAllocation": {

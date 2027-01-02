@@ -22,10 +22,15 @@ import { findBondLinkProblem } from "../securities/bond-link.util";
 import { ActionHistory } from "./entities/action-history.entity";
 import { assertUndoCurrencyKind } from "./undo-currency-kind";
 import {
+  becameGic,
   clearPricesAfterEdit,
   lockPricedSecurity,
   type PriceRepair,
 } from "../securities/price-edit-repair.util";
+import {
+  lockTradesForCurrencyChange,
+  recordTradePriceCurrency,
+} from "../securities/trade-price-currency.util";
 import type { SecurityPriceService } from "../securities/security-price.service";
 import { assertNoReferencesBeforeDelete } from "./undo-references";
 import {
@@ -44,6 +49,9 @@ import {
   restorePlanKindCategories,
 } from "../categories/category-moved-rows";
 import { redoPlanLinks } from "./plan-link-redo";
+import { TermDepositsService } from "../term-deposits/term-deposits.service";
+import { sameTermDepositTerms } from "../term-deposits/term-deposit-rules";
+import { isGicSecurityType } from "../securities/security-enums";
 import {
   clearUnfitBudgetMarks,
   clearUnfitTaxTreatments,
@@ -120,6 +128,7 @@ import { CustomReport } from "../reports/entities/custom-report.entity";
 import { Institution } from "../institutions/entities/institution.entity";
 import { InvestmentReport } from "../investment-reports/entities/investment-report.entity";
 import { INSTITUTION_COLUMNS, undoInstitution } from "./institution-undo";
+import { replayedSecurityEdit, undoInsertValue } from "./undo-jsonb-columns";
 import {
   redoneScheduleDelete,
   undoScheduleDelete,
@@ -716,7 +725,7 @@ export const MAX_JSONB_SIZE_BYTES = 512 * 1024; // 500 KB
 
 // Whitelist of allowed table names and column names for reinsertEntity()
 // to prevent SQL injection via crafted JSONB keys
-const ALLOWED_COLUMNS: Record<string, Set<string>> = {
+export const ALLOWED_COLUMNS: Record<string, Set<string>> = {
   categories: new Set([
     "id",
     "user_id",
@@ -853,6 +862,10 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "sector",
     "industry",
     "sector_weightings",
+    "country_weightings",
+    // A type change can clear the asset class, so it is written back with the
+    // type (issue #3436).
+    "asset_weightings",
     "sector_data_updated_at",
     // Option terms: written back with the type, so an undone type change
     // restores the terms its CHECKs require beside it (stock-options 6.1).
@@ -883,6 +896,7 @@ const ALLOWED_COLUMNS: Record<string, Set<string>> = {
     "income_category_id",
     "basis_adjustment",
     "exercise_leg",
+    "recorded_price_currency",
     "description",
     "created_at",
     "updated_at",
@@ -1008,6 +1022,10 @@ export class ActionHistoryService {
     // through the securities module, so a constructor edge would be a cycle.
     private moduleRef: ModuleRef,
   ) {}
+
+  private termDeposits(): TermDepositsService {
+    return this.moduleRef.get(TermDepositsService, { strict: false });
+  }
 
   private bondPrices(): BondPriceService {
     return this.moduleRef.get(BondPriceService, { strict: false });
@@ -2872,8 +2890,8 @@ export class ActionHistoryService {
       await manager.query(
         `INSERT INTO investment_transactions (id, user_id, account_id, transaction_id, security_id,
         funding_account_id, action, transaction_date, quantity, price, commission, total_amount, exchange_rate, description, created_at,
-        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+        bond_instrument_id, income_category_id, basis_adjustment, exercise_leg, recorded_price_currency)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
        ON CONFLICT (id) DO NOTHING
        RETURNING id`,
         [
@@ -2900,6 +2918,7 @@ export class ActionHistoryService {
           // Whether the row is a stock leg (spec 6.3); its link is restored
           // by the caller once its partner exists, as for a transfer.
           data.exerciseLeg === true,
+          data.recordedPriceCurrency ?? null,
         ],
       ),
     );
@@ -3296,6 +3315,15 @@ export class ActionHistoryService {
         action.entityId,
       );
     }
+    // Before the row lock too: `restoreSecurity` records a changed currency on
+    // the trades. A snapshot without one leaves the currency as it is.
+    if ("currencyCode" in target) {
+      await lockTradesForCurrencyChange(
+        manager,
+        action.userId,
+        action.entityId,
+      );
+    }
     const rows: Array<{
       bond_program_id: string | null;
       security_type: string | null;
@@ -3351,25 +3379,82 @@ export class ActionHistoryService {
   }
 
   /**
-   * Write a security back from its snapshot. An edit's undo or redo repairs the
-   * coin's prices as the edit itself does (`clearPricesAfterEdit`).
+   * Write a security back from its snapshot. An edit's undo or redo repairs a
+   * coin's or a new GIC's prices as the edit itself does (`clearPricesAfterEdit`).
    */
   private async restoreSecurity(
     action: ActionHistory,
     manager: EntityManager,
   ): Promise<PriceRepair | null> {
     const { entityId, userId } = action;
-    const restore = () =>
-      this.undoSimpleEntity(action, manager, Security, "securities");
     if (action.action !== "update" || !entityId) {
-      await restore();
+      // An undone creation and a redone deletion delete the security, and its
+      // terms with it: the locks SecuritiesService.remove takes, in its order.
+      if (action.action === "create" && entityId) {
+        const locked = await lockPricedSecurity(manager, userId, entityId);
+        if (isGicSecurityType(locked?.securityType)) {
+          await this.termDeposits().lockTerms(manager, userId);
+        }
+      }
+      await this.undoSimpleEntity(action, manager, Security, "securities");
+      await this.restoreTermDeposit(action, manager);
       return null;
     }
     const before = await lockPricedSecurity(manager, userId, entityId);
-    await restore();
+    const replayed = {
+      ...action,
+      beforeData:
+        action.beforeData &&
+        replayedSecurityEdit(
+          action.beforeData,
+          action.afterData,
+          before?.securityType ?? null,
+        ),
+    };
+    await this.undoSimpleEntity(replayed, manager, Security, "securities");
+    await this.restoreTermDeposit(action, manager);
     const after = await lockPricedSecurity(manager, userId, entityId);
     if (!before || !after) return null;
-    return clearPricesAfterEdit(manager, entityId, before, after);
+    await recordTradePriceCurrency(manager, userId, entityId, before, after);
+    const repair = await clearPricesAfterEdit(manager, entityId, before, after);
+    // Joins this transaction, as the edit itself does (INV-GIC-003).
+    if (repair?.cleared && becameGic(before, after)) {
+      await this.securityPrices().rederiveTradePrices(entityId);
+    }
+    return repair;
+  }
+
+  /**
+   * A GIC's contract terms go back with the security, after it, since they
+   * depend on the type it has then. An entry that changed neither the terms nor
+   * the type leaves them alone.
+   */
+  private async restoreTermDeposit(
+    action: ActionHistory,
+    manager: EntityManager,
+  ): Promise<void> {
+    if (action.action === "create" || !action.entityId) return;
+    const from = action.afterData ?? {};
+    const to = action.beforeData ?? {};
+    if (action.action === "update") {
+      const typeChanged =
+        "securityType" in from &&
+        "securityType" in to &&
+        (from.securityType ?? null) !== (to.securityType ?? null);
+      const termsChanged =
+        !!from.termDeposit !== !!to.termDeposit ||
+        (!!from.termDeposit &&
+          !sameTermDepositTerms(from.termDeposit, to.termDeposit));
+      if (!typeChanged && !termsChanged) return;
+    } else if (!to.termDeposit) {
+      return;
+    }
+    await this.termDeposits().restore(
+      manager,
+      action.userId,
+      action.entityId,
+      to.termDeposit,
+    );
   }
 
   /** After the commit of an undo or redo (INV-CACHE-001): never inside it. */
@@ -3840,10 +3925,13 @@ export class ActionHistoryService {
         break;
       case "delete":
         if (action.beforeData) {
-          const { taxLineIds, splitHistory, ...data } = this.replayableSnapshot(
-            tableName,
-            action.beforeData,
-          );
+          // Rows of other tables, each written back by its own restore.
+          const {
+            taxLineIds,
+            splitHistory,
+            termDeposit: _termDeposit,
+            ...data
+          } = this.replayableSnapshot(tableName, action.beforeData);
           // Ensure userId is set from the action
           data.userId = action.userId;
           await this.reinsertEntity(manager, tableName, data);
@@ -4100,7 +4188,7 @@ export class ActionHistoryService {
         continue;
       }
       columns.push(col);
-      values.push(data[k]);
+      values.push(undoInsertValue(tableName, col, data[k]));
     }
 
     if (columns.length === 0) return;

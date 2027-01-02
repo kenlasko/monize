@@ -1,4 +1,5 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useReducer } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@/test/render';
 import { Modal, __resetModalStateForTesting } from './Modal';
@@ -291,6 +292,34 @@ describe('Modal', () => {
 
       expect(onClose).toHaveBeenCalled();
       // Clean up: modal was closed via popstate, historyPushedRef is cleared
+    });
+
+    it('still hears Back when the page renders again inside the popstate event', () => {
+      // The router's own listener runs first and renders synchronously, which
+      // gives the dialog a new onClose while the event is being dispatched.
+      const closed = vi.fn();
+      let renderPage = () => {};
+      const routerListener = () => flushSync(() => renderPage());
+      window.addEventListener('popstate', routerListener);
+      function Page() {
+        const [version, bump] = useReducer((n: number) => n + 1, 0);
+        useEffect(() => {
+          renderPage = bump;
+        }, []);
+        return (
+          <Modal isOpen={true} onClose={() => closed(version)} pushHistory>
+            Content
+          </Modal>
+        );
+      }
+      render(<Page />);
+
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+
+      window.removeEventListener('popstate', routerListener);
+      expect(closed).toHaveBeenCalledTimes(1);
     });
 
     it('only topmost modal handles popstate when stacked', () => {
@@ -964,6 +993,39 @@ describe('Modal header, footer and body', () => {
       const dialog = screen.getByRole('dialog');
       expect(dialog.className).not.toContain('h-[min(90vh,56rem)]');
       expect(screen.getByText('Body text').parentElement!.className).not.toContain('min-h-0');
+    });
+  });
+
+  describe('anchorTopOnPhone', () => {
+    it('moves the card to the top of a phone and leaves it centred elsewhere', () => {
+      render(
+        <Modal isOpen={true} anchorTopOnPhone>
+          Content
+        </Modal>,
+      );
+      const dialog = screen.getByRole('dialog');
+      const backdrop = dialog.parentElement!;
+      expect(backdrop).toHaveClass(
+        'items-center',
+        'p-4',
+        'max-sm:items-start',
+        'max-sm:pt-[max(1rem,env(safe-area-inset-top))]',
+      );
+      expect(dialog).toHaveClass(
+        'max-h-[calc(100dvh-2rem)]',
+        'max-sm:max-h-[calc(100dvh-1rem-max(1rem,env(safe-area-inset-top)))]',
+      );
+    });
+
+    it('is ignored by the drawer variant', () => {
+      render(
+        <Modal isOpen={true} variant="drawer-left" anchorTopOnPhone>
+          Content
+        </Modal>,
+      );
+      const dialog = screen.getByRole('dialog');
+      expect(dialog.className).not.toContain('max-sm:');
+      expect(dialog.parentElement!.className).not.toContain('max-sm:');
     });
   });
 

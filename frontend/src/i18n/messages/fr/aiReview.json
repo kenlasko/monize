@@ -19,7 +19,8 @@
     "all": "Tous",
     "email_receipt": "Reçus par e-mail",
     "transaction_review": "Règles",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Synchronisation bancaire"
   },
   "status": {
     "pending": "En attente",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Brouillon d'profil prêt. <link>Testez-le et approuvez-le dans les paramètres des profils</link>.",
     "tradePending": "Une opération provenant d'un courriel, pas encore lue",
     "tradeEmail": "E-mail de confirmation d'opération",
-    "parserDraftIds": "ID des brouillons de profil : {ids}"
+    "parserDraftIds": "ID des brouillons de profil : {ids}",
+    "bankMatch": "Synchronisation bancaire : {decision}. Proposé par {assistant}.",
+    "bankMatchMonize": "Synchronisation bancaire : {decision}. Proposé par l'assistant IA de Monize.",
+    "bankMatchUnnamed": "Synchronisation bancaire : {decision}. Proposé par une connexion sans nom."
   },
   "actions": {
     "dismiss": "Ignorer"

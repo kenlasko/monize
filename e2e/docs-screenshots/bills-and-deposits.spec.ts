@@ -6,6 +6,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { apiFor, scrollUnderHeader, waitForReady } from "../readme/session";
+import { chooseIconSelectOption } from "../helpers/select";
 import { cardOf, docShot, openDocsSession } from "./capture";
 
 // website/docs/bills-and-deposits.md: the page, its forecast and list, the
@@ -208,6 +209,73 @@ test("cash-flow-forecast", async () => {
     page.getByRole("heading", { name: "Cash Flow Forecast" }),
   );
   await docShot(page, "cash-flow-forecast", card);
+});
+
+/**
+ * A What If plan to look at: the gym given up, and a car payment taken on.
+ * It lives in this context's browser storage and is never applied. Built once
+ * and kept: the next picture opens the page on the stored plan.
+ */
+async function openWhatIfPlan(): Promise<Locator> {
+  await openBills();
+  await page.getByRole("button", { name: "6M", exact: true }).click();
+  const planner = page.getByRole("region", { name: "What If?" });
+  const bar = planner.getByRole("button", { name: /^What If\?/ });
+  await expect(async () => {
+    if ((await bar.getAttribute("aria-expanded")) !== "true") await bar.click();
+    await expect(
+      planner.getByRole("button", { name: "Change a Bill" }),
+    ).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  const plan = planner.getByRole("list", { name: "Changes in this plan" });
+  if ((await plan.count()) > 0) return planner;
+
+  await planner.getByRole("button", { name: "Change a Bill" }).click();
+  const change = planner.getByRole("form", { name: "Change a Bill" });
+  await change
+    .getByLabel("Bill or Deposit")
+    .selectOption({ label: "Gym Membership" });
+  await change.getByRole("button", { name: "From Then On" }).click();
+  await change.getByLabel("Stop from this payment on").check();
+  await change.getByRole("button", { name: "Add to Plan" }).click();
+
+  await planner.getByRole("button", { name: "Add Something New" }).click();
+  const added = planner.getByRole("form", { name: "Add Something New" });
+  await added.getByLabel("Name", { exact: true }).fill("Car Payment");
+  await added.getByLabel("Amount", { exact: true }).fill("620");
+  await chooseIconSelectOption(added.getByLabel("Account", { exact: true }), {
+    label: /Chequing/,
+  });
+  await added.getByLabel("Frequency").selectOption({ label: "Monthly" });
+  await added.getByRole("button", { name: "Add to Plan" }).click();
+  await expect(plan.getByRole("listitem")).toHaveCount(2);
+  return planner;
+}
+
+test("what-if-planner", async () => {
+  const planner = await openWhatIfPlan();
+  // The chart and the planner under it, in one window.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: 1200 });
+  await settled();
+  await scrollUnderHeader(
+    page,
+    page.getByRole("heading", { name: "Cash Flow Forecast" }),
+  );
+  await expect(planner).toBeInViewport({ ratio: 1 });
+  await docShot(page, "what-if-planner");
+  await page.setViewportSize(viewport);
+});
+
+test("what-if-apply", async () => {
+  const planner = await openWhatIfPlan();
+  await planner.getByRole("button", { name: "Review and Apply" }).click();
+  const dialog = page.getByRole("dialog", { name: "Review and Apply" });
+  await expect(
+    dialog.getByRole("button", { name: "Apply 2 Changes" }),
+  ).toBeVisible();
+  await docShot(page, "what-if-apply", dialog);
+  await cancel(dialog);
 });
 
 test("bills-list", async () => {

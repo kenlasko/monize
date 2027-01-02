@@ -4,6 +4,7 @@ import { cardOf, docShot, openDocsSession } from "./capture";
 import {
   CHEQUING_CSV,
   INVESTMENT_QIF,
+  SCHEDULED_BILLS_OFX,
   TWO_STATEMENT_OFX,
   bankQif,
   fieldSelect,
@@ -276,4 +277,82 @@ test("import-map-securities", async () => {
   await waitForReady(page);
   await docShot(page, "import-map-securities", card);
   await leaveWizard(page);
+});
+
+test("import-scheduled-match", async () => {
+  const api = apiFor(page);
+  const accounts =
+    await api.get<Array<{ id: string; name: string }>>("/accounts");
+  const chequing = accounts.find((a) => a.name === "Primary Chequing");
+  if (!chequing) throw new Error("The demo data has no Primary Chequing");
+  const categories =
+    await api.get<Array<{ id: string; name: string }>>("/categories");
+  const categoryId = (name: string) =>
+    categories.find((c) => c.name === name)?.id ?? categories[0].id;
+  // Two bills of the picture's own, taken away again below.
+  const bill = {
+    accountId: chequing.id,
+    currencyCode: "CAD",
+    frequency: "MONTHLY",
+    nextDueDate: "2026-12-01",
+    startDate: "2026-12-01",
+  };
+  const bills = [
+    {
+      ...bill,
+      name: "Rent",
+      payeeName: "Oakwood Homes",
+      categoryId: categoryId("Rent/Mortgage"),
+      amount: -1535,
+    },
+    {
+      ...bill,
+      name: "Internet and Phone",
+      payeeName: "Maple Telecom",
+      amount: -140,
+      splits: [
+        { categoryId: categoryId("Internet"), amount: -80 },
+        { categoryId: categoryId("Phone"), amount: -60 },
+      ],
+    },
+  ];
+  const created: string[] = [];
+  try {
+    for (const body of bills) {
+      const { id } = await api.post<{ id: string }>(
+        "/scheduled-transactions",
+        body,
+      );
+      created.push(id);
+    }
+    await openImport(page);
+    await upload(page, [
+      { name: "chequing-december.ofx", content: SCHEDULED_BILLS_OFX },
+    ]);
+    const destination = stepCard(page, "Select Destination Account");
+    await expect(destination).toBeVisible({ timeout: 60_000 });
+    await chooseIconSelectOption(destination.getByRole("combobox").first(), {
+      label: /Primary Chequing/,
+    });
+    await nextButton(page).click();
+    await page
+      .getByRole("button", { name: "Import Transactions" })
+      .click({ timeout: 60_000 });
+    const heading = page.getByRole("heading", {
+      name: "2 rows look like scheduled transactions",
+    });
+    await expect(heading).toBeVisible({ timeout: 60_000 });
+    // The second bill is posted too, so its lines and the difference show.
+    await page
+      .getByRole("radio", { name: /^Post the scheduled transaction/ })
+      .nth(1)
+      .check();
+    await waitForReady(page);
+    await docShot(page, "import-scheduled-match", cardOf(heading));
+    await leaveWizard(page);
+  } finally {
+    for (const id of created) {
+      await api.delete(`/scheduled-transactions/${id}`);
+    }
+  }
 });

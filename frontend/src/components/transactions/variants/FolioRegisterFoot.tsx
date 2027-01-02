@@ -17,6 +17,8 @@ export interface FolioRegisterFootProps {
   showRunningBalance: boolean;
   /** The table's hidden set: Folio's Description plus the reader's own. */
   hidden: ReadonlySet<string>;
+  /** The columns the rows are filtered by, kept on screen below their tier. */
+  filteredColumns?: ReadonlySet<RegisterColumnId>;
 }
 
 /**
@@ -34,6 +36,7 @@ export function FolioRegisterFoot({
   isSingleAccountView,
   showRunningBalance,
   hidden,
+  filteredColumns,
 }: FolioRegisterFootProps) {
   const t = useTranslations('transactions');
   const { formatCurrency } = useNumberFormat();
@@ -71,7 +74,7 @@ export function FolioRegisterFoot({
           </td>
         );
       default:
-        return <td key={id} className={`${cellPadding} ${registerColumnClass(id)}`} />;
+        return <td key={id} className={`${cellPadding} ${registerColumnClass(id, filteredColumns)}`} />;
     }
   };
 

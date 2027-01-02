@@ -86,15 +86,17 @@ export function Pagination({
           toolbar, rather than being centred with the line beside it. */}
       <div className={`flex items-center gap-2 ${infoBefore ? 'self-start min-[820px]:self-auto' : ''}`}>
         {infoBefore}
-        <div className="text-sm text-gray-700 dark:text-gray-300">
-          {t('pagination.showing')}{' '}
-          <span className="font-medium">{startItem}</span>
-          {' '}-{' '}
-          <span className="font-medium">{endItem}</span>
-          {' '}{t('pagination.of')}{' '}
-          <span className="font-medium">{totalItems}</span>
-          {' '}{itemName}
-        </div>
+        {totalItems > 0 && (
+          <div className="text-sm text-gray-700 dark:text-gray-300">
+            {t('pagination.showing')}{' '}
+            <span className="font-medium">{startItem}</span>
+            {' '}-{' '}
+            <span className="font-medium">{endItem}</span>
+            {' '}{t('pagination.of')}{' '}
+            <span className="font-medium">{totalItems}</span>
+            {' '}{itemName}
+          </div>
+        )}
       </div>
 
       {/* Whatever the caller puts beside the paging controls, then the
@@ -107,90 +109,93 @@ export function Pagination({
           genuinely does not fit. */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {infoRight}
-        <div className="flex items-center space-x-1">
-        {/* First page */}
-        <button
-          onClick={() => goToPage(1)}
-          disabled={currentPage === 1}
-          className={buttonClass}
-          title={t('pagination.firstPage')}
-        >
-          ««
-        </button>
-
-        {/* Jump back 10 */}
-        {showLargeJumps && (
+        {/* No pages of nothing to step through. */}
+        {totalItems > 0 && (
+          <div className="flex items-center space-x-1">
+          {/* First page */}
           <button
-            onClick={() => goToPage(currentPage - 10)}
-            disabled={currentPage <= 1}
-            className={`${buttonClass} hidden sm:inline-flex items-center justify-center`}
-            title={t('pagination.back10Pages')}
+            onClick={() => goToPage(1)}
+            disabled={currentPage === 1}
+            className={buttonClass}
+            title={t('pagination.firstPage')}
           >
-            -10
+            ««
           </button>
-        )}
 
-        {/* Previous page */}
-        <button
-          onClick={() => goToPage(currentPage - 1)}
-          disabled={currentPage === 1}
-          className={buttonClass}
-          title={t('pagination.previousPage')}
-        >
-          ‹
-        </button>
+          {/* Jump back 10 */}
+          {showLargeJumps && (
+            <button
+              onClick={() => goToPage(currentPage - 10)}
+              disabled={currentPage <= 1}
+              className={`${buttonClass} hidden sm:inline-flex items-center justify-center`}
+              title={t('pagination.back10Pages')}
+            >
+              -10
+            </button>
+          )}
 
-        {/* Page input */}
-        <div className="inline-flex items-center gap-1 px-0.5 whitespace-nowrap flex-shrink-0">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={inputPage}
-            onChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
-            onBlur={handleInputBlur}
-            maxLength={4}
-            size={4}
-            className="w-16! h-[26px] px-0! py-0! text-xs! text-center font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            title={t('pagination.enterPageNumber')}
-          />
-          <span className="text-sm text-gray-500 dark:text-gray-400">
-            / {totalPages}
-          </span>
-        </div>
-
-        {/* Next page */}
-        <button
-          onClick={() => goToPage(currentPage + 1)}
-          disabled={currentPage >= totalPages}
-          className={buttonClass}
-          title={t('pagination.nextPage')}
-        >
-          ›
-        </button>
-
-        {/* Jump forward 10 */}
-        {showLargeJumps && (
+          {/* Previous page */}
           <button
-            onClick={() => goToPage(currentPage + 10)}
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage === 1}
+            className={buttonClass}
+            title={t('pagination.previousPage')}
+          >
+            ‹
+          </button>
+
+          {/* Page input */}
+          <div className="inline-flex items-center gap-1 px-0.5 whitespace-nowrap flex-shrink-0">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={inputPage}
+              onChange={handleInputChange}
+              onKeyDown={handleInputKeyDown}
+              onBlur={handleInputBlur}
+              maxLength={4}
+              size={4}
+              className="w-16! h-[26px] px-0! py-0! text-xs! text-center font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              title={t('pagination.enterPageNumber')}
+            />
+            <span className="text-sm text-gray-500 dark:text-gray-400">
+              / {totalPages}
+            </span>
+          </div>
+
+          {/* Next page */}
+          <button
+            onClick={() => goToPage(currentPage + 1)}
             disabled={currentPage >= totalPages}
-            className={`${buttonClass} hidden sm:inline-flex items-center justify-center`}
-            title={t('pagination.forward10Pages')}
+            className={buttonClass}
+            title={t('pagination.nextPage')}
           >
-            +10
+            ›
           </button>
-        )}
 
-        {/* Last page */}
-        <button
-          onClick={() => goToPage(totalPages)}
-          disabled={currentPage === totalPages}
-          className={buttonClass}
-          title={t('pagination.lastPage')}
-        >
-          »»
-        </button>
-        </div>
+          {/* Jump forward 10 */}
+          {showLargeJumps && (
+            <button
+              onClick={() => goToPage(currentPage + 10)}
+              disabled={currentPage >= totalPages}
+              className={`${buttonClass} hidden sm:inline-flex items-center justify-center`}
+              title={t('pagination.forward10Pages')}
+            >
+              +10
+            </button>
+          )}
+
+          {/* Last page */}
+          <button
+            onClick={() => goToPage(totalPages)}
+            disabled={currentPage === totalPages}
+            className={buttonClass}
+            title={t('pagination.lastPage')}
+          >
+            »»
+          </button>
+          </div>
+        )}
       </div>
     </div>
   );

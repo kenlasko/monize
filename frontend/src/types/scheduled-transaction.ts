@@ -284,9 +284,14 @@ export interface ScheduledTransaction {
   settlementAccountId?: string;
   // Read-only, server-resolved: the payroll deduction rules on this bill with
   // their figures as of today (docs/specs/payroll-deductions.md section 5.3).
-  // The forecast spends `remaining` occurrence by occurrence and never
-  // re-derives it. Absent on an older backend; empty for a bill without a rule.
+  // The forecast spends `yearlyMaximum` less `paidToDate`, clamped as the
+  // server's `remaining` is, and re-derives neither. Absent on an older backend; empty for a bill without a rule.
   payrollDeductions?: ScheduledPayrollDeduction[];
+  // Read-only, server-resolved: what the next occurrence of a bill with such a
+  // rule pays, its override and the yearly maximums applied; `null` when unknown.
+  // Read it through `nextOccurrenceEffectiveAmount`. The forecast starts from
+  // `effectiveAmount` and applies the rules itself. Absent for every other bill.
+  nextOccurrenceAmount?: number | null;
   tagIds?: string[];
   splits?: ScheduledTransactionSplit[];
   overrideCount?: number;
@@ -627,4 +632,50 @@ export interface ScheduledOccurrence {
   accountId: string;
   transferAccountId: string | null;
   isTransfer: boolean;
+}
+
+/**
+ * A What If plan to store (docs/specs/bills-what-if.md section 8): the changes,
+ * and the schedules they touch as this page read them. The server refuses the
+ * whole request with 409 when any of those has changed since.
+ */
+export interface ApplyWhatIfData {
+  seen: {
+    id: string;
+    updatedAt: string;
+    nextDueDate: string;
+    overrides: { id: string; updatedAt: string }[];
+  }[];
+  scheduleChanges: {
+    scheduledTransactionId: string;
+    from: string;
+    stop: boolean;
+    amount: number | null;
+    firstDate: string | null;
+    frequency: FrequencyType | null;
+  }[];
+  occurrenceChanges: {
+    scheduledTransactionId: string;
+    slots: string[];
+    skip: boolean;
+    amount: number | null;
+    shiftDays: number | null;
+  }[];
+  newSchedules: {
+    id: string;
+    name: string;
+    accountId: string;
+    transferAccountId: string | null;
+    categoryId: string | null;
+    amount: number;
+    date: string;
+    frequency: FrequencyType;
+    payments: number | null;
+  }[];
+}
+
+/** The ids of the schedules an apply changed and created. */
+export interface AppliedWhatIf {
+  changed: string[];
+  created: string[];
 }

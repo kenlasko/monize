@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Festgeldkonditionen können nur bei einem Wertpapier vom Typ „GIC / Festgeld“ angegeben werden.",
+    "maturityNotAfterIssue": "Das Fälligkeitsdatum muss nach dem Ausgabedatum liegen.",
+    "paymentDayAtMaturity": "Ein Zahlungstag gilt nur, wenn Zinsen während der Laufzeit gezahlt werden. Entferne den Zahlungstag oder wähle, wie oft Zinsen gezahlt werden.",
+    "previousNotFound": "Die Anlage, die dieses Festgeld verlängert, wurde nicht gefunden.",
+    "previousLoops": "Ein Festgeld kann weder sich selbst noch eine spätere Anlage verlängern."
+  },
   "params": {
     "mustBeCalendarDate": "Der Wert von \"{{ param }}\" muss ein Datum im Format YYYY-MM-DD sein",
     "requiredCalendarDate": "Ein Wert für \"{{ param }}\" ist erforderlich, als Datum im Format YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Die Überweisung von {{ amount }} von \"{{ from }}\" nach \"{{ to }}\" am {{ date }} wurde nicht importiert: Sie konnte keiner der Überweisungen zugeordnet werden, die an diesem Tag zwischen diesen Konten bereits erfasst sind. Korrigieren Sie den Betrag der Überweisung, zu der sie gehört, oder erfassen Sie sie von Hand, wenn es sich um eine eigene Überweisung handelt.",
     "duplicatesChanged": "Die möglichen Duplikate haben sich seit der Prüfung geändert. Es wurde nichts importiert; prüfen Sie erneut.",
     "duplicateDecisionRepeated": "Für eine Zeile der Datei ist nur eine Entscheidung über ihr mögliches Duplikat möglich.",
+    "scheduledPostRepeated": "Eine Zeile der Datei kann nur eine terminierte Buchung bezahlen.",
+    "scheduledPostOutOfOrder": "Eine terminierte Buchung bucht ihre Fälligkeiten der Reihe nach. Buchen Sie auch die frühere oder lassen Sie beide aus.",
+    "scheduledPostLines": "Die Aufteilungszeilen passen nicht zur terminierten Buchung oder ergeben nicht den Betrag der Bank. Es wurde nichts importiert.",
+    "scheduledEarlierNotPosted": "Eine frühere Fälligkeit dieser terminierten Buchung konnte nicht gebucht werden, daher wurde auch diese nicht gebucht.",
+    "scheduledMatchesChanged": "Die terminierten Buchungen haben sich seit der Prüfung geändert. Es wurde nichts importiert; prüfen Sie erneut.",
     "duplicateActionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt oder ersetzt werden, und eine Überweisung oder eine Splitbuchung kann nicht ersetzt werden. Es wurde nichts importiert."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Dieser Vorgang wurde bereits gebucht.",
     "noOccurrencesLeft": "Dieser Zeitplan hat keine Termine mehr, die gebucht oder übersprungen werden können.",
     "changedConcurrently": "Die terminierte Buchung wurde während des Vorgangs geändert. Laden Sie sie neu und versuchen Sie es erneut.",
+    "bankRowOverDeductionMaximum": "Ein Abzug dieser terminierten Buchung hat seinen Jahreshöchstbetrag erreicht. Buchen Sie sie unter Rechnungen & Einzahlungen.",
+    "whatIfSlotNotPending": "Die Zahlung am {{ date }} steht in diesem Zeitplan nicht mehr bevor",
+    "whatIfNeedsEditor": "Der neue Betrag von „{{ name }}“ muss im zugehörigen Editor eingegeben werden",
+    "whatIfNotYet": "Diese Änderung an „{{ name }}“ kann erst gespeichert werden, wenn die betreffende Zahlung die nächste ist",
+    "whatIfContradiction": "Der Plan ändert dieselbe Zahlung zweimal oder nennt einen Zeitplan, der nicht geprüft wurde",
+    "whatIfEmptyChange": "Diese Änderung ist leer",
     "fxPlainOnly": "Eine abweichende Währung ist nur bei einer einfachen terminierten Buchung möglich, nicht bei einer Aufteilung, Überweisung oder Investition",
     "fxRateUnavailable": "Für {{ from }} zu {{ to }} ist am {{ date }} kein Wechselkurs verfügbar. Geben Sie den Betrag in {{ to }} ein, um ihn zu buchen.",
     "investmentActionRequired": "Investmentaktion ist für terminierte Investmentbuchungen erforderlich",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Dieses Wertpapier ist der Basiswert der Option {{ symbol }} und kann daher nicht selbst zur Option werden.",
     "strikePriceOutOfRange": "Der Ausübungspreis muss größer als 0 und höchstens {{ max }} sein.",
     "exercisedOptionTermsFixed": "{{ field }} kann bei einer Option, die ausgeübt oder angedient wurde, nicht geändert werden, weil ihre Aktiengeschäfte daraus erstellt wurden. Lösche die Ausübungen und Andienungen, ändere die Option und erfasse sie neu.",
+    "gicNotQuoted": "Ein Festgeld hat keinen Marktpreis, daher wird kein Kursanbieter danach gefragt. Der Preis ergibt sich aus den Transaktionen, oder du gibst selbst einen ein.",
     "lookupQueryRequired": "Geben Sie ein Tickersymbol oder einen Wertpapiernamen zum Nachschlagen ein.",
     "lookupNotFound": "Kein Wertpapier gefunden, das auf \"{{ query }}\" passt. Überprüfen Sie das Symbol oder den Namen oder geben Sie eine Börse an.",
     "lookupAmbiguous": "\"{{ query }}\" passt auf mehrere Wertpapiere: {{ list }}. Führen Sie die Suche erneut mit Angabe einer Börse aus.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Eine ausgewählte Transaktion ist keine neue Zeile der Bankdaten. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
     "selectionOverlap": "Eine Transaktion kann nicht gleichzeitig importiert und zu den Ausnahmen hinzugefügt werden.",
     "nothingToUpdate": "Senden Sie autoSync, notifySuccess oder tagOperationType, um eine Bankverbindung zu ändern.",
+    "waitingRowNotFound": "Keine Bankbuchung mit ID {{ id }} wartet auf eine Entscheidung.",
+    "rowNotWaiting": "Diese Bankbuchung wartet nicht mehr auf eine Entscheidung. Es wurde nichts geändert.",
+    "rowPairChanged": "Ihre Buchung oder die der Bank hat sich seit dem Vorschlag geändert. Es wurde nichts geändert; verwerfen Sie den Vorschlag und entscheiden Sie in der Prüfung des Bankkontos.",
+    "rowDecisionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt werden. Behalten Sie sie, oder fügen Sie die Bankbuchung zu den Ausnahmen hinzu.",
+    "rowAlreadyProposed": "Ein Vorschlag für diese Bankbuchung wartet bereits im KI-Prüfungseingang.",
+    "rowNoLongerPairs": "Diese Bankbuchung ähnelt keiner Ihrer Buchungen mehr. Öffnen Sie die Prüfung des Bankkontos, um darüber zu entscheiden.",
+    "decisionNotFound": "Entscheidung der Bank-Synchronisierung mit ID {{ id }} nicht gefunden",
+    "decisionAccountClosed": "Das Konto ist geschlossen. Öffnen Sie es zuerst erneut; es wurde nichts geändert.",
+    "decisionUndone": "Diese Entscheidung wurde bereits rückgängig gemacht.",
+    "undoTransactionDeleted": "Die Buchung wurde gelöscht, daher kann diese Zusammenführung nicht rückgängig gemacht werden.",
+    "undoTransactionReconciled": "Die Buchung wurde seitdem abgeglichen, daher kann diese Zusammenführung nicht rückgängig gemacht werden. Heben Sie zuerst den Abgleich auf.",
+    "undoTransactionChanged": "Die Buchung wurde seitdem geändert: Datum, Referenz, Status oder Konto, oder sie wurde zu einer Aufteilung oder Überweisung. Diese Zusammenführung kann nicht rückgängig gemacht werden.",
+    "undoKeyReleased": "Diese Entscheidung gilt nicht mehr: Die Bankbuchung wurde seitdem erneut angeboten. Es gibt nichts rückgängig zu machen.",
     "simplefinCredentialsMissing": "Verbinde SimpleFIN, bevor du Konten synchronisierst.",
     "simplefinAccessInvalid": "SimpleFIN hat eine ungültige Zugriffs-URL zurückgegeben. Erstelle in SimpleFIN Bridge ein neues Einrichtungstoken.",
     "simplefinEncryptionRequired": "Dieser Server kann keine SimpleFIN-Zugangsdaten speichern. Bitte einen Administrator, ENCRYPTION_KEY zu konfigurieren.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Für eine Buchung ist nur eine Entscheidung möglich: importieren, zu den Ausnahmen hinzufügen, zusammenführen, Ihre behalten oder Ihre ersetzen.",
     "duplicateNeedsPreview": "Eine Entscheidung über ein mögliches Duplikat erfordert die Vorschau, in der es angezeigt wurde. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
     "selectionNotDuplicate": "Eine Buchung, die zum Zusammenführen, Behalten oder Ersetzen gewählt wurde, ist kein mögliches Duplikat mehr. Es wurde nichts importiert; erstellen Sie die Vorschau erneut.",
-    "duplicateActionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt oder ersetzt werden, und eine Überweisung oder eine Splitbuchung kann nicht ersetzt werden. Es wurde nichts importiert; behalten Sie sie oder importieren Sie die Zeile der Bank daneben."
+    "duplicateActionNotAllowed": "Eine abgeglichene Buchung kann nicht zusammengeführt oder ersetzt werden, und eine Überweisung oder eine Splitbuchung kann nicht ersetzt werden. Es wurde nichts importiert; behalten Sie sie oder importieren Sie die Zeile der Bank daneben.",
+    "exceptionNotInList": "Die Liste des letzten Downloads hat sich geändert, seit Sie sie geöffnet haben. Es wurde nichts entfernt; prüfen Sie die Liste noch einmal.",
+    "transactionPickedTwice": "Eine Ihrer Buchungen ist zwei Bankbuchungen zugeordnet. Es wurde nichts importiert; ordnen Sie sie nur einer zu.",
+    "handPickChanged": "Eine von Ihnen ausgewählte Buchung wurde seitdem geändert, gelöscht oder zugeordnet. Es wurde nichts importiert; suchen Sie erneut einen Treffer dafür.",
+    "handPickNotMergeable": "Eine Buchung, die abgeglichen oder in Gemeinsame Ausgaben gebucht ist, kann nicht zusammengeführt werden. Es wurde nichts importiert; behalten Sie stattdessen Ihre."
   },
   "warranties": {
     "notFound": "Garantie mit ID {{ id }} nicht gefunden",

@@ -28,6 +28,8 @@ import {
   SectorWeightingResult,
   CountryWeightingResult,
   AssetClassWeightingResult,
+  AllocationBreakdown,
+  AllocationView,
   SecurityPrice,
   MarketIndex,
   PerformanceComparison,
@@ -1437,6 +1439,17 @@ export const investmentsApi = {
     return dedupe(cacheKey, async () => {
       const response = await apiClient.get<AssetClassWeightingResult>('/portfolio/asset-class-weightings', {
         params: Object.keys(params).length > 0 ? params : undefined,
+      });
+      return response.data;
+    }, 60_000);
+  },
+
+  // What makes up each slice of the current portfolio (Asset Allocation report).
+  getAllocationBreakdown: async (by: AllocationView, accountIds?: string[]): Promise<AllocationBreakdown> => {
+    const accounts = accountIds && accountIds.length > 0 ? accountIds.join(',') : undefined;
+    return dedupe(`investments:allocationBreakdown:${by}:${accounts ?? 'all'}`, async () => {
+      const response = await apiClient.get<AllocationBreakdown>('/portfolio/allocation-breakdown', {
+        params: { by, ...(accounts ? { accountIds: accounts } : {}) },
       });
       return response.data;
     }, 60_000);

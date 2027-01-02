@@ -5,9 +5,9 @@ import {
   IsArray,
   IsOptional,
   IsString,
-  IsUUID,
   MaxLength,
 } from "class-validator";
+import { IsAccountFilterIds } from "../../common/validators/is-account-filter-ids.validator";
 import { splitCsv } from "../../common/helpers/split-csv";
 import { ReportQueryDto } from "./report-query.dto";
 
@@ -35,7 +35,7 @@ export class CashFlowQueryDto extends ReportQueryDto {
   // Bounded because an unbounded array is a lever on the query planner, and
   // `common/array-bound-dto.spec.ts` fails a new one without a cap.
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   accountIds?: string[];
 
   /** The tagged-transfer boundary when `accountIds` is absent; see `IncomeVsExpensesQueryDto`. */
@@ -48,7 +48,7 @@ export class CashFlowQueryDto extends ReportQueryDto {
   @Transform(splitCsv)
   @IsArray()
   @ArrayMaxSize(200)
-  @IsUUID("4", { each: true })
+  @IsAccountFilterIds()
   transferScopeAccountIds?: string[];
 
   @ApiPropertyOptional({

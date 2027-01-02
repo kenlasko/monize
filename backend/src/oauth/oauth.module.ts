@@ -33,6 +33,6 @@ import { OAUTH_GRANT_REVOKER } from "../auth/credential-revocation";
     OAuthMetadataController,
     OAuthConnectionsController,
   ],
-  exports: [OAuthProviderService],
+  exports: [OAuthProviderService, OAuthConnectionsService],
 })
 export class OAuthModule {}

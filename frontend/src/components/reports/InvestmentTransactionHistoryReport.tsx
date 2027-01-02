@@ -40,7 +40,7 @@ import { PartialTotal } from '@/components/ui/PartialTotal';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import type { ConvertedTotal } from '@/lib/currency-total';
 import { rowBasisAdjustment, signedAmount } from '@/lib/basis-adjustment';
-import { isBasisAdjustment } from '@/lib/investment-actions';
+import { investmentRowTotal, isBasisAdjustment } from '@/lib/investment-actions';
 import { tradeQuantityText } from '@/lib/split-ratio';
 import { priceDecimals, TRADE_PRICE_DISPLAY_DECIMALS } from '@/lib/security-detail';
 import { useSortableTable, compareValues } from '@/hooks/useSortableTable';
@@ -110,10 +110,11 @@ export function InvestmentTransactionHistoryReport() {
   const { defaultCurrency } = useExchangeRates();
   const [accounts, setAccounts] = useState<Account[]>([]);
   // Persisted so the report opens on the accounts the user last chose.
-  const [selectedAccountIds, setSelectedAccountIds] = usePersistedAccountFilter(
+  const accountFilter = usePersistedAccountFilter(
     ACCOUNTS_STORAGE_KEY,
     accounts,
   );
+  const selectedAccountIds = accountFilter.ids;
   const [selectedActions, setSelectedActions] = useState<string[]>([]);
 
   const actionLabels = useMemo<Record<InvestmentAction, string>>(() => ({
@@ -374,7 +375,7 @@ export function InvestmentTransactionHistoryReport() {
 
   const accountNameMap = useMemo(() => {
     const map = new Map<string, string>();
-    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name)));
+    accounts.forEach((a) => map.set(a.id, mainAccountName(a.name, a.accountSubType)));
     return map;
   }, [accounts, mainAccountName]);
 
@@ -424,7 +425,7 @@ export function InvestmentTransactionHistoryReport() {
         case 'total':
           comparison =
             compareValues(rowAmountCurrency(a), rowAmountCurrency(b)) ||
-            compareValues(Math.abs(a.totalAmount), Math.abs(b.totalAmount));
+            compareValues(Math.abs(investmentRowTotal(a)), Math.abs(investmentRowTotal(b)));
           break;
       }
       return sortDirection === 'asc' ? comparison : -comparison;
@@ -509,9 +510,9 @@ export function InvestmentTransactionHistoryReport() {
       align: 'right',
       csvValue: (tx, formatted) =>
         formatted
-          ? (fmtRowMoney(Math.abs(tx.totalAmount), rowAmountCurrency(tx)) ??
+          ? (fmtRowMoney(Math.abs(investmentRowTotal(tx)), rowAmountCurrency(tx)) ??
             tCommon('unknownAmount.marker'))
-          : Math.abs(tx.totalAmount),
+          : Math.abs(investmentRowTotal(tx)),
     },
   }), [t, tCommon, actionLabels, accountNameMap, fmtRowMoney, fmtRowPrice, quantityText]);
 
@@ -647,7 +648,7 @@ export function InvestmentTransactionHistoryReport() {
     const { exportToPdf } = await import('@/lib/pdf-export');
     const { headers, rows } = getExportData(true);
     const accountLabel = selectedAccount
-      ? mainAccountName(selectedAccount.name)
+      ? mainAccountName(selectedAccount.name, selectedAccount.accountSubType)
       : t('investmentTransactions.allAccounts');
     // Every figure here is the server's, over the whole filtered set. A partial
     // one is marked and captioned as a subtotal rather than printed as a total.
@@ -773,12 +774,7 @@ export function InvestmentTransactionHistoryReport() {
             than wrapped, because the box holding them did not wrap. */}
         <ReportToolbar
           account={
-            <ReportAccountMultiSelect
-              accounts={accounts}
-              value={selectedAccountIds}
-              onChange={setSelectedAccountIds}
-              className="w-full sm:w-48"
-            />
+            <ReportAccountMultiSelect pick={accountFilter} className="w-full sm:w-48" />
           }
           dateRange={
             <DateRangeSelector
@@ -1113,7 +1109,7 @@ export function InvestmentTransactionHistoryReport() {
                       className={`col-start-2 row-start-1 font-medium text-gray-900 dark:text-gray-100 ${MONEY_CELL}`}
                     >
                       <CellLabel className={CAPTION_CLASS}>{columns.total.label}</CellLabel>
-                      {fmtRowMoney(Math.abs(tx.totalAmount), rowAmountCurrency(tx)) ?? (
+                      {fmtRowMoney(Math.abs(investmentRowTotal(tx)), rowAmountCurrency(tx)) ?? (
                         <UnknownAmount reason="unknownCurrency" />
                       )}
                     </td>

@@ -18,6 +18,7 @@ import { type LogicalAccount } from '@/lib/logical-accounts';
 import { LinkIcon } from '@heroicons/react/24/outline';
 import { splitMoneyFigure } from '@/lib/money-parts';
 import { Badge } from '@/components/ui/Badge';
+import { InfoTooltip } from '@/components/ui/InfoTooltip';
 import { ProvisionalMark } from '@/components/ui/ProvisionalMark';
 import { sumProvisionalCounts } from '@/lib/provisional-amount';
 import { useDateFormat } from '@/hooks/useDateFormat';
@@ -501,6 +502,16 @@ export const AccountRow = memo(function AccountRow({
     ? (Number(logical.cash.currentBalance) || 0) +
       (Number(logical.cash.futureTransactionsSum) || 0)
     : ownTotalBalance;
+  // The two parts of a combined value, absent while the securities' worth is
+  // unknown. Normal density draws them under the figure; Compact and Dense keep
+  // their row height and put the same lines in a tooltip on it.
+  const combinedParts =
+    combined && brokerageMarketValue !== undefined
+      ? [
+          t('row.combinedInvestments', { amount: formatInAccountCurrency(brokerageMarketValue) }),
+          t('row.combinedCash', { amount: formatInAccountCurrency(cashComponent) }),
+        ]
+      : null;
   const showPairingChrome =
     !isFolded &&
     !!account.linkedAccountId &&
@@ -551,8 +562,25 @@ export const AccountRow = memo(function AccountRow({
         }
       : {
           figure: (
-            <div className={`text-sm font-medium ${gainLossColor(combined.combinedValue)}`}>
-              {formatInAccountCurrency(combined.combinedValue)}
+            // A flex line, so the trigger's inline box cannot make the row taller.
+            <div className={`flex justify-end text-sm font-medium ${gainLossColor(combined.combinedValue)}`}>
+              {density !== 'normal' && combinedParts ? (
+                <>
+                  {/* The tooltip's text is its trigger's accessible name, which
+                      replaces the figure drawn inside it, so the total is said
+                      here for a screen reader. */}
+                  <span className="sr-only">{formatInAccountCurrency(combined.combinedValue)}</span>
+                  <InfoTooltip
+                    text={combinedParts.join('\n')}
+                    multiline
+                    placement="top"
+                    usePortal
+                    trigger={<span>{formatInAccountCurrency(combined.combinedValue)}</span>}
+                  />
+                </>
+              ) : (
+                formatInAccountCurrency(combined.combinedValue)
+              )}
               <ProvisionalMark count={provisionalCount} />
             </div>
           ),
@@ -562,20 +590,11 @@ export const AccountRow = memo(function AccountRow({
                   the Balance cell does not wrap, so its widest line sets the
                   column's width, and a combined line was the widest thing on
                   the row. */}
-              {density === 'normal' && brokerageMarketValue !== undefined && (
-                <>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('row.combinedInvestments', {
-                      amount: formatInAccountCurrency(brokerageMarketValue),
-                    })}
-                  </div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                    {t('row.combinedCash', {
-                      amount: formatInAccountCurrency(cashComponent),
-                    })}
-                  </div>
-                </>
-              )}
+              {density === 'normal' && combinedParts?.map((line) => (
+                <div key={line} className="text-xs text-gray-500 dark:text-gray-400">
+                  {line}
+                </div>
+              ))}
               {density !== 'dense' && account.currencyCode !== defaultCurrency && (
                 // Nothing rather than the unconverted amount under the display
                 // currency's symbol: a missing rate makes the approximation

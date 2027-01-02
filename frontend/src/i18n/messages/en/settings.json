@@ -992,6 +992,7 @@
         "investmentTransactionCharges": "Investment fees and taxes",
         "scheduledInvestmentCharges": "Scheduled investment fees and taxes",
         "securitySplits": "Split history entries",
+        "termDeposits": "GIC and term deposit terms",
         "deletedTransactions": "Deleted transactions",
         "kmySyncFiles": "KMyMoney files synced",
         "kmySyncEntities": "KMyMoney sync links",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "No bank account was linked: none has an account number that matches one of your accounts.",
       "matchFailed": "Could not match the bank accounts",
-      "syncAllNeedsPreview": "Sync all waits until the first import of each newly linked account is confirmed. Use Sync now on that account to preview it.",
+      "syncAllNeedsPreview": "Sync all waits until each account's first import is confirmed, including any remaining history. Use Sync now on that account to preview it.",
       "notifySuccess": "Notify after the daily sync",
       "notifySuccessOptions": {
         "always": "After every sync",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Account created and linked",
       "createdLinkFailed": "The account was created but could not be linked",
-      "preview": "Preview",
+      "downloadedTransactions": "Downloaded transactions",
       "firstSyncPreview": "The first import is confirmed from a preview of the transactions.",
-      "heldDuplicates": "{count, plural, one {# possible duplicate is waiting for your decision in the preview.} other {# possible duplicates are waiting for your decision in the preview.}}"
+      "needsReview": "Needs review: {count, number}",
+      "review": "Review"
     },
     "link": {
       "title": "Link to {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Open the preview for {accounts} and confirm the first import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# possible duplicate is waiting for your decision in the preview} other {# possible duplicates are waiting for your decision in the preview}}",
+      "heldDuplicates": "{count, plural, one {# possible duplicate needs review} other {# possible duplicates need review}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Downloaded from SimpleFIN at {time}.",
         "reused": "Showing what was downloaded from SimpleFIN at {time}; nothing was downloaded again. Transactions the bank posted since then are not listed. Downloading again uses one of SimpleFIN's daily requests.",
+        "coversFrom": "This download starts on {date}. Transactions waiting for your decision that it does not hold are shown as they were last stored, and no other transaction from before that date is listed. Download again to read them from the bank.",
         "again": "Download again"
       },
       "historyBatch": "History batch: {from} to {to}.",
       "historyBatchRemaining": "History batch: {from} to {to}. More history remains; preview the next batch after importing this one.",
+      "unsaved": {
+        "removalPending": "Exceptions ticked for removal are not removed by saving. Cancel and use Remove from exceptions, or discard.",
+        "readFailed": "The preview could not be read again, so nothing can be saved. Cancel and try again, or discard.",
+        "notReady": "The preview is still being read or changed, so nothing can be saved yet."
+      },
       "applyDecisions": "Apply decisions",
       "duplicates": {
+        "mergeAll": "Merge all exact matches",
+        "mergeAllDone": "{set, plural, =0 {Merge was set on no possible duplicate.} one {Merge was set on # possible duplicate. Nothing is written until you confirm.} other {Merge was set on # possible duplicates. Nothing is written until you confirm.}}{blocked, plural, =0 {} one { # cannot be merged: its transaction is reconciled.} other { # cannot be merged: their transactions are reconciled.}}",
         "intro": "These transactions look like ones already in the account. Nothing is written for them until you decide what to do with each one.",
         "summary": "Possible duplicates: {later} left for later, {merge} merged, {keep} kept, {replace} replaced, {import} imported, {except} added to exceptions"
+      },
+      "review": {
+        "title": "Review transactions for {account}",
+        "description": "These transactions wait for your decision. Nothing is written until you confirm.",
+        "loadFailed": "Could not read the transactions to review",
+        "planChanged": "The bank's data changed since this review was opened, so nothing was written. It was read again: check it and confirm once more.",
+        "empty": "None of the waiting transactions is in what was read from the bank.",
+        "others": "{count, plural, one {# other new transaction needs no decision and is imported when you confirm.} other {# other new transactions need no decision and are imported when you confirm.}}",
+        "notListed": "{count, plural, one {# waiting transaction is no longer listed by the bank. Confirming takes it out of the review.} other {# waiting transactions are no longer listed by the bank. Confirming takes them out of the review.}}",
+        "later": "{count, plural, one {# more waiting transaction is not in what was read here. It stays in the review and is shown once the ones here are decided.} other {# more waiting transactions are not in what was read here. They stay in the review and are shown once the ones here are decided.}}"
+      },
+      "match": {
+        "find": "Find a Match",
+        "findFor": "Find a match for {payee}",
+        "title": "Find a Match",
+        "description": "Pick the transaction in your account that this bank transaction belongs to. Merge keeps your payee, category and memo and takes the bank's date, reference and Cleared status; Keep Mine leaves yours as it is. Either way, the bank's is not imported. Transactions already matched to a bank transaction are not listed.",
+        "bankRow": "Bank Transaction",
+        "search": "Search Transactions of Any Date",
+        "listLabel": "Transactions you can match",
+        "window": "From {from} to {to}, closest amount first. Search to look at every date.",
+        "everyDate": "Every date, closest amount first.",
+        "empty": "Nothing to match from {from} to {to}",
+        "emptyHelp": "Search to look at every date. Transactions already matched to a bank transaction are not listed.",
+        "emptySearch": "No transactions match this search",
+        "loadFailed": "Failed to load the transactions",
+        "tryAgain": "Try Again",
+        "previousPage": "Previous",
+        "nextPage": "Next",
+        "cancel": "Cancel",
+        "keep": "Keep Mine",
+        "merge": "Merge",
+        "amountDiffers": "The bank's amount is {bank} and yours is {own}, a difference of {difference}. Your amount stays as it is.",
+        "movesLater": "Merge moves your transaction from {from} to {to}, {days, plural, one {# day} other {# days}} later.",
+        "movesEarlier": "Merge moves your transaction from {from} to {to}, {days, plural, one {# day} other {# days}} earlier.",
+        "dateStays": "Your transaction is a transfer or a split, so Merge leaves its date at {from}. The bank's date is {to}.",
+        "onlyKeepReconciled": "Your transaction is reconciled, so it cannot be merged, only kept.",
+        "onlyKeepShared": "Your transaction is booked in Shared expenses, so it cannot be merged here, only kept.",
+        "pickedHeading": "You matched it to this transaction",
+        "findAnother": "Find Another Match",
+        "remove": "Remove Match",
+        "stale": "This match no longer stands: your transaction or the bank's changed since you made it. Nothing is written for this row until you find a match again or remove the match.",
+        "taken": "You matched this transaction to another bank transaction. This one can still be imported, added to the exceptions or matched to a different transaction.",
+        "summary": "Matched by hand: {merge} merged, {keep} kept, {again} to match again"
+      }
+    },
+    "downloads": {
+      "title": "Downloaded transactions for {account}",
+      "description": "What the last download from the bank held and what happened to each transaction. Opening this list changes nothing and asks the bank nothing.",
+      "loading": "Loading the last download...",
+      "loadFailed": "Could not load the downloaded transactions",
+      "downloadedAt": "Downloaded at {time}, for the dates {from} to {to}.",
+      "pending": "{count, plural, one {# transaction was still pending at the bank. It is listed once the bank books it.} other {# transactions were still pending at the bank. They are listed once the bank books them.}}",
+      "noneBooked": "No booked transactions in this download.",
+      "filterAll": "All",
+      "outcome": {
+        "imported": "Imported",
+        "merged": "Merged",
+        "kept": "Kept existing",
+        "replaced": "Replaced existing",
+        "in_monize": "Already in Monize",
+        "excluded": "Exception",
+        "waiting": "Waiting for your decision",
+        "not_imported": "Not imported yet",
+        "refused": "Refused",
+        "before_cutoff": "Before the start date"
+      },
+      "transactionDeleted": "Its transaction was deleted in Monize, even if the deletion was undone later. No sync imports it again.",
+      "notImportedHint": "The next sync imports it, or asks you first if it looks like a transaction already in the account.",
+      "notImportedFirstHint": "You decide about it in the preview of the first import.",
+      "removeException": "Remove from exceptions",
+      "removeExceptionOf": "Remove {payee} from the exceptions",
+      "removed": "Removed from the exceptions",
+      "removedWaiting": "Removed from the exceptions. It now waits for your decision: open Review on the account.",
+      "removedWaitingInactive": "Removed from the exceptions. It now waits for your decision: renew the connection, then open Review on the account.",
+      "removedWaitingFirst": "Removed from the exceptions. It now waits for your decision: confirm the first import, then open Review on the account.",
+      "empty": {
+        "none": "No download is kept for this account yet",
+        "unreadable": "The last download cannot be read",
+        "noneHelp": "Choose Sync now: what the bank sends is then listed here. Downloads made before Monize kept this list are not in it.",
+        "noneHelpInactive": "Renew the connection, then choose Sync now: what the bank sends is then listed here.",
+        "unreadableHelp": "It was stored with another encryption key. Choose Sync now to replace it with a new download.",
+        "unreadableHelpInactive": "It was stored with another encryption key. Renew the connection, then choose Sync now to replace it with a new download."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       "stopped": "Syncing stopped",
       "resume": "Resume syncing",
       "lastKnownConnected": "SimpleFIN was connected at the last successful check."
+    },
+    "decisions": {
+      "title": "Decisions an assistant proposed",
+      "description": "What an AI assistant proposed for possible duplicates and you approved, newest first. Undo gives your transaction its old date, reference and status back, and the bank transaction waits for a decision again.",
+      "empty": "Nothing yet. An AI assistant can propose what to do with possible duplicates; its proposals wait in the AI review inbox until you approve them.",
+      "openInbox": "Open the AI review inbox",
+      "loading": "Loading the decisions...",
+      "loadFailed": "Could not load the decisions",
+      "retry": "Try again",
+      "noPayee": "No payee",
+      "bankRow": "{account}, bank date {date}",
+      "by": "Approved {time}, proposed by {assistant}",
+      "byMonize": "Approved {time}, proposed by the AI assistant in Monize",
+      "byUnnamed": "Approved {time}, proposed by an unnamed connection",
+      "changed": {
+        "date": "Date: {before} to {after}",
+        "reference": "Reference: {before} to {after}",
+        "status": "Status: {before} to {after}"
+      },
+      "noReference": "none",
+      "undoneAt": "Undone {time}",
+      "transactionDeleted": "The transaction was deleted",
+      "viewTransaction": "View transaction",
+      "undo": "Undo",
+      "undoNamed": "Undo the decision about {payee}",
+      "undoDialog": {
+        "title": "Undo this decision?",
+        "merge": "Your transaction gets its old date, reference and status back, and the bank transaction waits for a decision again.",
+        "other": "Your transaction does not change. The bank transaction waits for a decision again.",
+        "confirm": "Undo decision"
+      },
+      "undone": "The decision was undone. The bank transaction waits for a decision again.",
+      "undoneNotOffered": "The decision was undone. The bank transaction will not be offered again: it is dated before the start date, or its bank account is no longer linked.",
+      "undoFailed": "Could not undo the decision"
+    },
+    "notificationLink": {
+      "reviewTitle": "Accounts to review at {bank}",
+      "failedTitle": "Accounts whose sync failed at {bank}",
+      "show": "Show",
+      "notFound": "The link points to an account that is not linked to a bank here.",
+      "nothingToReview": "Nothing is left to review there.",
+      "noFailure": "No account of that bank has a failed sync now.",
+      "inactive": "The bank connection is not active, so its rows cannot be reviewed now."
     }
   },
   "documents": {

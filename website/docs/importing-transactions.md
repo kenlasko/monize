@@ -216,7 +216,7 @@ Click **Import Transactions** to execute the import. Each file is imported insid
 
 ### Possible Duplicates
 
-Before anything is written, Monize compares the file with the transactions already in the destination account. A row with exactly the same amount as an existing transaction, dated up to 3 days before or after it, is a **possible duplicate** -- typically a bill you entered by hand, or posted from its schedule, before the statement arrived. Each existing transaction is matched with at most one row, the closest date first. Payees are not compared, because the bank's text rarely matches the payee you typed. Transfers and loan payments in the file, and rows already imported from an earlier download of the same OFX file, are not compared: they have their own checks.
+Before anything is written, Monize compares the file with the transactions already in the destination account. A row with exactly the same amount as an existing transaction, dated up to 10 days before or after it -- 14 days for money coming in on a credit card, such as a refund -- is a **possible duplicate**: typically a bill you entered by hand, or posted from its schedule, before the statement arrived. Each existing transaction is matched with at most one row, the closest date first, so a payment that repeats every week can be paired with the neighbouring week's entry: check the dates, because a row left on **Keep mine** is not imported. Payees are not compared, because the bank's text rarely matches the payee you typed. Transfers and loan payments in the file, and rows already imported from an earlier download of the same OFX file, are not compared: they have their own checks.
 
 When there are possible duplicates, a **Possible duplicates** step lists them immediately before the import. Each row of the file is shown beside the transaction it looks like (date, amount, payee, category, status and memo), and you choose what to do with it:
 
@@ -229,7 +229,33 @@ When there are possible duplicates, a **Possible duplicates** step lists them im
 
 A **Reconciled** transaction can only be kept or imported beside, and a transfer or a split cannot be deleted from here. Click **Import** to import the file with your choices, or **Back** to return to the review. If the account changed in the meantime (someone entered a closer match, say), nothing is imported and you are asked to check again.
 
-When no row looks like an existing transaction, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
+### Scheduled Bills and Deposits
+
+The same step also lists the rows that look like a [scheduled bill or deposit](bills-and-deposits.md) still due in the account. Each row is shown beside the scheduled transaction, and you choose which of the two is written:
+
+| Choice | What happens |
+|--------|--------------|
+| **Post the scheduled transaction** | The scheduled transaction is posted on the bank's date and for the bank's amount, with its own payee, category, split lines, tags and memo, and is marked **Cleared**. The row is not imported separately, and the bill moves on to its next due date |
+| **Not the same** | The row is imported as it is, and the scheduled transaction stays due |
+
+![A row of the file beside the scheduled transaction it looks like](images/import-scheduled-match.png)
+
+A row and a scheduled transaction are compared by amount, date and payee:
+
+- **Exact match** -- the amount and the date are the same, and the row's payee is the scheduled payee or one of its [aliases](categories-and-payees.md#payee-aliases). It starts as **Post the scheduled transaction**.
+- **Possible match** -- the amount is within 10%, the date is up to 7 days away (less for a schedule that repeats every week or two), and the payee is the same or similar. When the amount and the date are both exact, any payee will do. A row the file marks as a transfer to one of your accounts matches only a scheduled transaction that pays that account. It starts as **Not the same**, so nothing is posted unless you say so.
+
+Adding the bank's name for a payee as an alias is what turns a possible match into an exact one next month.
+
+**When the amount is different** on a split bill, the split lines that will be posted are listed under the choice, and the difference goes on the largest category line (or the largest line that can take it without turning from money out into money in). Pick another line under **Put the Difference On** if it belongs elsewhere. A loan payment shows the principal and interest worked out for that payment.
+
+**Occurrences are posted in order.** A file with two months of rent matches both, but the second can only be posted together with the first. A row that looks like a later occurrence while an earlier one is still open is listed under **Not offered yet**, with the date of the earlier one: go back, post or skip that one in Bills & Deposits, and start the import again if you want the match.
+
+**When you import several files at once**, a scheduled transaction is matched in the first file that has a row for it. In a later file, or when another file goes to the account a scheduled transfer pays into, Monize advises importing the files one at a time instead, because what the first file writes changes what the next one finds.
+
+Bills in another currency are matched only when they are not split and their amount is not estimated. Scheduled investment trades, and loan payments an import rule already settles, are not listed. Posting from an import can be undone like any other posting from Bills & Deposits.
+
+When no row looks like an existing transaction or a scheduled one, the import runs straight away. Investment files and the multi-account QIF, Microsoft Money and KMyMoney imports are not compared.
 
 ### Step 7: Import Complete
 
@@ -238,6 +264,7 @@ After a successful import, you see:
 | Metric | Description |
 |--------|-------------|
 | **Imported** | Transactions successfully imported |
+| **Scheduled transactions posted** | Rows that posted a [scheduled bill or deposit](#scheduled-bills-and-deposits) instead of being imported. Shown when there are any |
 | **Skipped** | Rows not imported: an OFX row imported before ("already imported"), the other side of a transfer that is already recorded ("transfer already recorded"), a possible duplicate you kept your transaction for ("kept your existing transaction instead", see [Possible Duplicates](#possible-duplicates)), a CSV row, QIF record or OFX transaction whose date could not be read ("date could not be read", or "no date"; Monize never makes up a date), or an investment CSV row missing what its action needs ("missing security", "missing quantity", "missing amount", "sell without price or proceeds", "split without ratio"). The skipped rows are listed with their date (for a CSV row, its row number too; for an unreadable date, the date text instead), amount and payee |
 | **Errors** | Transactions that failed (with error details) |
 | **Categories created** | New categories added |
@@ -552,7 +579,7 @@ After a transaction is imported, your rules set to run on import (**Tools > Rule
 
 **Cause:** Importing the same file twice, or overlapping date ranges between imports.
 
-**Solution:** OFX/QFX imports skip rows they already imported, and every CSV, QIF and OFX import lists the rows that look like transactions already in the account before it writes anything (see [Possible Duplicates](#possible-duplicates)). A duplicate that differs by more than 3 days or by any amount is not caught: use the **Duplicate Transaction Finder** report to identify and remove those.
+**Solution:** OFX/QFX imports skip rows they already imported, and every CSV, QIF and OFX import lists the rows that look like transactions already in the account before it writes anything (see [Possible Duplicates](#possible-duplicates)). A duplicate dated more than 10 days apart (14 for money coming in on a credit card), or differing by any amount, is not caught: use the **Duplicate Transaction Finder** report to identify and remove those.
 
 ### Transfer Not Created
 

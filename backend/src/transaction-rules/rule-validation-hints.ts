@@ -31,7 +31,7 @@ export const RULE_ACTION_TOOL_KEYS: Readonly<
 > = {
   set_category: ["type", "categoryName", "onlyIfEmpty"],
   set_payee: ["type", "payeeName", "onlyIfEmpty"],
-  add_tags: ["type", "tagNames"],
+  add_tags: ["type", "tagNames", "applyToSplits"],
   remove_tags: ["type", "tagNames"],
   request_ai_review: ["type", "instruction"],
   set_payee_from_text: ["type", "template", "createIfMissing", "onlyIfEmpty"],

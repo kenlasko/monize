@@ -451,16 +451,27 @@ export interface RegisterExportListing {
   externalId?: string;
 }
 
+/** Why a register that would have carried a running balance carries none. */
+export type StartingBalanceWithheld = "sort" | "currencies";
+
 export interface PaginatedTransactions extends PaginatedResult<TransactionWithInvestmentLink> {
   startingBalance?: number;
   /**
    * Set when a running balance WOULD have been computed for this request but
-   * the register is not in date order, so the client can say why the Balance
-   * column is missing instead of leaving a reader to guess. Absent means
-   * there was nothing to say: an all-accounts unfiltered register never had a
-   * balance to withhold.
+   * cannot be stated, so the client can say why the Balance column is missing
+   * instead of leaving a reader to guess: the register is not in date order
+   * ("sort"), or the rows it lists are in more than one currency
+   * ("currencies"), whose amounts have no sum. Absent means there was nothing
+   * to say: an all-accounts unfiltered register never had a balance to
+   * withhold.
    */
-  startingBalanceWithheld?: "sort";
+  startingBalanceWithheld?: StartingBalanceWithheld;
+  /**
+   * "filtered" where `startingBalance` counts only the rows the filters match,
+   * from zero: a total of those rows, which the client must not caption as an
+   * account's balance. Absent on an account's own balance.
+   */
+  startingBalanceBasis?: "filtered";
   /**
    * How the search string was read, term by term (advanced-search plan,
    * section 6). Present exactly when a non-blank search was sent.
@@ -2576,7 +2587,7 @@ export class TransactionsService {
         .getManyAndCount();
 
       let startingBalance: number | undefined;
-      let startingBalanceWithheld: "sort" | undefined;
+      let startingBalanceWithheld: StartingBalanceWithheld | undefined;
       const singleAccountId =
         accountIds?.length === 1 ? accountIds[0] : undefined;
       const hasContentFilters = hasRegisterContentFilters(rowFilters);
@@ -2606,10 +2617,22 @@ export class TransactionsService {
         data.length > 0
       );
 
-      // A running balance is a sum of amounts in the listed accounts'
-      // currencies, rounded at their money precision: a coin wallet's
-      // register keeps its satoshis (INV-MONEY-001). Several accounts mixing
-      // currencies take the finest of them, which drops nothing.
+      // Amounts in different currencies have no sum, so rows of several are
+      // given no running balance: dollars added to a coin wallet's coins were
+      // printed as coins. One account is one currency and is never asked.
+      const mixesCurrencies =
+        (multiAccountSeed || allAccountsSeed) &&
+        (await this.registerMixesCurrencies(
+          m,
+          userId,
+          accountIds,
+          rowFilters,
+          jointAccountIds,
+          { data, total },
+        ));
+
+      // The sum is rounded at its currency's money precision: a coin wallet's
+      // register keeps its satoshis (INV-MONEY-001).
       const needsSeed =
         singleAccountSeed || multiAccountSeed || allAccountsSeed;
       const needsPlaces =
@@ -2625,7 +2648,10 @@ export class TransactionsService {
         ...data.map((row) => moneyDecimalsForCode(places, row.currencyCode)),
       );
 
-      if (sortBy !== "date") {
+      if (mixesCurrencies) {
+        // Before the sort: sorting by date would not bring this one back.
+        startingBalanceWithheld = "currencies";
+      } else if (sortBy !== "date") {
         // A running balance is a figure about the row above, so it means
         // nothing beside a register ordered by payee or amount. It is withheld
         // rather than computed-and-ignored (three queries saved), and the flag
@@ -2697,6 +2723,10 @@ export class TransactionsService {
         pagination: buildPaginationMeta(safePage, safeLimit, total),
         startingBalance,
         startingBalanceWithheld,
+        startingBalanceBasis:
+          startingBalance !== undefined && hasContentFilters
+            ? "filtered"
+            : undefined,
         ...(parsedSearch && {
           searchInterpretation: searchInterpretation(parsedSearch),
         }),
@@ -3308,6 +3338,38 @@ export class TransactionsService {
         (await this.computeNewerRowsSum(m, userId, accountId, window, filters)),
       decimals,
     );
+  }
+
+  /**
+   * Whether the rows a register matches, on every page, are in more than one
+   * currency. The page already read answers it where it can; only a page of one
+   * currency with more rows beyond it asks the database.
+   */
+  private async registerMixesCurrencies(
+    m: EntityManager,
+    userId: string,
+    accountIds: string[] | undefined,
+    filters: RegisterRowFilters,
+    jointAccountIds: string[],
+    page: { data: Transaction[]; total: number },
+  ): Promise<boolean> {
+    if (new Set(page.data.map((row) => row.currencyCode)).size > 1) return true;
+    if (page.data.length >= page.total) return false;
+    const idsSubquery = await this.buildFilteredIdsSubquery(
+      m,
+      userId,
+      accountIds,
+      filters,
+      jointAccountIds,
+    );
+    const result = await m
+      .getRepository(Transaction)
+      .createQueryBuilder("mc")
+      .select("COUNT(DISTINCT mc.currencyCode)", "currencies")
+      .where(`mc.id IN (${idsSubquery.getQuery()})`)
+      .setParameters(idsSubquery.getParameters())
+      .getRawOne();
+    return Number(result?.currencies) > 1;
   }
 
   /**
@@ -5942,6 +6004,13 @@ export class TransactionsService {
       ),
       created: true,
     };
+  }
+
+  /** See `TransactionSplitService.prewarmSplitTransferRates`. */
+  prewarmSplitTransferRates(
+    ...args: Parameters<TransactionSplitService["prewarmSplitTransferRates"]>
+  ): Promise<void> {
+    return this.splitService.prewarmSplitTransferRates(...args);
   }
 
   /**

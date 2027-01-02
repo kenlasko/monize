@@ -2,6 +2,7 @@ import type { EntityManager } from "typeorm";
 import {
   findPossibleDuplicates,
   type DuplicateCandidate,
+  type DuplicateDestination,
 } from "../import-preview/possible-duplicates";
 import type { PlannedBankRow } from "./bank-transaction-planner";
 
@@ -11,18 +12,22 @@ import type { PlannedBankRow } from "./bank-transaction-planner";
  * paired with the transaction already in the account it looks like. Only a
  * transaction bank sync neither wrote nor linked is compared. The preview and
  * the write both ask this, the write under its locks, so they pair the same
- * rows.
+ * rows; the rows that wait for a decision are paired through it too
+ * (docs/specs/bank-sync-assistant-matches.md section 2).
  */
 export function findBankRowDuplicates(
   m: EntityManager,
   userId: string,
-  accountId: string,
-  newRows: readonly PlannedBankRow[],
+  account: DuplicateDestination,
+  newRows: readonly Pick<
+    PlannedBankRow,
+    "externalKey" | "transactionDate" | "amount"
+  >[],
 ): Promise<Map<string, DuplicateCandidate>> {
   return findPossibleDuplicates(
     m,
     userId,
-    accountId,
+    account,
     newRows.map((row) => ({
       ref: row.externalKey,
       date: row.transactionDate,

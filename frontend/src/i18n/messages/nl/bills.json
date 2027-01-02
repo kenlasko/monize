@@ -21,8 +21,10 @@
     "filterAll": "Alle ({count})",
     "filterBills": "Facturen ({count})",
     "filterDeposits": "Stortingen ({count})",
+    "filterTransfers": "Overboekingen ({count})",
     "chipBills": "Facturen",
-    "chipDeposits": "Stortingen"
+    "chipDeposits": "Stortingen",
+    "chipTransfers": "Overboekingen"
   },
   "form": {
     "titleNew": "Nieuwe geplande transactie",
@@ -113,6 +115,193 @@
   },
   "filters": {
     "showResults": "{count, plural, one {# factuur of storting tonen} other {# facturen en stortingen tonen}}",
-    "noMatch": "Geen facturen of stortingen voldoen aan deze filters"
+    "noMatch": "Geen facturen of stortingen voldoen aan deze filters",
+    "noMatchBody": "Om ze weer te zien:",
+    "count": "{count, plural, one {# factuur of storting} other {# facturen en stortingen}}"
+  },
+  "whatIf": {
+    "title": "Wat als?",
+    "description": "Probeer wijzigingen in je facturen en stortingen uit en bekijk ze in de prognose. Er wordt niets opgeslagen totdat je ze toepast.",
+    "loanHint": "Denk je erover om extra af te lossen op een lening of hypotheek? De Simulator extra aflossen op de rekeningpagina laat zien hoeveel tijd en rente je zou besparen.",
+    "loanLinks": "Je leningen en hypotheken",
+    "changeCount": "{count, plural, one {# wijziging} other {# wijzigingen}}",
+    "empty": "Wijzig een factuur of storting die je al hebt, of voeg er een toe waar je over nadenkt. De prognose hierboven toont het resultaat als tweede lijn.",
+    "delegate": "Alleen de eigenaar van deze facturen kan een plan toepassen. Je kunt een factuur in de lijst hieronder nog wel bewerken, voor zover je toegang dat toestaat.",
+    "unknownAccount": "een rekening die er niet meer is",
+    "actions": {
+      "changeBill": "Factuur wijzigen",
+      "addNew": "Iets nieuws toevoegen",
+      "add": "Aan plan toevoegen",
+      "save": "Wijziging opslaan",
+      "edit": "Bewerken",
+      "remove": "Verwijderen",
+      "clear": "Plan wissen",
+      "review": "Controleren en toepassen"
+    },
+    "scope": {
+      "one": "Eén betaling",
+      "several": "Meerdere betalingen",
+      "onwards": "Vanaf dan"
+    },
+    "drop": {
+      "one": "Deze betaling overslaan",
+      "several": "Deze betalingen overslaan",
+      "onwards": "Stoppen vanaf deze betaling"
+    },
+    "type": {
+      "bill": "Factuur",
+      "deposit": "Storting",
+      "transfer": "Overboeking"
+    },
+    "fields": {
+      "bill": "Factuur of storting",
+      "billPlaceholder": "Selecteer een factuur of storting",
+      "payment": "Betaling",
+      "firstPayment": "Te beginnen met",
+      "paymentOption": "{date}: {amount}",
+      "howMany": "Hoeveel",
+      "unit": "Betalingen of maanden",
+      "unitPayments": "Betalingen",
+      "unitMonths": "Maanden",
+      "scope": "Welke betalingen veranderen",
+      "direction": "Geld in of uit",
+      "newAmount": "Nieuw bedrag",
+      "amountVaries": "Verschillende bedragen",
+      "newDate": "Nieuwe datum",
+      "newFirstDate": "Eerste betaling op",
+      "days": "Dagen later (min voor eerder)",
+      "frequency": "Frequentie",
+      "type": "Wat je toevoegt",
+      "name": "Naam",
+      "amount": "Bedrag",
+      "account": "Rekening",
+      "fromAccount": "Van rekening",
+      "toAccount": "Naar rekening",
+      "accountPlaceholder": "Selecteer een rekening",
+      "date": "Datum",
+      "startDate": "Eerste betaling op",
+      "payments": "Aantal betalingen",
+      "paymentsPlaceholder": "Geen einde",
+      "category": "Categorie (optioneel)",
+      "categoryPlaceholder": "Selecteer een categorie"
+    },
+    "entryProblem": {
+      "bill": "Selecteer een factuur of storting.",
+      "payment": "Selecteer een betaling die nog moet komen.",
+      "nothing": "Er is nog niets anders. Wijzig het bedrag, de datum of de frequentie, of zet het vinkje aan.",
+      "count": "Vul het aantal betalingen of maanden in.",
+      "tooMany": "Een wijziging omvat maximaal 120 betalingen. Voer een kleiner aantal in.",
+      "days": "Een betaling kan maximaal 366 dagen verschuiven.",
+      "datePast": "Selecteer vandaag of een latere datum.",
+      "dateOverlap": "De betalingen hiervoor komen nog. Kies een datum na de laatste daarvan.",
+      "dateFar": "Een betaling kan maximaal 366 dagen verschuiven.",
+      "daysPast": "Hierdoor zou een betaling vóór vandaag vallen. Voer een ander aantal dagen in.",
+      "clash": "Het plan heeft hier al een wijziging voor: {when}. Bewerk in plaats daarvan die wijziging.",
+      "full": "Een plan kan maximaal {max} wijzigingen bevatten. Verwijder er eerst een.",
+      "name": "Voer een naam in.",
+      "account": "Selecteer een rekening.",
+      "toAccount": "Selecteer de rekening waar het geld naartoe gaat.",
+      "sameAccount": "Selecteer twee verschillende rekeningen.",
+      "amount": "Voer een bedrag boven nul in.",
+      "payments": "Vul 1 tot en met 999 betalingen in, of laat het veld leeg als er geen einde is."
+    },
+    "list": {
+      "label": "Wijzigingen in dit plan",
+      "switch": "Meenemen: {name}, {when}",
+      "edit": "Bewerken: {name}, {when}",
+      "remove": "Verwijderen: {name}, {when}"
+    },
+    "remove": {
+      "title": "Wijziging verwijderen",
+      "one": "Deze wijziging uit het plan verwijderen: {name}, {when}? Je echte facturen en stortingen blijven zoals ze zijn.",
+      "all": "{count, plural, one {# wijziging uit het plan verwijderen? Je echte facturen en stortingen blijven zoals ze zijn.} other {Alle # wijzigingen uit het plan verwijderen? Je echte facturen en stortingen blijven zoals ze zijn.}}"
+    },
+    "when": {
+      "one": "Betaling van {date}",
+      "several": "{count, plural, one {# betaling} other {# betalingen}}, {from} tot en met {to}",
+      "onwards": "Vanaf {date}",
+      "once": "Eenmalig, op {date}",
+      "repeating": "{frequency}, vanaf {date}",
+      "repeatingTimes": "{frequency}, vanaf {date}, {count, plural, one {# betaling} other {# betalingen}}"
+    },
+    "what": {
+      "amount": "{amount}",
+      "amountInstead": "{amount} in plaats van {was}",
+      "skipped": "Overgeslagen",
+      "stops": "Stopt",
+      "movedTo": "Verplaatst naar {date}",
+      "daysLater": "{count, plural, one {# dag later} other {# dagen later}}",
+      "daysEarlier": "{count, plural, one {# dag eerder} other {# dagen eerder}}",
+      "firstDate": "Eerste betaling op {date}",
+      "frequency": "Herhaling: {frequency}",
+      "newBill": "Nieuwe factuur van {amount}, betaald van {account}",
+      "newDeposit": "Nieuwe storting van {amount} op {account}",
+      "newTransfer": "Nieuwe overboeking van {amount} van {account} naar {to}"
+    },
+    "chart": {
+      "scenario": "Met je wijzigingen",
+      "baseline": "Zoals nu gepland",
+      "difference": "Verschil",
+      "onDate": "op {date}",
+      "before": "Eerst {amount}",
+      "more": "+{amount}"
+    },
+    "problems": {
+      "label": "Problemen met dit plan",
+      "goodLabel": "Wat dit plan oplost",
+      "worse": "<account></account> komt nog verder onder nul en daalt naar {amount} op {date} in plaats van naar {before}.",
+      "solved": "<account></account> komt niet meer onder nul.",
+      "clear": "Met deze wijzigingen komt geen enkele rekening onder nul."
+    },
+    "withheld": {
+      "baseline": "De prognose zelf kan niet worden getoond, dus er is niets om je wijzigingen mee te vergelijken. In de grafiek hierboven staat waarom.",
+      "loan": "Met {names} wordt een lening in deze grafiek afbetaald, en hoeveel een gewijzigde betaling van de schuld afhaalt, is pas bekend als die is opgeslagen. Wil je het effect van de wijziging zien, toon dan de rekening waarvan wordt betaald.",
+      "missingRates": "Je wijzigingen kunnen niet worden getoond in {displayCurrency}: er is geen wisselkoers beschikbaar voor {currencies}. Voeg een koers toe, of toon rekeningen in één valuta.",
+      "crossCurrency": "Je wijzigingen kunnen niet worden getoond: het geld gaat naar een rekening in een andere valuta ({names}), en welk bedrag daar aankomt staat pas vast wanneer de betaling wordt geboekt. Toon in plaats daarvan de rekening waarvan wordt betaald.",
+      "unknownAmounts": "Je wijzigingen kunnen niet worden getoond: het bedrag van {names} op deze rekeningen is niet vooraf bekend. Vul in het plan een bedrag in, of toon een andere rekening."
+    },
+    "notice": {
+      "gone": {
+        "deleted": "Deze factuur bestaat niet meer.",
+        "inactive": "Deze factuur is inactief, dus de wijziging doet niets.",
+        "accountClosed": "De gebruikte rekening is gesloten, dus de wijziging doet niets.",
+        "noPayments": "Geen van deze betalingen komt nog.",
+        "datedPayment": "De betaling waarvoor deze nieuwe datum geldt, komt niet meer, dus de wijziging doet niets. Bewerk de wijziging om een andere betaling te kiezen."
+      },
+      "someGone": "{count, plural, one {# van de betalingen komt niet meer en telt niet mee.} other {# van de betalingen komen niet meer en tellen niet mee.}}",
+      "laterThanPeriod": "De wijziging begint pas na de getoonde periode. Kies een langere periode om de wijziging te zien.",
+      "noEffect": "De wijziging heeft geen invloed op de getoonde rekeningen."
+    },
+    "apply": {
+      "title": "Controleren en toepassen",
+      "description": "De aangevinkte wijzigingen worden samen opgeslagen in je echte facturen en stortingen. Als er één niet kan worden opgeslagen, wordt er geen enkele opgeslagen. Er wordt geen transactie geboekt.",
+      "submit": "{count, plural, =0 {Toepassen} one {# wijziging toepassen} other {# wijzigingen toepassen}}",
+      "done": "{count, plural, one {# wijziging toegepast} other {# wijzigingen toegepast}}",
+      "failed": "Het plan kon niet worden toegepast. Er is niets gewijzigd.",
+      "unconfirmed": "De server gaf geen duidelijk antwoord, dus het is niet zeker of het plan is opgeslagen. Je facturen zijn opnieuw geladen: controleer ze voordat je het plan nogmaals toepast.",
+      "laterSkips": "{count, plural, one {# betaling komt pas na een andere. Het bedrag blijft daarom op nul staan en er wordt niets automatisch geboekt. Op de vervaldatum sla je de betaling zelf over.} other {# betalingen komen pas na een andere. Het bedrag blijft daarom op nul staan en er wordt niets automatisch geboekt. Op de vervaldatum sla je ze zelf over.}}",
+      "heldEarlier": "{count, plural, one {# eerdere betaling houdt het huidige bedrag en wordt opgeslagen als bewerkte betaling.} other {# eerdere betalingen houden het huidige bedrag en worden opgeslagen als bewerkte betalingen.}}",
+      "keptEdits": "{count, plural, one {# betaling die je hebt bewerkt, houdt het eigen bedrag.} other {# betalingen die je hebt bewerkt, houden hun eigen bedrag.}}",
+      "droppedEdits": "{count, plural, one {# bewerkte betaling valt niet meer op het schema en wordt verwijderd.} other {# bewerkte betalingen vallen niet meer op het schema en worden verwijderd.}}",
+      "endsEstimate": "De factuur wordt niet meer geschat en gebruikt dit bedrag.",
+      "needs": {
+        "bill": "Dit bedrag sla je op in de factuur zelf. Die wordt geopend met het bedrag al ingevuld.",
+        "payment": "Dit bedrag sla je op in de betaling zelf. Die wordt geopend met het bedrag al ingevuld. Elke betaling doe je apart."
+      },
+      "open": {
+        "bill": "Factuur openen",
+        "payment": "Betaling openen"
+      },
+      "notYet": {
+        "laterPattern": "Een nieuwe datum of frequentie kan alleen vanaf de eerstvolgende betaling worden opgeslagen. Kom terug wanneer deze betaling de eerstvolgende is.",
+        "laterAmount": "Deze factuur kan alleen vanaf de eerstvolgende betaling een nieuw bedrag krijgen. Kom terug wanneer deze betaling de eerstvolgende is.",
+        "laterEstimate": "Een geschatte factuur kan alleen vanaf de eerstvolgende betaling een vast bedrag krijgen. Kom terug wanneer deze betaling de eerstvolgende is.",
+        "laterSkip": "Bij een lening of belegging kan alleen de eerstvolgende betaling worden overgeslagen. Kom terug wanneer deze betaling de eerstvolgende is.",
+        "datePast": "De nieuwe datum is voorbij. Bewerk de wijziging en kies vandaag of een latere datum.",
+        "needsOther": "Deze betaling staat pas in het schema als een andere wijziging uit dit plan is toegepast.",
+        "unknownRate": "Er is geen wisselkoers van {from} naar {to} bekend, dus het nieuwe bedrag kan niet als totaal worden ingevuld. Voeg de koers toe op de pagina Valuta's.",
+        "category": "De categorie bestaat niet meer of past er niet meer bij. Bewerk de wijziging en kies een andere."
+      }
+    }
   }
 }

@@ -264,7 +264,6 @@
     "actionOptionExercise": "Exercício (opção de funcionário)",
     "actionOptionExpire": "Caducidade (opção de funcionário)",
     "actionAdjustCostBasis": "Ajustar custo de aquisição",
-    "allActions": "Todas as Ações",
     "feePill": "{count, plural, one {Comissão} other {# comissões}} {amount}",
     "taxPill": "{count, plural, one {Imposto} other {# impostos}} {amount}",
     "grossPill": "Bruto {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "Líquido depositado",
     "summaryFeesSuffix": "{sign} {amount} em comissões",
     "summaryTaxesSuffix": "{sign} {amount} em impostos",
-    "summaryAccruedInterestSuffix": "+ {amount} de juros corridos"
+    "summaryAccruedInterestSuffix": "+ {amount} de juros corridos",
+    "keptTotalNote": "Este é o total registado para esta transação. A quantidade, o preço, as comissões e os eventuais juros acumulados perfazem {computed}. Ao guardar, o total registado é mantido, pelo que essa diferença não passa para o movimento de numerário. Alterar a quantidade ou o preço recalcula o total.",
+    "keptTotalReplace": "Usar antes {computed}"
   },
   "charges": {
     "heading": "Comissões e Impostos",

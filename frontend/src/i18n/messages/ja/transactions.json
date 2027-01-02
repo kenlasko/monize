@@ -128,6 +128,7 @@
       "paidAmount": "支払金額",
       "feePaid": "支払手数料",
       "balance": "残高",
+      "filteredTotal": "絞り込み合計",
       "attachments": "添付ファイル",
       "status": "状態",
       "statusHelp": "未照合、決済済み、照合済みは銀行の取引明細書と一致させるための段階です。無効は取引を取り消しますが記録は残り、口座残高には影響しなくなります。",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "残高を表示するには日付で並べ替えてください",
+      "balanceCurrenciesHint": "複数の通貨が表示されているため、累計はありません。表示するには、同じ通貨の口座を選択してください。",
+      "balanceNoRoomHint": "残高の列を表示する幅がありません。表示するには、列を非表示にするか、ウィンドウを広げてください。",
+      "balanceNoRoomFiltersHint": "残高の列を表示する幅がありません。表示するには、フィルターを閉じるか、列を非表示にするか、ウィンドウを広げてください。",
       "stripLabel": "並べ替え"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "選択中の取引",
       "balanceAfter": "取引後の残高",
+      "filteredTotalAfter": "取引後の絞り込み合計",
       "splits": "分割明細",
       "splitTags": "分割明細のタグ",
       "transactionTags": "取引のタグ",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "日末残高",
+      "closingFilteredTotal": "日末の絞り込み合計",
       "continuedPrevious": "前のページに続きます",
       "continuedNext": "次のページに続きます"
     },
@@ -257,6 +263,7 @@
       "title": "これらのフィルターに一致する取引はありません",
       "body": "取引を再び表示するには:",
       "remove": "{label}を外す",
+      "several": "フィルターを 1 つ外しても該当がありません。複数外すか、すべてクリアしてください。",
       "removeSearch": "検索をクリア",
       "clearAll": "すべてのフィルターをクリア",
       "count": "{count, plural, one {# 件の取引} other {# 件の取引}}"
@@ -323,13 +330,13 @@
       "yes": "はい",
       "no": "いいえ"
     },
-    "allPayeesExcept": "{count} 件を除くすべての支払先",
+    "allPayeesExcept": "{count} 件を除くすべて",
     "onlyNoPayee": "受取人のない取引のみ",
     "placeholders": {
       "search": "検索、または #10 や payee:costco を試す",
       "tagKeyValue": "例: usa"
     },
-    "tagKeyNone": "すべて（キーフィルターなし）",
+    "tagKeyHint": "「旅行:イタリア」のように、キーと値で書かれたタグが対象です。",
     "tagKeyOps": {
       "hasValue": "値がある",
       "noValue": "値がない",
@@ -337,7 +344,7 @@
       "notContains": "値が次を含まない"
     },
     "chips": {
-      "notPayee": "除外: {name}",
+      "notPayee": "{name}を除くすべて",
       "hasAttachments": "添付ファイルあり",
       "noAttachments": "添付ファイルなし"
     },
@@ -376,24 +383,22 @@
       "tags": "タグを検索",
       "currency": "通貨を検索"
     },
-    "searchPlaceholder": "検索またはフィルターを入力",
+    "searchPlaceholder": "検索または絞り込み",
     "showResults": "{count, plural, other {# 件の取引を表示}}",
     "accountRules": {
       "status": "口座を表示",
       "taxable": "課税対象",
+      "withCount": "{label} ({count})",
       "mode": "対象の口座",
       "ticked": "チェックした口座",
       "everyMatch": "一致するすべて",
       "everyMatchHint": "後で開設した口座も、一致すれば自動的に加わります。",
       "tickedHint": "上の選択は一覧を短くするだけです。何を含めるかはチェックで決まります。",
-      "nothingTicked": "何もチェックされていないため、一致する口座がすべて含まれます。",
       "included": "{count, plural, =0 {一致する口座はありません} other {# 件の口座を含む}}",
       "outside": "{count, plural, other {チェックした口座のうち # 件がこの一覧にありません。}}",
       "untickOutside": "チェックを外す",
       "institution": "金融機関",
-      "anyInstitution": "すべて",
       "type": "勘定科目の種類",
-      "anyType": "すべて",
       "tax": "税務上の扱い",
       "taxAny": "すべて",
       "taxAdvantaged": "税制優遇口座",
@@ -401,10 +406,10 @@
       "closed": "閉鎖済み"
     },
     "amount": {
-      "any": "両方",
       "atLeast": "下限",
       "atMost": "上限",
-      "hint": "金額はマイナス記号を付けずに入力してください。",
+      "hint": "金額はマイナス記号を付けずに入力してください。マイナスを入力すると「出金」が選ばれます。",
+      "reversed": "「下限」が「上限」より大きいため、一致するものがありません。",
       "signedHint": "この範囲はリンクから設定され、符号付きで金額を比較しています。大きさで比較するには変更してください。",
       "direction": "方向",
       "out": "出金",
@@ -424,6 +429,8 @@
       "amountBetween": "{from}から{to}まで"
     },
     "calendarDates": "カレンダーは1か月ずつ表示するため、ここでは日付フィルターは使われません。",
+    "currencyHint": "口座の通貨以外で支払われた取引です。",
+    "datesReversed": "開始日が終了日より後のため、一致するものがありません。",
     "names": {
       "report": "レポート",
       "accounts": "口座",
@@ -435,7 +442,7 @@
       "tagKey": "タグキー",
       "status": "状態",
       "attachments": "添付ファイル",
-      "currency": "通貨",
+      "currency": "外貨",
       "search": "検索"
     },
     "showResultsUnknown": "取引を表示",
@@ -448,7 +455,7 @@
       "date": "日付",
       "amount": "金額",
       "attachments": "添付ファイル",
-      "currency": "通貨"
+      "currency": "外貨"
     }
   },
   "bulk": {

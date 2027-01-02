@@ -9,6 +9,7 @@ import { usePreferencesStore } from '@/store/preferencesStore';
 import { useHiddenColumnsStore } from '@/store/hiddenColumnsStore';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/authStore';
+import { useFilterPanelStore } from '@/store/filterPanelStore';
 
 vi.mock('@/lib/transactions', () => ({
   transactionsApi: {
@@ -61,6 +62,19 @@ vi.mock('@/lib/user-settings', () => ({
     updatePreferences: (...args: unknown[]) => mockUpdatePreferences(...args),
   },
 }));
+
+// jsdom has no layout, so a register too narrow for its balance is said outright.
+const fit = vi.hoisted(() => ({ balanceSqueezed: false }));
+vi.mock('./useRegisterFit', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./useRegisterFit')>();
+  return {
+    ...actual,
+    useRegisterFit: (...args: Parameters<typeof actual.useRegisterFit>) => {
+      const measured = actual.useRegisterFit(...args);
+      return fit.balanceSqueezed ? { ...measured, squeezed: true, balanceSqueezed: true } : measured;
+    },
+  };
+});
 
 function createTransaction(overrides: Partial<Transaction> = {}): Transaction {
   return {
@@ -3542,6 +3556,63 @@ describe('TransactionList sorting', () => {
     expect(
       screen.queryByText('Sort by date to see the running balance'),
     ).not.toBeInTheDocument();
+  });
+
+  it('names the way back when the rows are in several currencies', async () => {
+    renderSortable({
+      sort: { field: 'date', direction: 'desc' },
+      startingBalanceWithheld: 'currencies',
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/Choose accounts in one currency to see it/)).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Balance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sort by date to see the running balance')).not.toBeInTheDocument();
+  });
+
+  it('says there is no room for a balance that gives way, and only where there is one', async () => {
+    fit.balanceSqueezed = true;
+    // A window wide enough for the panel to stand beside the list.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      const note = /No room for the Balance column\. Hide a column/;
+      renderSortable({ isSingleAccountView: true, startingBalance: 100 });
+      await waitFor(() => {
+        expect(screen.getByText(note)).toBeInTheDocument();
+      });
+      expect(screen.queryByRole('columnheader', { name: 'Balance' })).not.toBeInTheDocument();
+      // Closing the filters is the way back only where they are open.
+      act(() => useFilterPanelStore.setState({ open: true }));
+      expect(screen.getByText(/No room for the Balance column\. Close the filters/)).toBeInTheDocument();
+      act(() => useFilterPanelStore.setState({ open: false }));
+
+      cleanup();
+      renderSortable();
+      await waitFor(() => {
+        expect(screen.getByRole('columnheader', { name: /payee/i })).toBeInTheDocument();
+      });
+      expect(screen.queryByText(note)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+      fit.balanceSqueezed = false;
+    }
+  });
+
+  it('does not caption the total of the filtered rows as a balance', async () => {
+    renderSortable({
+      sort: { field: 'date', direction: 'desc' },
+      startingBalance: -80,
+      startingBalanceBasis: 'filtered',
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('columnheader', { name: 'Filtered total' })).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Balance')).not.toBeInTheDocument();
   });
 
   it('walks an oldest-first page from the same seed', async () => {

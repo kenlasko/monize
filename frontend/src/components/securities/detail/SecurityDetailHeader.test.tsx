@@ -102,6 +102,14 @@ describe('SecurityDetailHeader', () => {
     usePreferencesStore.setState({ preferences: null, isLoaded: false } as never);
   });
 
+  it.each([
+    ['STOCK', 1],
+    ['GIC', 0],
+  ])('on a %s, offers %i Refresh button(s)', (securityType, count) => {
+    renderHeader({ securityType });
+    expect(screen.queryAllByRole('button', { name: /refresh/i })).toHaveLength(count);
+  });
+
   describe('when the quote was struck', () => {
     it('names the time, in the timezone the user chose', () => {
       renderHeader({}, quote({ quotedAt: '2026-07-30T17:45:00Z' }));

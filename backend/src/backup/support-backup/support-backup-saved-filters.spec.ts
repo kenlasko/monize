@@ -1,6 +1,9 @@
 import { deepRemapIds } from "../backup-id-remap.util";
 import { applyJsonbHandler } from "./support-backup-jsonb";
-import { scrubSavedFilterIds } from "./support-backup-saved-filters";
+import {
+  scrubSavedFilterIds,
+  scrubWidgetFilterIds,
+} from "./support-backup-saved-filters";
 
 const PAYEE = "11111111-1111-4111-8111-111111111111";
 const ACCOUNT = "22222222-2222-4222-8222-222222222222";
@@ -97,5 +100,60 @@ describe("scrubSavedFilterIds", () => {
   it("leaves a file without saved filters as it is", () => {
     const tables = { payees: [{ id: PAYEE }] };
     expect(scrubSavedFilterIds(tables)).toBe(tables);
+  });
+});
+
+describe("scrubWidgetFilterIds", () => {
+  const FILTER = "11111111-2222-4333-8444-555555555555";
+  const INSTITUTION = "22222222-3333-4444-8555-666666666666";
+  const prefs = (dashboard_widget_config: unknown) => ({
+    user_id: "u",
+    dashboard_widget_config,
+  });
+  const scrubbed = (config: unknown) =>
+    scrubWidgetFilterIds({
+      saved_filters: [{ id: FILTER }],
+      institutions: [{ id: INSTITUTION }],
+      user_preferences: [prefs(config)],
+    }).user_preferences[0].dashboard_widget_config;
+
+  it("keeps the filter and the institutions that are in the file", () => {
+    const config = {
+      "cash-flow-sankey": {
+        range: "1m",
+        accountIds: [ACCOUNT],
+        accountFilterId: FILTER,
+        accountInstitutionIds: [INSTITUTION],
+      },
+    };
+    expect(scrubbed(config)).toEqual(config);
+  });
+
+  it("drops the id of a deleted filter and of a deleted institution", () => {
+    expect(
+      scrubbed({
+        a: { range: "1m", accountFilterId: GONE },
+        "dashboard-hero": {
+          portfolioAccountIds: [ACCOUNT],
+          accountInstitutionIds: [GONE, INSTITUTION],
+        },
+        b: { accountInstitutionIds: GONE },
+        c: null,
+      }),
+    ).toEqual({
+      a: { range: "1m" },
+      "dashboard-hero": {
+        portfolioAccountIds: [ACCOUNT],
+        accountInstitutionIds: [INSTITUTION],
+      },
+      b: {},
+      c: null,
+    });
+  });
+
+  it("leaves a file without widget settings as it is", () => {
+    const tables = { payees: [{ id: PAYEE }] };
+    expect(scrubWidgetFilterIds(tables)).toBe(tables);
+    expect(scrubbed(null)).toBeNull();
   });
 });

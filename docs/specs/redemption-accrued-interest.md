@@ -83,9 +83,12 @@ Accrued interest on any other action is refused (section 2, invariant 6).
 9. **The register shows one row for one event.** `findAll` excludes a companion
    from both the page and the count -- server-side, so pagination cannot split a
    pair and show it once -- and the redemption's row displays
-   `redemptionTotalWithInterest`, which is what the cash account received. Every
-   other reader (security history, the LLM row lists, reports) sees the companion
-   as the ordinary `INTEREST` row it is.
+   `redemptionTotalWithInterest`, which is what the cash account received. A
+   report that lists `findAll` rows (Investment Transaction History, the trades
+   of Security Performance) prints `investmentRowTotal` for the same reason, and
+   the history's summary counts the companion's amount into its redemption's row
+   (issue #3427). Every other reader (security history, the LLM row lists) sees
+   the companion as the ordinary `INTEREST` row it is.
 
 ## 3. Truth table
 
@@ -151,11 +154,20 @@ today `indexDetails` in `backend/src/import/mny/map/map-investments.ts` drops it
    investment detail carries positive `amtInt`; an ordinary SELL remains SELL.
    The regression matrix includes the real Money Plus shape: proceeds 5,134.09,
    interest 5.43 and a split parent payout of 5,139.52.
-4. The companion takes the interest category Money filed the redemption or its
+4. Money's three figures (the total, the interest and the cash) always agree
+   with each other, and are what is imported. Its quantity, price and commission
+   need not: Money's Renew CD stores 505.05 units at 1 less 0.18, which is
+   504.87, beside a total of 489.82 and 15.05 of interest, and its cash register
+   shows 504.87 (V2-BD05 of the regression file; CD-09 is the same shape). The
+   total is authoritative (INV-TRADE-001) and the price is kept as Money shows
+   it. The edit form keeps such a total until the person changes the quantity,
+   the price, the type or the total, says what the price comes to instead, and
+   offers that figure (issue #3427).
+5. The companion takes the interest category Money filed the redemption or its
    interest leg under (`placeTradeCategory`, issue #3353;
    `docs/specs/investment-charges.md` section 7.4). A bond sale Money files
    under Capital Gains leaves its interest uncategorized.
-5. `REDEEM_CD_BOND` stays in `MNY_UNCONFIRMED_ACTIONS`: its `TRN_INV` shape is
+6. `REDEEM_CD_BOND` stays in `MNY_UNCONFIRMED_ACTIONS`: its `TRN_INV` shape is
    now measured against one reporter's file, but its lot behaviour is not.
 
 ## 6. Required tests
@@ -183,6 +195,8 @@ Per `docs/verification-contract.md` and the adversarial list in
 | Import | a two-leg split matching `amtInt` collapses; a three-leg split, or a two-leg split whose sibling does not match, stays intact and has no generated companion or back-link |
 | Frontend | the ledger renders one row for the pair, with the combined total |
 | Frontend | the accrued-interest input appears for REDEEM and for no other action |
+| Service | an edit of the interest or the fee on a redemption whose price does not reproduce its total moves the cash by that change alone |
+| Frontend | the form keeps such a total, states none on save, and replaces it only when asked |
 | Frontend | `redemptionTotalWithInterest` treats an absent field as no interest, so a page served by an older backend still renders |
 
 ## 7. Out of scope

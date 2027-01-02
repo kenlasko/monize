@@ -14,6 +14,8 @@ import { ALLOW_DELEGATE_KEY } from "../delegation/decorators/delegate-access.dec
 import { BankSyncConnectionsService } from "./bank-sync-connections.service";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
 import { BankSyncController } from "./bank-sync.controller";
+import { BankSyncDownloadsService } from "./bank-sync-downloads.service";
+import { BankSyncRegisterEntriesService } from "./bank-sync-register-entries.service";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import { UpdateBankSyncScheduleDto } from "./dto/update-bank-sync-schedule.dto";
@@ -24,6 +26,7 @@ import { LinkBankSyncAccountDto } from "./dto/link-bank-sync-account.dto";
 import { LinkDefaultsQueryDto } from "./dto/link-defaults-query.dto";
 import { ListInstitutionsQueryDto } from "./dto/list-institutions-query.dto";
 import { SaveBankSyncCredentialsDto } from "./dto/save-bank-sync-credentials.dto";
+import { ListRegisterEntriesDto } from "./dto/list-register-entries.dto";
 import { RemoveBankSyncExceptionsDto } from "./dto/remove-bank-sync-exceptions.dto";
 import {
   MAX_SYNC_KEYS,
@@ -82,7 +85,6 @@ describe("BankSyncController", () => {
       | "syncAccount"
       | "syncConnection"
       | "syncAll"
-      | "removeExceptions"
     >
   > = {
     linkAccount: jest.fn(),
@@ -91,8 +93,14 @@ describe("BankSyncController", () => {
     syncAccount: jest.fn(),
     syncConnection: jest.fn(),
     syncAll: jest.fn(),
-    removeExceptions: jest.fn(),
   };
+  const downloads: jest.Mocked<
+    Pick<BankSyncDownloadsService, "view" | "removeExceptions">
+  > = { view: jest.fn(), removeExceptions: jest.fn() };
+
+  const registerEntries: jest.Mocked<
+    Pick<BankSyncRegisterEntriesService, "list">
+  > = { list: jest.fn() };
 
   const schedule: jest.Mocked<
     Pick<BankSyncScheduleService, "get" | "setTime">
@@ -156,6 +164,8 @@ describe("BankSyncController", () => {
         { provide: BankSyncConnectionsService, useValue: connections },
         { provide: BankSyncService, useValue: bankSync },
         { provide: BankSyncScheduleService, useValue: schedule },
+        { provide: BankSyncDownloadsService, useValue: downloads },
+        { provide: BankSyncRegisterEntriesService, useValue: registerEntries },
       ],
     }).compile();
     controller = module.get(BankSyncController);
@@ -393,6 +403,7 @@ describe("BankSyncController", () => {
         { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" },
         undefined,
         undefined,
+        undefined,
       );
       await controller.syncConnection(req(), CONNECTION_ID, "Mozilla/5.0");
       expect(bankSync.syncConnection).toHaveBeenCalledWith(
@@ -410,24 +421,33 @@ describe("BankSyncController", () => {
         null,
         undefined,
         undefined,
+        undefined,
       );
     });
 
     it("passes the person's selection from the preview on, and none when neither list is sent", async () => {
       const planFingerprint = "ab".repeat(32);
+      const downloadedAt = "2026-12-18T10:00:00.000Z";
       await controller.syncAccount(
         req(),
         BANK_ACCOUNT_ID,
-        { planFingerprint, importKeys: ["a", "b"], excludeKeys: ["c"] },
+        {
+          planFingerprint,
+          downloadedAt,
+          importKeys: ["a", "b"],
+          excludeKeys: ["c"],
+        },
         "UA",
       );
       expect(bankSync.syncAccount.mock.calls[0][3]).toBe(planFingerprint);
+      expect(bankSync.syncAccount.mock.calls[0][5]).toBe(downloadedAt);
       expect(bankSync.syncAccount.mock.calls[0][4]).toEqual({
         importKeys: ["a", "b"],
         excludeKeys: ["c"],
         mergeKeys: [],
         keepKeys: [],
         replaceKeys: [],
+        handPicks: [],
       });
 
       // One list alone is a selection; the other is empty, not "everything".
@@ -443,6 +463,7 @@ describe("BankSyncController", () => {
         mergeKeys: [],
         keepKeys: [],
         replaceKeys: [],
+        handPicks: [],
       });
       await controller.syncAccount(
         req(),
@@ -456,6 +477,7 @@ describe("BankSyncController", () => {
         mergeKeys: [],
         keepKeys: [],
         replaceKeys: [],
+        handPicks: [],
       });
 
       await controller.syncAccount(
@@ -469,14 +491,58 @@ describe("BankSyncController", () => {
       expect(bankSync.syncAccount.mock.calls[4][4]).toBeUndefined();
     });
 
+    it("lists the last download of the caller's own bank account, asking only the stored list", async () => {
+      const view = {
+        bankAccountId: BANK_ACCOUNT_ID,
+        currencyCode: "PLN",
+        download: null,
+        missing: "none" as const,
+      };
+      downloads.view.mockResolvedValue(view);
+      await expect(
+        controller.downloadedTransactions(req(), BANK_ACCOUNT_ID),
+      ).resolves.toBe(view);
+      expect(downloads.view).toHaveBeenCalledWith(USER_ID, BANK_ACCOUNT_ID);
+      for (const call of Object.values(bankSync)) {
+        expect(call).not.toHaveBeenCalled();
+      }
+    });
+
+    it("lists what a bank row can be matched to, asking nothing of the bank, in the demo too", async () => {
+      const view = {
+        currencyCode: "PLN",
+        items: [],
+        nextOffset: null,
+        window: null,
+      };
+      registerEntries.list.mockResolvedValue(view);
+      const dto = { date: "2026-09-10", amount: -12.34 };
+      await expect(
+        controller.listRegisterEntries(req(), BANK_ACCOUNT_ID, dto),
+      ).resolves.toBe(view);
+      expect(registerEntries.list).toHaveBeenCalledWith(
+        USER_ID,
+        BANK_ACCOUNT_ID,
+        dto,
+      );
+      for (const call of Object.values(bankSync)) {
+        expect(call).not.toHaveBeenCalled();
+      }
+      const fn = BankSyncController.prototype.listRegisterEntries;
+      expect(Reflect.getMetadata(PATH_METADATA, fn)).toBe(
+        "accounts/:id/register-entries",
+      );
+      expect(Reflect.getMetadata(DEMO_RESTRICTED_KEY, fn)).toBeUndefined();
+    });
+
     it("takes exceptions back for the caller's own bank account", async () => {
-      bankSync.removeExceptions.mockResolvedValue({ removed: 2 });
+      downloads.removeExceptions.mockResolvedValue({ removed: 2, waiting: 1 });
       await expect(
         controller.removeExceptions(req(), BANK_ACCOUNT_ID, {
           keys: ["a", "b"],
         }),
-      ).resolves.toEqual({ removed: 2 });
-      expect(bankSync.removeExceptions).toHaveBeenCalledWith(
+      ).resolves.toEqual({ removed: 2, waiting: 1 });
+      expect(downloads.removeExceptions).toHaveBeenCalledWith(
         USER_ID,
         BANK_ACCOUNT_ID,
         ["a", "b"],
@@ -485,13 +551,15 @@ describe("BankSyncController", () => {
 
     it("passes the preview's fingerprint to the sync, and a body-less sync passes none", async () => {
       const planFingerprint = "ab".repeat(32);
+      const downloadedAt = "2026-12-18T10:00:00.000Z";
       await controller.syncAccount(
         req(),
         BANK_ACCOUNT_ID,
-        { planFingerprint },
+        { planFingerprint, downloadedAt },
         "UA",
       );
       expect(bankSync.syncAccount.mock.calls[0][3]).toBe(planFingerprint);
+      expect(bankSync.syncAccount.mock.calls[0][5]).toBe(downloadedAt);
 
       await controller.syncAccount(req(), BANK_ACCOUNT_ID, undefined, "UA");
       await controller.syncAccount(
@@ -741,6 +809,48 @@ describe("BankSyncController", () => {
     });
   });
 
+  describe("ListRegisterEntriesDto", () => {
+    const errorsOf = async (value: object) =>
+      (
+        await validate(
+          plainToInstance(ListRegisterEntriesDto, {
+            date: "2026-09-10",
+            amount: -12.34,
+            ...value,
+          }),
+          { whitelist: true, forbidNonWhitelisted: true },
+        )
+      ).map((error) => error.property);
+
+    it("takes the bank row's date and amount, a search, a page and the picks so far", async () => {
+      expect(await errorsOf({})).toEqual([]);
+      expect(
+        await errorsOf({
+          search: "shop",
+          offset: 20,
+          excludeTransactionIds: [BANK_ACCOUNT_ID],
+        }),
+      ).toEqual([]);
+    });
+
+    it.each([
+      ["date", "2026-02-30"],
+      ["date", undefined],
+      ["amount", "-12.34"],
+      ["amount", undefined],
+      ["amount", 1e17],
+      ["search", "x".repeat(201)],
+      ["search", null],
+      ["offset", -1],
+      ["offset", 1.5],
+      ["excludeTransactionIds", ["not-a-uuid"]],
+      ["excludeTransactionIds", Array(MAX_SYNC_KEYS + 1).fill(BANK_ACCOUNT_ID)],
+      ["unknown", 1],
+    ])("refuses %s %p", async (property, value) => {
+      expect(await errorsOf({ [property]: value })).toEqual([property]);
+    });
+  });
+
   describe("SyncBankSyncAccountDto", () => {
     const errorsOf = async (value: object) =>
       (
@@ -754,7 +864,38 @@ describe("BankSyncController", () => {
       expect(await errorsOf({})).toEqual([]);
       expect(await errorsOf({ planFingerprint: null })).toEqual([]);
       expect(await errorsOf({ planFingerprint: "" })).toEqual([]);
+      for (const downloadedAt of [null, "", "2026-12-18T10:00:00.000Z"])
+        expect(await errorsOf({ downloadedAt })).toEqual([]);
+      for (const downloadedAt of ["yesterday", 5, "2026-02-30T10:00:00.000Z"])
+        expect(await errorsOf({ downloadedAt })).not.toEqual([]);
       expect(await errorsOf({ planFingerprint: "0f".repeat(32) })).toEqual([]);
+    });
+
+    it("takes pairs picked by hand, each whole and with an action a pick has", async () => {
+      const pair = {
+        key: "ref:1",
+        bankDate: "2026-09-10",
+        transactionId: BANK_ACCOUNT_ID,
+        version: "0f".repeat(32),
+        action: "merge",
+      };
+      expect(await errorsOf({ handPicks: [] })).toEqual([]);
+      expect(await errorsOf({ handPicks: [pair] })).toEqual([]);
+      for (const bad of [
+        { key: "" },
+        { key: "x".repeat(256) },
+        { bankDate: "2026-02-30" },
+        { transactionId: "tx-1" },
+        { version: "0f" },
+        { action: "replace" },
+        { action: "import" },
+        { unknown: 1 },
+      ]) {
+        expect(await errorsOf({ handPicks: [{ ...pair, ...bad }] })).toEqual([
+          "handPicks",
+        ]);
+      }
+      expect(await errorsOf({ handPicks: null })).toEqual(["handPicks"]);
     });
 
     it("refuses anything else: wrong length, upper case, non-hex, a non-string, an unknown field", async () => {

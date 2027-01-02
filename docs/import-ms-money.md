@@ -240,7 +240,10 @@ silently accepted.
 **Securities sharing a symbol.** Money allows two funds with the same ticker.
 Monize's symbols are unique per user, so the second gets a suffix (`VOO-2`) and a
 note in the report -- never collapsed into the first. A security with no symbol
-gets a generated placeholder and is excluded from automatic price updates.
+gets a generated placeholder and is excluded from automatic price updates. A
+security you already have is reused only when it is in the same currency. If yours
+is in another currency, the file's security is imported beside it with a suffix and
+price updates off, yours is left as it was, and the report names both.
 
 ## If something goes wrong
 

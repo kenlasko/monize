@@ -26,6 +26,7 @@ const mockGetStatus = vi.fn();
 const mockListConnections = vi.fn();
 const mockGetAccounts = vi.fn();
 const mockDeleteConnection = vi.fn();
+const mockListDecisions = vi.fn().mockResolvedValue([]);
 
 vi.mock("@/lib/bank-sync", () => ({
   bankSyncApi: {
@@ -36,6 +37,7 @@ vi.mock("@/lib/bank-sync", () => ({
       .fn()
       .mockResolvedValue({ time: "20:00", timezone: "America/New_York" }),
     deleteConnection: (...args: unknown[]) => mockDeleteConnection(...args),
+    listDecisions: (...args: unknown[]) => mockListDecisions(...args),
   },
 }));
 

@@ -182,8 +182,9 @@ function warnOnce(
 }
 
 /**
- * Resolutions already made against an index, keyed by the index object and
- * then by `"FROM->TO@date"`.
+ * Resolutions already made against an index, keyed by the index object, then
+ * by `from`, `to` and the date. Nested rather than one `"FROM->TO@date"` key:
+ * building and hashing that string per lookup cost more than the lookup.
  *
  * A daily valuation asks the same question once per HOLDING per day: sixty
  * positions in two foreign currencies resolve each pair sixty times for one
@@ -194,7 +195,20 @@ function warnOnce(
  * and never patched; a fill re-reads into a new one -- so it is remembered for
  * the index's lifetime and dropped with it.
  */
-const resolutionMemo = new WeakMap<RateIndex, Map<string, FxRateResolution>>();
+const resolutionMemo = new WeakMap<
+  RateIndex,
+  Map<string, Map<string, Map<string, FxRateResolution>>>
+>();
+
+/** The map under `key`, created on first use. */
+function nested<V>(map: Map<string, Map<string, V>>, key: string) {
+  let inner = map.get(key);
+  if (!inner) {
+    inner = new Map<string, V>();
+    map.set(key, inner);
+  }
+  return inner;
+}
 
 /**
  * The rate for `from -> to` on `onDate`, resolved from a loaded index.
@@ -216,8 +230,8 @@ export function resolveIndexedRate(
     memo = new Map();
     resolutionMemo.set(rateIndex, memo);
   }
-  const key = `${from}->${to}@${onDate}`;
-  const known = memo.get(key);
+  const byDate = nested(nested(memo, from), to);
+  const known = byDate.get(onDate);
   if (known) return known;
   const resolution = resolveFxRate(
     from,
@@ -226,7 +240,7 @@ export function resolveIndexedRate(
     (f, t) => rateIndex.get(`${f}->${t}`),
     { today: indexToday.get(rateIndex) ?? todayYMD() },
   );
-  memo.set(key, resolution);
+  byDate.set(onDate, resolution);
   return resolution;
 }
 

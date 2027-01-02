@@ -983,6 +983,7 @@
         "investmentTransactionCharges": "Beleggingskosten en -belastingen",
         "scheduledInvestmentCharges": "Geplande beleggingskosten en -belastingen",
         "securitySplits": "Items in de splitsingsgeschiedenis",
+        "termDeposits": "Voorwaarden van GIC's en termijndeposito's",
         "deletedTransactions": "Verwijderde transacties",
         "kmySyncFiles": "Gesynchroniseerde KMyMoney-bestanden",
         "kmySyncEntities": "KMyMoney-synchronisatiekoppelingen",
@@ -1830,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Er is geen bankrekening gekoppeld: geen enkele heeft een rekeningnummer dat overeenkomt met een van je rekeningen.",
       "matchFailed": "De bankrekeningen konden niet worden gekoppeld",
-      "syncAllNeedsPreview": "Alles synchroniseren wacht tot de eerste import van elke nieuw gekoppelde rekening is bevestigd. Gebruik Nu synchroniseren bij die rekening om het voorbeeld te openen.",
+      "syncAllNeedsPreview": "Alles synchroniseren wacht tot de eerste import van elke rekening is bevestigd, inclusief de resterende geschiedenis. Gebruik Nu synchroniseren bij die rekening om het voorbeeld te openen.",
       "notifySuccess": "Melding na de dagelijkse synchronisatie",
       "notifySuccessOptions": {
         "always": "Na elke synchronisatie",
@@ -1884,9 +1885,10 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Rekening gemaakt en gekoppeld",
       "createdLinkFailed": "De rekening is gemaakt, maar kon niet worden gekoppeld",
-      "preview": "Voorbeeld",
+      "downloadedTransactions": "Gedownloade transacties",
       "firstSyncPreview": "De eerste import wordt bevestigd aan de hand van een voorbeeld van de transacties.",
-      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat wacht in het voorbeeld op je beslissing.} other {# mogelijke duplicaten wachten in het voorbeeld op je beslissing.}}"
+      "needsReview": "Te controleren: {count, number}",
+      "review": "Controleren"
     },
     "link": {
       "title": "Koppelen aan {account}",
@@ -1925,7 +1927,7 @@
       },
       "needsPreview": "Open het voorbeeld voor {accounts} en bevestig de eerste import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat wacht in het voorbeeld op je beslissing} other {# mogelijke duplicaten wachten in het voorbeeld op je beslissing}}",
+      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat te controleren} other {# mogelijke duplicaten te controleren}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2040,14 +2042,104 @@
       "download": {
         "fresh": "Gedownload van SimpleFIN op {time}.",
         "reused": "Dit is wat op {time} van SimpleFIN is gedownload; er is niets opnieuw gedownload. Transacties die de bank sindsdien heeft geboekt, staan er niet bij. Opnieuw downloaden gebruikt een van de dagelijkse SimpleFIN-verzoeken.",
+        "coversFrom": "Deze download begint op {date}. Transacties die op je beslissing wachten en er niet in staan, worden getoond zoals ze het laatst zijn opgeslagen; andere transacties van vóór die datum staan er niet bij. Download opnieuw om ze bij de bank op te halen.",
         "again": "Opnieuw downloaden"
       },
       "historyBatch": "Geschiedenisbatch: {from} tot {to}.",
       "historyBatchRemaining": "Geschiedenisbatch: {from} tot {to}. Er is meer geschiedenis. Open na deze import het voorbeeld van de volgende batch.",
+      "unsaved": {
+        "removalPending": "Opslaan verwijdert de uitzonderingen niet die je voor verwijderen hebt aangevinkt. Annuleer en gebruik ‘Uit uitzonderingen verwijderen’, of verwerp de wijzigingen.",
+        "notReady": "Het voorbeeld wordt nog gelezen of gewijzigd, dus er kan nog niets worden opgeslagen.",
+        "readFailed": "Het voorbeeld kon niet opnieuw worden gelezen, dus er kan niets worden opgeslagen. Annuleer en probeer het opnieuw, of verwerp de wijzigingen."
+      },
       "applyDecisions": "Beslissingen toepassen",
       "duplicates": {
+        "mergeAll": "Alle exacte overeenkomsten samenvoegen",
+        "mergeAllDone": "{set, plural, =0 {Bij geen enkel mogelijk duplicaat is Samenvoegen gekozen.} one {Bij # mogelijk duplicaat is Samenvoegen gekozen. Er wordt niets vastgelegd totdat je bevestigt.} other {Bij # mogelijke duplicaten is Samenvoegen gekozen. Er wordt niets vastgelegd totdat je bevestigt.}}{blocked, plural, =0 {} one { # kan niet worden samengevoegd: de transactie is afgestemd.} other { # kunnen niet worden samengevoegd: de transacties zijn afgestemd.}}",
         "intro": "Deze transacties lijken op transacties die al in de rekening staan. Er wordt niets voor vastgelegd totdat je voor elke transactie beslist wat ermee gebeurt.",
         "summary": "Mogelijke duplicaten: {later} voor later, {merge} samengevoegd, {keep} behouden, {replace} vervangen, {import} geïmporteerd, {except} toegevoegd aan uitzonderingen"
+      },
+      "review": {
+        "title": "Transacties van {account} controleren",
+        "description": "Deze transacties wachten op je beslissing. Er wordt niets geschreven totdat je bevestigt.",
+        "loadFailed": "Kan de te controleren transacties niet lezen",
+        "planChanged": "De gegevens van de bank zijn gewijzigd sinds deze controle werd geopend, dus er is niets geschreven. Ze zijn opnieuw gelezen: controleer ze en bevestig nogmaals.",
+        "empty": "Geen van de wachtende transacties staat in wat van de bank is gelezen.",
+        "others": "{count, plural, one {# andere nieuwe transactie heeft geen beslissing nodig en wordt geïmporteerd wanneer je bevestigt.} other {# andere nieuwe transacties hebben geen beslissing nodig en worden geïmporteerd wanneer je bevestigt.}}",
+        "notListed": "{count, plural, one {# wachtende transactie wordt niet meer door de bank vermeld. Bij het bevestigen verdwijnt ze uit de controle.} other {# wachtende transacties worden niet meer door de bank vermeld. Bij het bevestigen verdwijnen ze uit de controle.}}",
+        "later": "{count, plural, one {Nog # wachtende transactie staat niet in wat hier is gelezen. Ze blijft in de controle en wordt getoond zodra over de transacties hier is beslist.} other {Nog # wachtende transacties staan niet in wat hier is gelezen. Ze blijven in de controle en worden getoond zodra over de transacties hier is beslist.}}"
+      },
+      "match": {
+        "find": "Overeenkomst zoeken",
+        "findFor": "Overeenkomst zoeken voor {payee}",
+        "title": "Overeenkomst zoeken",
+        "description": "Kies de transactie in je rekening waar deze banktransactie bij hoort. Samenvoegen behoudt je begunstigde, categorie en memo en neemt de datum, referentie en status Bevestigd van de bank over; Mijn transactie houden laat de jouwe zoals die is. In beide gevallen wordt die van de bank niet geïmporteerd. Transacties die al aan een banktransactie zijn gekoppeld, staan niet in de lijst.",
+        "bankRow": "Banktransactie",
+        "search": "Transacties van elke datum zoeken",
+        "listLabel": "Transacties die je kunt koppelen",
+        "window": "Van {from} tot {to}, het dichtstbijzijnde bedrag eerst. Zoek om alle datums te bekijken.",
+        "everyDate": "Alle datums, het dichtstbijzijnde bedrag eerst.",
+        "empty": "Niets te koppelen van {from} tot {to}",
+        "emptyHelp": "Zoek om alle datums te bekijken. Transacties die al aan een banktransactie zijn gekoppeld, staan niet in de lijst.",
+        "emptySearch": "Geen transacties gevonden voor deze zoekopdracht",
+        "loadFailed": "Kan de transacties niet laden",
+        "tryAgain": "Opnieuw proberen",
+        "previousPage": "Vorige",
+        "nextPage": "Volgende",
+        "cancel": "Annuleren",
+        "keep": "Mijn transactie houden",
+        "merge": "Samenvoegen",
+        "amountDiffers": "Het bedrag van de bank is {bank} en dat van jou is {own}, een verschil van {difference}. Jouw bedrag blijft zoals het is.",
+        "movesLater": "Samenvoegen verplaatst je transactie van {from} naar {to}, {days, plural, one {# dag} other {# dagen}} later.",
+        "movesEarlier": "Samenvoegen verplaatst je transactie van {from} naar {to}, {days, plural, one {# dag} other {# dagen}} eerder.",
+        "dateStays": "Je transactie is een overboeking of een splitsing, dus bij Samenvoegen blijft de datum {from}. De datum van de bank is {to}.",
+        "onlyKeepReconciled": "Je transactie is afgestemd en kan dus niet worden samengevoegd, alleen gehouden.",
+        "onlyKeepShared": "Je transactie is geboekt in Gedeelde uitgaven en kan hier dus niet worden samengevoegd, alleen gehouden.",
+        "pickedHeading": "Gekoppeld aan deze transactie",
+        "findAnother": "Andere overeenkomst zoeken",
+        "remove": "Koppeling verwijderen",
+        "stale": "Deze koppeling klopt niet meer: jouw transactie of die van de bank is sindsdien gewijzigd. Voor deze regel wordt niets vastgelegd totdat je opnieuw een overeenkomst zoekt of de koppeling verwijdert.",
+        "taken": "Je hebt deze transactie aan een andere banktransactie gekoppeld. Deze kan nog worden geïmporteerd, aan de uitzonderingen worden toegevoegd of aan een andere transactie worden gekoppeld.",
+        "summary": "Handmatig gekoppeld: {merge} samengevoegd, {keep} gehouden, {again} opnieuw te koppelen"
+      }
+    },
+    "downloads": {
+      "title": "Gedownloade transacties van {account}",
+      "description": "Wat de laatste download van de bank bevatte en wat er met elke transactie is gebeurd. Deze lijst openen wijzigt niets en vraagt niets op bij de bank.",
+      "loading": "De laatste download laden...",
+      "loadFailed": "Kan de gedownloade transacties niet laden",
+      "downloadedAt": "Gedownload op {time}, voor de datums {from} tot en met {to}.",
+      "pending": "{count, plural, one {# transactie was bij de bank nog in behandeling. Ze wordt vermeld zodra de bank haar boekt.} other {# transacties waren bij de bank nog in behandeling. Ze worden vermeld zodra de bank ze boekt.}}",
+      "noneBooked": "Geen geboekte transacties in deze download.",
+      "filterAll": "Alle",
+      "outcome": {
+        "imported": "Geïmporteerd",
+        "merged": "Samengevoegd",
+        "kept": "Bestaande behouden",
+        "replaced": "Bestaande vervangen",
+        "in_monize": "Al in Monize",
+        "excluded": "Uitzondering",
+        "waiting": "Wacht op je beslissing",
+        "not_imported": "Nog niet geïmporteerd",
+        "refused": "Geweigerd",
+        "before_cutoff": "Vóór de begindatum"
+      },
+      "transactionDeleted": "De bijbehorende transactie is in Monize verwijderd, ook als het verwijderen later ongedaan is gemaakt. Geen enkele synchronisatie importeert haar opnieuw.",
+      "notImportedHint": "De volgende synchronisatie importeert haar, of vraagt het je eerst als ze lijkt op een transactie die al in de rekening staat.",
+      "notImportedFirstHint": "Je beslist erover in het voorbeeld van de eerste import.",
+      "removeException": "Uit uitzonderingen verwijderen",
+      "removeExceptionOf": "{payee} uit de uitzonderingen verwijderen",
+      "removed": "Uit de uitzonderingen verwijderd.",
+      "removedWaiting": "Uit de uitzonderingen verwijderd. De transactie wacht nu op je beslissing: open Controleren bij de rekening.",
+      "removedWaitingInactive": "Uit de uitzonderingen verwijderd. De transactie wacht nu op je beslissing: verleng de toestemming en open daarna Controleren bij de rekening.",
+      "removedWaitingFirst": "Uit de uitzonderingen verwijderd. De transactie wacht nu op je beslissing: bevestig de eerste import en open daarna Controleren bij de rekening.",
+      "empty": {
+        "none": "Er is nog geen download bewaard voor deze rekening",
+        "unreadable": "De laatste download kan niet worden gelezen",
+        "noneHelp": "Kies Nu synchroniseren: wat de bank stuurt, wordt dan hier vermeld. Downloads van voordat Monize deze lijst bijhield, staan er niet in.",
+        "noneHelpInactive": "Verleng de toestemming en kies daarna Nu synchroniseren: wat de bank stuurt, wordt dan hier vermeld.",
+        "unreadableHelp": "De download is met een andere versleutelingssleutel opgeslagen. Kies Nu synchroniseren om hem door een nieuwe download te vervangen.",
+        "unreadableHelpInactive": "De download is met een andere versleutelingssleutel opgeslagen. Verleng de toestemming en kies daarna Nu synchroniseren om hem door een nieuwe download te vervangen."
       }
     },
     "simplefin": {
@@ -2089,6 +2181,49 @@
       },
       "resume": "Synchronisatie hervatten",
       "lastKnownConnected": "SimpleFIN was verbonden bij de laatste geslaagde controle."
+    },
+    "decisions": {
+      "title": "Beslissingen die een assistent voorstelde",
+      "description": "Wat een AI-assistent voorstelde voor mogelijke duplicaten en jij goedkeurde, nieuwste eerst. Ongedaan maken geeft je transactie haar oude datum, referentie en status terug, en de banktransactie wacht weer op een beslissing.",
+      "empty": "Nog niets. Een AI-assistent kan voorstellen wat er met mogelijke duplicaten moet gebeuren; de voorstellen wachten in het AI-controlepostvak totdat je ze goedkeurt.",
+      "openInbox": "Het AI-controlepostvak openen",
+      "loading": "Beslissingen laden...",
+      "loadFailed": "Kan de beslissingen niet laden",
+      "retry": "Opnieuw proberen",
+      "noPayee": "Geen begunstigde",
+      "bankRow": "{account}, bankdatum {date}",
+      "by": "Goedgekeurd {time}, voorgesteld door {assistant}",
+      "byMonize": "Goedgekeurd {time}, voorgesteld door de AI-assistent in Monize",
+      "byUnnamed": "Goedgekeurd {time}, voorgesteld door een naamloze verbinding",
+      "changed": {
+        "date": "Datum: {before} → {after}",
+        "reference": "Referentie: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "geen",
+      "undoneAt": "Ongedaan gemaakt {time}",
+      "transactionDeleted": "De transactie is verwijderd",
+      "viewTransaction": "Transactie bekijken",
+      "undo": "Ongedaan maken",
+      "undoNamed": "De beslissing over {payee} ongedaan maken",
+      "undoDialog": {
+        "title": "Deze beslissing ongedaan maken?",
+        "merge": "Je transactie krijgt haar oude datum, referentie en status terug, en de banktransactie wacht weer op een beslissing.",
+        "other": "Je transactie verandert niet. De banktransactie wacht weer op een beslissing.",
+        "confirm": "Beslissing ongedaan maken"
+      },
+      "undone": "De beslissing is ongedaan gemaakt. De banktransactie wacht weer op een beslissing.",
+      "undoneNotOffered": "De beslissing is ongedaan gemaakt. De banktransactie wordt niet opnieuw aangeboden: hij ligt voor de startdatum, of de bankrekening is niet meer gekoppeld.",
+      "undoFailed": "Kan de beslissing niet ongedaan maken"
+    },
+    "notificationLink": {
+      "reviewTitle": "Te controleren rekeningen bij {bank}",
+      "failedTitle": "Rekeningen bij {bank} waarvan de synchronisatie is mislukt",
+      "show": "Tonen",
+      "notFound": "De link verwijst naar een rekening die hier niet aan een bank is gekoppeld.",
+      "nothingToReview": "Daar valt niets meer te controleren.",
+      "noFailure": "Bij geen enkele rekening van die bank is de synchronisatie nu mislukt.",
+      "inactive": "De bankverbinding is niet actief, dus de transacties kunnen nu niet worden gecontroleerd."
     }
   },
   "documents": {

@@ -19,7 +19,8 @@
     "all": "Tất cả",
     "email_receipt": "Hóa đơn qua email",
     "transaction_review": "Quy tắc",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Đồng bộ ngân hàng"
   },
   "status": {
     "pending": "Đang chờ",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Dự thảo hồ sơ sẵn sàng. <link>Kiểm tra và phê duyệt nó trong cài đặt hồ sơ</link>.",
     "tradePending": "Một giao dịch từ email, chưa được đọc",
     "tradeEmail": "Email xác nhận giao dịch",
-    "parserDraftIds": "ID các hồ sơ dự thảo: {ids}"
+    "parserDraftIds": "ID các hồ sơ dự thảo: {ids}",
+    "bankMatch": "Đồng bộ ngân hàng: {decision}. Do {assistant} đề xuất.",
+    "bankMatchMonize": "Đồng bộ ngân hàng: {decision}. Do trợ lý AI trong Monize đề xuất.",
+    "bankMatchUnnamed": "Đồng bộ ngân hàng: {decision}. Do một kết nối không tên đề xuất."
   },
   "actions": {
     "dismiss": "Bỏ qua"

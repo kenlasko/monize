@@ -26,12 +26,17 @@ const ACCOUNTS = [
   account('daily', 'Daily', { favouriteSortOrder: 1, icon: 'landmark' }),
 ];
 
-async function show(selectedIds: string[] = [], accounts = ACCOUNTS) {
+async function show(
+  selectedIds: string[] = [],
+  accounts = ACCOUNTS,
+  matchingIds: ReadonlySet<string> = new Set(accounts.map(({ id }) => id)),
+) {
   const onSwitchAccount = vi.fn();
   const onShowAll = vi.fn();
   const row = (ids: string[], offered = accounts) => (
     <FavouriteAccountsRow
       accounts={offered}
+      matchingIds={matchingIds}
       selectedIds={ids}
       onSwitchAccount={onSwitchAccount}
       onShowAll={onShowAll}
@@ -79,6 +84,16 @@ describe('FavouriteAccountsRow', () => {
     fireEvent.click(pill('Visa'));
     expect(onShowAll).toHaveBeenCalledOnce();
     expect(onSwitchAccount).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a starred account the filters leave out, muted, and drops a closed one', async () => {
+    const closed = account('closed', 'Closed', { favouriteSortOrder: 3, isClosed: true });
+    const { onSwitchAccount } = await show([], [...ACCOUNTS, closed], new Set(['daily']));
+    expect(pill('Visa')).toHaveClass('border-dashed');
+    expect(pill('Daily')).not.toHaveClass('border-dashed');
+    expect(screen.queryByRole('button', { name: 'Closed' })).not.toBeInTheDocument();
+    fireEvent.click(pill('Visa'));
+    expect(onSwitchAccount).toHaveBeenCalledExactlyOnceWith('visa');
   });
 
   it('narrows to the account clicked when several are in force', async () => {

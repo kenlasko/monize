@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useDateFormat } from '@/hooks/useDateFormat';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { PendingAction } from '@/types/ai';
+import { bankRowCard } from '@/components/ai/bank-row-card-text';
 import { splitTagChangeText } from '@/components/ai/split-tag-change-text';
 import { foreignEntryText } from '@/components/ai/foreign-entry-text';
 import { mergeMovesText } from '@/components/ai/payee-edit-text';
@@ -104,7 +105,10 @@ export function TransactionConfirmationCard({
   const highlightHref = (base: string) =>
     action.resultId ? `${base}?highlight=${action.resultId}` : base;
   // Tax forms and categories: title, rows, message and link from one helper.
-  const refCard = referenceDataCard(type, preview, { t, formatPercent: formatPercentTrimmed }, highlightHref);
+  const refCard =
+    type === 'decide_bank_row'
+      ? bankRowCard(preview, { t, tTx, formatCurrency, formatDate })
+      : referenceDataCard(type, preview, { t, formatPercent: formatPercentTrimmed }, highlightHref);
   const title = refCard?.title ?? titleByType[type] ?? t('confirmAction.unknownTitle');
 
   const none = t('confirmAction.none');
@@ -700,6 +704,11 @@ export function TransactionConfirmationCard({
               {t('confirmAction.reconciledWarning')}
             </p>
           )}
+        {preview.deletesTermDeposit && type === 'update_security' && (
+          <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
+            {t('confirmAction.deletesTermDeposit')}
+          </p>
+        )}
         {preview.splitLine && type === 'delete_transaction' && (
           <p className="text-xs text-amber-700 dark:text-amber-400 pt-1">
             {preview.splitLine.payeeName

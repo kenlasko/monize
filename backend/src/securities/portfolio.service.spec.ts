@@ -3607,6 +3607,34 @@ describe("PortfolioService", () => {
         expect(result[0].symbol).toBe("VFV.TO");
       });
 
+      it("leaves out a GIC whose price updates were never switched off", async () => {
+        holdingsRepository.find.mockResolvedValue([
+          {
+            ...mockHoldingAAPL,
+            security: {
+              ...mockHoldingAAPL.security,
+              securityType: "GIC",
+              skipPriceUpdates: false,
+            },
+          },
+          mockHoldingVFV,
+        ]);
+        securityPriceRepository.query.mockResolvedValue([
+          { security_id: "sec-1", close_price: "103", period: "current" },
+          { security_id: "sec-1", close_price: "100", period: "previous" },
+          { security_id: "sec-2", close_price: "90", period: "current" },
+          { security_id: "sec-2", close_price: "85", period: "previous" },
+        ]);
+
+        const result = await service.getMonthOverMonthMovers(
+          userId,
+          "2026-01-31",
+          "2025-12-31",
+        );
+
+        expect(result.map(({ symbol }) => symbol)).toEqual(["VFV.TO"]);
+      });
+
       it("skips securities where previous price is zero", async () => {
         securityPriceRepository.query.mockResolvedValue([
           { security_id: "sec-1", close_price: "190", period: "current" },

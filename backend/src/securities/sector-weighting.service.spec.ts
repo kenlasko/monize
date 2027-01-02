@@ -109,7 +109,7 @@ describe("SectorWeightingService", () => {
       valueBondHoldings: jest.fn().mockResolvedValue(new Map()),
       computeTotalCashValue: jest
         .fn()
-        .mockResolvedValue({ aggregate: new FxAggregate() }),
+        .mockResolvedValue({ aggregate: new FxAggregate(), balances: [] }),
     };
 
     const { manager: managerMock, dataSource } = createScopedDbMocks([
@@ -1401,6 +1401,7 @@ describe("SectorWeightingService", () => {
 
       expect(result.items).toEqual([
         {
+          id: "canonical:equity",
           assetClass: "Equities",
           assetClassKey: "equity",
           directValue: 200,
@@ -1449,6 +1450,7 @@ describe("SectorWeightingService", () => {
 
       expect(result.items).toEqual([
         {
+          id: "canonical:fixedIncome",
           assetClass: "Fixed Income",
           assetClassKey: "fixedIncome",
           directValue: 500,
@@ -1457,6 +1459,7 @@ describe("SectorWeightingService", () => {
           percentage: 93.33,
         },
         {
+          id: "canonical:cash",
           assetClass: "Cash",
           assetClassKey: "cash",
           directValue: 0,
@@ -1589,7 +1592,10 @@ describe("SectorWeightingService", () => {
     const cashOf = (balance: number) => {
       const aggregate = new FxAggregate();
       aggregate.addConverted(balance);
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
     };
 
     const holdCashEtf = () => {
@@ -1766,7 +1772,10 @@ describe("SectorWeightingService", () => {
         aggregate.addConverted(FxConversion.divide(amount, 0.7352));
       }
       expect(aggregate.unroundedSubtotal).toBeGreaterThan(0);
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
 
       const result = await service.getAssetClassWeightings("user-1");
 
@@ -1776,7 +1785,10 @@ describe("SectorWeightingService", () => {
     it("reads converted cash to the cent the portfolio summary reads", async () => {
       const aggregate = new FxAggregate();
       aggregate.addConverted(FxConversion.multiply(1940939.9, 1.3700079817));
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
 
       const result = await service.getAssetClassWeightings("user-1");
 
@@ -1812,7 +1824,10 @@ describe("SectorWeightingService", () => {
       const aggregate = new FxAggregate();
       aggregate.addConverted(-500);
       aggregate.add(null, "EUR", "USD");
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
 
       const result = await service.getAssetClassWeightings("user-1");
 
@@ -1825,7 +1840,10 @@ describe("SectorWeightingService", () => {
       holdCashEtf();
       const aggregate = new FxAggregate();
       aggregate.add(null, "EUR", "USD");
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
 
       const result = await service.getLlmLookThrough("user-1");
 
@@ -1855,7 +1873,10 @@ describe("SectorWeightingService", () => {
         if (balance === null) aggregate.add(null, "EUR", "USD");
         else aggregate.addConverted(balance);
       }
-      calcService.computeTotalCashValue.mockResolvedValue({ aggregate });
+      calcService.computeTotalCashValue.mockResolvedValue({
+        aggregate,
+        balances: [],
+      });
     };
 
     const holdFund = (
@@ -2043,7 +2064,7 @@ describe("SectorWeightingService", () => {
         async (_accounts, _balances, _currency, rates) => {
           const aggregate = new FxAggregate();
           aggregate.addConverted(convert(100, "EUR", rates));
-          return { aggregate };
+          return { aggregate, balances: [] };
         },
       );
       holdFund([{ name: "Canada", weight: 1 }], { currencyCode: "EUR" });

@@ -301,7 +301,7 @@ export function RuleEditorBody({ rule, lookups, onSaved, onReload }: RuleEditorB
 
         <RuleTestPanel
           draft={draft}
-          accountOptions={options.accounts}
+          accounts={lookups.accounts}
           blocked={expression.error !== null}
           loaded={loadedDraft}
           ruleId={rule?.id}
@@ -353,7 +353,7 @@ export function RuleEditorBody({ rule, lookups, onSaved, onReload }: RuleEditorB
       </fieldset>
       <RunRuleDialog
         rule={runOpen && rule ? { id: rule.id, name: rule.name } : null}
-        accountOptions={options.accounts}
+        accounts={lookups.accounts}
         onClose={() => setRunOpen(false)}
       />
     </div>

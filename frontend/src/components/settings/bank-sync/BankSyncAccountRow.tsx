@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
 import { AccountFormModal } from "@/components/accounts/AccountFormModal";
@@ -17,6 +17,10 @@ import {
 } from "@/lib/account-utils";
 import { bankSyncApi } from "@/lib/bank-sync";
 import {
+  bankAccountName,
+  rowsAwaitingReview,
+} from "@/lib/bank-sync-account-state";
+import {
   isBankSyncEligibleAccountType,
   normalizeBankAccountType,
   suggestedAccountType,
@@ -26,11 +30,13 @@ import { getErrorMessage } from "@/lib/errors";
 import { moneyDecimalsForCurrency, sumMoney } from "@/lib/format";
 import type { Account } from "@/types/account";
 import type { BankSyncAccount } from "@/types/bank-sync";
+import { BankSyncDownloadsModal } from "./BankSyncDownloadsModal";
 import { BankSyncLinkDialog } from "./BankSyncLinkDialog";
 import { BankSyncPreviewModal } from "./BankSyncPreviewModal";
 import { useAccountTypeMismatchMessage } from "./useAccountTypeMismatchMessage";
 import { useBankAccountTypeLabel } from "./useBankAccountTypeLabel";
 import { useBankSyncToast } from "./useBankSyncToast";
+import type { BankSyncFocus } from "./useBankSyncLink";
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { useForeignCurrencyLabel } from "@/hooks/useMainAccountName";
 
@@ -56,6 +62,11 @@ interface BankSyncAccountRowProps {
   disabled?: boolean;
   /** Reload after a write, so the row shows what the server now holds. */
   onChanged: () => Promise<void> | void;
+  /** A notification's link named this account: the row stands out. */
+  highlighted?: boolean;
+  /** Bring the row into view once, opening its review when asked. */
+  request?: BankSyncFocus | null;
+  onRequestHandled?: () => void;
 }
 
 /** The link the dialog is open for; `created` is set for an account made a moment ago. */
@@ -82,7 +93,11 @@ interface LinkDialogState {
  *
  * "Sync now" imports directly once a sync has succeeded; before that -- the
  * first sync after a link, or after its account or start date changed -- it
- * opens the preview instead, and the import runs only from there.
+ * opens the preview instead, and the import runs only from there. An account
+ * that syncs has no preview: "Review" lists the rows that need a decision, and
+ * "Downloaded transactions" what became of everything else, whenever the account
+ * is linked, also while a sync runs or after the consent ended, because it asks
+ * the bank nothing.
  */
 export function BankSyncAccountRow({
   bankAccount,
@@ -91,6 +106,9 @@ export function BankSyncAccountRow({
   linkedElsewhere,
   disabled = false,
   onChanged,
+  highlighted = false,
+  request = null,
+  onRequestHandled,
 }: BankSyncAccountRowProps) {
   const t = useTranslations("settings.bankSync.account");
   const tLink = useTranslations("settings.bankSync.link");
@@ -104,19 +122,47 @@ export function BankSyncAccountRow({
   const mismatchFor = useAccountTypeMismatchMessage();
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  // "Sync now" opens the preview on a fresh download; "Preview" may reuse one.
-  const [previewFresh, setPreviewFresh] = useState(false);
-  const openPreview = (fresh: boolean) => {
-    setPreviewFresh(fresh);
-    setPreviewOpen(true);
-  };
+  const [openPreview, setOpenPreview] = useState<"preview" | "review" | null>(
+    null,
+  );
+  const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const controlsDisabled = disabled || busy || syncing;
+
+  const rowRef = useRef<HTMLLIElement>(null);
+  const [openedFor, setOpenedFor] = useState<number | null>(null);
+  // Never a review the row's own button would not open.
+  const opensReview = request !== null && request.review && !controlsDisabled;
+  if (opensReview && request.key !== openedFor) {
+    setOpenedFor(request.key);
+    setOpenPreview("review");
+  }
+  useEffect(() => {
+    if (!request) return;
+    const reduceMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    rowRef.current?.scrollIntoView?.({
+      block: "center",
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+    // An opening review takes the focus itself.
+    if (!opensReview) rowRef.current?.focus({ preventScroll: true });
+    onRequestHandled?.();
+  }, [request, opensReview, onRequestHandled]);
+
+  // A review a link opened has no button to hand the focus back to: its row
+  // takes it. Only a row a link named can hold focus at all.
+  const closeReview = () => {
+    setOpenPreview(null);
+    if (highlighted) rowRef.current?.focus({ preventScroll: true });
+  };
 
   const linkedAccount = bankAccount.accountId
     ? accounts.find((account) => account.id === bankAccount.accountId)
     : undefined;
+  // Rows that wait for a decision (possible duplicates and "Skip now").
+  const rowsToReview = rowsAwaitingReview(bankAccount);
 
   const isEligible = (account: Account): boolean => {
     if (account.id === bankAccount.accountId) return true;
@@ -139,11 +185,7 @@ export function BankSyncAccountRow({
 
   const typeLabel = bankTypeLabel(bankAccount.cashAccountType);
   // The label of an account the bank gave none to is its type, then its number.
-  const name =
-    bankAccount.displayName ||
-    typeLabel ||
-    bankAccount.identifierMasked ||
-    t("unnamed");
+  const name = bankAccountName(bankAccount, typeLabel, t("unnamed"));
 
   const handleSelect = async (next: string) => {
     if (next === CREATE_NEW_VALUE) {
@@ -208,7 +250,9 @@ export function BankSyncAccountRow({
 
   const handleSync = async () => {
     if (bankAccount.needsPreview) {
-      openPreview(true);
+      // It may show a stored SimpleFIN download: opening it again spends none of
+      // the day's requests, and it offers "Download again" (issue #3491).
+      setOpenPreview("preview");
       return;
     }
     setSyncing(true);
@@ -286,7 +330,6 @@ export function BankSyncAccountRow({
           refused: bankAccount.lastRefusedCount,
         })
       : null;
-  const controlsDisabled = disabled || busy || syncing;
   const linkedMismatch = linkedAccount
     ? mismatchFor(bankAccount.cashAccountType, linkedAccount)
     : null;
@@ -323,7 +366,16 @@ export function BankSyncAccountRow({
     : undefined;
 
   return (
-    <li className="border-t border-gray-200 py-4 first:border-t-0 dark:border-gray-700">
+    <li
+      ref={rowRef}
+      tabIndex={highlighted ? -1 : undefined}
+      aria-current={highlighted ? "true" : undefined}
+      className={`border-t border-gray-200 py-4 first:border-t-0 dark:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+        highlighted
+          ? "-mx-3 rounded-md bg-blue-50 px-3 dark:bg-blue-900/20"
+          : ""
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -374,17 +426,14 @@ export function BankSyncAccountRow({
             >
               {t("changeCutoff")}
             </Button>
-            {connectionActive && !bankAccount.needsPreview && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => openPreview(false)}
-                disabled={controlsDisabled}
-              >
-                {t("preview")}
-              </Button>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDownloadsOpen(true)}
+            >
+              {t("downloadedTransactions")}
+            </Button>
             {connectionActive && (
               <Button
                 type="button"
@@ -434,37 +483,51 @@ export function BankSyncAccountRow({
         </p>
       )}
       {bankAccount.accountId &&
-        bankAccount.needsPreview &&
-        connectionActive && (
+        connectionActive &&
+        bankAccount.needsPreview && (
           <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {(bankAccount.heldDuplicateCount ?? 0) > 0
-              ? t("heldDuplicates", { count: bankAccount.heldDuplicateCount ?? 0 })
-              : t("firstSyncPreview")}
+            {t("firstSyncPreview")}
           </p>
         )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
         {bankAccount.lastSyncedAt ? (
-          <>
-            <span>
-              {t("lastSynced", {
-                time: relativeTime(bankAccount.lastSyncedAt),
-              })}
-            </span>
-            {bankAccount.lastSyncStatus && (
-              <Badge
-                variant={
-                  bankAccount.lastSyncStatus === "succeeded" ? "green" : "red"
-                }
-              >
-                {bankAccount.lastSyncStatus === "succeeded"
-                  ? t("lastSyncOk")
-                  : t("lastSyncFailed")}
-              </Badge>
-            )}
-          </>
+          <span>
+            {t("lastSynced", {
+              time: relativeTime(bankAccount.lastSyncedAt),
+            })}
+          </span>
         ) : (
           <span>{t("neverSynced")}</span>
+        )}
+        {/* "Succeeded" reads as nothing to do, so waiting rows replace it. A
+            failure stays: it is a second fact. */}
+        {bankAccount.lastSyncedAt &&
+          bankAccount.lastSyncStatus === "failed" && (
+            <Badge variant="red">{t("lastSyncFailed")}</Badge>
+          )}
+        {bankAccount.lastSyncedAt &&
+          bankAccount.lastSyncStatus === "succeeded" &&
+          rowsToReview === 0 && (
+            <Badge variant="green">{t("lastSyncOk")}</Badge>
+          )}
+        {rowsToReview > 0 && (
+          <>
+            <Badge variant="amber">
+              {t("needsReview", { count: rowsToReview })}
+            </Badge>
+            {connectionActive && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setOpenPreview("review")}
+                disabled={controlsDisabled}
+              >
+                {t("review")}
+              </Button>
+            )}
+          </>
         )}
       </div>
       {lastCounts && (
@@ -531,27 +594,39 @@ export function BankSyncAccountRow({
         />
       )}
 
-      {previewOpen && (
+      {openPreview && (
         <BankSyncPreviewModal
           isOpen
+          mode={openPreview}
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
-          refresh={previewFresh}
           onClose={() => {
-            setPreviewOpen(false);
+            closeReview();
             // A failed preview can have recorded a lapsed consent on the connection.
             void onChanged();
           }}
           onImported={(result) => {
-            setPreviewOpen(false);
+            closeReview();
             notifySync([result], [bankAccount]);
             void onChanged();
           }}
           onOutcomeUnknown={() => {
-            setPreviewOpen(false);
+            closeReview();
             toast.error(tSync("outcomeUnknown"));
             void onChanged();
           }}
+        />
+      )}
+
+      {downloadsOpen && (
+        <BankSyncDownloadsModal
+          isOpen
+          bankAccountId={bankAccount.id}
+          accountName={linkedAccount?.name ?? name}
+          connectionActive={connectionActive}
+          needsPreview={bankAccount.needsPreview}
+          onClose={() => setDownloadsOpen(false)}
+          onExceptionRemoved={onChanged}
         />
       )}
 

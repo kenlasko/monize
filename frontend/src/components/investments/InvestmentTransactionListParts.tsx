@@ -5,11 +5,7 @@ import { CellLabel } from '@/components/ui/Table';
 import { UnknownAmount } from '@/components/ui/UnknownAmount';
 import { StatusCellButton } from '@/components/transactions/StatusCellButton';
 import { InvestmentTransaction } from '@/types/investment';
-import {
-  isBasisAdjustment,
-  redemptionTotalWithInterest,
-  supportsAccruedInterest,
-} from '@/lib/investment-actions';
+import { investmentRowTotal, isBasisAdjustment } from '@/lib/investment-actions';
 import {
   rowAmountCurrency,
   rowCommissionCurrency,
@@ -250,20 +246,6 @@ export function InvestmentPriceValue({
       {currencyCode !== defaultCurrency && <span className="ml-1">{currencyCode}</span>}
     </>
   );
-}
-
-/**
- * The figure the Total column prints, before its currency: a redemption's
- * accrued interest moved with its proceeds, so the register shows what the
- * cash account received rather than the stored proceeds, which are only part
- * of it. The row's cell and the Pebble sidebar's headline both read it.
- */
-export function investmentRowTotal(
-  tx: Pick<InvestmentTransaction, 'action' | 'totalAmount' | 'accruedInterest'>,
-): number {
-  return supportsAccruedInterest(tx.action)
-    ? redemptionTotalWithInterest(tx.totalAmount, tx.accruedInterest)
-    : tx.totalAmount;
 }
 
 export function InvestmentTotalValue({

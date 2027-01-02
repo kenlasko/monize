@@ -135,17 +135,20 @@
   },
   "multiSelect": {
     "search": "Search...",
-    "selectAll": "Select All",
+    "selectAll": "Select all",
     "clear": "Clear",
-    "clearSearch": "Clear Search",
+    "clearSearch": "Clear search",
     "noOptions": "No options found",
     "selectedCount": "{count} selected",
     "all": "All",
     "allExcept": "All except {count}",
     "allExcluded": "None",
     "tooMany": "Too many selected. Choose {max} or fewer.",
-    "tooManyUseSelectAll": "Too many selected. Use Select All, then untick the ones you don't want.",
-    "tooManyClearSearch": "Too many selected. Clear the search, use Select All, then untick the ones you don't want."
+    "tooManyUseSelectAll": "Too many selected. Use Select all, then untick the ones you don't want.",
+    "tooManyClearSearch": "Too many selected. Clear the search, use Select all, then untick the ones you don't want.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Chosen",
+    "leftOut": "Left out"
   },
   "categoryFilter": {
     "uncategorized": "Uncategorized",
@@ -367,6 +370,8 @@
     "applied": "{count, plural, one {# filter applied} other {# filters applied}}",
     "clearAll": "Clear all",
     "cleared": "Filters cleared",
+    "removed": "{label} filter removed",
+    "swap": "Swap",
     "undo": "Undo",
     "close": "Close filters",
     "any": "Any",
@@ -379,7 +384,37 @@
     "suggestions": "Matching filters",
     "suggestionCount": "{count, plural, =0 {No matching filters} one {# matching filter} other {# matching filters}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Go to the open filters"
+  },
+  "accountPicker": {
+    "filter": "Filter",
+    "filterCount": "Filter ({count})",
+    "criteria": {
+      "institutionIds": "Institution",
+      "accountTypes": "Type",
+      "taxAdvantaged": "Tax",
+      "status": "Status"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Every match, and new ones as you open them",
+    "onlyTicked": "Only the accounts you ticked",
+    "matchesNow": "The matches as of now. An account you open later is not added.",
+    "noMatch": "No account matches",
+    "noAccounts": "No accounts",
+    "showOthers": "{count, plural, one {Show the other account} other {Show the other # accounts}}",
+    "showMatches": "{count, plural, one {Show this account} other {Show these # accounts}}",
+    "savedFilters": "Saved account filters",
+    "accountCount": "{count, plural, =0 {No accounts} one {# account} other {# accounts}}",
+    "save": "Save as account filter",
+    "nameFilter": "Name this account filter",
+    "savedAs": "Saved as {name}",
+    "everyAccount": "Every account, and new ones as you open them",
+    "noneTicked": "Nothing is ticked. The last choice stays until you tick an account.",
+    "notInFilter": "Not in this filter",
+    "noInstitutions": "None of these accounts has an institution",
+    "deleteTitle": "Delete Account Filter",
+    "deleteMessage": "Delete the account filter \"{name}\"? Reports and widgets that use it keep the accounts it covered when you last opened them. This cannot be undone."
   },
   "savedFilters": {
     "title": "Saved filters",
@@ -391,12 +426,24 @@
     "saveCurrent": "Save the filters that are on now",
     "name": "Name",
     "replace": "Replace",
+    "update": "Update \"{name}\"",
+    "saveAsNew": "Save as new",
     "rename": "Rename",
     "change": "Rename or delete {name}",
     "saved": "{name} saved",
     "replaced": "{name} updated to the filters that are on now",
     "deleted": "{name} deleted",
+    "deleteTitle": "Delete Saved Filter",
+    "deleteMessage": "Delete the saved filter \"{name}\"? The filters that are on now stay on. This cannot be undone.",
     "saveFailed": "The filters could not be saved.",
-    "deleteFailed": "The saved filter could not be deleted."
+    "deleteFailed": "The saved filter could not be deleted.",
+    "changed": "{name}, changed",
+    "scope": {
+      "label": "What to save",
+      "page": "All filters",
+      "accounts": "Accounts only",
+      "pageHint": "Brings back every filter that is on now, on this page.",
+      "accountsHint": "Offered in every list of accounts: here, in reports and in widgets."
+    }
   }
 }

@@ -329,7 +329,7 @@ describe('InvestmentTransactionHistoryReport', () => {
     const fetchCallsBefore = mockGetTransactions.mock.calls.length;
 
     // Open the action MultiSelect and select "Buy"
-    fireEvent.click(screen.getByRole('button', { name: 'Filter by action' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filter by action:/ }));
     const buyLabels = screen.getAllByText('Buy');
     await act(async () => { fireEvent.click(buyLabels[buyLabels.length - 1]); });
 

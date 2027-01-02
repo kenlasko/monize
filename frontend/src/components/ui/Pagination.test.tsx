@@ -154,6 +154,15 @@ describe('Pagination', () => {
     expect(wrapper.className).not.toContain('shadow');
   });
 
+  it('offers no pages of an empty list, and keeps the buttons beside them', () => {
+    render(
+      <Pagination {...defaultProps} totalItems={0} totalPages={0} infoRight={<button>Export</button>} />,
+    );
+    expect(screen.queryByTitle('Next page')).not.toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
+  });
+
   it('renders infoRight content', () => {
     render(<Pagination {...defaultProps} infoRight={<span>Extra info</span>} />);
     expect(screen.getByText('Extra info')).toBeInTheDocument();

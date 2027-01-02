@@ -95,6 +95,8 @@ describe('payrollBillOptions, billDeductionCategoryIds and billLineAmount', () =
     expect(billLineAmount(bill(), 'cat-gross')).toBeNull();
     expect(billLineAmount(bill(), 'cat-cpp')).toBeNull();
     expect(billLineAmount(undefined, 'cat-ei')).toBeNull();
+    const ei = bill().splits!.find((s) => s.categoryId === 'cat-ei')!;
+    expect(billLineAmount({ ...bill(), splits: [...bill().splits!, { ...ei, amount: -10 }] }, 'cat-ei')).toBe(74);
   });
 });
 
@@ -129,7 +131,7 @@ describe('PayrollDeductionRuleForm', () => {
       <PayrollDeductionRuleForm scheduledTransactions={[bill()]} categories={categories} onSubmit={onSubmit} onCancel={onCancel} />,
     );
     expect(screen.getByLabelText('Payroll scheduled bill')).toHaveValue('st-pay');
-    expect(screen.getByLabelText('Reset date')).toHaveValue(`01/01/${new Date().getFullYear() + 1}`);
+    expect(screen.getByLabelText('Reset date')).toHaveValue('01/01/2027');
     expect(optionLabels(screen.getByLabelText('Deduction category 1'))).toEqual(['--', 'CPP', 'EI']);
     await pickCategory(0, 'cat-ei');
     expect(await screen.findByText("The bill's line deducts $64.00 per paycheque.")).toBeInTheDocument();

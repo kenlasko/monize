@@ -264,7 +264,6 @@
     "actionOptionExercise": "행사(직원 옵션)",
     "actionOptionExpire": "만료(직원 옵션)",
     "actionAdjustCostBasis": "취득원가 조정",
-    "allActions": "모든 작업",
     "feePill": "{count, plural, other {수수료 #건}} {amount}",
     "taxPill": "{count, plural, other {세금 #건}} {amount}",
     "grossPill": "총액 {amount}",
@@ -548,7 +547,9 @@
     "netDeposited": "순 입금액",
     "summaryFeesSuffix": "{sign} {amount} 수수료",
     "summaryTaxesSuffix": "{sign} {amount} 세금",
-    "summaryAccruedInterestSuffix": "+ {amount} 미수 이자"
+    "summaryAccruedInterestSuffix": "+ {amount} 미수 이자",
+    "keptTotalNote": "이 거래에 기록된 총 금액입니다. 수량, 가격, 수수료와 미수 이자(있는 경우)로 계산하면 {computed}입니다. 저장해도 기록된 총 금액이 유지되므로 그 차액은 현금 내역에 반영되지 않습니다. 수량이나 가격을 변경하면 총 금액이 다시 계산됩니다.",
+    "keptTotalReplace": "대신 {computed} 사용"
   },
   "charges": {
     "heading": "수수료 및 세금",

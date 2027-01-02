@@ -24,6 +24,8 @@ const creds = {
   accessUrl: simplefinAccessUrl(`${origin}/simplefin`, "user", "bridge-opaque"),
 };
 const range = { dateFrom: "2026-10-01", dateTo: "2026-10-19" };
+/** The days a stored download says it covers, when it is the whole range. */
+const covered = { dateFrom: range.dateFrom, dateTo: range.dateTo };
 /** The stored-read range a reader in this process's time zone asks for. */
 const storedRange = () => ({ ...range, padded: simplefinWindowsPadded() });
 const id = (account: string) => simplefinAccountId(origin, "con", account);
@@ -116,6 +118,8 @@ describe("SimpleFIN operation-scoped batch reader", () => {
       // The range ended before today: it does not reach the present.
       false,
       [payload()],
+      // The bank accounts it can answer for.
+      new Set([id("a"), id("b")]),
     );
     expect(first.download).toEqual({
       fetchedAt: "2026-12-18T10:00:00.000Z",
@@ -125,6 +129,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
   it("answers a preview from a stored download without asking SimpleFIN or spending quota", async () => {
     store.find.mockResolvedValue({
       fetchedAt: "2026-12-18T08:00:00.000Z",
+      ...covered,
       payloads: [payload()],
     });
     const reader = service();
@@ -144,6 +149,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
         accessUrlHash: hashToken(creds.accessUrl),
       },
       storedRange(),
+      {},
     );
     expect(client.accounts).not.toHaveBeenCalled();
     expect(budget.reserve).not.toHaveBeenCalled();
@@ -154,6 +160,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     partial.accounts = partial.accounts.slice(1);
     store.find.mockResolvedValue({
       fetchedAt: "2026-12-18T08:00:00.000Z",
+      ...covered,
       payloads: [payload(), partial],
     });
     const reader = service();
@@ -178,6 +185,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     before.accounts = before.accounts.slice(1);
     store.find.mockResolvedValue({
       fetchedAt: "2026-12-18T08:00:00.000Z",
+      ...covered,
       payloads: [before],
     });
     const reader = service();
@@ -194,6 +202,7 @@ describe("SimpleFIN operation-scoped batch reader", () => {
     before.accounts = before.accounts.slice(1);
     store.find.mockResolvedValue({
       fetchedAt: "2026-12-18T08:00:00.000Z",
+      ...covered,
       payloads: [before],
     });
     const blocked = payload();
@@ -213,6 +222,90 @@ describe("SimpleFIN operation-scoped batch reader", () => {
       ),
     ).rejects.toMatchObject({ kind: "invalid_response", shownToUser: true });
     expect(client.accounts).toHaveBeenCalledTimes(1);
+  });
+  describe("for the review of rows that wait (issue #3491)", () => {
+    const unread = { dateFrom: "2026-10-12", dateTo: "2026-10-19" };
+    const stored = (fetchedAt: string, data: unknown) => ({
+      fetchedAt,
+      dateFrom: "2026-10-10",
+      dateTo: "2026-10-17",
+      payloads: [data],
+    });
+    /** A download the first account failed in. */
+    const failed = () => {
+      const data = payload();
+      data.errlist = [
+        {
+          code: "act.failed",
+          conn_id: "con",
+          account_id: "a",
+          msg: "Sign in again.",
+        },
+      ];
+      return data;
+    };
+    const review = (reader: SimplefinProvider) =>
+      reader.withStoredReads(
+        () => reader.readAccount("owner", creds, id("a"), range),
+        {
+          review: unread,
+          confirmation: true,
+          shown: "2026-10-17T08:00:00.000Z",
+        },
+      );
+
+    it("takes a download of the unread days alone, and says which days answered", async () => {
+      store.find.mockResolvedValue(
+        stored("2026-10-17T08:00:00.000Z", payload()),
+      );
+      const read = await review(service());
+      expect(store.find).toHaveBeenCalledWith(
+        expect.anything(),
+        storedRange(),
+        {
+          review: unread,
+          confirmation: true,
+          shown: "2026-10-17T08:00:00.000Z",
+        },
+      );
+      expect(read.storedDays).toEqual({
+        dateFrom: "2026-10-10",
+        dateTo: "2026-10-17",
+      });
+      expect(client.accounts).not.toHaveBeenCalled();
+    });
+
+    it("takes the download before one its bank failed in, and downloads only when none is left", async () => {
+      store.find
+        .mockResolvedValueOnce(stored("2026-10-18T08:00:00.000Z", failed()))
+        .mockResolvedValueOnce(stored("2026-10-17T08:00:00.000Z", payload()));
+      const read = await review(service());
+      expect(read.download).toEqual({
+        fetchedAt: "2026-10-17T08:00:00.000Z",
+        reused: true,
+      });
+      expect(store.find.mock.calls[1][2]).toMatchObject({
+        before: "2026-10-18T08:00:00.000Z",
+      });
+      expect(client.accounts).not.toHaveBeenCalled();
+
+      store.find
+        .mockResolvedValueOnce(stored("2026-10-18T08:00:00.000Z", failed()))
+        .mockResolvedValueOnce(null);
+      const fresh = await review(service());
+      expect(fresh.download!.reused).toBe(false);
+      expect(fresh.storedDays).toBeUndefined();
+      expect(client.accounts).toHaveBeenCalledTimes(1);
+    });
+  });
+  it("says which accounts a download can answer for when it stores it", async () => {
+    const data = payload();
+    data.errlist = [
+      { code: "act.failed", conn_id: "con", account_id: "a", msg: "Sign in." },
+    ];
+    client.accounts.mockResolvedValue(data);
+    await service().readAccount("owner", creds, id("b"), range);
+    expect(store.save.mock.calls[0][4]).toEqual(new Set([id("b")]));
   });
   it("downloads and stores when a preview finds nothing to reuse", async () => {
     const reader = service();

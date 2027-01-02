@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Le condizioni di un deposito vincolato si possono impostare solo su un titolo di tipo \"GIC / Deposito vincolato\".",
+    "maturityNotAfterIssue": "La data di scadenza deve essere successiva alla data di emissione.",
+    "paymentDayAtMaturity": "Il giorno di pagamento si applica solo quando gli interessi sono pagati durante la durata del deposito. Cancella il giorno di pagamento o scegli ogni quanto sono pagati gli interessi.",
+    "previousNotFound": "Il deposito rinnovato da questo non è stato trovato.",
+    "previousLoops": "Un deposito non può rinnovare sé stesso né un deposito successivo."
+  },
   "params": {
     "mustBeCalendarDate": "Il valore di \"{{ param }}\" deve essere una data nel formato YYYY-MM-DD",
     "requiredCalendarDate": "È richiesto un valore per \"{{ param }}\", come data nel formato YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Il trasferimento di {{ amount }} da \"{{ from }}\" a \"{{ to }}\" del {{ date }} non è stato importato: non è stato possibile abbinarlo a uno dei trasferimenti già registrati tra questi conti in quel giorno. Correggi l'importo del trasferimento a cui corrisponde oppure, se è un trasferimento distinto, inseriscilo a mano.",
     "duplicatesChanged": "I possibili duplicati sono cambiati da quando sono stati controllati. Non è stato importato nulla; controlla di nuovo.",
     "duplicateDecisionRepeated": "Una riga del file può avere una sola decisione sul suo possibile duplicato.",
+    "scheduledPostRepeated": "Una riga del file può pagare una sola transazione pianificata.",
+    "scheduledPostOutOfOrder": "Una transazione pianificata registra le sue occorrenze in ordine. Registra anche quella precedente o lasciale entrambe.",
+    "scheduledPostLines": "Le righe di suddivisione non corrispondono alla transazione pianificata o non danno come somma l'importo della banca. Non è stato importato nulla.",
+    "scheduledEarlierNotPosted": "Non è stato possibile registrare un'occorrenza precedente di questa transazione pianificata, quindi non è stata registrata nemmeno questa.",
+    "scheduledMatchesChanged": "Le transazioni pianificate sono cambiate da quando sono state controllate. Non è stato importato nulla; controlla di nuovo.",
     "duplicateActionNotAllowed": "Una transazione riconciliata non può essere unita o sostituita, e un trasferimento o una transazione suddivisa non può essere sostituito. Non è stato importato nulla."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Questa occorrenza è già stata registrata.",
     "noOccurrencesLeft": "Questa pianificazione non ha più occorrenze da registrare o saltare.",
     "changedConcurrently": "La transazione pianificata è cambiata durante l'operazione. Ricaricala e riprova.",
+    "bankRowOverDeductionMaximum": "Una trattenuta di questa transazione pianificata ha raggiunto il suo massimo annuo. Registrala da Fatture & Versamenti.",
+    "whatIfSlotNotPending": "Il pagamento del {{ date }} non è tra quelli ancora in arrivo di questa pianificazione",
+    "whatIfNeedsEditor": "Il nuovo importo di \"{{ name }}\" va inserito nel suo editor",
+    "whatIfNotYet": "Questa modifica a \"{{ name }}\" può essere salvata solo quando il suo pagamento sarà il prossimo",
+    "whatIfContradiction": "Il piano modifica due volte lo stesso pagamento o indica una pianificazione che non è stata controllata",
+    "whatIfEmptyChange": "Questa modifica è vuota",
     "fxPlainOnly": "Una valuta diversa può essere usata solo su una transazione pianificata semplice, non su una suddivisione, un trasferimento o un investimento",
     "fxRateUnavailable": "Non è disponibile alcun tasso di cambio da {{ from }} a {{ to }} il {{ date }}. Inserisci l'importo in {{ to }} per registrarla.",
     "investmentActionRequired": "L'azione di investimento è obbligatoria per le transazioni di investimento pianificate",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Questo titolo è il sottostante dell'opzione {{ symbol }}, quindi non può diventare a sua volta un'opzione.",
     "strikePriceOutOfRange": "Il prezzo di esercizio deve essere maggiore di 0 e al massimo {{ max }}.",
     "exercisedOptionTermsFixed": "{{ field }} non può cambiare su un'opzione che è stata esercitata o assegnata, perché le sue operazioni sul titolo sono state generate da essa. Elimina gli esercizi e le assegnazioni, modifica l'opzione e registrali di nuovo.",
+    "gicNotQuoted": "Un deposito vincolato non ha un prezzo di mercato, quindi non viene interrogato alcun fornitore di quotazioni. Il prezzo deriva dalle sue transazioni, oppure puoi inserirne uno tu.",
     "lookupQueryRequired": "Inserisci un simbolo ticker o il nome di un titolo da cercare.",
     "lookupNotFound": "Nessun titolo trovato corrispondente a \"{{ query }}\". Controlla il simbolo o il nome, oppure specifica una borsa.",
     "lookupAmbiguous": "\"{{ query }}\" corrisponde a più titoli: {{ list }}. Esegui di nuovo specificando una borsa.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Una transazione selezionata non è una nuova riga dei dati della banca. Non è stato importato nulla; genera di nuovo l'anteprima.",
     "selectionOverlap": "Una transazione non può essere importata e aggiunta alle eccezioni allo stesso tempo.",
     "nothingToUpdate": "Invia autoSync, notifySuccess o tagOperationType per modificare un collegamento bancario.",
+    "waitingRowNotFound": "Nessuna transazione della banca con ID {{ id }} attende una decisione.",
+    "rowNotWaiting": "Questa transazione della banca non attende più una decisione. Non è stato modificato nulla.",
+    "rowPairChanged": "La tua transazione o quella della banca è cambiata dopo la proposta. Non è stato modificato nulla; ignora la proposta e decidi nella revisione del conto bancario.",
+    "rowDecisionNotAllowed": "Una transazione riconciliata non può essere unita. Mantienila, oppure aggiungi la transazione della banca alle eccezioni.",
+    "rowAlreadyProposed": "Una proposta per questa transazione della banca è già in attesa nella posta di revisione IA.",
+    "rowNoLongerPairs": "Questa transazione della banca non somiglia più a una che hai inserito. Apri la revisione del conto bancario per decidere.",
+    "decisionNotFound": "Decisione di sincronizzazione bancaria con ID {{ id }} non trovata",
+    "decisionAccountClosed": "Il conto è chiuso. Riaprilo prima; non è stato modificato nulla.",
+    "decisionUndone": "Questa decisione è già stata annullata.",
+    "undoTransactionDeleted": "La transazione è stata eliminata, quindi questa unione non può essere annullata.",
+    "undoTransactionReconciled": "La transazione è stata riconciliata in seguito, quindi questa unione non può essere annullata. Annulla prima la riconciliazione.",
+    "undoTransactionChanged": "La transazione è stata modificata in seguito: data, riferimento, stato o conto, oppure è diventata una suddivisione o un trasferimento. Questa unione non può essere annullata.",
+    "undoKeyReleased": "Questa decisione non è più valida: la transazione della banca è stata proposta di nuovo in seguito. Non c'è nulla da annullare.",
     "simplefinCredentialsMissing": "Collega SimpleFIN prima di sincronizzare i conti.",
     "simplefinAccessInvalid": "SimpleFIN ha restituito un URL di accesso non valido. Genera un nuovo token di configurazione in SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Questo server non può memorizzare le credenziali SimpleFIN. Chiedi a un amministratore di configurare ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Una transazione può avere una sola decisione: importarla, aggiungerla alle eccezioni, unirla, mantenere la tua o sostituire la tua.",
     "duplicateNeedsPreview": "Una decisione su un possibile duplicato richiede l'anteprima che lo ha mostrato. Non è stato importato nulla; genera di nuovo l'anteprima.",
     "selectionNotDuplicate": "Una transazione scelta per essere unita, mantenuta o sostituita non è più un possibile duplicato. Non è stato importato nulla; genera di nuovo l'anteprima.",
-    "duplicateActionNotAllowed": "Una transazione riconciliata non può essere unita o sostituita, e un trasferimento o una transazione suddivisa non può essere sostituito. Non è stato importato nulla; mantienila o importa la riga della banca accanto a essa."
+    "duplicateActionNotAllowed": "Una transazione riconciliata non può essere unita o sostituita, e un trasferimento o una transazione suddivisa non può essere sostituito. Non è stato importato nulla; mantienila o importa la riga della banca accanto a essa.",
+    "exceptionNotInList": "L'elenco dell'ultimo download è cambiato da quando lo hai aperto. Non è stato rimosso nulla; controlla di nuovo l'elenco.",
+    "transactionPickedTwice": "Una delle tue transazioni è abbinata a due transazioni della banca. Non è stato importato nulla; abbinala a una sola.",
+    "handPickChanged": "Una transazione che hai scelto è stata modificata, eliminata o abbinata nel frattempo. Non è stato importato nulla; trova di nuovo una corrispondenza.",
+    "handPickNotMergeable": "Una transazione riconciliata o registrata in Spese condivise non può essere unita. Non è stato importato nulla; mantieni la tua."
   },
   "warranties": {
     "notFound": "Garanzia con ID {{ id }} non trovata",

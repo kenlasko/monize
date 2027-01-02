@@ -31,6 +31,7 @@
       "deleteFailed": "刪除證券失敗",
       "favouriteFailed": "更新最愛失敗",
       "updateFailed": "更新證券失敗",
+      "editLoadFailed": "無法載入定期存款的詳細資料，因此未開啟編輯。請再試一次。",
       "createFailed": "建立證券失敗"
     },
     "deleteConfirm": {
@@ -100,6 +101,7 @@
     "ETF": "ETF",
     "MUTUAL_FUND": "共同基金",
     "BOND": "債券",
+    "GIC": "GIC / 定期存款",
     "OPTION": "選擇權",
     "CRYPTO": "加密貨幣",
     "OTHER": "其他",
@@ -107,6 +109,7 @@
     "ETF_short": "ETF",
     "MUTUAL_FUND_short": "基金",
     "BOND_short": "債券",
+    "GIC_short": "定期存款",
     "OPTION_short": "選擇",
     "CRYPTO_short": "加密",
     "OTHER_short": "其他"
@@ -160,6 +163,7 @@
       "etf": "ETF",
       "mutualFund": "共同基金",
       "bond": "債券",
+      "gic": "GIC / 定期存款",
       "option": "選擇權",
       "employeeOption": "員工認股權",
       "crypto": "加密貨幣",
@@ -182,6 +186,48 @@
       "nso": "非法定（NSO）",
       "iso": "激勵型（ISO）",
       "taxKindHint": "非法定（NSO）及所有加拿大員工認股權，在行使時以市價作為成本基礎；ISO 則以履約價為準。"
+    },
+    "gic": {
+      "legend": "GIC / 定期存款詳細資料",
+      "help": "請依存單或合約填寫。所有欄位皆為選填：不清楚的請留空。",
+      "notStated": "未註明",
+      "annualRate": "年利率",
+      "contractNumber": "合約編號",
+      "issueDate": "起息日",
+      "maturityDate": "到期日",
+      "paymentFrequency": "付息方式",
+      "paymentFrequencies": {
+        "MONTHLY": "每月",
+        "QUARTERLY": "每季",
+        "SEMI_ANNUAL": "每六個月",
+        "ANNUAL": "每年",
+        "AT_MATURITY": "到期時"
+      },
+      "paymentDay": "付息日",
+      "paymentDays": {
+        "ISSUE_DAY": "與起息日相同的日期",
+        "MONTH_END": "每月最後一天"
+      },
+      "compounding": "複利",
+      "compoundings": {
+        "NONE": "無（單利）",
+        "MONTHLY": "每月",
+        "QUARTERLY": "每季",
+        "SEMI_ANNUAL": "每六個月",
+        "ANNUAL": "每年"
+      },
+      "moreDetails": "更多詳細資料",
+      "dayCount": "計息天數",
+      "dayCounts": {
+        "ACTUAL_365_366": "實際天數，一年以 365 天計（閏年以 366 天計）",
+        "ACTUAL_365": "實際天數，一年一律以 365 天計",
+        "ACTUAL_360": "實際天數，一年以 360 天計",
+        "THIRTY_360": "每月以 30 天計，一年以 360 天計"
+      },
+      "dayCountAssumed": "未註明。假定：{method}",
+      "dayCountHint": "合約計算利息時的天數計算方式。僅在合約有註明時才選擇，否則會記錄為未註明。",
+      "assetClassHint": "如果此處留空並填寫兩個日期，新的定期存款期限在一年以內（含）時計為現金，超過一年時計為固定收益。之後可以變更。",
+      "typeChangeWarning": "儲存為此類型會刪除該 GIC 的合約條款（如利率、日期和合約編號）。復原後即可恢復。"
     },
     "quoteProviderUseDefault": "使用預設（{provider}）",
     "symbolPlaceholder": "例如：AAPL、XEQT、BTC",
@@ -424,6 +470,7 @@
     "nameRequired": "名稱為必填",
     "nameMax": "名稱不得超過 255 個字元",
     "isinInvalid": "請輸入有效的 12 碼 ISIN，或留空。",
+    "maturityAfterIssue": "到期日必須晚於起息日。",
     "currencyRequired": "貨幣為必填",
     "bondProgramRequired": "債券種類為必填",
     "descriptionMax": "描述不能超過5000個字元",

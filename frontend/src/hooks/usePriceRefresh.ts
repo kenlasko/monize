@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
 import { investmentsApi } from '@/lib/investments';
+import { canRefreshPrice } from '@/lib/price-refresh-eligibility';
 import { createLogger } from '@/lib/logger';
 import { getErrorMessage } from '@/lib/errors';
 import {
@@ -87,11 +88,7 @@ export function usePriceRefresh({
         // unless the caller has narrowed the scope (e.g. the Investments
         // page passes the IDs of the holdings currently visible).
         //
-        // Eligibility mirrors the backend's isRefreshEligible(): only a
-        // security without skipPriceUpdates is fetched. The flag is the user's
-        // "disable price updates" switch, and a provider override or MSN
-        // Instrument ID saved beside it does not turn it back on (picking a new
-        // one clears the flag server-side when the security is saved).
+        // Eligibility is `canRefreshPrice`, which mirrors the backend's.
         const securities = await investmentsApi.getSecurities(false);
         const scopeSet = scopeSecurityIds
           ? new Set(scopeSecurityIds)
@@ -99,8 +96,7 @@ export function usePriceRefresh({
         const securityIds = securities
           .filter(
             (s) =>
-              s.isActive &&
-              !s.skipPriceUpdates &&
+              canRefreshPrice(s) &&
               (scopeSet === null || scopeSet.has(s.id)),
           )
           .map((s) => s.id);

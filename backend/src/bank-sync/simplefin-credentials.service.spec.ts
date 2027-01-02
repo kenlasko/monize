@@ -25,7 +25,7 @@ describe("SimpleFIN encrypted credential storage", () => {
   };
   const users = { findOne: jest.fn() };
   const connections = { update: jest.fn() };
-  const { dataSource } = createScopedDbMocks([
+  const { dataSource, manager } = createScopedDbMocks([
     [BankSyncCredential, repo],
     [User, users],
     [BankSyncConnection, connections],
@@ -80,6 +80,16 @@ describe("SimpleFIN encrypted credential storage", () => {
     await build().storeClaimedAccessUrl(USER_ID, access, true);
     expect(repo.save.mock.calls[0][0].id).toBe("credential");
     expect(encryption.decrypt(row.accessUrlEnc)).toBe(access);
+  });
+  it("deletes what the replaced access URL downloaded, and nothing on a first save", async () => {
+    await build().storeClaimedAccessUrl(USER_ID, access);
+    expect(manager.query).not.toHaveBeenCalled();
+    repo.findOne.mockResolvedValue({ id: "credential", accessUrlEnc: "old" });
+    await build().storeClaimedAccessUrl(USER_ID, access, true);
+    expect(manager.query).toHaveBeenCalledWith(
+      expect.stringContaining("DELETE FROM bank_sync_simplefin_reads"),
+      ["credential", USER_ID],
+    );
   });
   it("rejects an invalid destination before encrypting or writing", async () => {
     await expect(

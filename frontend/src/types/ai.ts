@@ -1,3 +1,4 @@
+import type { BankRowCard } from './bank-row-decisions';
 import type { TaxTreatment } from './category';
 import type { ContactLookupSource } from './payee';
 import type { InvestmentAction } from './investment';
@@ -310,6 +311,7 @@ export const AI_ACTION_TYPES = [
   // A category's tax form lines and the tags each requires
   // (`manage_category_tax_lines`, issue #3021): one card on the single card.
   'update_category_tax_lines',
+  'decide_bank_row',
 ] as const;
 
 export type AiActionType = (typeof AI_ACTION_TYPES)[number];
@@ -427,6 +429,8 @@ export interface PendingActionPayeeEdit {
 
 export interface PendingActionPreview
   extends PendingActionForeignEntry, PendingActionPayeeEdit {
+  /** decide_bank_row: the bank's row, the entry it looks like and the decision. */
+  bankRow?: BankRowCard;
   accountName?: string;
   amount?: number;
   currencyCode?: string;
@@ -626,6 +630,8 @@ export interface PendingActionPreview
   isFavourite?: boolean;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   /**
    * Per-row previews for the bulk actions (`create_transactions`,
    * `create_investment_transactions`). Every pasted row in order -- both the
@@ -662,6 +668,7 @@ export interface PendingActionRuleEffects {
     createPayee?: string;
     /** The description `set_description` writes. */
     description?: string | null;
+    plannedSplitTagIds?: string[];
     addTagIds: string[];
     removeTagIds: string[];
     /** A structural action's plan: the row becomes a transfer leg or a split. */
@@ -868,6 +875,8 @@ export interface PendingActionPreviewRow
   securityCurrency?: string | null;
   /** update_security: the active state the edit sets; absent leaves it unchanged. */
   isActive?: boolean;
+  /** update_security: the type change deletes the GIC's contract terms. */
+  deletesTermDeposit?: true;
   quantity?: number | null;
   price?: number | null;
   commission?: number;

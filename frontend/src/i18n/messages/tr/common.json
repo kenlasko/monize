@@ -135,7 +135,7 @@
   },
   "multiSelect": {
     "search": "Ara...",
-    "selectAll": "Tümünü Seç",
+    "selectAll": "Tümünü seç",
     "clear": "Temizle",
     "clearSearch": "Aramayı temizle",
     "noOptions": "Seçenek bulunamadı",
@@ -144,8 +144,11 @@
     "allExcept": "{count} hariç tümü",
     "allExcluded": "Hiçbiri",
     "tooMany": "Çok fazla seçildi. En fazla {max} seçin.",
-    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
-    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü Seç’i kullanın, ardından istemediklerinizin işaretini kaldırın."
+    "tooManyUseSelectAll": "Çok fazla seçildi. Tümünü seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "tooManyClearSearch": "Çok fazla seçildi. Aramayı temizleyin, Tümünü seç’i kullanın, ardından istemediklerinizin işaretini kaldırın.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Seçilenler",
+    "leftOut": "Hariç tutulanlar"
   },
   "categoryFilter": {
     "uncategorized": "Kategorisiz",
@@ -367,6 +370,8 @@
     "applied": "{count, plural, one {# filtre uygulandı} other {# filtre uygulandı}}",
     "clearAll": "Tümünü temizle",
     "cleared": "Filtreler temizlendi",
+    "removed": "{label} filtresi kaldırıldı",
+    "swap": "Yer değiştir",
     "undo": "Geri Al",
     "close": "Filtreleri kapat",
     "any": "Herhangi biri",
@@ -379,7 +384,37 @@
     "suggestions": "Eşleşen filtreler",
     "suggestionCount": "{count, plural, =0 {Eşleşen filtre yok} one {# eşleşen filtre} other {# eşleşen filtre}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Açık filtrelere git"
+  },
+  "accountPicker": {
+    "filter": "Filtrele",
+    "filterCount": "Filtrele ({count})",
+    "criteria": {
+      "institutionIds": "Kurum",
+      "accountTypes": "Tür",
+      "taxAdvantaged": "Vergi",
+      "status": "Durum"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Eşleşen hepsi, sonradan açtıklarınız da",
+    "onlyTicked": "Yalnızca işaretlediğiniz hesaplar",
+    "matchesNow": "Şu anda eşleşenler. Daha sonra açtığınız bir hesap eklenmez.",
+    "noMatch": "Eşleşen hesap yok",
+    "noAccounts": "Hesap yok",
+    "showOthers": "{count, plural, one {Diğer hesabı göster} other {Diğer # hesabı göster}}",
+    "showMatches": "{count, plural, one {Bu hesabı göster} other {Bu # hesabı göster}}",
+    "savedFilters": "Kayıtlı hesap filtreleri",
+    "accountCount": "{count, plural, =0 {Hesap yok} one {# hesap} other {# hesap}}",
+    "save": "Hesap filtresi olarak kaydet",
+    "nameFilter": "Bu hesap filtresine ad verin",
+    "savedAs": "{name} olarak kaydedildi",
+    "everyAccount": "Tüm hesaplar, sonradan açtıklarınız da",
+    "noneTicked": "Hiçbir şey işaretli değil. Bir hesap işaretleyene kadar son seçim geçerli kalır.",
+    "notInFilter": "Bu filtrede değil",
+    "noInstitutions": "Bu hesapların hiçbirinin kurumu yok",
+    "deleteTitle": "Hesap Filtresini Sil",
+    "deleteMessage": "\"{name}\" hesap filtresi silinsin mi? Onu kullanan raporlar ve widget’lar, son açtığınızda kapsadığı hesapları korur. Bu işlem geri alınamaz."
   },
   "savedFilters": {
     "title": "Kayıtlı filtreler",
@@ -391,12 +426,24 @@
     "saveCurrent": "Şu anda açık olan filtreleri kaydet",
     "name": "Ad",
     "replace": "Değiştir",
+    "update": "\"{name}\" filtresini güncelle",
+    "saveAsNew": "Yeni olarak kaydet",
     "rename": "Yeniden adlandır",
     "change": "{name} filtresini yeniden adlandır veya sil",
     "saved": "{name} kaydedildi",
     "replaced": "{name}, şu anda açık olan filtrelerle güncellendi",
     "deleted": "{name} silindi",
+    "deleteTitle": "Kayıtlı Filtreyi Sil",
+    "deleteMessage": "\"{name}\" kayıtlı filtresi silinsin mi? Şu anda açık olan filtreler açık kalır. Bu işlem geri alınamaz.",
     "saveFailed": "Filtreler kaydedilemedi.",
-    "deleteFailed": "Kayıtlı filtre silinemedi."
+    "deleteFailed": "Kayıtlı filtre silinemedi.",
+    "changed": "{name}, değiştirildi",
+    "scope": {
+      "label": "Ne kaydedilsin",
+      "page": "Tüm filtreler",
+      "accounts": "Yalnızca hesaplar",
+      "pageHint": "Bu sayfada şu anda açık olan tüm filtreleri geri getirir.",
+      "accountsHint": "Her hesap listesinde sunulur: burada, raporlarda ve widget’larda."
+    }
   }
 }

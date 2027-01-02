@@ -355,11 +355,12 @@ vi.mock('@/components/transactions/TransactionList', () => ({
   // `onRefresh` is how the real list reports a row it has already deleted (and
   // any other write it owns), so the mock's Delete button raises exactly that
   // and nothing else -- see the delete-contract note in docs/frontend/tables-and-registers.md.
-  TransactionList: ({ transactions, onEdit, onRefresh, showToolbar, startingBalance, isSingleAccountView }: any) => (
+  TransactionList: ({ transactions, onEdit, onRefresh, showToolbar, startingBalance, startingBalanceWithheld, isSingleAccountView }: any) => (
     <div data-testid="cash-transaction-list">
       <span>{transactions.length} cash transactions</span>
       <span data-testid="cash-show-toolbar">{String(showToolbar)}</span>
       <span data-testid="cash-starting-balance">{String(startingBalance ?? '')}</span>
+      <span data-testid="cash-balance-withheld">{startingBalanceWithheld ?? 'none'}</span>
       <span data-testid="cash-single-account-view">{String(isSingleAccountView)}</span>
       {transactions.map((t: any) => (
         <div key={t.id} data-testid={`cash-tx-${t.id}`}>
@@ -585,12 +586,12 @@ describe('InvestmentsPage', () => {
       // performance card is the narrow right-hand column beside the chart.
       const topRow = summary.parentElement!;
       expect(allocation.parentElement).toBe(topRow);
-      expect(topRow.className).toContain('lg:grid-cols-2');
+      expect(topRow.className).toContain('@min-[56rem]:grid-cols-2');
 
       const chartRow = chart.parentElement!;
       expect(performance.parentElement).toBe(chartRow);
       expect(chartRow).not.toBe(topRow);
-      expect(chartRow.className).toContain('lg:grid-cols-[3fr_1fr]');
+      expect(chartRow.className).toContain('@min-[56rem]:grid-cols-[3fr_1fr]');
     });
 
     it('renders investment value chart', async () => {
@@ -642,6 +643,8 @@ describe('InvestmentsPage', () => {
       await waitFor(() => {
         expect(screen.getByText('All Investment Accounts')).toBeInTheDocument();
       });
+      // Announced by its own text, which says what is chosen.
+      expect(screen.getByTestId('multi-select')).not.toHaveAttribute('aria-label');
     });
 
     it('displays account names without " - Brokerage" suffix', async () => {
@@ -1385,6 +1388,21 @@ describe('InvestmentsPage', () => {
         // Two cash accounts (cash-1, cash-2) so isSingleAccountView should be false
         expect(screen.getByTestId('cash-single-account-view')).toHaveTextContent('false');
       });
+    });
+
+    it('promises no balance back where several cash accounts never have one', async () => {
+      mockGetAllTransactions.mockResolvedValue({
+        data: [{ id: 'cash-tx-1', transactionDate: '2024-01-15', amount: 100 }],
+        pagination: { page: 1, totalPages: 1, total: 1 },
+        startingBalanceWithheld: 'currencies',
+      });
+
+      await switchToCashView();
+
+      await waitFor(() => {
+        expect(screen.getByText('1 cash transactions')).toBeInTheDocument();
+      });
+      expect(screen.getByTestId('cash-balance-withheld')).toHaveTextContent('none');
     });
 
     it('passes isSingleAccountView=true when filtering to single account', async () => {

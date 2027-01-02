@@ -69,6 +69,25 @@ describe('projectOverdrafts', () => {
     expect(from({ ...closed, isClosed: false })).toBeUndefined();
   });
 
+  it('counts a paycheque at what its yearly deduction maximums leave of it', () => {
+    const cpp = {
+      ruleId: 'r', categoryId: 'cpp', categoryName: 'CPP', currencyCode: 'CAD', yearlyMaximum: 1000, paidToDate: 1000, remaining: 0,
+      expectedPerPaycheque: 650, expectedSource: 'entered', resetDate: '2026-01-01', periodStart: '2026-01-01', periodEnd: '2026-12-31', nextResetOn: '2027-01-01',
+    };
+    // The line was zeroed at the 2026 maximum: each January paycheque takes 650
+    // again, up to the 1000, so the second one 350.
+    const pay = schedule('pay', 'chq', 5000, '2027-01-04', {
+      frequency: 'WEEKLY', isSplit: true, splits: [{ id: 'l', categoryId: 'cpp', transferAccountId: null, amount: 0 }],
+      payrollDeductions: [cpp], nextOccurrenceAmount: 4350,
+    });
+    const rent = schedule('rent', 'chq', -4600, '2027-01-05');
+    const tax = schedule('tax', 'chq', -4650, '2027-01-12');
+    const result = project([pay, rent, tax], [account('chq', 0)]);
+    expect(result.get('rent')).toEqual([expect.objectContaining({ balance: -250 })]);
+    // -250 + 4650 - 4650
+    expect(result.get('tax')).toEqual([expect.objectContaining({ balance: -250 })]);
+  });
+
   it('carries the balance from one bill to the next, in date order', () => {
     const rent = schedule('rent', 'chq', -80, '2026-12-30');
     const gym = schedule('gym', 'chq', -50, '2027-01-04');

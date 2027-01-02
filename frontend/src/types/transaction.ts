@@ -475,16 +475,26 @@ export interface SearchInterpretation {
   terms: SearchTermEcho[];
 }
 
+/**
+ * Why no starting balance came back, where one otherwise would have: the
+ * register is not in date order, or its rows are in several currencies.
+ */
+export type StartingBalanceWithheld = 'sort' | 'currencies';
+
+/**
+ * `filtered` where the starting balance counts only the rows the filters match,
+ * from zero: their total, never to be captioned as an account's balance.
+ */
+export type StartingBalanceBasis = 'filtered';
+
 export interface PaginatedTransactions {
   data: Transaction[];
   pagination: PaginationInfo;
-  /** Starting balance for running balance calculation (only set when filtering by single account) */
+  /** The balance after the page's newest row, where the listing has one. */
   startingBalance?: number;
-  /**
-   * Why no starting balance came back, where one otherwise would have. Read as
-   * `=== 'sort'`: absent is "nothing to say", not "a balance is coming".
-   */
-  startingBalanceWithheld?: 'sort';
+  /** Absent is "nothing to say", not "a balance is coming". */
+  startingBalanceWithheld?: StartingBalanceWithheld;
+  startingBalanceBasis?: StartingBalanceBasis;
   /**
    * How the server read the search string, term by term. Present when a
    * search was sent; absent from a server that predates the search syntax, in
@@ -646,6 +656,8 @@ export interface StaleUnreconciledSummary {
 export interface RegisterFilterOptions {
   payees: { id: string; name: string }[];
   categories: { id: string; name: string; parentId: string | null }[];
+  /** The currencies these rows were paid in other than their account's. */
+  originalCurrencyCodes?: string[];
 }
 
 export interface BulkReconcileResult {

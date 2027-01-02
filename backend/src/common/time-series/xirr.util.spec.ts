@@ -217,6 +217,27 @@ describe("xirrAnnualRate", () => {
       expect(shuffled).toBe(ordered);
     });
 
+    it("solves the same rate with the days no money moved left in", () => {
+      // A losing portfolio with a dividend along the way: neither counting
+      // condition admits it, so the crossing count over the bracket decides.
+      const moved = [
+        flow(0, -1000),
+        flow(200, 50),
+        flow(400, -100),
+        flow(730, 700),
+      ];
+      const everyDay = Array.from({ length: 731 }, (_, day) => flow(day, 0));
+      const rate = xirrAnnualRate(moved);
+      expect(rate).toBeLessThan(0);
+      expect(xirrAnnualRate([...everyDay, ...moved])).toBe(rate);
+    });
+
+    it("has nothing to solve when only one day moved money", () => {
+      expect(
+        xirrAnnualRate([flow(0, -1000), flow(1, 0), flow(365, 0)]),
+      ).toBeNull();
+    });
+
     it("refuses a non-finite amount instead of solving over NaN", () => {
       expect(
         xirrAnnualRate([

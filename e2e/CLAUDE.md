@@ -33,6 +33,7 @@ The e2e frontend is the production image (`target: production` in `docker-compos
 - **Randomness is `crypto.randomInt(n)`**, never `Math.random()` or a biased `bytes % n`; CodeQL and Bearer both scan this directory.
 - **Account fields are not native selects** (`AccountSelect`): pick with `chooseIconSelectOption` (`helpers/select.ts`), never `selectOption`.
 - **Custom comboboxes** (the transaction payee field) swallow `fill()`; identify a row by a distinctive seeded amount and click a cell that does not stop propagation.
+- **A bank sync spec uses the stack's made-up SimpleFIN Bridge, never a real bank**: `StubBank` (`helpers/simplefin.ts`) over the `simplefin-stub` service (`stubs/simplefin-bridge.cjs`). Its routes are limited per client address, so each test sets its own `X-Forwarded-For` (`tests/bank-sync.spec.ts`).
 - **Push tests observe only through `push/fixture.ts`.** Never call `deliverPushMessage` or `registration.getNotifications()` from a spec; `frontend/src/test/e2e-conventions.test.ts` scans for both, and for the bare alert locator above.
 - **A control renamed or removed in the app has consumers here that no unit suite loads.** Grep this directory for the accessible name in the same commit.
 - **Leave a test out of a project it cannot run in; do not skip it there.** A Firefox-impossible block takes `{ tag: '@chromium-only' }`, which the firefox project's `grepInvert` drops. A test that needs a deployment no run starts (a `DEMO_MODE=true` stack, say) is not written as an always-skipped E2E test; cover it in the unit suites.

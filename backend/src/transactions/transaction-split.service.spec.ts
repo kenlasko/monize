@@ -4177,6 +4177,7 @@ describe("TransactionSplitService", () => {
           undefined,
           null,
           null,
+          null,
         );
       });
     });
@@ -4377,6 +4378,8 @@ describe("TransactionSplitService", () => {
                   quantity: "30.00000000",
                   tx_date: "2026-03-20",
                   bond_instrument_id: null,
+                  price: "10.0000000000",
+                  recorded_price_currency: "USD",
                 },
               ]
             : [],
@@ -4407,6 +4410,12 @@ describe("TransactionSplitService", () => {
             commission: 0,
             incomeCategoryId: null,
             charges: [],
+            // So does the currency its price was entered in (INV-PRICE-001).
+            recordedPrice: {
+              securityId: "sec-1",
+              price: "10.0000000000",
+              recordedPriceCurrency: "USD",
+            },
           },
         ],
         touchedSecurityIds: expect.any(Set),

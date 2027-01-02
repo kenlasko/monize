@@ -39,6 +39,7 @@ export function useRuleChangeText(): (
 ) => string[] {
   const t = useTranslations('rules.run.change');
   const tw = useTranslations('rules.words');
+  const editor = useTranslations('rules.editor');
   const format = useFormatter();
   const { formatCurrency, formatNumber } = useNumberFormat();
   const { formatDate } = useDateFormat();
@@ -72,7 +73,9 @@ export function useRuleChangeText(): (
                 : part.categoryId !== null
                   ? t('splitToCategory', { category: one(part.categoryId, known.category) })
                   : t('splitUncategorised');
-            const head = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const line = t('splitPart', { number: index + 1, amount: amount(part.amount), target });
+            const tags = part.tagIds?.map((id) => one(id, known.tag));
+            const head = tags?.length ? `${line} (${format.list(tags)})` : line;
             return part.memo === null || part.memo === '' ? head : `${head}${t('splitPartMemo', { memo: part.memo })}`;
           }),
         ];
@@ -145,12 +148,20 @@ export function useRuleChangeText(): (
         if (added.length > 0) lines.push(t('tagsAdded', { tags: list(added) }));
         if (removed.length > 0) lines.push(t('tagsRemoved', { tags: list(removed) }));
       }
+      const splitTags = new Set([
+        ...(changes.plannedSplitTagIds ?? []),
+        ...(changes.splitTagAdds ?? []).flatMap((line) => [...line.tagIds, ...(line.leg?.tagIds ?? [])]),
+      ]);
+      if (splitTags.size) {
+        const tags = format.list([...splitTags].map((id) => names.tag(id) ?? t('unknown')), { type: 'conjunction' });
+        lines.push(editor('actionTypes.split') + ' · ' + t('tagsAdded', { tags }));
+      }
       const settlement = changes.loanSettlement?.after;
       if (settlement) lines.push(settlementLine(settlement, names, options.done === true));
       const structure = changes.structure?.after;
       if (structure) lines.push(...structureLines(structure, names, options.done === true, options.currencyCode));
       return lines;
     },
-    [t, tw, format, formatCurrency, formatNumber, formatDate],
+    [t, tw, editor, format, formatCurrency, formatNumber, formatDate],
   );
 }

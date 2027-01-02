@@ -113,14 +113,14 @@ describe('time-periods', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2025, 5, 18)); // June 18, 2025
       const result = resolveTimePeriod('last_30_days');
-      expect(result).toEqual({ startDate: '2025-05-19', endDate: '2025-06-18' });
+      expect(result).toEqual({ startDate: '2025-05-20', endDate: '2025-06-18' });
     });
 
     it('returns the last 365 days for "last_365_days"', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date(2025, 5, 18)); // June 18, 2025
       const result = resolveTimePeriod('last_365_days');
-      expect(result).toEqual({ startDate: '2024-06-18', endDate: '2025-06-18' });
+      expect(result).toEqual({ startDate: '2024-06-19', endDate: '2025-06-18' });
     });
 
     it('returns empty strings for "all_dates"', () => {

@@ -732,6 +732,7 @@
       "ETF": "ETFs",
       "MUTUAL_FUND": "Investmentfonds",
       "BOND": "Anleihen",
+      "GIC": "GICs / Festgelder",
       "CASH": "Bargeld"
     },
     "viewType": "Wertpapierart",

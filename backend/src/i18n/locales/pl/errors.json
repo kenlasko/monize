@@ -1,4 +1,11 @@
 {
+  "termDeposits": {
+    "needsGicType": "Warunki lokaty można ustawić tylko dla papieru wartościowego typu „GIC / Lokata terminowa”.",
+    "maturityNotAfterIssue": "Data zapadalności musi być późniejsza niż data założenia.",
+    "paymentDayAtMaturity": "Dzień wypłaty dotyczy tylko odsetek wypłacanych w trakcie trwania lokaty. Wyczyść dzień wypłaty albo wybierz, jak często wypłacane są odsetki.",
+    "previousNotFound": "Nie znaleziono lokaty, którą odnawia ta lokata.",
+    "previousLoops": "Lokata nie może odnawiać samej siebie ani lokaty późniejszej od niej."
+  },
   "params": {
     "mustBeCalendarDate": "Wartość \"{{ param }}\" musi być datą w formacie YYYY-MM-DD",
     "requiredCalendarDate": "Wymagana jest wartość \"{{ param }}\" jako data w formacie YYYY-MM-DD",
@@ -720,6 +727,11 @@
     "transferNotMatched": "Przelew {{ amount }} z konta „{{ from }}” na konto „{{ to }}” z dnia {{ date }} nie został zaimportowany: nie udało się go dopasować do jednego z przelewów już zapisanych między tymi kontami w tym dniu. Popraw kwotę przelewu, któremu odpowiada, lub wprowadź go ręcznie, jeśli jest to osobny przelew.",
     "duplicatesChanged": "Możliwe duplikaty zmieniły się od czasu ich sprawdzenia. Nic nie zaimportowano; sprawdź ponownie.",
     "duplicateDecisionRepeated": "Wiersz pliku może mieć tylko jedną decyzję dotyczącą jego możliwego duplikatu.",
+    "scheduledPostRepeated": "Wiersz pliku może opłacić tylko jedną zaplanowaną transakcję.",
+    "scheduledPostOutOfOrder": "Raty zaplanowanej transakcji księguje się po kolei. Zaksięguj także wcześniejszą albo pozostaw obie.",
+    "scheduledPostLines": "Wiersze podziału nie odpowiadają zaplanowanej transakcji lub nie sumują się do kwoty z banku. Nic nie zaimportowano.",
+    "scheduledEarlierNotPosted": "Nie udało się zaksięgować wcześniejszej raty tej zaplanowanej transakcji, więc tej również nie zaksięgowano.",
+    "scheduledMatchesChanged": "Zaplanowane transakcje zmieniły się od czasu ich sprawdzenia. Nic nie zaimportowano; sprawdź ponownie.",
     "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano."
   },
   "monteCarlo": {
@@ -804,6 +816,12 @@
     "occurrenceAlreadyPosted": "Ta rata została już zaksięgowana.",
     "noOccurrencesLeft": "Ten harmonogram nie ma już wystąpień do zaksięgowania ani pominięcia.",
     "changedConcurrently": "Zaplanowana transakcja zmieniła się w trakcie operacji. Załaduj ją ponownie i spróbuj jeszcze raz.",
+    "bankRowOverDeductionMaximum": "Potrącenie w tej zaplanowanej transakcji osiągnęło roczne maksimum. Zaksięguj ją w sekcji Rachunki i wpłaty.",
+    "whatIfSlotNotPending": "Płatność z {{ date }} nie należy do nadchodzących płatności tego harmonogramu",
+    "whatIfNeedsEditor": "Nową kwotę „{{ name }}” trzeba wpisać w odpowiednim edytorze",
+    "whatIfNotYet": "Tę zmianę „{{ name }}” można zapisać dopiero wtedy, gdy jej płatność będzie najbliższa",
+    "whatIfContradiction": "Plan zmienia tę samą płatność dwa razy albo wskazuje harmonogram, który nie został sprawdzony",
+    "whatIfEmptyChange": "Ta zmiana jest pusta",
     "fxPlainOnly": "Innej waluty można użyć tylko w zwykłej zaplanowanej transakcji, a nie w podziale, przelewie ani inwestycji",
     "fxRateUnavailable": "Dla {{ date }} nie ma dostępnego kursu wymiany z {{ from }} na {{ to }}. Wprowadź kwotę w {{ to }}, aby ją zaksięgować.",
     "investmentActionRequired": "Operacja inwestycyjna jest wymagana dla zaplanowanych transakcji inwestycyjnych",
@@ -945,6 +963,7 @@
     "underlyingCannotBecomeOption": "Ten papier wartościowy jest instrumentem bazowym opcji {{ symbol }}, więc sam nie może stać się opcją.",
     "strikePriceOutOfRange": "Cena wykonania musi być większa od 0 i wynosić najwyżej {{ max }}.",
     "exercisedOptionTermsFixed": "Pola {{ field }} nie można zmienić w opcji, która została wykonana lub przypisana, ponieważ jej transakcje na akcjach zostały z niej utworzone. Usuń wykonania i przypisania, zmień opcję i zapisz je ponownie.",
+    "gicNotQuoted": "Lokata nie ma ceny rynkowej, więc nie pyta się o nią żadnego dostawcy notowań. Jej cena wynika z transakcji albo możesz wpisać ją samodzielnie.",
     "lookupQueryRequired": "Podaj symbol giełdowy lub nazwę papieru wartościowego do wyszukania.",
     "lookupNotFound": "Nie znaleziono papieru wartościowego pasującego do \"{{ query }}\". Sprawdź symbol lub nazwę albo określ giełdę.",
     "lookupAmbiguous": "\"{{ query }}\" pasuje do wielu papierów wartościowych: {{ list }}. Uruchom ponownie, podając giełdę.",
@@ -1304,6 +1323,19 @@
     "selectionNotNew": "Wybrana transakcja nie jest nowym wierszem w danych banku. Nic nie zaimportowano; wygeneruj podgląd ponownie.",
     "selectionOverlap": "Transakcja nie może być jednocześnie zaimportowana i dodana do wyjątków.",
     "nothingToUpdate": "Wyślij autoSync, notifySuccess lub tagOperationType, aby zmienić połączenie bankowe.",
+    "waitingRowNotFound": "Żadna transakcja z banku o ID {{ id }} nie czeka na decyzję.",
+    "rowNotWaiting": "Ta transakcja z banku nie czeka już na decyzję. Niczego nie zmieniono.",
+    "rowPairChanged": "Twoja transakcja lub transakcja z banku zmieniła się od czasu propozycji. Niczego nie zmieniono; odrzuć propozycję i zdecyduj podczas sprawdzania konta bankowego.",
+    "rowDecisionNotAllowed": "Uzgodnionej transakcji nie można scalić. Zachowaj ją albo dodaj transakcję z banku do wyjątków.",
+    "rowAlreadyProposed": "Propozycja dla tej transakcji z banku czeka już w skrzynce przeglądów AI.",
+    "rowNoLongerPairs": "Ta transakcja z banku nie przypomina już żadnej z wprowadzonych przez Ciebie. Otwórz sprawdzanie konta bankowego, aby o niej zdecydować.",
+    "decisionNotFound": "Nie znaleziono decyzji synchronizacji bankowej o ID {{ id }}",
+    "decisionAccountClosed": "Konto jest zamknięte. Najpierw otwórz je ponownie; niczego nie zmieniono.",
+    "decisionUndone": "Ta decyzja została już cofnięta.",
+    "undoTransactionDeleted": "Transakcja została usunięta, więc tego scalenia nie można cofnąć.",
+    "undoTransactionReconciled": "Transakcja została później uzgodniona, więc tego scalenia nie można cofnąć. Najpierw cofnij uzgodnienie.",
+    "undoTransactionChanged": "Transakcja została później zmieniona: jej data, numer referencyjny, status lub konto, albo stała się podziałem lub przelewem. Tego scalenia nie można cofnąć.",
+    "undoKeyReleased": "Ta decyzja już nie obowiązuje: transakcja z banku pojawiła się później ponownie. Nie ma czego cofać.",
     "simplefinCredentialsMissing": "Połącz SimpleFIN przed synchronizacją kont.",
     "simplefinAccessInvalid": "SimpleFIN zwrócił nieprawidłowy adres dostępu. Wygeneruj nowy token konfiguracji w SimpleFIN Bridge.",
     "simplefinEncryptionRequired": "Ten serwer nie może przechowywać danych uwierzytelniających SimpleFIN. Poproś administratora o skonfigurowanie ENCRYPTION_KEY.",
@@ -1332,7 +1364,11 @@
     "selectionConflict": "Transakcja może mieć tylko jedną decyzję: zaimportuj ją, dodaj do wyjątków, scal ją, zachowaj swoją lub zastąp swoją.",
     "duplicateNeedsPreview": "Decyzja dotycząca możliwego duplikatu wymaga podglądu, w którym został pokazany. Nic nie zaimportowano; wyświetl podgląd ponownie.",
     "selectionNotDuplicate": "Transakcja wybrana do scalenia, zachowania lub zastąpienia nie jest już możliwym duplikatem. Nic nie zaimportowano; wyświetl podgląd ponownie.",
-    "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano; zachowaj swoją transakcję lub zaimportuj obok niej wiersz z banku."
+    "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano; zachowaj swoją transakcję lub zaimportuj obok niej wiersz z banku.",
+    "exceptionNotInList": "Lista ostatniego pobrania zmieniła się od czasu jej otwarcia. Niczego nie usunięto; sprawdź listę ponownie.",
+    "transactionPickedTwice": "Jedna z Twoich transakcji jest dopasowana do dwóch transakcji z banku. Nic nie zaimportowano; dopasuj ją do jednej z nich.",
+    "handPickChanged": "Wybrana przez Ciebie transakcja została od tego czasu zmieniona, usunięta lub dopasowana. Nic nie zaimportowano; znajdź dla niej dopasowanie ponownie.",
+    "handPickNotMergeable": "Transakcji uzgodnionej lub zaksięgowanej w Rozliczeniach nie można scalić. Nic nie zaimportowano; zachowaj swoją."
   },
   "warranties": {
     "notFound": "Nie znaleziono gwarancji o ID {{ id }}",

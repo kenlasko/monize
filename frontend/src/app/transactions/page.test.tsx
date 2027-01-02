@@ -361,8 +361,9 @@ vi.mock('@/lib/accounts', () => ({
   },
 }));
 
+const mockGetAllInstitutions = vi.fn().mockResolvedValue([]);
 vi.mock('@/lib/institutions', () => ({
-  institutionsApi: { getAll: vi.fn().mockResolvedValue([]) },
+  institutionsApi: { getAll: (...args: any[]) => mockGetAllInstitutions(...args) },
   institutionLogoUrl: (id: string) => `/api/v1/institutions/${id}/logo`,
 }));
 
@@ -541,8 +542,9 @@ vi.mock('@/components/transactions/TransactionList', () => ({
 // The filter bar and panel are tested on their own; the page is driven through
 // the one state they change.
 vi.mock('@/components/transactions/filters/TransactionFilterControls', () => ({
-  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount }: any) => (
+  TransactionFilterControls: ({ filters, applied, matching, onSwitchAccount, institutions }: any) => (
     <div data-testid="filter-panel">
+      <span data-testid="filter-institutions">{institutions === null ? 'failed' : institutions ? 'read' : 'nothing'}</span>
       <button data-testid="switch-favourite" onClick={() => onSwitchAccount('acc-2')}>Switch To A Favourite Account</button>
       <button data-testid="clear-filters" onClick={filters.clearFilters}>Clear Filters</button>
       <button data-testid="set-account-filter" onClick={() => filters.patchFilters({ accountIds: ['acc-1'] })}>Set Account Filter</button>
@@ -988,6 +990,27 @@ describe('TransactionsPage', () => {
         expect(mockGetAllCategories).toHaveBeenCalled();
         expect(mockGetAllPayees).toHaveBeenCalled();
       });
+    });
+
+    it('tells the filter panel when the institutions could not be read, but not somebody refused them', async () => {
+      const shown = () => screen.getByTestId('filter-institutions');
+      mockGetAllInstitutions.mockRejectedValue(new Error('down'));
+      const failed = render(<TransactionsPage />);
+      await waitFor(() => expect(shown()).toHaveTextContent('failed'));
+      failed.unmount();
+
+      mockActing.actingAsUserId = 'owner-1';
+      mockGetAllInstitutions.mockClear();
+      const refused = render(<TransactionsPage />);
+      await waitFor(() => expect(mockGetAllInstitutions).toHaveBeenCalled());
+      await act(async () => {});
+      expect(shown()).toHaveTextContent('nothing');
+      refused.unmount();
+
+      mockActing.actingAsUserId = null;
+      mockGetAllInstitutions.mockResolvedValue([]);
+      render(<TransactionsPage />);
+      await waitFor(() => expect(shown()).toHaveTextContent('read'));
     });
 
     it('loads transactions on mount', async () => {
@@ -1863,6 +1886,12 @@ describe('TransactionsPage', () => {
       window.localStorage.clear();
     });
 
+    /** The rows the monthly totals below are the totals of. */
+    const matchingRows = {
+      data: mockTransactions.slice(0, 1),
+      pagination: { page: 1, totalPages: 1, total: 1 },
+    };
+
     it('renders Account Balances chart when no category/payee/tag filter is active and multiple accounts have transactions', async () => {
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetDailyBalances.mockResolvedValue([
@@ -2185,7 +2214,34 @@ describe('TransactionsPage', () => {
       expect(accountIds).toEqual(['acc-1', 'acc-2', 'acc-3']);
     });
 
+    describe('with a filter that nothing matches', () => {
+      it('leaves the empty totals chart out, so the way back is in view', async () => {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetAllCategories.mockResolvedValue(mockCategories);
+        render(<TransactionsPage />);
+        await waitFor(() => expect(screen.getByTestId('filter-panel')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('set-category-filter'));
+        await waitFor(() => {
+          expect(screen.queryByTestId('chart-monthly-totals')).not.toBeInTheDocument();
+          expect(screen.queryByTestId('chart-account-balances')).not.toBeInTheDocument();
+        });
+      });
+
+      it('keeps the balance of an account that has no transaction yet', async () => {
+        mockGetAllAccounts.mockResolvedValue(mockAccounts);
+        mockGetDailyBalances.mockResolvedValue([
+          { date: '2026-02-01', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+          { date: '2026-02-15', balance: 1000, accountId: 'acc-1', currencyCode: 'USD' },
+        ]);
+        render(<TransactionsPage />);
+        await waitFor(() => expect(screen.getByTestId('filter-panel')).toBeInTheDocument());
+        fireEvent.click(screen.getByTestId('set-account-filter'));
+        await waitFor(() => expect(screen.getByTestId('chart-balance-history')).toBeInTheDocument());
+      });
+    });
+
     it('forwards a filter label to Monthly Totals chart built from selected category/payee/tag names', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockCategories);
       mockGetAllPayees.mockResolvedValue(mockPayees);
@@ -2210,6 +2266,7 @@ describe('TransactionsPage', () => {
     });
 
     it('collapses multi-selections to "multiple X" when the filename would exceed 100 chars', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockLongCategories);
       mockGetAllPayees.mockResolvedValue(mockPayees);
@@ -2241,6 +2298,7 @@ describe('TransactionsPage', () => {
     });
 
     it('keeps single selections alongside "multiple X" fallbacks in the label', async () => {
+      mockGetAll.mockResolvedValue(matchingRows);
       mockGetAllAccounts.mockResolvedValue(mockAccounts);
       mockGetAllCategories.mockResolvedValue(mockLongCategories);
       mockGetAllPayees.mockResolvedValue(mockLongPayees);
@@ -2893,6 +2951,20 @@ describe('TransactionsPage', () => {
 
         bandScrolled?.(false);
         expect(floating()).toHaveAttribute('aria-hidden', 'true');
+      });
+
+      it('opens the same menu from every account switcher on the page', async () => {
+        await filterToOneAccount();
+        await waitFor(() => {
+          expect(screen.getByText('Current Balance')).toBeInTheDocument();
+        });
+        bandScrolled?.(true);
+        const carets = screen.getAllByRole('button', { name: 'Switch to another account', hidden: true });
+        expect(carets.length).toBeGreaterThan(1);
+        for (const caret of carets) {
+          // A dialog is the menu with the saved account filters and criteria in it.
+          expect(caret).toHaveAttribute('aria-haspopup', 'dialog');
+        }
       });
 
       it('stays pinned when the account is switched from it part way down the page', async () => {

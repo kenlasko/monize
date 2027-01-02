@@ -4,6 +4,7 @@ import { AiActionBuilderModule } from "../ai/actions/ai-action-builder.module";
 import { ScheduledTransactionsModule } from "../scheduled-transactions/scheduled-transactions.module";
 import { SecuritiesModule } from "../securities/securities.module";
 import { TransactionsModule } from "../transactions/transactions.module";
+import { BankRowDecisionsModule } from "../bank-sync/bank-row-decisions.module";
 import { AiReviewModule } from "./ai-review.module";
 import { AiReviewRequestsController } from "./ai-review-requests.controller";
 import { AiReviewWorkService } from "./ai-review-work.service";
@@ -27,6 +28,8 @@ import { AiReviewWorkService } from "./ai-review-work.service";
     forwardRef(() => ScheduledTransactionsModule),
     // The investment account an agent names for a trade.
     forwardRef(() => AccountsModule),
+    // The card of a proposal about a waiting bank row.
+    forwardRef(() => BankRowDecisionsModule),
   ],
   providers: [AiReviewWorkService],
   controllers: [AiReviewRequestsController],

@@ -63,15 +63,15 @@ describe("toBankSyncAccountView", () => {
       ).toBe(false);
     });
 
-    it("is true while possible duplicates wait for a decision, and carries their count", () => {
-      const view = toBankSyncAccountView(
-        bankAccountRow({
-          lastSuccessAt: new Date("2026-09-20T00:00:00.000Z"),
-          heldDuplicateCount: 2,
-        }),
-      );
-      expect(view.needsPreview).toBe(true);
-      expect(view.heldDuplicateCount).toBe(2);
+    it("is true while a SimpleFIN history batch is still to confirm", () => {
+      expect(
+        toBankSyncAccountView(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-20T00:00:00.000Z"),
+            backfillThrough: "2026-09-14",
+          }),
+        ).needsPreview,
+      ).toBe(true);
     });
 
     it("is false for an unlinked bank account: there is nothing to preview", () => {
@@ -80,6 +80,57 @@ describe("toBankSyncAccountView", () => {
           bankAccountRow({ accountId: null, lastSuccessAt: null }),
         ).needsPreview,
       ).toBe(false);
+    });
+  });
+
+  describe("needsReview and waitingRowCount (spec section 7b)", () => {
+    const confirmed = { lastSuccessAt: new Date("2026-09-20T00:00:00.000Z") };
+
+    it.each([
+      ["rows left with Skip now", { waitingRowCount: 3 }, 3],
+      [
+        "possible duplicates among the rows that wait",
+        { waitingRowCount: 3, heldDuplicateCount: 2 },
+        3,
+      ],
+      [
+        "duplicates a release before issue #3488 held and did not store",
+        { heldDuplicateCount: 2 },
+        2,
+      ],
+    ])("%s are counted, and do not block the account", (_label, row, count) => {
+      expect(
+        toBankSyncAccountView(bankAccountRow({ ...confirmed, ...row })),
+      ).toMatchObject({
+        needsPreview: false,
+        needsReview: true,
+        waitingRowCount: count,
+      });
+    });
+
+    it("both answers can be true: a history batch to confirm and a row to review", () => {
+      expect(
+        toBankSyncAccountView(
+          bankAccountRow({
+            lastSuccessAt: null,
+            backfillThrough: "2026-09-14",
+            waitingRowCount: 1,
+          }),
+        ),
+      ).toMatchObject({ needsPreview: true, needsReview: true });
+    });
+
+    it.each([
+      ["nothing waits", confirmed],
+      [
+        "the bank account is not linked",
+        { accountId: null, waitingRowCount: 1 },
+      ],
+    ])("is false when %s", (_label, row) => {
+      expect(toBankSyncAccountView(bankAccountRow(row))).toMatchObject({
+        needsReview: false,
+        waitingRowCount: 0,
+      });
     });
   });
 });

@@ -582,7 +582,7 @@ export function Combobox({
     <div
       ref={listRef}
       className={cn(
-        'bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 max-h-60 rounded-md py-1 text-base ring-1 ring-black ring-opacity-5 dark:ring-gray-600 overflow-auto focus:outline-none sm:text-sm',
+        'bg-white dark:bg-gray-800 shadow-lg dark:shadow-gray-700/50 max-h-60 rounded-md py-1 text-base ring-1 ring-black/10 dark:ring-gray-600 overflow-auto focus:outline-none sm:text-sm',
         usePortal ? 'fixed z-[100]' : 'absolute z-10 mt-1 w-full',
       )}
       style={usePortal && dropdownPos ? dropdownPos : undefined}

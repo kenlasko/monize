@@ -21,6 +21,7 @@ import { LoanOccurrence } from "../loan-installments/project-loan-occurrences";
 import { ScheduledTransaction } from "./entities/scheduled-transaction.entity";
 import { Account } from "../accounts/entities/account.entity";
 import { ScheduledTransactionOverride } from "./entities/scheduled-transaction-override.entity";
+import { PayrollDeductionRule } from "../payroll-deductions/entities/payroll-deduction-rule.entity";
 import { InvestmentTransactionsService } from "../securities/investment-transactions.service";
 import {
   createInvestmentFxMock,
@@ -76,6 +77,7 @@ describe("ScheduledOccurrenceService", () => {
   let scheduledRepo: Record<string, jest.Mock>;
   let overridesRepo: Record<string, jest.Mock>;
   let accountsRepo: Record<string, jest.Mock>;
+  let rulesRepo: Record<string, jest.Mock>;
   let dataSource: DataSourceMock;
   let fx: InvestmentFxMock;
   let loanService: { projectLoanOccurrencesMany: jest.Mock };
@@ -103,10 +105,13 @@ describe("ScheduledOccurrenceService", () => {
     scheduledRepo = { createQueryBuilder: jest.fn() };
     overridesRepo = { find: jest.fn().mockResolvedValue([]) };
     accountsRepo = { find: jest.fn().mockResolvedValue([]) };
+    // No payroll rule unless a test says so: every bill is as it is stored.
+    rulesRepo = { find: jest.fn().mockResolvedValue([]) };
     ({ dataSource } = createScopedDbMocks([
       [Account, accountsRepo as never],
       [ScheduledTransaction, scheduledRepo as never],
       [ScheduledTransactionOverride, overridesRepo as never],
+      [PayrollDeductionRule, rulesRepo as never],
       [Currency, currencyPlacesRepoMock()],
     ]));
     // The security is USD now, and USD -> CAD is 1.35 -- the state that makes the
@@ -1479,6 +1484,300 @@ describe("ScheduledOccurrenceService", () => {
         },
       );
       expect(estimates.estimateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("payroll deductions (INV-PAYROLL-003)", () => {
+    /** A paycheque whose CPP and EI lines were zeroed at the 2026 maximums. */
+    const paycheque = (over: Record<string, unknown> = {}) =>
+      ({
+        id: "mid",
+        name: "Paycheque (mid-month)",
+        accountId: "chequing",
+        transferAccountId: null,
+        amount: 5000,
+        currencyCode: "CAD",
+        frequency: "MONTHLY",
+        startDate: "2026-01-14",
+        nextDueDate: "2027-01-14",
+        endDate: null,
+        occurrencesRemaining: null,
+        isActive: true,
+        isSplit: true,
+        isTransfer: false,
+        isInvestment: false,
+        splits: [
+          { id: "mid-gross", categoryId: "salary", amount: 5000 },
+          { id: "mid-cpp", categoryId: "cpp", amount: 0 },
+          { id: "mid-ei", categoryId: "ei", amount: 0 },
+        ],
+        ...over,
+      }) as unknown as ScheduledTransaction;
+    const rule = (bill: string, categoryId: string, over = {}) => ({
+      id: `${bill}-${categoryId}`,
+      scheduledTransactionId: bill,
+      categoryId,
+      yearlyMaximum: categoryId === "cpp" ? 1500 : 1000,
+      resetDate: "2027-01-01",
+      expectedPerPaycheque: categoryId === "cpp" ? 500 : 150,
+      periods: [],
+      ...over,
+    });
+    const mid = paycheque();
+    const end = paycheque({
+      id: "end",
+      name: "Paycheque (month end)",
+      // Paid into another account: it still draws the shared room down.
+      accountId: "joint",
+      amount: 4000,
+      startDate: "2026-01-30",
+      nextDueDate: "2027-01-30",
+      splits: [
+        { id: "end-gross", categoryId: "salary", amount: 4000 },
+        { id: "end-cpp", categoryId: "cpp", amount: 0 },
+        { id: "end-ei", categoryId: "ei", amount: 0 },
+      ],
+    });
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date("2026-12-31T12:00:00Z") });
+      fx.resolveSettlementCurrencyPair.mockResolvedValue({
+        from: "CAD",
+        to: "CAD",
+      });
+      scheduledRepo.find = jest.fn().mockResolvedValue([mid, end]);
+      rulesRepo.find.mockResolvedValue([
+        rule("mid", "cpp"),
+        rule("mid", "ei"),
+        rule("end", "cpp"),
+        rule("end", "ei"),
+      ]);
+      // 2026: both maximums are collected in full.
+      dataSource.manager.query.mockImplementation(
+        async (_sql: string, params: unknown[]) => [
+          {
+            total: params[1] === "cpp" ? "-1500" : "-1000",
+            foreign_rows: "0",
+          },
+        ],
+      );
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const amounts = async (
+      rows: ScheduledTransaction[],
+      through = "2027-03-31",
+    ) =>
+      (await service.expand(userId, rows, { through })).map(
+        ({ dueDate, amount }) => [dueDate, amount],
+      );
+
+    it("deducts again from the first paycheque after the reset, until the year's maximum", async () => {
+      expect(await amounts([mid, end])).toEqual([
+        ["2027-01-14", 4350],
+        ["2027-01-30", 3350],
+        ["2027-02-14", 4350],
+        // CPP's 1500 is collected: only EI is deducted from here on.
+        ["2027-02-28", 3850],
+        ["2027-03-14", 4850],
+        ["2027-03-30", 3850],
+      ]);
+    });
+
+    it("answers one paycheque the same when the other is not asked for", async () => {
+      expect(await amounts([mid])).toEqual([
+        ["2027-01-14", 4350],
+        ["2027-02-14", 4350],
+        ["2027-03-14", 4850],
+      ]);
+      // Nor does the window's end change an amount inside it.
+      expect(await amounts([end], "2027-02-28")).toEqual([
+        ["2027-01-30", 3350],
+        ["2027-02-28", 3850],
+      ]);
+    });
+
+    it("raises a paycheque whose line still deducts once the maximum is reached", async () => {
+      const deducting = paycheque({
+        amount: 4500,
+        startDate: "2026-01-31",
+        nextDueDate: "2026-12-31",
+        splits: [
+          { id: "g", categoryId: "salary", amount: 5000 },
+          { id: "c", categoryId: "cpp", amount: -500 },
+        ],
+      });
+      scheduledRepo.find.mockResolvedValue([deducting]);
+      rulesRepo.find.mockResolvedValue([rule("mid", "cpp")]);
+
+      expect(await amounts([deducting], "2027-01-31")).toEqual([
+        ["2026-12-31", 5000],
+        ["2027-01-31", 4500],
+      ]);
+    });
+
+    it("leaves an override's own amount as stated, and still spends the room on it", async () => {
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr",
+          scheduledTransactionId: "mid",
+          originalDate: "2027-01-14",
+          overrideDate: "2027-01-15",
+          amount: 9000,
+        },
+      ]);
+
+      expect((await amounts([mid, end])).slice(0, 4)).toEqual([
+        ["2027-01-15", 9000],
+        ["2027-01-30", 3350],
+        ["2027-02-14", 4350],
+        ["2027-02-28", 3850],
+      ]);
+    });
+
+    it("spends nothing on a paycheque held at 0 with no lines", async () => {
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr",
+          scheduledTransactionId: "mid",
+          originalDate: "2027-01-14",
+          overrideDate: "2027-01-14",
+          amount: 0,
+          isSplit: false,
+        },
+      ]);
+
+      // The CPP room lasts one paycheque longer.
+      expect((await amounts([mid, end])).slice(0, 4)).toEqual([
+        ["2027-01-14", 0],
+        ["2027-01-30", 3350],
+        ["2027-02-14", 4350],
+        ["2027-02-28", 3350],
+      ]);
+    });
+
+    it("deducts nothing from a paycheque that posts without its lines", async () => {
+      overridesRepo.find.mockResolvedValue([
+        {
+          id: "ovr",
+          scheduledTransactionId: "mid",
+          originalDate: "2027-01-14",
+          overrideDate: "2027-01-14",
+          amount: null,
+          isSplit: false,
+        },
+      ]);
+
+      expect((await amounts([mid, end])).slice(0, 4)).toEqual([
+        ["2027-01-14", 5000],
+        ["2027-01-30", 3350],
+        ["2027-02-14", 4350],
+        ["2027-02-28", 3350],
+      ]);
+    });
+
+    it("leaves a line that deducts whole beside an investment line, as the posting does", async () => {
+      const lines = (investmentAction: string | null) =>
+        paycheque({
+          amount: 4300,
+          nextDueDate: "2026-12-31",
+          startDate: "2026-01-31",
+          splits: [
+            { id: "g", categoryId: "salary", amount: 5000 },
+            { id: "c", categoryId: "cpp", amount: -500 },
+            { id: "i", categoryId: null, investmentAction, amount: -200 },
+          ],
+        });
+      rulesRepo.find.mockResolvedValue([rule("mid", "cpp")]);
+      const on = async (bill: ScheduledTransaction) => {
+        scheduledRepo.find.mockResolvedValue([bill]);
+        return amounts([bill], "2026-12-31");
+      };
+      // The 2026 maximum is reached: without the investment the 500 stays.
+      expect(await on(lines(null))).toEqual([["2026-12-31", 4800]]);
+      expect(await on(lines("BUY"))).toEqual([["2026-12-31", 4300]]);
+    });
+
+    it("takes no deduction from an estimate, which is what past paycheques paid", async () => {
+      const bill = (amountIsEstimated: boolean) =>
+        paycheque({ isSplit: false, splits: [], amountIsEstimated });
+      rulesRepo.find.mockResolvedValue([rule("mid", "cpp")]);
+      estimates.estimateMany.mockResolvedValue(
+        new Map([
+          [
+            "mid",
+            {
+              status: "estimated",
+              currencyCode: "CAD",
+              missingPair: null,
+              floors: [],
+              profile: buildEstimateProfile(
+                [
+                  { date: "2026-10-14", amount: 4200 },
+                  { date: "2026-11-14", amount: 4200 },
+                  { date: "2026-12-14", amount: 4200 },
+                ],
+                "2026-12-31",
+                2,
+              ),
+            },
+          ],
+        ]),
+      );
+      const on = async (row: ScheduledTransaction) => {
+        scheduledRepo.find.mockResolvedValue([row]);
+        return amounts([row], "2027-01-31");
+      };
+      expect(await on(bill(true))).toEqual([["2027-01-14", 4200]]);
+      expect(await on(bill(false))).toEqual([["2027-01-14", 4500]]);
+    });
+
+    it("counts a transfer line to a foreign account as collected", async () => {
+      const abroad = paycheque({
+        splits: [
+          ...(mid.splits as unknown as object[]),
+          {
+            id: "t",
+            categoryId: "cpp",
+            transferAccountId: "acc-usd",
+            amount: -800,
+          },
+        ],
+      });
+      scheduledRepo.find.mockResolvedValue([abroad]);
+      rulesRepo.find.mockResolvedValue([rule("mid", "cpp")]);
+      accountsRepo.find.mockResolvedValue([
+        { id: "ACC-USD", currencyCode: "USD" },
+      ]);
+
+      // 1500 of room: 800 + 500 in January leaves 200 for February.
+      expect(await amounts([abroad], "2027-02-28")).toEqual([
+        ["2027-01-14", 4500],
+        ["2027-02-14", 4800],
+      ]);
+
+      // In the bill's own currency the two sides cancel: nothing is collected.
+      accountsRepo.find.mockResolvedValue([
+        { id: "acc-usd", currencyCode: "CAD" },
+      ]);
+      expect((await amounts([abroad], "2027-02-28"))[1]).toEqual([
+        "2027-02-14",
+        4500,
+      ]);
+    });
+
+    it("keeps the direction beside the amount and reads no bill without a rule", async () => {
+      const [first] = await service.expand(userId, [mid], {
+        through: "2027-01-31",
+      });
+      expect(first.directionAmount).toBe(4350);
+
+      scheduledRepo.find.mockClear();
+      const rent = paycheque({ id: "rent", amount: -900, splits: [] });
+      expect(await amounts([rent], "2027-01-31")).toEqual([
+        ["2027-01-14", -900],
+      ]);
+      expect(scheduledRepo.find).not.toHaveBeenCalled();
     });
   });
 });

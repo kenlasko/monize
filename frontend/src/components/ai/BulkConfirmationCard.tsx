@@ -381,6 +381,7 @@ export function BulkConfirmationCard({
               : t('confirmAction.activeStateInactive')
           }`,
         );
+      if (row.deletesTermDeposit) parts.push(t('confirmAction.deletesTermDeposit'));
       return {
         primary: row.symbol || '',
         secondary: parts.filter(Boolean).join(' · '),

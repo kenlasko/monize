@@ -42,6 +42,7 @@ import {
   planFingerprint,
 } from "./bank-sync-plan-fingerprint";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
+import { bankRowBalanceEffects } from "./bank-sync-balance-effects";
 import {
   allowedDuplicateActions,
   toDuplicateExistingView,
@@ -52,8 +53,16 @@ import {
   payeeGivingDefaultCategory,
   type PayeeDefaultCategory,
 } from "./bank-sync-rule-payee-category";
+import { bankAccountNeedsPreview } from "./bank-sync-views";
+import {
+  loadWaitingRows,
+  unrecordedRowsThrough,
+  waitingRowsAbsent,
+} from "./bank-sync-waiting-rows";
+import type { DateWindow } from "./bank-sync-window";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import type {
+  BankSyncPreviewDownload,
   BankSyncPreviewLabels,
   BankSyncPreviewRowView,
   BankSyncPreviewView,
@@ -77,7 +86,9 @@ export interface BuildBankSyncPreviewInput {
   explained: ExplainedBankImport;
   balance: NormalizedBankBalance | null;
   /** When the data was downloaded and whether it was reused; null when read live. */
-  download?: { fetchedAt: string; reused: boolean } | null;
+  download?: BankSyncPreviewDownload | null;
+  /** The dates the plan answers for, which its confirmation writes with. */
+  window: DateWindow;
   /** The connection's `tag_operation_type`: whether the preview shows the operation-type tag. */
   tagOperationType: boolean;
   /**
@@ -122,8 +133,10 @@ interface RowContext {
  * planning path `applyToNew` shares. Nothing is inserted, updated or locked: a
  * preview that wrote would not be a preview.
  *
- * The balance after the import is the current balance plus the sum of the `new`
- * rows, added as scaled integers.
+ * The balance after the import is the current balance plus what each `new` row
+ * adds to it, added as scaled integers. Each row also carries what every other
+ * decision about it would add (`bankRowBalanceEffects`), which the dialog sums
+ * as the person chooses.
  *
  * **The details of spec section 7b.** The `import` rules are loaded once and
  * planned per row through `planForRow`, the planning path `applyToNew` shares;
@@ -188,9 +201,31 @@ export class BankSyncPreviewService {
       const duplicates = await findBankRowDuplicates(
         m,
         userId,
-        accountId,
+        account,
         newRows,
       );
+
+      // Which new rows wait for the person already, by the two questions the
+      // write asks (INV-BANKSYNC-005); the others are imported by any sync. No
+      // sync imports one of a blocked account, so each needs the person: a page
+      // opened before the account was linked anew can still ask for a review.
+      const blocked = bankAccountNeedsPreview(link);
+      const waiting = await loadWaitingRows(m, userId, bankAccountId);
+      const unrecordedThrough = unrecordedRowsThrough(link);
+      const needsDecision = (entry: PlanEntry) =>
+        blocked ||
+        waiting.has(entry.externalKey as string) ||
+        (unrecordedThrough !== null &&
+          entry.transactionDate !== null &&
+          entry.transactionDate <= unrecordedThrough);
+      const absent = waitingRowsAbsent({
+        before: waiting,
+        planned: new Set(plan.planned.map((row) => row.externalKey)),
+        confirmedWindow: input.window,
+        fetchedAt: input.download?.reused
+          ? new Date(input.download.fetchedAt)
+          : null,
+      });
 
       // Rules are read once for the whole preview.
       const labels = emptyImportPreviewLabels();
@@ -230,7 +265,10 @@ export class BankSyncPreviewService {
           const pair = duplicates.get(entry.externalKey as string);
           rows.push(
             pair === undefined
-              ? await this.newRow(context, entry)
+              ? {
+                  ...(await this.newRow(context, entry)),
+                  needsDecision: needsDecision(entry),
+                }
               : this.asPossibleDuplicate(
                   await this.newRow(context, entry),
                   pair,
@@ -259,9 +297,11 @@ export class BankSyncPreviewService {
         0,
       );
       const newTotal = sumMoney(
-        newRows
-          .filter((row) => !duplicates.has(row.externalKey))
-          .map((row) => row.amount),
+        rows.flatMap((row) =>
+          row.outcome === "new" && row.balanceEffects !== null
+            ? [Number(row.balanceEffects.import)]
+            : [],
+        ),
         BANK_SYNC_MONEY_DECIMALS,
       );
       const monizeBalance = roundMoney(
@@ -281,6 +321,10 @@ export class BankSyncPreviewService {
         currencyCode,
         rows,
         labels,
+        waitingAbsent: {
+          notListed: absent.unlisted.length,
+          later: absent.missing.length - absent.unlisted.length,
+        },
         summary: {
           new: newRows.length - duplicates.size,
           possibleDuplicate: duplicates.size,
@@ -327,6 +371,7 @@ export class BankSyncPreviewService {
   ): BankSyncPreviewRowView {
     return {
       outcome,
+      needsDecision: false,
       externalKey: entry.externalKey,
       refusalReason: entry.reason,
       transactionDate: entry.transactionDate,
@@ -347,6 +392,7 @@ export class BankSyncPreviewService {
       ruleInput: null,
       existingTransaction: null,
       duplicateActions: [],
+      balanceEffects: null,
     };
   }
 
@@ -362,11 +408,13 @@ export class BankSyncPreviewService {
     return {
       ...row,
       outcome: "possible_duplicate",
+      needsDecision: true,
       existingTransaction: toDuplicateExistingView(
         existing,
         BANK_SYNC_MONEY_DECIMALS,
       ),
       duplicateActions: allowedDuplicateActions(existing),
+      balanceEffects: bankRowBalanceEffects(row, existing),
     };
   }
 
@@ -541,8 +589,10 @@ export class BankSyncPreviewService {
       }
     }
 
+    const plain = this.plainRow(entry, "new");
     return {
-      ...this.plainRow(entry, "new"),
+      ...plain,
+      balanceEffects: bankRowBalanceEffects(plain),
       payeeName,
       categoryName: categoryId === null ? null : categoryName,
       tagNames,

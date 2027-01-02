@@ -128,6 +128,7 @@
       "paidAmount": "Ödenen Tutar",
       "feePaid": "Ödenen Ücret",
       "balance": "Bakiye",
+      "filteredTotal": "Filtrelenmiş toplam",
       "attachments": "Ekler",
       "status": "Durum",
       "statusHelp": "Mutabakatsız, Temizlendi veya Mutabakat Sağlandı, banka hesap özetiyle eşleştirme yolundaki adımlardır. Geçersiz bir işlemi iptal eder ama kaydını saklar; artık hesap bakiyesini hareket ettirmez.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Yürüyen bakiyeyi görmek için tarihe göre sıralayın",
+      "balanceCurrenciesHint": "Listede birden fazla para birimi olduğu için yürüyen toplam yok. Görmek için tek para birimindeki hesapları seçin.",
+      "balanceNoRoomHint": "Bakiye sütunu için yer yok. Görmek için bir sütunu gizleyin veya pencereyi genişletin.",
+      "balanceNoRoomFiltersHint": "Bakiye sütunu için yer yok. Görmek için filtreleri kapatın, bir sütunu gizleyin veya pencereyi genişletin.",
       "stripLabel": "Sıralama ölçütü"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Seçili işlem",
       "balanceAfter": "Sonraki bakiye",
+      "filteredTotalAfter": "Sonraki filtrelenmiş toplam",
       "splits": "Bölümler",
       "splitTags": "Bölüm etiketleri",
       "transactionTags": "İşlem etiketleri",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Gün sonu bakiyesi",
+      "closingFilteredTotal": "Gün sonu filtrelenmiş toplam",
       "continuedPrevious": "Önceki sayfada devam ediyor",
       "continuedNext": "Sonraki sayfada devam ediyor"
     },
@@ -257,6 +263,7 @@
       "title": "Bu filtrelerle eşleşen işlem yok",
       "body": "İşlemleri yeniden görmek için:",
       "remove": "{label} filtresini kaldır",
+      "several": "Tek bir filtreyi kaldırmak yine hiçbir şey göstermiyor. Birden fazlasını kaldırın veya tümünü temizleyin.",
       "removeSearch": "Aramayı temizle",
       "clearAll": "Tüm filtreleri temizle",
       "count": "{count, plural, one {# işlem} other {# işlem}}"
@@ -311,8 +318,8 @@
       "closedCount": "Kapalı ({count})"
     },
     "fields": {
-      "startDate": "Başlangıç Tarihi",
-      "endDate": "Bitiş Tarihi",
+      "startDate": "Başlangıç tarihi",
+      "endDate": "Bitiş tarihi",
       "search": "Ara",
       "tagKey": "Etiket anahtarı",
       "tagKeyOp": "Koşul",
@@ -323,13 +330,13 @@
       "yes": "Evet",
       "no": "Hayır"
     },
-    "allPayeesExcept": "{count} hariç tüm alacaklılar",
+    "allPayeesExcept": "{count} hariç tümü",
     "onlyNoPayee": "Yalnızca alacaklısı olmayan işlemler",
     "placeholders": {
       "search": "Arayın ya da #10 veya payee:costco deneyin",
       "tagKeyValue": "örn. usa"
     },
-    "tagKeyNone": "Herhangi (anahtar filtresi yok)",
+    "tagKeyHint": "Anahtar ve değer olarak yazılan etiketler için, örneğin gezi:İtalya.",
     "tagKeyOps": {
       "hasValue": "Değeri var",
       "noValue": "Değeri yok",
@@ -337,7 +344,7 @@
       "notContains": "Değer içermez"
     },
     "chips": {
-      "notPayee": "Değil: {name}",
+      "notPayee": "{name} hariç tümü",
       "hasAttachments": "Ekleri var",
       "noAttachments": "Ek yok"
     },
@@ -351,17 +358,17 @@
     },
     "periods": {
       "select": "Dönem seçin...",
-      "allDates": "Tüm Tarihler",
+      "allDates": "Tüm tarihler",
       "today": "Bugün",
       "yesterday": "Dün",
-      "thisWeek": "Bu Hafta",
-      "lastWeek": "Geçen Hafta",
-      "last30Days": "Son 30 Gün",
-      "monthToDate": "Aybaşından Bugüne",
-      "lastMonth": "Geçen Ay",
-      "last365Days": "Son 365 Gün",
-      "yearToDate": "Yılbaşından Bugüne",
-      "lastYear": "Geçen Yıl",
+      "thisWeek": "Bu hafta",
+      "lastWeek": "Geçen hafta",
+      "last30Days": "Son 30 gün",
+      "monthToDate": "Aybaşından bugüne",
+      "lastMonth": "Geçen ay",
+      "last365Days": "Son 365 gün",
+      "yearToDate": "Yılbaşından bugüne",
+      "lastYear": "Geçen yıl",
       "custom": "Özel"
     },
     "budgetFloat": {
@@ -376,24 +383,22 @@
       "tags": "Etiket bul",
       "currency": "Para birimi bul"
     },
-    "searchPlaceholder": "Ara veya filtre yaz",
+    "searchPlaceholder": "Ara veya filtrele",
     "showResults": "{count, plural, one {# işlemi göster} other {# işlemi göster}}",
     "accountRules": {
       "status": "Hesapları göster",
       "taxable": "Vergiye tabi",
+      "withCount": "{label} ({count})",
       "mode": "Hangi hesaplar",
       "ticked": "İşaretlediklerim",
       "everyMatch": "Eşleşen hepsi",
       "everyMatchHint": "Daha sonra açtığınız bir hesap eşleşirse kendiliğinden eklenir.",
       "tickedHint": "Yukarıdaki seçimler yalnızca listeyi kısaltır. Neyin dahil olduğuna işaretledikleriniz karar verir.",
-      "nothingTicked": "Hiçbir şey işaretli değil, bu yüzden eşleşen her hesap dahil.",
       "included": "{count, plural, =0 {Eşleşen hesap yok} one {# hesap dahil} other {# hesap dahil}}",
       "outside": "{count, plural, one {İşaretli # hesap bu listede değil.} other {İşaretli # hesap bu listede değil.}}",
       "untickOutside": "İşareti kaldır",
       "institution": "Kurum",
-      "anyInstitution": "Herhangi biri",
       "type": "Hesap türü",
-      "anyType": "Herhangi biri",
       "tax": "Vergi işlemi",
       "taxAny": "Herhangi biri",
       "taxAdvantaged": "Vergi avantajlı",
@@ -401,10 +406,10 @@
       "closed": "Kapalı"
     },
     "amount": {
-      "any": "Her ikisi",
       "atLeast": "En az",
       "atMost": "En fazla",
-      "hint": "Tutarları eksi işareti olmadan yazın.",
+      "hint": "Tutarları eksi işareti olmadan yazın. Eksi işareti \"Giden para\" seçeneğini seçer.",
+      "reversed": "\"En az\" değeri \"En fazla\" değerinden büyük olduğu için hiçbir şey eşleşmiyor.",
       "signedHint": "Bu aralık bir bağlantıdan geldi ve tutarları işaretleriyle karşılaştırır. Büyüklüğe göre karşılaştırmak için değiştirin.",
       "direction": "Yön",
       "out": "Giden para",
@@ -424,6 +429,8 @@
       "amountBetween": "{from} ile {to} arası"
     },
     "calendarDates": "Takvim her seferinde bir ay gösterir, bu yüzden tarih filtresi burada kullanılmaz.",
+    "currencyHint": "Hesabın kendi para birimi dışında ödenen işlemler.",
+    "datesReversed": "Başlangıç tarihi bitiş tarihinden sonra olduğu için hiçbir şey eşleşmiyor.",
     "names": {
       "report": "Rapor",
       "accounts": "Hesaplar",
@@ -435,7 +442,7 @@
       "tagKey": "Etiket anahtarı",
       "status": "Durum",
       "attachments": "Ekler",
-      "currency": "Para birimi",
+      "currency": "Yabancı para birimi",
       "search": "Ara"
     },
     "showResultsUnknown": "İşlemleri göster",
@@ -448,7 +455,7 @@
       "date": "Tarih",
       "amount": "Tutar",
       "attachments": "Ekler",
-      "currency": "Para birimi"
+      "currency": "Yabancı para birimi"
     }
   },
   "bulk": {

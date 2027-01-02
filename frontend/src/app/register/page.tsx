@@ -19,6 +19,7 @@ import { TwoFactorSetup } from '@/components/auth/TwoFactorSetup';
 import { OnboardingPreferencesScreen } from '@/components/auth/OnboardingPreferencesScreen';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { createLogger } from '@/lib/logger';
+import { isOriginNotAllowed } from '@/lib/errors';
 
 const logger = createLogger('Register');
 
@@ -41,6 +42,7 @@ type RegisterFormData = z.infer<ReturnType<typeof buildRegisterSchema>>;
 
 export default function RegisterPage() {
   const t = useTranslations('auth.register');
+  const ta = useTranslations('auth');
   const tc = useTranslations('common');
   const router = useRouter();
   const { login } = useAuthStore();
@@ -160,6 +162,8 @@ export default function RegisterPage() {
         error.response?.status === 400
       ) {
         toast.error(error.response.data?.message || t('errors.createFailed'));
+      } else if (isOriginNotAllowed(error)) {
+        toast.error(ta('originNotAllowed', { origin: window.location.origin }), { duration: 10000 });
       } else {
         toast.error(t('errors.createFailed'));
       }

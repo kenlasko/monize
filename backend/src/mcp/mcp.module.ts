@@ -18,6 +18,7 @@ import { AiActionBuilderModule } from "../ai/actions/ai-action-builder.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
 import { AiModule } from "../ai/ai.module";
 import { TransactionRulesModule } from "../transaction-rules/transaction-rules.module";
+import { BankRowDecisionsModule } from "../bank-sync/bank-row-decisions.module";
 import { AiReviewQueueModule } from "../ai-review/ai-review-queue.module";
 import { EmailReceiptParsersModule } from "../email-receipts/parsers/email-receipt-parsers.module";
 import { BondsModule } from "../bonds/bonds.module";
@@ -29,6 +30,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 
 import { McpServerService } from "./mcp-server.service";
 import { McpHttpController } from "./mcp-http.controller";
+import { McpCallerNameService } from "./mcp-caller-name.service";
 import { McpWriteLimiter } from "./mcp-write-limiter";
 import { McpRequestStateCodec } from "./mcp-request-state";
 
@@ -44,6 +46,7 @@ import { McpBudgetsTools } from "./tools/budgets.tool";
 import { McpRelayTools } from "./tools/relay.tool";
 import { McpRulesTools } from "./tools/rules.tool";
 import { McpAiReviewTools } from "./tools/ai-review.tool";
+import { McpBankSyncMatchesTools } from "./tools/bank-sync-matches.tool";
 import { McpEmailReceiptParserTools } from "./tools/email-receipt-parsers.tool";
 import { McpBondSeriesTools } from "./tools/bond-series.tool";
 import { McpWarrantiesTools } from "./tools/warranties.tool";
@@ -93,6 +96,8 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
     forwardRef(() => AiModule),
     // ai_review_requests: the queue's shared tool logic.
     AiReviewQueueModule,
+    // bank_sync_matches: the waiting bank rows and the proposals about them.
+    forwardRef(() => BankRowDecisionsModule),
     // email_receipt_parsers: the receipt parser tool's shared logic. A
     // forwardRef: the module reaches `PayeesModule`, which reaches back here.
     forwardRef(() => EmailReceiptParsersModule),
@@ -113,6 +118,7 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
   ],
   providers: [
     McpServerService,
+    McpCallerNameService,
     McpWriteLimiter,
     McpRequestStateCodec,
     McpRelayTools,
@@ -127,6 +133,7 @@ import { McpSpendingAnalysisPrompt } from "./prompts/spending-analysis.prompt";
     McpBudgetsTools,
     McpRulesTools,
     McpAiReviewTools,
+    McpBankSyncMatchesTools,
     McpEmailReceiptParserTools,
     McpBondSeriesTools,
     McpWarrantiesTools,

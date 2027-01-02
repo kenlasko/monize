@@ -9,6 +9,7 @@ import { EncryptionService } from "../common/encryption/encryption.service";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import { User } from "../users/entities/user.entity";
+import { clearSimplefinDownloads } from "./bank-sync-downloads.service";
 import { BankSyncCredential } from "./entities/bank-sync-credential.entity";
 import { BankSyncConnection } from "./entities/bank-sync-connection.entity";
 import { simplefinAccessRequest } from "./providers/simplefin/simplefin.urls";
@@ -104,6 +105,13 @@ export class SimplefinCredentialsService {
       if (row) {
         row.accessUrlEnc = ciphertext;
         await repo.save(row);
+        // What the replaced access URL downloaded goes with it, also what was
+        // kept for rows still to review. A download in flight is refused by the
+        // store, which compares the access URL under this row's lock.
+        await m.query(
+          "DELETE FROM bank_sync_simplefin_reads WHERE credential_id = $1 AND user_id = $2",
+          [row.id, userId],
+        );
       } else {
         await repo.save(
           repo.create({
@@ -139,6 +147,7 @@ export class SimplefinCredentialsService {
           ),
         },
       );
+      await clearSimplefinDownloads(m, userId);
       await repo.delete({ id: row.id, userId, provider: "simplefin" });
     });
   }

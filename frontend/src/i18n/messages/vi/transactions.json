@@ -128,6 +128,7 @@
       "paidAmount": "Số tiền đã trả",
       "feePaid": "Phí đã trả",
       "balance": "Số tiền còn lại",
+      "filteredTotal": "Tổng đã lọc",
       "attachments": "Tệp đính kèm",
       "status": "Trạng thái",
       "statusHelp": "Chưa điều hoà, Đã xong hoặc Đã điều hoà là các bước để khớp với sao kê ngân hàng. Hủy bỏ huỷ một giao dịch nhưng vẫn giữ lại bản ghi của nó; giao dịch không còn làm thay đổi số dư tài khoản.",
@@ -140,6 +141,9 @@
     },
     "sort": {
       "balanceHiddenHint": "Sắp xếp theo ngày để xem số dư luỹ kế",
+      "balanceCurrenciesHint": "Danh sách có nhiều loại tiền tệ nên không có tổng lũy kế. Hãy chọn các tài khoản cùng một loại tiền tệ để xem.",
+      "balanceNoRoomHint": "Không đủ chỗ cho cột Số tiền còn lại. Hãy ẩn một cột hoặc mở rộng cửa sổ để xem.",
+      "balanceNoRoomFiltersHint": "Không đủ chỗ cho cột Số tiền còn lại. Hãy đóng bộ lọc, ẩn một cột hoặc mở rộng cửa sổ để xem.",
       "stripLabel": "Sắp xếp theo"
     },
     "dateDisplay": {
@@ -228,6 +232,7 @@
     "pebble": {
       "inspectorLabel": "Giao dịch đã chọn",
       "balanceAfter": "Số dư sau đó",
+      "filteredTotalAfter": "Tổng đã lọc sau đó",
       "splits": "Các phần chia",
       "splitTags": "Thẻ phần chia",
       "transactionTags": "Thẻ giao dịch",
@@ -236,6 +241,7 @@
     },
     "dayHeading": {
       "closingBalance": "Số dư cuối ngày",
+      "closingFilteredTotal": "Tổng đã lọc cuối ngày",
       "continuedPrevious": "Tiếp tục ở trang trước",
       "continuedNext": "Tiếp tục ở trang sau"
     },
@@ -257,6 +263,7 @@
       "title": "Không có giao dịch nào khớp với các bộ lọc này",
       "body": "Để xem lại giao dịch:",
       "remove": "Bỏ {label}",
+      "several": "Bỏ một bộ lọc bất kỳ vẫn không có kết quả. Hãy bỏ nhiều hơn một bộ lọc hoặc bỏ hết.",
       "removeSearch": "Xóa tìm kiếm",
       "clearAll": "Xóa tất cả bộ lọc",
       "count": "{count, plural, one {# giao tác} other {# giao tác}}"
@@ -323,13 +330,13 @@
       "yes": "Có",
       "no": "Không"
     },
-    "allPayeesExcept": "Tất cả người nhận trừ {count}",
+    "allPayeesExcept": "Tất cả trừ {count}",
     "onlyNoPayee": "Chỉ các giao dịch không có người nhận",
     "placeholders": {
       "search": "Tìm kiếm, hoặc thử #10 hay payee:costco",
       "tagKeyValue": "ví dụ: usa"
     },
-    "tagKeyNone": "Bất kỳ (không lọc theo khóa)",
+    "tagKeyHint": "Dành cho thẻ viết dưới dạng khóa và giá trị, chẳng hạn chuyendi:Y.",
     "tagKeyOps": {
       "hasValue": "Có giá trị",
       "noValue": "Không có giá trị",
@@ -337,7 +344,7 @@
       "notContains": "Giá trị không chứa"
     },
     "chips": {
-      "notPayee": "Không: {name}",
+      "notPayee": "Tất cả trừ {name}",
       "hasAttachments": "Có tệp đính kèm",
       "noAttachments": "Không có tệp đính kèm"
     },
@@ -376,24 +383,22 @@
       "tags": "Tìm thẻ",
       "currency": "Tìm tiền tệ"
     },
-    "searchPlaceholder": "Tìm kiếm hoặc nhập bộ lọc",
+    "searchPlaceholder": "Tìm hoặc lọc",
     "showResults": "{count, plural, other {Hiển thị # giao dịch}}",
     "accountRules": {
       "status": "Hiển thị tài khoản",
       "taxable": "Chịu thuế",
+      "withCount": "{label} ({count})",
       "mode": "Những tài khoản nào",
       "ticked": "Những mục tôi chọn",
       "everyMatch": "Tất cả mục khớp",
       "everyMatchHint": "Tài khoản bạn mở sau này sẽ tự được thêm nếu khớp.",
       "tickedHint": "Các lựa chọn ở trên chỉ rút ngắn danh sách. Những mục bạn chọn quyết định điều gì được tính.",
-      "nothingTicked": "Chưa chọn mục nào, nên mọi tài khoản khớp đều được tính.",
       "included": "{count, plural, =0 {Không có tài khoản nào khớp} other {Gồm # tài khoản}}",
       "outside": "{count, plural, other {# tài khoản đã chọn không có trong danh sách này.}}",
       "untickOutside": "Bỏ chọn",
       "institution": "Tổ chức",
-      "anyInstitution": "Bất kỳ",
       "type": "Loại tài khoản",
-      "anyType": "Bất kỳ",
       "tax": "Cách xử lý thuế",
       "taxAny": "Bất kỳ",
       "taxAdvantaged": "Ưu đãi thuế",
@@ -401,10 +406,10 @@
       "closed": "Đã đóng"
     },
     "amount": {
-      "any": "Cả hai",
       "atLeast": "Ít nhất",
       "atMost": "Nhiều nhất",
-      "hint": "Nhập số tiền không có dấu trừ.",
+      "hint": "Nhập số tiền không có dấu trừ. Dấu trừ sẽ chọn \"Tiền ra\".",
+      "reversed": "\"Ít nhất\" lớn hơn \"Nhiều nhất\" nên không có kết quả nào khớp.",
       "signedHint": "Khoảng này đến từ một liên kết và so sánh số tiền kèm dấu. Hãy thay đổi để so sánh theo độ lớn.",
       "direction": "Hướng",
       "out": "Tiền ra",
@@ -424,6 +429,8 @@
       "amountBetween": "Từ {from} đến {to}"
     },
     "calendarDates": "Lịch hiển thị từng tháng một, nên bộ lọc ngày không được dùng ở đây.",
+    "currencyHint": "Các giao dịch được thanh toán bằng loại tiền khác với loại tiền của tài khoản.",
+    "datesReversed": "Ngày bắt đầu sau ngày kết thúc nên không có kết quả nào khớp.",
     "names": {
       "report": "Báo cáo",
       "accounts": "Tài khoản",
@@ -435,7 +442,7 @@
       "tagKey": "Khóa thẻ",
       "status": "Trạng thái",
       "attachments": "Tệp đính kèm",
-      "currency": "Tiền tệ",
+      "currency": "Ngoại tệ",
       "search": "Tìm kiếm"
     },
     "showResultsUnknown": "Hiển thị giao dịch",
@@ -448,7 +455,7 @@
       "date": "Ngày",
       "amount": "Số tiền",
       "attachments": "Tệp đính kèm",
-      "currency": "Tiền tệ"
+      "currency": "Ngoại tệ"
     }
   },
   "bulk": {

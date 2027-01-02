@@ -145,7 +145,10 @@
     "allExcluded": "Geen",
     "tooMany": "Te veel geselecteerd. Kies er {max} of minder.",
     "tooManyUseSelectAll": "Te veel geselecteerd. Gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
-    "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt."
+    "tooManyClearSearch": "Te veel geselecteerd. Wis de zoekopdracht, gebruik Alles selecteren en vink daarna uit wat u niet wilt.",
+    "nameWithValue": "{name}: {value}",
+    "chosen": "Gekozen",
+    "leftOut": "Weggelaten"
   },
   "categoryFilter": {
     "uncategorized": "Niet gecategoriseerd",
@@ -365,8 +368,10 @@
   "filters": {
     "title": "Filters",
     "applied": "{count, plural, one {# filter toegepast} other {# filters toegepast}}",
-    "clearAll": "Alles wissen",
+    "clearAll": "Filters wissen",
     "cleared": "Filters gewist",
+    "removed": "Filter {label} verwijderd",
+    "swap": "Omwisselen",
     "undo": "Ongedaan maken",
     "close": "Filters sluiten",
     "any": "Alle",
@@ -379,7 +384,37 @@
     "suggestions": "Passende filters",
     "suggestionCount": "{count, plural, =0 {Geen passende filters} one {# passend filter} other {# passende filters}}",
     "labelled": "{label}: {value}",
-    "separator": "; "
+    "separator": "; ",
+    "goToPanel": "Naar de geopende filters"
+  },
+  "accountPicker": {
+    "filter": "Filteren",
+    "filterCount": "Filteren ({count})",
+    "criteria": {
+      "institutionIds": "Instelling",
+      "accountTypes": "Type",
+      "taxAdvantaged": "Belasting",
+      "status": "Status"
+    },
+    "inUse": "{name}: {value}",
+    "everyMatch": "Alle passende, ook die je later opent",
+    "onlyTicked": "Alleen de aangevinkte rekeningen",
+    "matchesNow": "Wat nu past. Een rekening die je later opent, komt er niet bij.",
+    "noMatch": "Geen rekening past",
+    "noAccounts": "Geen rekeningen",
+    "showOthers": "{count, plural, one {De andere rekening tonen} other {De andere # rekeningen tonen}}",
+    "showMatches": "{count, plural, one {Deze rekening tonen} other {Deze # rekeningen tonen}}",
+    "savedFilters": "Opgeslagen rekeningfilters",
+    "accountCount": "{count, plural, =0 {Geen rekeningen} one {# rekening} other {# rekeningen}}",
+    "save": "Opslaan als rekeningfilter",
+    "nameFilter": "Geef dit rekeningfilter een naam",
+    "savedAs": "Opgeslagen als {name}",
+    "everyAccount": "Alle rekeningen, ook die je later opent",
+    "noneTicked": "Er is niets aangevinkt. De laatste keuze blijft gelden tot je een rekening aanvinkt.",
+    "notInFilter": "Niet in dit filter",
+    "noInstitutions": "Geen van deze rekeningen heeft een instelling",
+    "deleteTitle": "Rekeningfilter verwijderen",
+    "deleteMessage": "Rekeningfilter \"{name}\" verwijderen? Rapporten en widgets die het gebruiken, houden de rekeningen die het omvatte toen je ze voor het laatst opende. Dit kan niet ongedaan worden gemaakt."
   },
   "savedFilters": {
     "title": "Opgeslagen filters",
@@ -391,12 +426,24 @@
     "saveCurrent": "De filters van nu opslaan",
     "name": "Naam",
     "replace": "Vervangen",
+    "update": "\"{name}\" bijwerken",
+    "saveAsNew": "Opslaan als nieuw",
     "rename": "Naam wijzigen",
     "change": "Naam van {name} wijzigen of {name} verwijderen",
     "saved": "{name} opgeslagen",
     "replaced": "{name} bijgewerkt naar de filters van nu",
     "deleted": "{name} verwijderd",
+    "deleteTitle": "Opgeslagen filter verwijderen",
+    "deleteMessage": "Het opgeslagen filter \"{name}\" verwijderen? De filters die nu actief zijn, blijven actief. Dit kan niet ongedaan worden gemaakt.",
     "saveFailed": "De filters konden niet worden opgeslagen.",
-    "deleteFailed": "Het opgeslagen filter kon niet worden verwijderd."
+    "deleteFailed": "Het opgeslagen filter kon niet worden verwijderd.",
+    "changed": "{name}, gewijzigd",
+    "scope": {
+      "label": "Wat opslaan",
+      "page": "Alle filters",
+      "accounts": "Alleen rekeningen",
+      "pageHint": "Zet op deze pagina alle filters terug die nu actief zijn.",
+      "accountsHint": "Beschikbaar in elke lijst met rekeningen: hier, in rapporten en in widgets."
+    }
   }
 }
