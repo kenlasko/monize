@@ -382,7 +382,10 @@ describe("moneyTradePositions", () => {
 
     it("is unknown when a sale has nothing to close", () => {
       expect(
-        cd([trade(1, 1, { amount: -500 }), trade(2, 0, { amount: 1000 })]),
+        cd([
+          trade(1, 1, { date: "2026-03-01", amount: -500 }),
+          trade(2, 0, { date: "2026-03-02", amount: 1000 }),
+        ]),
       ).toEqual({ quantity: null, unreadRows: 1 });
     });
 

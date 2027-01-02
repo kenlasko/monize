@@ -1693,7 +1693,11 @@ describe("mapInvestments", () => {
 
           expect(result.transactions[3].quantity).toBeNull();
           expect(result.transactions[3].price).toBeNull();
-          expect(codes(result)).toEqual(["missingInvestmentDetail"]);
+          // The interest row's code is still inferred; only the last sale lacks units.
+          expect(codes(result)).toEqual([
+            "unconfirmedInvestmentAction",
+            "missingInvestmentDetail",
+          ]);
         });
 
         it("ignores unposted template rows when qualifying a position", () => {
