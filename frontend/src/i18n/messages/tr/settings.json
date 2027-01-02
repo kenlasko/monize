@@ -1886,7 +1886,9 @@
       "createdLinked": "Hesap oluşturuldu ve bağlandı",
       "createdLinkFailed": "Hesap oluşturuldu ancak bağlanamadı",
       "preview": "Önizleme",
-      "firstSyncPreview": "İlk içe aktarma, işlemlerin önizlemesiyle onaylanır."
+      "firstSyncPreview": "İlk içe aktarma, işlemlerin önizlemesiyle onaylanır.",
+      "needsReview": "İnceleme bekliyor: {count, number}",
+      "review": "İncele"
     },
     "link": {
       "title": "{account} hesabına bağla",

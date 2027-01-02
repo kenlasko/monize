@@ -1886,7 +1886,9 @@
       "createdLinked": "Đã tạo và liên kết tài khoản",
       "createdLinkFailed": "Đã tạo tài khoản nhưng không thể liên kết",
       "preview": "Xem trước",
-      "firstSyncPreview": "Lần nhập đầu tiên được xác nhận từ bản xem trước các giao dịch."
+      "firstSyncPreview": "Lần nhập đầu tiên được xác nhận từ bản xem trước các giao dịch.",
+      "needsReview": "Cần xem xét: {count, number}",
+      "review": "Xem xét"
     },
     "link": {
       "title": "Liên kết với {account}",

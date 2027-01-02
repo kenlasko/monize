@@ -1886,7 +1886,9 @@
       "createdLinked": "계정을 만들고 연결했습니다",
       "createdLinkFailed": "계정은 만들었지만 연결하지 못했습니다",
       "preview": "미리보기",
-      "firstSyncPreview": "첫 번째 가져오기는 거래 미리보기로 확인합니다."
+      "firstSyncPreview": "첫 번째 가져오기는 거래 미리보기로 확인합니다.",
+      "needsReview": "검토 필요: {count, number}",
+      "review": "검토"
     },
     "link": {
       "title": "{account}에 연결",

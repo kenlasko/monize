@@ -1886,7 +1886,9 @@
       "createdLinked": "科目已建立並關聯",
       "createdLinkFailed": "科目已建立，但無法關聯",
       "preview": "預覽",
-      "firstSyncPreview": "首次匯入需透過交易預覽來確認。"
+      "firstSyncPreview": "首次匯入需透過交易預覽來確認。",
+      "needsReview": "待審核：{count, number}",
+      "review": "審核"
     },
     "link": {
       "title": "關聯到 {account}",

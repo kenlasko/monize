@@ -1886,7 +1886,9 @@
       "createdLinked": "Conta criada e vinculada",
       "createdLinkFailed": "A conta foi criada, mas não foi possível vinculá-la",
       "preview": "Pré-visualização",
-      "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações."
+      "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações.",
+      "needsReview": "Para revisar: {count, number}",
+      "review": "Revisar"
     },
     "link": {
       "title": "Vincular a {account}",

@@ -1886,7 +1886,9 @@
       "createdLinked": "Conta criada e associada",
       "createdLinkFailed": "A conta foi criada, mas não foi possível associá-la",
       "preview": "Pré-visualização",
-      "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações."
+      "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações.",
+      "needsReview": "A rever: {count, number}",
+      "review": "Rever"
     },
     "link": {
       "title": "Associar a {account}",

@@ -1886,7 +1886,9 @@
       "createdLinked": "口座を作成してリンクしました",
       "createdLinkFailed": "口座は作成されましたが、リンクできませんでした",
       "preview": "プレビュー",
-      "firstSyncPreview": "最初のインポートは、取引のプレビューで確認します。"
+      "firstSyncPreview": "最初のインポートは、取引のプレビューで確認します。",
+      "needsReview": "要確認：{count, number}",
+      "review": "確認"
     },
     "link": {
       "title": "{account} にリンク",

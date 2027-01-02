@@ -1886,7 +1886,9 @@
       "createdLinked": "账户已创建并关联",
       "createdLinkFailed": "账户已创建，但无法关联",
       "preview": "预览",
-      "firstSyncPreview": "首次导入需通过交易预览来确认。"
+      "firstSyncPreview": "首次导入需通过交易预览来确认。",
+      "needsReview": "待审核：{count, number}",
+      "review": "审核"
     },
     "link": {
       "title": "关联到 {account}",

@@ -1886,7 +1886,9 @@
       "createdLinked": "Konto utworzone i powiązane",
       "createdLinkFailed": "Konto zostało utworzone, ale nie udało się go powiązać",
       "preview": "Podgląd",
-      "firstSyncPreview": "Pierwszy import jest potwierdzany na podstawie podglądu transakcji."
+      "firstSyncPreview": "Pierwszy import jest potwierdzany na podstawie podglądu transakcji.",
+      "needsReview": "Do sprawdzenia: {count, number}",
+      "review": "Sprawdź"
     },
     "link": {
       "title": "Powiąż z kontem {account}",

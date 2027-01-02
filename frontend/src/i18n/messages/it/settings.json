@@ -1886,7 +1886,9 @@
       "createdLinked": "Conto creato e collegato",
       "createdLinkFailed": "Il conto è stato creato ma non è stato possibile collegarlo",
       "preview": "Anteprima",
-      "firstSyncPreview": "La prima importazione viene confermata da un'anteprima delle transazioni."
+      "firstSyncPreview": "La prima importazione viene confermata da un'anteprima delle transazioni.",
+      "needsReview": "Da rivedere: {count, number}",
+      "review": "Rivedi"
     },
     "link": {
       "title": "Collega a {account}",
