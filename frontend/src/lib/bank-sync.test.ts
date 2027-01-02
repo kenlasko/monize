@@ -301,6 +301,32 @@ describe('bankSyncApi', () => {
     });
   });
 
+  describe('decisions', () => {
+    it('reads the log', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue({ data: [] });
+      await expect(bankSyncApi.listDecisions()).resolves.toEqual([]);
+      expect(apiClient.get).toHaveBeenCalledWith('/bank-sync/decisions');
+    });
+
+    it('undoes one and drops the balance caches: the transaction moved back to its old date', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: { waitsAgain: true } });
+      seedCaches();
+      await expect(bankSyncApi.undoDecision('d-1')).resolves.toEqual({ waitsAgain: true });
+      expect(apiClient.post).toHaveBeenCalledWith('/bank-sync/decisions/d-1/undo');
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+      expect(getCached('accounts:all:false')).toBeUndefined();
+    });
+
+    it('keeps the balance caches when the undo was refused, and rethrows', async () => {
+      const error = axiosFailure(409);
+      vi.mocked(apiClient.post).mockRejectedValue(error);
+      seedCaches();
+      await expect(bankSyncApi.undoDecision('d-1')).rejects.toBe(error);
+      expect(getCached('bank-sync:connections')).toBeUndefined();
+      expect(getCached('accounts:all:false')).toBeDefined();
+    });
+  });
+
   describe('removeExceptions', () => {
     it('POSTs the keys to the exceptions route and answers how many were removed', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: { removed: 2 } });

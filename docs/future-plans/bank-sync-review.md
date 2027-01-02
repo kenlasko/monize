@@ -39,7 +39,7 @@ booking date, when its wait began, and `unlisted_at` (decision 3).
 | Its own table, not `bank_sync_imported_transactions` | A ledger row claims its key. `findHeldRows` would report a waiting row as already imported, and the import could not claim it later. |
 | Every undecided row: skipped, and possible duplicates left for later | Both wait for the same thing. A possible duplicate whose register entry is deleted must not turn into a clear row by itself. |
 | No reason column | Whether a row is a possible duplicate depends on the register now. `matchPossibleDuplicates` answers it at each read; a stored answer would go stale. |
-| The key and the date, not the content | The content is the bank's and is in the download. A review reads back to the oldest date. |
+| The key, the date and what the bank said about the row | A review reads back to the oldest date. The content was added by #3486: an assistant proposes from it without a download, which Enable Banking does not store. It is refreshed by every sync and preview that finds the row. |
 | Keyed on the bank account, not the Monize account | The wait belongs to the link. A new link, a new cut-off date or a disconnect ends it, and the next preview asks again. |
 | `bank_sync_accounts.waiting_row_count` beside it | The account list, the daily sync and Sync all read the account row alone. It counts the rows with `unlisted_at` NULL and is set in the transaction that writes them, under the same row lock. |
 

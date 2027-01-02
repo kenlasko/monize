@@ -2090,6 +2090,40 @@
       },
       "resume": "Reprendre la synchronisation",
       "lastKnownConnected": "SimpleFIN était connecté lors de la dernière vérification réussie."
+    },
+    "decisions": {
+      "title": "Décisions proposées par un assistant",
+      "description": "Ce qu'un assistant IA a proposé pour des doublons possibles et que vous avez approuvé, du plus récent au plus ancien. Annuler rend à votre transaction sa date, sa référence et son statut d'avant, et la transaction de la banque attend de nouveau une décision.",
+      "empty": "Rien pour l'instant. Un assistant IA peut proposer que faire des doublons possibles ; ses propositions attendent dans la boîte de révision par l'IA jusqu'à ce que vous les approuviez.",
+      "openInbox": "Ouvrir la boîte de révision par l'IA",
+      "loading": "Chargement des décisions...",
+      "loadFailed": "Impossible de charger les décisions",
+      "retry": "Réessayer",
+      "noPayee": "Aucun bénéficiaire",
+      "bankRow": "{account}, date de la banque {date}",
+      "by": "Approuvé {time}, proposé par {assistant}",
+      "byMonize": "Approuvé {time}, proposé par l'assistant IA de Monize",
+      "byUnnamed": "Approuvé {time}, proposé par une connexion sans nom",
+      "changed": {
+        "date": "Date : {before} → {after}",
+        "reference": "Référence : {before} → {after}",
+        "status": "Statut : {before} → {after}"
+      },
+      "noReference": "aucune",
+      "undoneAt": "Annulé {time}",
+      "transactionDeleted": "La transaction a été supprimée",
+      "viewTransaction": "Voir la transaction",
+      "undo": "Annuler",
+      "undoNamed": "Annuler la décision concernant {payee}",
+      "undoDialog": {
+        "title": "Annuler cette décision ?",
+        "merge": "Votre transaction retrouve sa date, sa référence et son statut d'avant, et la transaction de la banque attend de nouveau une décision.",
+        "other": "Votre transaction ne change pas. La transaction de la banque attend de nouveau une décision.",
+        "confirm": "Annuler la décision"
+      },
+      "undone": "La décision a été annulée. La transaction de la banque attend de nouveau une décision.",
+      "undoneNotOffered": "La décision a été annulée. La transaction de la banque ne sera plus proposée : elle est antérieure à la date de début, ou son compte bancaire n'est plus lié.",
+      "undoFailed": "Impossible d'annuler la décision"
     }
   },
   "documents": {

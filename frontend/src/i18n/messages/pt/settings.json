@@ -2090,6 +2090,40 @@
       },
       "resume": "Retomar sincronização",
       "lastKnownConnected": "O SimpleFIN estava ligado na última verificação bem-sucedida."
+    },
+    "decisions": {
+      "title": "Decisões propostas por um assistente",
+      "description": "O que um assistente de IA propôs para possíveis duplicados e aprovou, do mais recente para o mais antigo. Desfazer devolve à sua transação a data, a referência e o estado anteriores, e a transação do banco volta a aguardar uma decisão.",
+      "empty": "Ainda nada. Um assistente de IA pode propor o que fazer com possíveis duplicados; as propostas aguardam na caixa de revisão de IA até as aprovar.",
+      "openInbox": "Abrir a caixa de revisão de IA",
+      "loading": "A carregar as decisões...",
+      "loadFailed": "Não foi possível carregar as decisões",
+      "retry": "Tentar novamente",
+      "noPayee": "Sem beneficiário",
+      "bankRow": "{account}, data do banco {date}",
+      "by": "Aprovado {time}, proposto por {assistant}",
+      "byMonize": "Aprovado {time}, proposto pelo assistente de IA do Monize",
+      "byUnnamed": "Aprovado {time}, proposto por uma ligação sem nome",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Referência: {before} → {after}",
+        "status": "Estado: {before} → {after}"
+      },
+      "noReference": "nenhuma",
+      "undoneAt": "Desfeito {time}",
+      "transactionDeleted": "A transação foi eliminada",
+      "viewTransaction": "Ver transação",
+      "undo": "Desfazer",
+      "undoNamed": "Desfazer a decisão sobre {payee}",
+      "undoDialog": {
+        "title": "Desfazer esta decisão?",
+        "merge": "A sua transação recupera a data, a referência e o estado anteriores, e a transação do banco volta a aguardar uma decisão.",
+        "other": "A sua transação não muda. A transação do banco volta a aguardar uma decisão.",
+        "confirm": "Desfazer a decisão"
+      },
+      "undone": "A decisão foi desfeita. A transação do banco volta a aguardar uma decisão.",
+      "undoneNotOffered": "A decisão foi desfeita. A transação do banco não voltará a ser apresentada: é anterior à data de início ou a sua conta bancária já não está associada.",
+      "undoFailed": "Não foi possível desfazer a decisão"
     }
   },
   "documents": {

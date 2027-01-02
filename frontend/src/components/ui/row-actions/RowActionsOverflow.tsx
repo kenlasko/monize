@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { ActionIcon } from './ActionIcon';
@@ -26,15 +26,8 @@ export function RowActionsOverflow({ actions, label, iconClass = 'w-4 h-4' }: Ro
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useRowMenuPlacement(buttonRef, dropdownRef, isOpen);
+  useRowMenuPlacement(buttonRef, dropdownRef, isOpen, setIsOpen);
   useClickOutside([dropdownRef, buttonRef], () => setIsOpen(false), { enabled: isOpen });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleScroll = () => setIsOpen(false);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen]);
 
   if (actions.length === 0) return null;
 

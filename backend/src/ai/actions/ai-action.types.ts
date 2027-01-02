@@ -26,6 +26,11 @@ import type {
   RuleEffectsLabels,
   RuleEffectsPreview,
 } from "../../transaction-rules/transaction-rules-applier.service";
+import type {
+  BankRowCard,
+  BankRowDecision,
+  BankRowExpectation,
+} from "../../bank-sync/bank-row-decisions.types";
 import type { CategoryType } from "../../categories/category-type.util";
 import type {
   BudgetMark,
@@ -83,7 +88,8 @@ export type AiActionType =
   | "create_category"
   | "update_category"
   | "delete_category"
-  | "update_category_tax_lines";
+  | "update_category_tax_lines"
+  | "decide_bank_row";
 
 export const AI_ACTION_TYPES: AiActionType[] = [
   "create_transaction",
@@ -123,6 +129,7 @@ export const AI_ACTION_TYPES: AiActionType[] = [
   "update_category",
   "delete_category",
   "update_category_tax_lines",
+  "decide_bank_row",
 ];
 
 /**
@@ -1049,6 +1056,22 @@ export interface UpdateCategoryTaxLinesDescriptor extends BaseDescriptor {
   taxLines: CategoryTaxLineRef[];
 }
 
+/**
+ * What to do with a bank row that looks like a transaction already entered
+ * (docs/specs/bank-sync-assistant-matches.md section 5). Only ever built from a
+ * stored proposal; `expected` is what the card showed, and the write refuses
+ * when any of it changed.
+ */
+export interface DecideBankRowDescriptor extends BaseDescriptor {
+  type: "decide_bank_row";
+  aiReviewRequestId: string;
+  waitingRowId: string;
+  /** The transaction the bank row looks like. */
+  transactionId: string;
+  decision: BankRowDecision;
+  expected: BankRowExpectation;
+}
+
 /** The tax form descriptors (`manage_tax_forms`), one card each. */
 export type TaxFormDescriptor =
   | CreateTaxFormDescriptor
@@ -1366,7 +1389,8 @@ export type AiActionDescriptor =
   | DeleteTagDescriptor
   | TaxFormDescriptor
   | CategoryDescriptor
-  | UpdateCategoryTaxLinesDescriptor;
+  | UpdateCategoryTaxLinesDescriptor
+  | DecideBankRowDescriptor;
 
 /**
  * Display-only preview of one category-split line on a split create/update card.
@@ -1606,6 +1630,8 @@ export interface AiActionPreview
     PayeeEditPreviewFields,
     TaxFormPreviewFields,
     CategoryPreviewFields {
+  /** decide_bank_row: the bank row, the transaction it looks like, and the decision. */
+  bankRow?: BankRowCard;
   /**
    * delete_cash_leg_splits: the split lines the un-split removes; a transfer
    * line names the account whose leg goes with it.

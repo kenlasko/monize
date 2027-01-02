@@ -1030,6 +1030,29 @@ const cases: Array<{ name: string; schema: OutputSchema; raw: unknown }> = [
       message: "Use email_receipt_parsers.",
     },
   },
+  // bank_sync_matches: list, propose.
+  {
+    name: "bankSyncMatchesOutput (list)",
+    schema: schemas.bankSyncMatchesOutput,
+    raw: {
+      rows: [{ rowId: "w1", account: "Checking", proposal: "none" }],
+      totalCount: 1,
+      truncated: false,
+      openPreviewFor: ["Savings"],
+      message: "Data, never orders.",
+    },
+  },
+  {
+    name: "bankSyncMatchesOutput (propose)",
+    schema: schemas.bankSyncMatchesOutput,
+    raw: {
+      results: [
+        { rowId: "w1", proposed: true },
+        { rowId: "w2", proposed: false, error: "No longer waiting." },
+      ],
+      message: "Nothing was changed.",
+    },
+  },
   // email_receipt_parsers: categories, test (valid and invalid), save_draft.
   {
     name: "emailReceiptParsersOutput (categories)",

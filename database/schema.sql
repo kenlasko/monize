@@ -1338,8 +1338,9 @@ CREATE TABLE ai_review_requests (
     email_receipt_id UUID REFERENCES email_receipts(id) ON DELETE SET NULL,
     email_receipt_ids UUID[],
     parser_domain VARCHAR(255),
+    bank_sync_waiting_row_id UUID, -- FK added after bank_sync_waiting_rows
     CONSTRAINT ck_ai_review_requests_kind
-      CHECK (kind IN ('transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade')),
+      CHECK (kind IN ('transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade', 'bank_sync_match')),
     CONSTRAINT ck_ai_review_requests_email_receipt_ids
       CHECK (email_receipt_ids IS NULL OR cardinality(email_receipt_ids) <= 25),
     CONSTRAINT ck_ai_review_requests_transaction_required
@@ -1383,6 +1384,11 @@ CREATE UNIQUE INDEX uq_ai_review_requests_parser_draft_open
 CREATE UNIQUE INDEX uq_ai_review_requests_trade_open
     ON ai_review_requests(email_receipt_id)
     WHERE kind = 'email_trade' AND status IN ('pending', 'claimed', 'proposed');
+CREATE UNIQUE INDEX uq_ai_review_requests_bank_match_open
+    ON ai_review_requests(bank_sync_waiting_row_id)
+    WHERE kind = 'bank_sync_match' AND status IN ('pending', 'claimed', 'proposed');
+CREATE INDEX idx_ai_review_requests_bank_sync_waiting_row
+    ON ai_review_requests(bank_sync_waiting_row_id) WHERE bank_sync_waiting_row_id IS NOT NULL;
 
 -- Securities (stocks, bonds, mutual funds, ETFs)
 -- Defined before scheduled_transactions because that table (and others below)
@@ -3854,12 +3860,62 @@ CREATE TABLE bank_sync_waiting_rows (
     -- Set when a confirmed preview no longer listed the row: it no longer counts as
     -- waiting, and is still not imported unasked if the bank lists it again.
     unlisted_at TIMESTAMPTZ,
+    -- What the bank said about the row, which an AI assistant may propose about
+    -- (docs/specs/bank-sync-assistant-matches.md). NULL on a row stored before
+    -- the content was kept. The transaction a row looks like is never stored.
+    amount NUMERIC(24,8),
+    currency_code VARCHAR(3),
+    payee_text TEXT,
+    description TEXT,
+    reference_number VARCHAR(100),
     CONSTRAINT uq_bank_sync_waiting_rows_key
       UNIQUE (bank_account_id, external_key)
 );
 
 CREATE INDEX idx_bank_sync_waiting_rows_user
     ON bank_sync_waiting_rows(user_id);
+
+ALTER TABLE ai_review_requests
+    ADD CONSTRAINT ai_review_requests_bank_sync_waiting_row_id_fkey
+    FOREIGN KEY (bank_sync_waiting_row_id) REFERENCES bank_sync_waiting_rows(id) ON DELETE SET NULL;
+
+-- Every decision a person approved from an assistant's proposal, with the
+-- transaction's date, reference and status before and after, so it can be
+-- undone. It outlives the bank connection and the transaction.
+CREATE TABLE bank_sync_decision_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    external_key VARCHAR(255) NOT NULL,
+    ledger_row_id UUID NOT NULL,
+    bank_identification_hash VARCHAR(255),
+    decision VARCHAR(10) NOT NULL DEFAULT 'keep',
+    assistant_source VARCHAR(10) NOT NULL,
+    assistant_name VARCHAR(255),
+    transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+    bank_date DATE NOT NULL,
+    bank_amount NUMERIC(24,8) NOT NULL,
+    currency_code VARCHAR(3) NOT NULL,
+    bank_payee_text TEXT,
+    bank_description TEXT,
+    bank_reference VARCHAR(100),
+    before_date DATE NOT NULL,
+    before_reference VARCHAR(100),
+    before_status VARCHAR(20) NOT NULL,
+    after_date DATE NOT NULL,
+    after_reference VARCHAR(100),
+    after_status VARCHAR(20) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    undone_at TIMESTAMPTZ,
+    CONSTRAINT ck_bank_sync_decision_log_decision
+      CHECK (decision IN ('merge', 'keep', 'except')),
+    CONSTRAINT ck_bank_sync_decision_log_source
+      CHECK (assistant_source IN ('monize', 'mcp'))
+);
+CREATE INDEX idx_bank_sync_decision_log_user
+    ON bank_sync_decision_log(user_id, created_at DESC);
+CREATE INDEX idx_bank_sync_decision_log_transaction
+    ON bank_sync_decision_log(transaction_id) WHERE transaction_id IS NOT NULL;
 
 -- KMyMoney sync keys (20261211020105_kmy_sync_keys.sql,
 -- docs/specs/kmymoney-sync.md section 4.3): which Monize rows each KMyMoney id
@@ -6050,6 +6106,7 @@ DECLARE
         'bank_sync_accounts',
         'bank_sync_connections',
         'bank_sync_credentials',
+        'bank_sync_decision_log',
         'bank_sync_provider_requests',
         'bank_sync_simplefin_reads',
         'bank_sync_imported_transactions',
@@ -7044,6 +7101,8 @@ ALTER TABLE bank_sync_provider_requests ENABLE ROW LEVEL SECURITY;
 -- Stored SimpleFIN downloads are direct user-owned instance state.
 ALTER TABLE bank_sync_simplefin_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bank_sync_waiting_rows ENABLE ROW LEVEL SECURITY;
+-- The log of decisions an assistant proposed.
+ALTER TABLE bank_sync_decision_log ENABLE ROW LEVEL SECURITY;
 
 -- Shared expense journal and private financial projections.
 -- Shared expenses: independent group journal, authenticated memberships and

@@ -2090,6 +2090,40 @@
       },
       "resume": "Wznów synchronizację",
       "lastKnownConnected": "Podczas ostatniej udanej kontroli SimpleFIN był połączony."
+    },
+    "decisions": {
+      "title": "Decyzje zaproponowane przez asystenta",
+      "description": "Zatwierdzone przez Ciebie propozycje asystenta AI dotyczące możliwych duplikatów, od najnowszych. Cofnięcie przywraca Twojej transakcji dawną datę, numer referencyjny i status, a transakcja z banku znów czeka na decyzję.",
+      "empty": "Jeszcze nic. Asystent AI może zaproponować, co zrobić z możliwymi duplikatami; jego propozycje czekają w skrzynce przeglądów AI, aż je zatwierdzisz.",
+      "openInbox": "Otwórz skrzynkę przeglądów AI",
+      "loading": "Wczytywanie decyzji...",
+      "loadFailed": "Nie udało się wczytać decyzji",
+      "retry": "Spróbuj ponownie",
+      "noPayee": "Brak odbiorcy",
+      "bankRow": "{account}, data w banku {date}",
+      "by": "Zatwierdzono {time}, propozycja: {assistant}",
+      "byMonize": "Zatwierdzono {time}, propozycja asystenta AI w Monize",
+      "byUnnamed": "Zatwierdzono {time}, propozycja połączenia bez nazwy",
+      "changed": {
+        "date": "Data: {before} → {after}",
+        "reference": "Numer referencyjny: {before} → {after}",
+        "status": "Status: {before} → {after}"
+      },
+      "noReference": "brak",
+      "undoneAt": "Cofnięto {time}",
+      "transactionDeleted": "Transakcja została usunięta",
+      "viewTransaction": "Wyświetl transakcję",
+      "undo": "Cofnij",
+      "undoNamed": "Cofnij decyzję dotyczącą {payee}",
+      "undoDialog": {
+        "title": "Cofnąć tę decyzję?",
+        "merge": "Twoja transakcja odzyska dawną datę, numer referencyjny i status, a transakcja z banku znów będzie czekać na decyzję.",
+        "other": "Twoja transakcja się nie zmieni. Transakcja z banku znów będzie czekać na decyzję.",
+        "confirm": "Cofnij decyzję"
+      },
+      "undone": "Cofnięto decyzję. Transakcja z banku znów czeka na decyzję.",
+      "undoneNotOffered": "Cofnięto decyzję. Transakcja z banku nie pojawi się ponownie: jest sprzed daty początkowej albo jej konto bankowe nie jest już powiązane.",
+      "undoFailed": "Nie udało się cofnąć decyzji"
     }
   },
   "documents": {

@@ -83,7 +83,8 @@
       "categorize_transaction": "[XX-Categorize Transaction-XX]",
       "manage_payees": "[XX-Manage Payees-XX]",
       "manage_securities": "[XX-Manage Securities-XX]",
-      "lookup_securities": "[XX-Look Up Securities-XX]"
+      "lookup_securities": "[XX-Look Up Securities-XX]",
+      "bank_sync_matches": "[XX-Bank Sync Matches-XX]"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "[XX-{added}; {removed}-XX]",
     "bulkTagsAdded": "[XX-adds tags: {tags}-XX]",
     "bulkTagsRemoved": "[XX-removes tags: {tags}-XX]",
-    "marksPaidDue": "[XX-{name} (due {date})-XX]"
+    "marksPaidDue": "[XX-{name} (due {date})-XX]",
+    "bankRow": {
+      "title": {
+        "merge": "[XX-Merge with the bank transaction-XX]",
+        "keep": "[XX-Keep your transaction-XX]",
+        "except": "[XX-Add the bank transaction to the exceptions-XX]"
+      },
+      "bank": "[XX-From the bank-XX]",
+      "entry": "[XX-Your transaction-XX]",
+      "effect": "[XX-What happens-XX]",
+      "proposedBy": "[XX-Proposed by-XX]",
+      "monizeAssistant": "[XX-The AI assistant in Monize-XX]",
+      "unnamedConnection": "[XX-An unnamed connection-XX]",
+      "done": {
+        "merge": "[XX-Transaction merged-XX]",
+        "keep": "[XX-Your transaction was kept-XX]",
+        "except": "[XX-Added to the exceptions-XX]"
+      },
+      "effects": {
+        "merge": "[XX-Your transaction keeps its payee, category and memo, and takes the bank's date, reference and Cleared status.-XX]",
+        "mergeKeepsDate": "[XX-Your transaction keeps its date, payee, category and memo, and takes the bank's reference and Cleared status.-XX]",
+        "keep": "[XX-Your transaction stays as it is, and the bank transaction is not imported.-XX]",
+        "except": "[XX-The bank transaction is never imported, until you take it out of the exceptions.-XX]"
+      },
+      "transfer": "[XX-Transfer-XX]",
+      "transferWith": "[XX-Transfer with {account}-XX]",
+      "split": "[XX-Split-XX]"
+    }
   },
   "table": {
     "downloadTitle": "[XX-Download table as CSV-XX]",

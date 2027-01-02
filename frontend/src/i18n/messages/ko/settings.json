@@ -2090,6 +2090,40 @@
       },
       "resume": "동기화 재개",
       "lastKnownConnected": "마지막으로 확인에 성공했을 때 SimpleFIN이 연결되어 있었습니다."
+    },
+    "decisions": {
+      "title": "어시스턴트가 제안한 결정",
+      "description": "중복 가능 거래에 대해 AI 어시스턴트가 제안하고 사용자가 승인한 내용입니다(최신순). 실행 취소하면 내 거래의 날짜, 참조 번호, 상태가 이전 값으로 돌아가고 은행 거래는 다시 결정을 기다립니다.",
+      "empty": "아직 없습니다. AI 어시스턴트는 중복 가능 거래를 어떻게 처리할지 제안할 수 있으며, 제안은 승인할 때까지 AI 검토 수신함에서 기다립니다.",
+      "openInbox": "AI 검토 수신함 열기",
+      "loading": "결정을 불러오는 중...",
+      "loadFailed": "결정을 불러올 수 없습니다",
+      "retry": "다시 시도",
+      "noPayee": "수취인 없음",
+      "bankRow": "{account}, 은행 날짜 {date}",
+      "by": "{time} 승인, 제안자: {assistant}",
+      "byMonize": "{time} 승인, Monize의 AI 어시스턴트가 제안",
+      "byUnnamed": "{time} 승인, 이름 없는 연결이 제안",
+      "changed": {
+        "date": "날짜: {before} → {after}",
+        "reference": "참조 번호: {before} → {after}",
+        "status": "상태: {before} → {after}"
+      },
+      "noReference": "없음",
+      "undoneAt": "{time} 취소됨",
+      "transactionDeleted": "거래가 삭제되었습니다",
+      "viewTransaction": "거래 보기",
+      "undo": "실행 취소",
+      "undoNamed": "{payee}에 대한 결정 실행 취소",
+      "undoDialog": {
+        "title": "이 결정을 실행 취소하시겠습니까?",
+        "merge": "내 거래의 날짜, 참조 번호, 상태가 이전 값으로 돌아가고 은행 거래는 다시 결정을 기다립니다.",
+        "other": "내 거래는 바뀌지 않습니다. 은행 거래는 다시 결정을 기다립니다.",
+        "confirm": "결정 실행 취소"
+      },
+      "undone": "결정을 취소했습니다. 은행 거래가 다시 결정을 기다립니다.",
+      "undoneNotOffered": "결정을 취소했습니다. 은행 거래는 다시 표시되지 않습니다. 시작일 이전이거나, 은행 계정이 더 이상 연결되어 있지 않습니다.",
+      "undoFailed": "결정을 취소할 수 없습니다"
     }
   },
   "documents": {

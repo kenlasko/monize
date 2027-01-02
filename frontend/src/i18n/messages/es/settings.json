@@ -2090,6 +2090,40 @@
       },
       "resume": "Reanudar sincronización",
       "lastKnownConnected": "SimpleFIN estaba conectado en la última comprobación correcta."
+    },
+    "decisions": {
+      "title": "Decisiones que propuso un asistente",
+      "description": "Lo que un asistente de IA propuso para posibles duplicados y tú aprobaste, lo más reciente primero. Deshacer devuelve a tu transacción su fecha, referencia y estado anteriores, y la transacción del banco vuelve a esperar una decisión.",
+      "empty": "Nada todavía. Un asistente de IA puede proponer qué hacer con los posibles duplicados; sus propuestas esperan en la bandeja de revisión de IA hasta que las apruebes.",
+      "openInbox": "Abrir la bandeja de revisión de IA",
+      "loading": "Cargando las decisiones...",
+      "loadFailed": "No se pudieron cargar las decisiones",
+      "retry": "Volver a intentarlo",
+      "noPayee": "Sin beneficiario",
+      "bankRow": "{account}, fecha del banco {date}",
+      "by": "Aprobado {time}, propuesto por {assistant}",
+      "byMonize": "Aprobado {time}, propuesto por el asistente de IA de Monize",
+      "byUnnamed": "Aprobado {time}, propuesto por una conexión sin nombre",
+      "changed": {
+        "date": "Fecha: {before} → {after}",
+        "reference": "Referencia: {before} → {after}",
+        "status": "Estado: {before} → {after}"
+      },
+      "noReference": "ninguna",
+      "undoneAt": "Deshecha {time}",
+      "transactionDeleted": "La transacción se eliminó",
+      "viewTransaction": "Ver transacción",
+      "undo": "Deshacer",
+      "undoNamed": "Deshacer la decisión sobre {payee}",
+      "undoDialog": {
+        "title": "¿Deshacer esta decisión?",
+        "merge": "Tu transacción recupera su fecha, referencia y estado anteriores, y la transacción del banco vuelve a esperar una decisión.",
+        "other": "Tu transacción no cambia. La transacción del banco vuelve a esperar una decisión.",
+        "confirm": "Deshacer la decisión"
+      },
+      "undone": "Se deshizo la decisión. La transacción del banco vuelve a esperar una decisión.",
+      "undoneNotOffered": "Se deshizo la decisión. La transacción del banco no se volverá a ofrecer: es anterior a la fecha de inicio o su cuenta bancaria ya no está vinculada.",
+      "undoFailed": "No se pudo deshacer la decisión"
     }
   },
   "documents": {

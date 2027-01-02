@@ -83,7 +83,8 @@
       "categorize_transaction": "İşlemi Kategorilendir",
       "manage_payees": "Alacaklıları Yönet",
       "manage_securities": "Menkul Kıymetleri Yönet",
-      "lookup_securities": "Menkul Kıymet Ara"
+      "lookup_securities": "Menkul Kıymet Ara",
+      "bank_sync_matches": "Banka senkronizasyonu eşleşmeleri"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "etiket ekler: {tags}",
     "bulkTagsRemoved": "etiket kaldırır: {tags}",
-    "marksPaidDue": "{name} (vadesi {date})"
+    "marksPaidDue": "{name} (vadesi {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Banka işlemiyle birleştir",
+        "keep": "Kendi işleminizi tutun",
+        "except": "Banka işlemini istisnalara ekle"
+      },
+      "bank": "Bankadan",
+      "entry": "İşleminiz",
+      "effect": "Ne olacak",
+      "proposedBy": "Öneren",
+      "monizeAssistant": "Monize'deki yapay zeka asistanı",
+      "unnamedConnection": "Adsız bir bağlantı",
+      "done": {
+        "merge": "İşlem birleştirildi",
+        "keep": "İşleminiz tutuldu",
+        "except": "İstisnalara eklendi"
+      },
+      "effects": {
+        "merge": "İşleminiz alacaklısını, kategorisini ve notunu korur; tarihi, referansı ve Temizlendi durumunu bankadan alır.",
+        "mergeKeepsDate": "İşleminiz tarihini, alacaklısını, kategorisini ve notunu korur; referansı ve Temizlendi durumunu bankadan alır.",
+        "keep": "İşleminiz olduğu gibi kalır ve banka işlemi içe aktarılmaz.",
+        "except": "Banka işlemi, istisnalardan çıkarana kadar hiçbir zaman içe aktarılmaz."
+      },
+      "transfer": "Transfer",
+      "transferWith": "{account} ile transfer",
+      "split": "Bölünmüş"
+    }
   },
   "table": {
     "downloadTitle": "Tabloyu CSV olarak indir",

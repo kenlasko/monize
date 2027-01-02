@@ -19,7 +19,8 @@
     "all": "Tümü",
     "email_receipt": "E-posta makbuzları",
     "transaction_review": "Kurallar",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Banka senkronizasyonu"
   },
   "status": {
     "pending": "Beklemede",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Profil taslağı hazır. <link>Profil ayarlarında test edin ve onaylayın</link>.",
     "tradePending": "E-postadan bir işlem, henüz okunmadı",
     "tradeEmail": "İşlem onayı e-postası",
-    "parserDraftIds": "Profil taslağı kimlikleri: {ids}"
+    "parserDraftIds": "Profil taslağı kimlikleri: {ids}",
+    "bankMatch": "Banka senkronizasyonu: {decision}. Öneren: {assistant}.",
+    "bankMatchMonize": "Banka senkronizasyonu: {decision}. Monize'deki yapay zeka asistanı önerdi.",
+    "bankMatchUnnamed": "Banka senkronizasyonu: {decision}. Adsız bir bağlantı önerdi."
   },
   "actions": {
     "dismiss": "Yoksay"

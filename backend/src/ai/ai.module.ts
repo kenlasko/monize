@@ -44,6 +44,7 @@ import { AiRelayModule } from "./relay/ai-relay.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
 import { TransactionRulesModule } from "../transaction-rules/transaction-rules.module";
 import { AiReviewModule } from "../ai-review/ai-review.module";
+import { BankRowDecisionsModule } from "../bank-sync/bank-row-decisions.module";
 import { AiReviewQueueModule } from "../ai-review/ai-review-queue.module";
 import { AiReviewApprovalController } from "../ai-review/ai-review-approval.controller";
 import { AiReviewApprovalService } from "../ai-review/ai-review-approval.service";
@@ -106,6 +107,8 @@ import { TaxFormsModule } from "../tax-forms/tax-forms.module";
     // `manage_tax_forms`: TaxFormToolPrepService, and the services an
     // approved tax form card commits through.
     TaxFormsModule,
+    // `bank_sync_matches`: the proposals, and the write of an approved one.
+    forwardRef(() => BankRowDecisionsModule),
     // The trivia's budget facts read a settled carry. A leaf module.
     BudgetPeriodRecalcModule,
   ],

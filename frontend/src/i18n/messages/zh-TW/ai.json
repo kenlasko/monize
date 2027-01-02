@@ -83,7 +83,8 @@
       "categorize_transaction": "交易分類",
       "manage_payees": "管理收款人",
       "manage_securities": "管理證券",
-      "lookup_securities": "查詢證券"
+      "lookup_securities": "查詢證券",
+      "bank_sync_matches": "銀行同步比對"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}；{removed}",
     "bulkTagsAdded": "新增標籤：{tags}",
     "bulkTagsRemoved": "移除標籤：{tags}",
-    "marksPaidDue": "{name}（到期日 {date}）"
+    "marksPaidDue": "{name}（到期日 {date}）",
+    "bankRow": {
+      "title": {
+        "merge": "與銀行交易合併",
+        "keep": "保留您的交易",
+        "except": "將銀行交易加入例外"
+      },
+      "bank": "來自銀行",
+      "entry": "您的交易",
+      "effect": "將執行的動作",
+      "proposedBy": "提議者",
+      "monizeAssistant": "Monize 中的 AI 助理",
+      "unnamedConnection": "未命名的連線",
+      "done": {
+        "merge": "交易已合併",
+        "keep": "已保留您的交易",
+        "except": "已加入例外"
+      },
+      "effects": {
+        "merge": "您的交易保留其收款人、類別與備註，並採用銀行的日期、參考號碼與「已結清」狀態。",
+        "mergeKeepsDate": "您的交易保留其日期、收款人、類別與備註，並採用銀行的參考號碼與「已結清」狀態。",
+        "keep": "您的交易維持不變，銀行交易不會匯入。",
+        "except": "銀行交易永不匯入，直到您將其從例外中移除。"
+      },
+      "transfer": "轉帳",
+      "transferWith": "與 {account} 轉帳",
+      "split": "分割"
+    }
   },
   "table": {
     "downloadTitle": "下載表格為 CSV",

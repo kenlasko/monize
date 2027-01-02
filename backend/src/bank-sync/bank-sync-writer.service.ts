@@ -39,7 +39,6 @@ import { TagsService } from "../tags/tags.service";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 import {
   allowedDuplicateActions,
-  mergeIntoExisting,
   type DuplicateAction,
   type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
@@ -76,6 +75,8 @@ import {
   namesExistingTransactions,
   type BankSyncSelection,
 } from "./bank-sync-selection";
+import { claimException, claimForExisting } from "./bank-row-claims";
+import { countWaitingPairs } from "./bank-row-pairs";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
 import {
   loadWaitingRows,
@@ -511,17 +512,9 @@ export class BankSyncWriterService {
       if (excludeKeys !== null) {
         for (const row of plan.planned) {
           if (!excludeKeys.has(row.externalKey)) continue;
-          const claimedException = returnedRows<{ id: string }>(
-            await m.query(
-              `INSERT INTO bank_sync_imported_transactions
-                 (user_id, account_id, external_key, booking_date, excluded_at)
-               VALUES ($1, $2, $3, $4, now())
-               ON CONFLICT (account_id, external_key) DO NOTHING
-               RETURNING id`,
-              [userId, accountId, row.externalKey, row.transactionDate],
-            ),
-          );
-          excluded += claimedException.length;
+          if ((await claimException(m, userId, accountId, row)) !== null) {
+            excluded += 1;
+          }
         }
       }
 
@@ -578,9 +571,15 @@ export class BankSyncWriterService {
           pair !== undefined &&
           (decision === "merge" || decision === "keep")
         ) {
-          if (
-            await this.linkToExisting(m, userId, accountId, row, pair, decision)
-          ) {
+          const claimed = await claimForExisting(
+            m,
+            userId,
+            accountId,
+            row,
+            pair,
+            decision,
+          );
+          if (claimed !== null) {
             if (decision === "merge") {
               merged += 1;
               mergedDates.add(pair.transactionDate);
@@ -748,9 +747,10 @@ export class BankSyncWriterService {
       // 8. The rows still waiting, then the outcome, on the row this
       //    transaction holds locked.
       const confirmed = input.expectedFingerprint !== undefined;
-      const waitingRows = await updateWaitingRows(m, {
+      const waitingRowCount = await updateWaitingRows(m, {
         userId,
         bankAccountId,
+        currencyCode,
         before: waiting,
         planned: plan.planned,
         undecided,
@@ -760,16 +760,18 @@ export class BankSyncWriterService {
       await this.recordOutcome(m, input, link, {
         imported: created.length,
         skipped,
-        waitingRowCount: waitingRows.waiting,
-        // A newer sync's held rows are missing from an older download, not
-        // decided, so the count that sync recorded for them stands.
+        waitingRowCount,
+        // A row that waits although this write was not given it can be a possible
+        // duplicate too: it is older than the dates read, a newer sync held it
+        // after an older download, or an undo released it meanwhile.
         heldDuplicates:
-          heldDuplicates +
-          Math.min(link.heldDuplicateCount, waitingRows.waitingSinceDownload),
+          waitingRowCount > undecided.length
+            ? await countWaitingPairs(m, userId, accountId)
+            : heldDuplicates,
         // The first import of a link is confirmed by a person. A write nobody
         // confirmed that left a row waiting does not stand in for that, so the
         // account stays blocked (INV-BANKSYNC-004).
-        completesFirstImport: confirmed || waitingRows.waiting === 0,
+        completesFirstImport: confirmed || waitingRowCount === 0,
       });
 
       return {
@@ -868,44 +870,6 @@ export class BankSyncWriterService {
         );
       }
     }
-  }
-
-  /**
-   * Merge or keep: the bank row's key is claimed for the existing transaction
-   * (`ON CONFLICT DO NOTHING`, as for an import), so no later sync brings the
-   * row back. A merge then gives the existing transaction the bank's date
-   * (not for a transfer leg or a split parent), its reference when it has one,
-   * and status Cleared; its payee, category, splits, tags and memo stay. False
-   * when a concurrent sync claimed the key first: nothing else is written.
-   */
-  private async linkToExisting(
-    m: EntityManager,
-    userId: string,
-    accountId: string,
-    row: PlannedBankRow,
-    existing: DuplicateCandidate,
-    decision: "merge" | "keep",
-  ): Promise<boolean> {
-    const claimed = returnedRows<{ id: string }>(
-      await m.query(
-        `INSERT INTO bank_sync_imported_transactions
-           (user_id, account_id, external_key, booking_date, transaction_id)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (account_id, external_key) DO NOTHING
-         RETURNING id`,
-        [userId, accountId, row.externalKey, row.transactionDate, existing.id],
-      ),
-    );
-    if (claimed.length === 0) return false;
-    if (decision === "merge") {
-      // A bank row has no FITID of its own: the ledger row is its key.
-      await mergeIntoExisting(m, userId, existing, {
-        date: row.transactionDate,
-        referenceNumber: row.referenceNumber,
-        externalId: null,
-      });
-    }
-    return true;
   }
 
   /**

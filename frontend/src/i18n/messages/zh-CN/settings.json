@@ -2090,6 +2090,40 @@
       },
       "resume": "恢复同步",
       "lastKnownConnected": "上次成功检查时 SimpleFIN 已连接。"
+    },
+    "decisions": {
+      "title": "助手提议的决定",
+      "description": "AI 助手针对可能重复项提议并经您批准的决定，最新的在前。撤销会恢复您的交易原来的日期、参考号和状态，银行交易将重新等待决定。",
+      "empty": "暂无内容。AI 助手可以提议如何处理可能重复项；其提议会在 AI 审核收件箱中等待您批准。",
+      "openInbox": "打开 AI 审核收件箱",
+      "loading": "正在加载决定...",
+      "loadFailed": "无法加载决定",
+      "retry": "重试",
+      "noPayee": "无收款人",
+      "bankRow": "{account}，银行日期 {date}",
+      "by": "{time} 批准，由 {assistant} 提议",
+      "byMonize": "{time} 批准，由 Monize 中的 AI 助手提议",
+      "byUnnamed": "{time} 批准，由未命名的连接提议",
+      "changed": {
+        "date": "日期：{before} → {after}",
+        "reference": "参考号：{before} → {after}",
+        "status": "状态：{before} → {after}"
+      },
+      "noReference": "无",
+      "undoneAt": "{time} 已撤销",
+      "transactionDeleted": "该交易已被删除",
+      "viewTransaction": "查看交易",
+      "undo": "撤销",
+      "undoNamed": "撤销关于 {payee} 的决定",
+      "undoDialog": {
+        "title": "撤销此决定？",
+        "merge": "您的交易将恢复原来的日期、参考号和状态，银行交易将重新等待决定。",
+        "other": "您的交易不会改变。银行交易将重新等待决定。",
+        "confirm": "撤销决定"
+      },
+      "undone": "决定已撤销。银行交易正在重新等待决定。",
+      "undoneNotOffered": "决定已撤销。该银行交易不会再次显示：它早于开始日期，或其银行账户不再关联。",
+      "undoFailed": "无法撤销该决定"
     }
   },
   "documents": {

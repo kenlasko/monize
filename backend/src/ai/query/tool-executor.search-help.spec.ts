@@ -5,6 +5,7 @@ import { HelpService } from "../../help/help.service";
 import { TagsService } from "../../tags/tags.service";
 import { TagToolPrepService } from "../../tags/tag-tool-prep.service";
 import { TaxFormToolPrepService } from "../../tax-forms/tax-form-tool-prep.service";
+import { BankRowProposalsService } from "../../bank-sync/bank-row-proposals.service";
 import { CategoryToolPrepService } from "../../categories/category-tool-prep.service";
 import { CategoryTaxLineToolPrepService } from "../../tax-forms/category-tax-line-tool-prep.service";
 import type { LlmHelpAnswer } from "../../help/help-llm-shape";
@@ -93,6 +94,7 @@ describe("ToolExecutorService search_help", () => {
       TagToolPrepService,
       TaxFormToolPrepService,
       CategoryToolPrepService,
+      BankRowProposalsService,
       CategoryTaxLineToolPrepService,
     ].map((provide) => ({ provide, useValue: {} }));
     const module = await Test.createTestingModule({

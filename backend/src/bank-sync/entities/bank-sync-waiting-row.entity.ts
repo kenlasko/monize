@@ -47,6 +47,37 @@ export class BankSyncWaitingRow {
   bookingDate: string;
 
   /**
+   * What the bank said about the row, so an assistant can be asked about it
+   * without a download (docs/specs/bank-sync-assistant-matches.md section 2).
+   * Null on a row stored before the content was kept, until the next preview or
+   * sync fills it in.
+   */
+  @Column({ type: "numeric", precision: 24, scale: 8, nullable: true })
+  amount: string | null;
+
+  @Column({
+    type: "varchar",
+    name: "currency_code",
+    length: 3,
+    nullable: true,
+  })
+  currencyCode: string | null;
+
+  @Column({ type: "text", name: "payee_text", nullable: true })
+  payeeText: string | null;
+
+  @Column({ type: "text", nullable: true })
+  description: string | null;
+
+  @Column({
+    type: "varchar",
+    name: "reference_number",
+    length: 100,
+    nullable: true,
+  })
+  referenceNumber: string | null;
+
+  /**
    * When its wait began. It begins anew when the bank lists an unlisted row
    * again (`updateWaitingRows`).
    */

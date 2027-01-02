@@ -1,4 +1,5 @@
 import type { PendingAction } from '@/types/ai';
+import type { BankRowAssistant, BankRowDecision, BankRowView } from '@/types/bank-row-decisions';
 import type { TradeAction } from '@/types/email-receipts';
 
 /**
@@ -22,9 +23,11 @@ export type AiReviewStatus = (typeof AI_REVIEW_STATUSES)[number];
  * parser to be written from up to five stored emails (`email_parser_draft`,
  * which is about emails and has no transaction), or a brokerage's trade
  * confirmation email read by a profile (`email_trade`: the proposal is to
- * CREATE an investment transaction, so it has no transaction yet).
+ * CREATE an investment transaction, so it has no transaction yet), or an
+ * assistant's decision about a bank row that waits for one (`bank_sync_match`:
+ * always proposed, never claimed; its transaction is the one the row looks like).
  */
-export const AI_REVIEW_KINDS = ['transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade'] as const;
+export const AI_REVIEW_KINDS = ['transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade', 'bank_sync_match'] as const;
 
 export type AiReviewKind = (typeof AI_REVIEW_KINDS)[number];
 
@@ -43,6 +46,14 @@ export interface AiReviewTrade {
   description: string | null;
   /** The currency the email's amounts named, when they named one. */
   currency?: string | null;
+}
+
+/** What an inbox row of kind `bank_sync_match` says about its proposal (`AiReviewInboxBankMatch`). */
+export interface AiReviewBankMatch extends BankRowAssistant {
+  decision: BankRowDecision;
+  bank: BankRowView;
+  /** Why, in the assistant's own words; null when it gave none. */
+  reason: string | null;
 }
 
 /** The email a request of kind `email_receipt` was raised for (`AiReviewInboxEmailReceipt`). */
@@ -124,6 +135,8 @@ export interface AiReviewItem {
   parserDraft: AiReviewParserDraft | null;
   /** Null unless the request is of kind `email_trade`. */
   trade: AiReviewTrade | null;
+  /** Null unless the request is of kind `bank_sync_match`. */
+  bankMatch: AiReviewBankMatch | null;
   createdAt: string;
   expiresAt: string;
   /** Null when the transaction no longer exists. */
@@ -133,11 +146,11 @@ export interface AiReviewItem {
 }
 
 /**
- * The inbox's kind filter: every request, the order-email proposals, or the
- * rules' (and a person's) transaction reviews. A parser-draft request has no card
+ * The inbox's kind filter: every request, the order-email proposals, the bank
+ * sync proposals, or the rules' (and a person's) transaction reviews. A parser-draft request has no card
  * to approve and is listed under "all" only. `?kind=` carries the filter in the URL.
  */
-export const AI_REVIEW_KIND_FILTERS = ['all', 'email_receipt', 'transaction_review'] as const;
+export const AI_REVIEW_KIND_FILTERS = ['all', 'email_receipt', 'transaction_review', 'bank_sync_match'] as const;
 export type AiReviewKindFilter = (typeof AI_REVIEW_KIND_FILTERS)[number];
 
 /** `?kind=` if it names a filter, else "all". */
@@ -157,13 +170,14 @@ export function isSendableToAssistant(item: AiReviewItem): boolean {
 
 /**
  * What names a request in a list or a message: the sender domain of a parser
- * draft, the email's subject, the transaction's payee or the rule, in that order;
+ * draft, the trade's symbol, the bank row's payee, the email's subject, the transaction's payee or the rule, in that order;
  * `null` when it has none of them.
  */
 export function reviewItemLabel(item: AiReviewItem): string | null {
   return (
     item.parserDraft?.domain ??
     item.trade?.symbol ??
+    item.bankMatch?.bank.payee ??
     item.emailReceipt?.subject ??
     item.transaction?.payeeName ??
     item.ruleName ??

@@ -17,6 +17,7 @@ import { McpBudgetsTools } from "./tools/budgets.tool";
 import { McpRelayTools } from "./tools/relay.tool";
 import { McpRulesTools } from "./tools/rules.tool";
 import { McpAiReviewTools } from "./tools/ai-review.tool";
+import { McpBankSyncMatchesTools } from "./tools/bank-sync-matches.tool";
 import { McpEmailReceiptParserTools } from "./tools/email-receipt-parsers.tool";
 import { McpBondSeriesTools } from "./tools/bond-series.tool";
 import { McpWarrantiesTools } from "./tools/warranties.tool";
@@ -80,6 +81,7 @@ export class McpServerService {
     private readonly tagsTools: McpTagsTools,
     private readonly taxFormsTools: McpTaxFormsTools,
     private readonly categoryTaxLinesTools: McpCategoryTaxLinesTools,
+    private readonly bankSyncMatchesTools: McpBankSyncMatchesTools,
   ) {}
 
   /**
@@ -189,6 +191,7 @@ export class McpServerService {
     this.budgetsTools.register(server);
     this.rulesTools.register(server);
     this.aiReviewTools.register(server);
+    this.bankSyncMatchesTools.register(server);
     this.receiptParserTools.register(server);
     this.bondSeriesTools.register(server);
     this.warrantiesTools.register(server);

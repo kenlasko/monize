@@ -14,6 +14,8 @@ const WRITE_TOOLS = new Set([
   // Claims, proposes and releases queue rows; the ledger is written only by the
   // user's approval elsewhere, so it is a write tool that is not destructive.
   "ai_review_requests",
+  // Stores proposals a person approves in the review inbox; never the ledger.
+  "bank_sync_matches",
   // Reads stored emails and saves a DRAFT parser (it reads no mail until the
   // user approves it); never the ledger, so a write tool that is not destructive.
   "email_receipt_parsers",
@@ -42,7 +44,7 @@ const DESTRUCTIVE_TOOLS = new Set([
   "manage_transaction_rules",
 ]);
 
-const EXPECTED_TOOL_COUNT = 32;
+const EXPECTED_TOOL_COUNT = 33;
 
 describe("MCP tool spec compliance", () => {
   const configs = collectToolConfigs();

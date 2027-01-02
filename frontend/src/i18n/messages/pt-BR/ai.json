@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorizar transação",
       "manage_payees": "Gerenciar contrapartes",
       "manage_securities": "Gerenciar ativos",
-      "lookup_securities": "Buscar ativos"
+      "lookup_securities": "Buscar ativos",
+      "bank_sync_matches": "Correspondências da sincronização bancária"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "adiciona etiquetas: {tags}",
     "bulkTagsRemoved": "remove etiquetas: {tags}",
-    "marksPaidDue": "{name} (vence em {date})"
+    "marksPaidDue": "{name} (vence em {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Mesclar com a transação do banco",
+        "keep": "Manter sua transação",
+        "except": "Adicionar a transação do banco às exceções"
+      },
+      "bank": "Do banco",
+      "entry": "Sua transação",
+      "effect": "O que acontece",
+      "proposedBy": "Proposto por",
+      "monizeAssistant": "O assistente de IA do Monize",
+      "unnamedConnection": "Uma conexão sem nome",
+      "done": {
+        "merge": "Transação mesclada",
+        "keep": "Sua transação foi mantida",
+        "except": "Adicionada às exceções"
+      },
+      "effects": {
+        "merge": "Sua transação mantém a contraparte, a categoria e a nota, e recebe a data, a referência e o status Conferida do banco.",
+        "mergeKeepsDate": "Sua transação mantém a data, a contraparte, a categoria e a nota, e recebe a referência e o status Conferida do banco.",
+        "keep": "Sua transação fica como está, e a transação do banco não é importada.",
+        "except": "A transação do banco nunca é importada, até você retirá-la das exceções."
+      },
+      "transfer": "Transferência",
+      "transferWith": "Transferência com {account}",
+      "split": "Dividida"
+    }
   },
   "table": {
     "downloadTitle": "Baixar tabela como CSV",

@@ -567,6 +567,24 @@ export const aiReviewRequestsOutput = toolOutput({
 });
 
 // ---------------------------------------------------------------------------
+// bank-sync-matches.tool.ts
+// ---------------------------------------------------------------------------
+
+/**
+ * `bank_sync_matches`: list returns the waiting `rows`, how many wait
+ * (`totalCount`, `truncated`) and the accounts whose rows Monize has not stored
+ * (`openPreviewFor`); propose returns one entry per item in `results`.
+ */
+export const bankSyncMatchesOutput = toolOutput({
+  rows: rows().optional(),
+  totalCount: num.optional(),
+  truncated: bool.optional(),
+  openPreviewFor: z.array(str).optional(),
+  results: rows().optional(),
+  message: str.optional(),
+});
+
+// ---------------------------------------------------------------------------
 // email-receipt-parsers.tool.ts
 // ---------------------------------------------------------------------------
 

@@ -351,6 +351,158 @@ test.describe("bank sync", () => {
     await waitForReady(page);
     await docShot(page, "bank-sync-simplefin", card);
   });
+
+  // What an assistant proposed needs a linked bank, which the demo data has
+  // none of, so the server's answers are fixtures.
+  const BANK_ROW = {
+    date: "2026-09-14",
+    amount: "-84.3700",
+    currencyCode: "CAD",
+    payee: "LOBLAWS #1029 TORONTO",
+    description: null,
+    reference: "4471902",
+  };
+  const ENTRY = {
+    transactionId: "0e6f3c0a-5d4e-4c5e-9a53-1f6f1c3b7a01",
+    date: "2026-09-12",
+    payee: "Loblaws",
+    category: "Groceries",
+    description: null,
+    reference: null,
+    status: "UNRECONCILED",
+    isTransfer: false,
+    isSplit: false,
+    transferAccount: null,
+  };
+
+  test("bank-sync-assistant-proposal", async () => {
+    const actionId = "7b0f3f8e-5f0e-4b0e-8a61-3d0a4f2e9c11";
+    const reason = "Same shop and the same amount, two days apart.";
+    const inbox = /\/api\/v1\/ai-review-requests(\?.*)?$/;
+    await page.route(inbox, (route) =>
+      route.request().method() !== "GET"
+        ? route.fallback()
+        : route.fulfill({
+            json: [
+              {
+                id: actionId,
+                kind: "bank_sync_match",
+                status: "proposed",
+                instruction: reason,
+                instructionKey: null,
+                transactionId: ENTRY.transactionId,
+                ruleId: null,
+                ruleName: null,
+                emailReceipt: null,
+                parserDraft: null,
+                trade: null,
+                bankMatch: {
+                  decision: "merge",
+                  bank: BANK_ROW,
+                  assistantSource: "mcp",
+                  assistantName: "Claude Desktop",
+                  reason,
+                },
+                createdAt: "2026-09-15T14:05:00.000Z",
+                expiresAt: "2026-10-15T14:05:00.000Z",
+                transaction: {
+                  id: ENTRY.transactionId,
+                  date: ENTRY.date,
+                  amount: -84.37,
+                  currencyCode: "CAD",
+                  payeeName: ENTRY.payee,
+                  description: null,
+                  accountId: "5a9e2a4b-8f43-4c1f-9d53-6b7c1e0d2f21",
+                  accountName: "Chequing",
+                  categoryName: ENTRY.category,
+                  isSplit: false,
+                },
+                proposal: {
+                  action: {
+                    actionId,
+                    type: "decide_bank_row",
+                    preview: {
+                      accountName: "Chequing",
+                      bankRow: {
+                        decision: "merge",
+                        bank: BANK_ROW,
+                        entry: ENTRY,
+                        movesDate: true,
+                        assistantSource: "mcp",
+                        assistantName: "Claude Desktop",
+                      },
+                    },
+                    descriptor: {
+                      type: "decide_bank_row",
+                      actionId,
+                      decision: "merge",
+                    },
+                    signature: "documentation-only",
+                    expiresAt: 4_000_000_000_000,
+                  },
+                },
+              },
+            ],
+          }),
+    );
+    await open(page, "/ai-reviews?kind=bank_sync_match");
+    await expect(page.getByText(reason).first()).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "bank-sync-assistant-proposal");
+    await page.unroute(inbox);
+  });
+
+  test("bank-sync-decision-log", async () => {
+    const log = /\/api\/v1\/bank-sync\/decisions$/;
+    const before = { date: ENTRY.date, reference: null, status: ENTRY.status };
+    const entry = {
+      id: "c1f5a0f2-2f6c-4a5e-8d11-7e0b9a3c4d01",
+      decision: "merge",
+      decidedAt: "2026-09-15T14:20:00.000Z",
+      assistantSource: "mcp",
+      assistantName: "Claude Desktop",
+      accountId: "5a9e2a4b-8f43-4c1f-9d53-6b7c1e0d2f21",
+      accountName: "Chequing",
+      transactionId: ENTRY.transactionId,
+      bank: BANK_ROW,
+      before,
+      after: {
+        date: BANK_ROW.date,
+        reference: BANK_ROW.reference,
+        status: "CLEARED",
+      },
+      undoneAt: null,
+    };
+    await page.route(log, (route) =>
+      route.fulfill({
+        json: [
+          entry,
+          {
+            ...entry,
+            id: "c1f5a0f2-2f6c-4a5e-8d11-7e0b9a3c4d02",
+            decision: "keep",
+            bank: {
+              ...BANK_ROW,
+              date: "2026-09-11",
+              amount: "-16.9900",
+              payee: "NETFLIX.COM",
+              reference: null,
+            },
+            after: before,
+            undoneAt: "2026-09-15T14:32:00.000Z",
+          },
+        ],
+      }),
+    );
+    await open(page, "/settings/bank-sync");
+    const card = cardOf(
+      page.getByRole("heading", { name: "Decisions an assistant proposed" }),
+    );
+    await expect(card.getByText(/NETFLIX/).first()).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "bank-sync-decision-log", card);
+    await page.unroute(log);
+  });
 });
 
 test.describe("two-factor authentication", () => {

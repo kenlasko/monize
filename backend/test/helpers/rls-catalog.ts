@@ -308,6 +308,9 @@ const PRODUCTION_SHAPED_VALUES: Record<string, Record<string, unknown>> = {
   retirement_plan_limit_years: { tax_year: 2026 },
   // saved_filters_surface_check: one of the pages that have saved filters.
   saved_filters: { surface: "transactions" },
+  // ck_bank_sync_decision_log_source: the assistant inside Monize, or one
+  // connected over MCP.
+  bank_sync_decision_log: { assistant_source: "monize" },
 };
 
 /**

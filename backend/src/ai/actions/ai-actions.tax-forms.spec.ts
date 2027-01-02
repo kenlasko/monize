@@ -66,6 +66,7 @@ describe("AiActionsService tax form actions", () => {
       forms as never,
       lines as never,
       {} as never,
+      {} as never,
     );
   });
 

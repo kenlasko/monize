@@ -83,7 +83,8 @@
       "categorize_transaction": "Buchung kategorisieren",
       "manage_payees": "Zahlungsempfänger verwalten",
       "manage_securities": "Wertpapiere verwalten",
-      "lookup_securities": "Wertpapiere suchen"
+      "lookup_securities": "Wertpapiere suchen",
+      "bank_sync_matches": "Bank-Synchronisierung: Übereinstimmungen"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "fügt Tags hinzu: {tags}",
     "bulkTagsRemoved": "entfernt Tags: {tags}",
-    "marksPaidDue": "{name} (fällig am {date})"
+    "marksPaidDue": "{name} (fällig am {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Mit der Bankbuchung zusammenführen",
+        "keep": "Ihre Buchung behalten",
+        "except": "Bankbuchung zu den Ausnahmen hinzufügen"
+      },
+      "bank": "Von der Bank",
+      "entry": "Ihre Buchung",
+      "effect": "Was geschieht",
+      "proposedBy": "Vorgeschlagen von",
+      "monizeAssistant": "KI-Assistent in Monize",
+      "unnamedConnection": "Eine unbenannte Verbindung",
+      "done": {
+        "merge": "Buchung zusammengeführt",
+        "keep": "Ihre Buchung wurde beibehalten",
+        "except": "Zu den Ausnahmen hinzugefügt"
+      },
+      "effects": {
+        "merge": "Ihre Buchung behält Zahlungsempfänger, Kategorie und Memo und übernimmt Datum, Referenz und den Status Bestätigt von der Bank.",
+        "mergeKeepsDate": "Ihre Buchung behält Datum, Zahlungsempfänger, Kategorie und Memo und übernimmt Referenz und den Status Bestätigt von der Bank.",
+        "keep": "Ihre Buchung bleibt unverändert, und die Bankbuchung wird nicht importiert.",
+        "except": "Die Bankbuchung wird nie importiert, bis Sie sie aus den Ausnahmen entfernen."
+      },
+      "transfer": "Überweisung",
+      "transferWith": "Überweisung mit {account}",
+      "split": "Aufteilung"
+    }
   },
   "table": {
     "downloadTitle": "Tabelle als CSV herunterladen",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isCalendarDate } from "../common/validators/is-calendar-date.validator";
 import type { PendingAiAction } from "../ai/actions/ai-action.types";
+import type { StoredBankRowProposal } from "../bank-sync/bank-row-decisions.types";
 import type { LlmTransactionRow } from "../transactions/transactions.service";
 import type { ReceiptInstructionKey } from "../email-receipts/pipeline/receipt-instructions";
 import { tradeActionMovesShares } from "../email-receipts/parsing/receipt-parser.types";
@@ -355,6 +356,15 @@ export interface AiReviewInboxParserDraft {
   parserIds: string[];
 }
 
+/** What an inbox row of kind `bank_sync_match` says about its proposal. */
+export type AiReviewInboxBankMatch = Pick<
+  StoredBankRowProposal,
+  "decision" | "bank" | "assistantSource" | "assistantName"
+> & {
+  /** Why, in the assistant's own words; null when it gave none. */
+  reason: string | null;
+};
+
 /** One inbox entry: the request, its transaction and, when proposed, the card. */
 export interface AiReviewInboxItem {
   id: string;
@@ -377,6 +387,11 @@ export interface AiReviewInboxItem {
   parserDraft: AiReviewInboxParserDraft | null;
   /** The trade a request of kind `email_trade` proposes (what the card is rebuilt from); else null. */
   trade: AiReviewTradeInput | null;
+  /**
+   * For a request of kind `bank_sync_match`: the decision proposed, the bank row
+   * as the assistant saw it, and which assistant; else null.
+   */
+  bankMatch: AiReviewInboxBankMatch | null;
   createdAt: string;
   expiresAt: string;
   /** Null when the transaction no longer exists. */

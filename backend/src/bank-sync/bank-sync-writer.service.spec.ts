@@ -29,6 +29,7 @@ import {
   TransactionStatus,
 } from "../transactions/entities/transaction.entity";
 import { UserPreference } from "../users/entities/user-preference.entity";
+import * as bankRowPairs from "./bank-row-pairs";
 import { NO_BANK_OPERATION } from "./bank-operation";
 import { RULES_BATCH_SIZE } from "./bank-sync.constants";
 import { resolveProfile } from "./bank-sync-profiles";
@@ -1905,9 +1906,10 @@ describe("BankSyncWriterService", () => {
       manager.query.mockImplementation(
         async (sql: string, params?: unknown[]) =>
           String(sql).includes("SELECT w.external_key")
-            ? before.map((waiting) => ({
+            ? before.map((stored) => ({
+                id: `row-${stored.external_key}`,
                 created_at: new Date("2026-09-11T05:00:00.000Z"),
-                ...waiting,
+                ...stored,
               }))
             : answer(sql, params),
       );
@@ -1921,8 +1923,15 @@ describe("BankSyncWriterService", () => {
         })),
       );
 
+    /** The keys stored as waiting, with the date of each. */
     const added = () =>
-      statements("INSERT INTO bank_sync_waiting_rows").map((call) => call[1]);
+      statements("INSERT INTO bank_sync_waiting_rows").map((call) => {
+        const params = call[1] as unknown[][];
+        return [params[3], params[4]];
+      });
+    /** The proposals closed, by the waiting row they were about. */
+    const closed = () =>
+      statements("UPDATE ai_review_requests").map((call) => call[1]);
     const unlisted = () =>
       statements("SET unlisted_at = CURRENT_TIMESTAMP").map((call) => call[1]);
     const settled = () =>
@@ -1942,9 +1951,7 @@ describe("BankSyncWriterService", () => {
     it("stores a skipped row by its key, and the window moves on", async () => {
       alreadyWaiting();
       await service.write(selecting(rows(), { importKeys: ["ref:1"] }));
-      expect(added()).toEqual([
-        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
-      ]);
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });
 
@@ -1952,8 +1959,10 @@ describe("BankSyncWriterService", () => {
       alreadyWaiting("ref:2");
       await service.write(input(rows()));
       expect(imported()).toEqual(["ref:1"]);
-      expect(added()).toEqual([]);
+      // Stored again with what the bank says now; it keeps its id.
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
       expect(settled()).toEqual([]);
+      expect(closed()).toEqual([]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });
 
@@ -1971,9 +1980,8 @@ describe("BankSyncWriterService", () => {
       async (list) => {
         alreadyWaiting("ref:1", "ref:2");
         await service.write(selecting(rows(), { [list]: ["ref:1", "ref:2"] }));
-        expect(settled()).toEqual([
-          [BANK_ACCOUNT_ID, USER_ID, ["ref:1", "ref:2"]],
-        ]);
+        expect(settled()).toEqual([[USER_ID, ["row-ref:1", "row-ref:2"]]]);
+        expect(closed()).toEqual(settled());
         expect(outcome()).toEqual({ moved: true, waiting: 0 });
       },
     );
@@ -1983,9 +1991,42 @@ describe("BankSyncWriterService", () => {
       await service.write(
         selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
       );
-      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(unlisted()).toEqual([
+        [BANK_ACCOUNT_ID, USER_ID, ["row-ref:gone"]],
+      ]);
+      expect(closed()).toEqual([[USER_ID, ["row-ref:gone"]]]);
       expect(settled()).toEqual([]);
       expect(outcome()).toEqual({ moved: true, waiting: 0 });
+    });
+
+    it("stores what the bank said about a row it leaves undecided", async () => {
+      alreadyWaiting();
+      await service.write(
+        selecting(
+          [
+            row({
+              externalKey: "ref:1",
+              amount: -12.34,
+              payeeText: "Shop",
+              description: "Card",
+              referenceNumber: "R1",
+            }),
+          ],
+          {},
+        ),
+      );
+      const [[, params]] = statements("INSERT INTO bank_sync_waiting_rows");
+      expect(params).toEqual([
+        USER_ID,
+        BANK_ACCOUNT_ID,
+        "PLN",
+        ["ref:1"],
+        ["2026-09-10"],
+        [-12.34],
+        ["Shop"],
+        ["Card"],
+        ["R1"],
+      ]);
     });
 
     it("does not import an unlisted row the bank lists again: it waits once more", async () => {
@@ -1994,9 +2035,7 @@ describe("BankSyncWriterService", () => {
       ]);
       await service.write(input(rows()));
       expect(imported()).toEqual(["ref:1"]);
-      expect(added()).toEqual([
-        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
-      ]);
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });
 
@@ -2008,9 +2047,7 @@ describe("BankSyncWriterService", () => {
         { external_key: "ref:2", listed, booking_date: "2026-09-08" },
       ]);
       await service.write(input(rows()));
-      expect(added()).toEqual([
-        [USER_ID, BANK_ACCOUNT_ID, ["ref:2"], ["2026-09-10"]],
-      ]);
+      expect(added()).toEqual([[["ref:2"], ["2026-09-10"]]]);
       expect(
         String(statements("INSERT INTO bank_sync_waiting_rows")[0][0]),
       ).toContain("booking_date = EXCLUDED.booking_date");
@@ -2040,12 +2077,15 @@ describe("BankSyncWriterService", () => {
       undecidedBefore([
         { external_key: "ref:old", listed: true, booking_date: "2026-07-31" },
         { external_key: "ref:gone", listed: true, booking_date: "2026-08-01" },
+        { external_key: "ref:later", listed: true, booking_date: "2026-10-01" },
       ]);
       await service.write(
         selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
       );
-      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
-      expect(outcome()).toEqual({ moved: true, waiting: 1 });
+      expect(unlisted()).toEqual([
+        [BANK_ACCOUNT_ID, USER_ID, ["row-ref:gone"]],
+      ]);
+      expect(outcome()).toEqual({ moved: true, waiting: 2 });
     });
 
     it("a confirmed preview of an older download says nothing about a row that began to wait since", async () => {
@@ -2066,47 +2106,32 @@ describe("BankSyncWriterService", () => {
         ...selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
         fetchedAt: "2026-09-20T12:00:00.000Z",
       });
-      expect(unlisted()).toEqual([[BANK_ACCOUNT_ID, USER_ID, ["ref:gone"]]]);
+      expect(unlisted()).toEqual([
+        [BANK_ACCOUNT_ID, USER_ID, ["row-ref:gone"]],
+      ]);
       expect(outcome()).toEqual({ moved: true, waiting: 1 });
     });
 
     it.each([
-      ["keeps the count of the rows held since the download", 1, 2, 1],
-      ["counts no more of them than wait since the download", 3, 2, 2],
-      ["counts no skipped row listed again since as held", 0, 2, 0],
-      ["forgets the count when every row it held was asked about", 1, 0, 0],
-    ])(
-      "a confirmed preview of an older download %s",
-      async (_label, storedHeld, since, held) => {
-        linkRepo.findOne.mockResolvedValue(
-          bankAccountRow({
-            heldDuplicateCount: storedHeld,
-            waitingRowCount: 3,
-          }),
-        );
-        undecidedBefore(
-          ["ref:a", "ref:b", "ref:c"].map((external_key, index) => ({
-            external_key,
-            listed: true,
-            booking_date: "2026-09-10",
-            created_at: new Date(
-              index < since
-                ? "2026-09-21T05:00:00.000Z"
-                : "2026-09-20T10:00:00.000Z",
-            ),
-          })),
-        );
-        await service.write({
-          ...selecting(rows(), { importKeys: ["ref:1", "ref:2"] }),
-          fetchedAt: "2026-09-20T12:00:00.000Z",
-        });
+      // The held row is older than the dates read, or was held since the download.
+      ["asks the matcher while a row it was not given waits", ["ref:old"], 1],
+      ["counts only what it read while none does", [], 0],
+    ])("the count of held duplicates %s", async (_label, waiting, held) => {
+      const pairs = jest
+        .spyOn(bankRowPairs, "countWaitingPairs")
+        .mockResolvedValue(1);
+      try {
+        alreadyWaiting(...waiting);
+        await service.write(input(rows()));
         const params = statements(
           "last_sync_status = 'succeeded'",
         )[0][1] as unknown[];
         expect(params[8]).toBe(held);
-        expect(params[9]).toBe(since);
-      },
-    );
+        expect(pairs).toHaveBeenCalledTimes(waiting.length);
+      } finally {
+        pairs.mockRestore();
+      }
+    });
 
     describe("the history cursor and the first import (INV-BANKSYNC-004)", () => {
       const params = () =>
@@ -2186,9 +2211,7 @@ describe("BankSyncWriterService", () => {
           ]),
         );
         expect(imported()).toEqual(["ref:since"]);
-        expect(added()).toEqual([
-          [USER_ID, BANK_ACCOUNT_ID, ["ref:held"], ["2026-09-12"]],
-        ]);
+        expect(added()).toEqual([[["ref:held"], ["2026-09-12"]]]);
       });
 
       it("does so once: a stored count as high as the held one means every row is recorded", async () => {

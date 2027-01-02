@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { CalendarIcon, DocumentDuplicateIcon } from '@heroicons/react/24/outline';
@@ -44,15 +44,8 @@ function CopyDropdown({ density, onDuplicate, onScheduleRecurring, onShareExpens
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useRowMenuPlacement(buttonRef, dropdownRef, isOpen);
+  useRowMenuPlacement(buttonRef, dropdownRef, isOpen, setIsOpen);
   useClickOutside([dropdownRef, buttonRef], () => setIsOpen(false), { enabled: isOpen });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleScroll = () => setIsOpen(false);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, [isOpen]);
 
   // If only one action is available, render a simple button
   if (onDuplicate && !onScheduleRecurring && !onShareExpense) {
