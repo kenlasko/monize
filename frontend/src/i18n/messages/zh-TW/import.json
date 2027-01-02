@@ -27,6 +27,7 @@
     "importedMultiAccount": "成功匯入 {imported} 筆交易，跨 {accounts} 個科目",
     "importedWithErrors": "已匯入 {imported} 筆交易，有 {errors} 個錯誤",
     "multiAccountImportFailed": "多科目匯入失敗",
+    "multiAccountStartNoAnswer": "伺服器沒有回應，匯入可能已經開始。請先檢查您的交易，再重新匯入此檔案。",
     "selectAccountForAllFiles": "請為所有檔案選擇科目",
     "importFailed": "匯入失敗",
     "importedFromFiles": "成功從 {files} 個檔案匯入 {imported} 筆交易",
@@ -408,6 +409,15 @@
     "accountTypeFor": "{name} 的科目類型",
     "accountTypesNeeded": "檔案未說明 {count, plural, other {# 個科目}}的類型。匯入前請為每個科目選擇類型。",
     "dateRange": "{start} 至 {end}"
+  },
+  "qifImporting": {
+    "heading": "正在匯入您的 QIF 檔案",
+    "failed": "匯入過程中發生問題。沒有儲存任何內容，您可以重新匯入該檔案。",
+    "refused": "{reason} 沒有儲存任何內容。",
+    "failedAfterCommit": "匯入已儲存您的資料，但之後的一個步驟失敗了。交易已在您的帳戶中，再次匯入同一檔案會重複新增這些交易。請先檢查帳戶，再匯入其他內容。",
+    "backToReview": "返回檢查",
+    "repeatTitle": "此檔案已匯入過",
+    "repeatConfirm": "仍要匯入"
   },
   "navigation": {
     "back": "上一步",

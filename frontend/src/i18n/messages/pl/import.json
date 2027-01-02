@@ -27,6 +27,7 @@
     "importedMultiAccount": "Pomyślnie zaimportowano {imported, plural, one {# transakcję} few {# transakcje} many {# transakcji} other {# transakcji}} na {accounts, plural, one {# koncie} few {# kontach} many {# kontach} other {# kontach}}",
     "importedWithErrors": "Zaimportowano {imported, plural, one {# transakcję} few {# transakcje} many {# transakcji} other {# transakcji}} z {errors, plural, one {# błędem} few {# błędami} many {# błędami} other {# błędami}}",
     "multiAccountImportFailed": "Import wielu kont nie powiódł się",
+    "multiAccountStartNoAnswer": "Serwer nie odpowiedział, więc import mógł się rozpocząć. Sprawdź swoje transakcje, zanim ponownie zaimportujesz ten plik.",
     "selectAccountForAllFiles": "Wybierz konto dla wszystkich plików",
     "importFailed": "Import nie powiódł się",
     "importedFromFiles": "Pomyślnie zaimportowano {imported, plural, one {# transakcję} few {# transakcje} many {# transakcji} other {# transakcji}} z {files, plural, one {# pliku} few {# plików} many {# plików} other {# plików}}",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Typ konta dla {name}",
     "accountTypesNeeded": "Plik nie określa typu {count, plural, one {# konta} few {# kont} many {# kont} other {# kont}}. Przed importem wybierz typ dla każdego z nich.",
     "dateRange": "{start} – {end}"
+  },
+  "qifImporting": {
+    "heading": "Importowanie pliku QIF",
+    "failed": "Coś poszło nie tak podczas importu. Nic nie zostało zapisane, więc możesz ponownie zaimportować plik.",
+    "refused": "{reason} Nic nie zostało zapisane.",
+    "failedAfterCommit": "Import zapisał Twoje dane, ale późniejszy krok się nie powiódł. Transakcje są na Twoich kontach, więc ponowny import tego samego pliku dodałby je drugi raz. Sprawdź swoje konta, zanim zaimportujesz cokolwiek innego.",
+    "backToReview": "Wróć do przeglądu",
+    "repeatTitle": "Ten plik został już zaimportowany",
+    "repeatConfirm": "Importuj mimo to"
   },
   "navigation": {
     "back": "Wstecz",

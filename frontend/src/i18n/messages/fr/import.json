@@ -27,6 +27,7 @@
     "importedMultiAccount": "{imported} transactions importées avec succès sur {accounts} comptes",
     "importedWithErrors": "{imported} transactions importées avec {errors} erreurs",
     "multiAccountImportFailed": "Échec de l'importation multi-comptes",
+    "multiAccountStartNoAnswer": "Le serveur n'a pas répondu, l'import a donc peut-être démarré. Vérifiez vos transactions avant d'importer à nouveau ce fichier.",
     "selectAccountForAllFiles": "Veuillez sélectionner un compte pour chaque fichier",
     "importFailed": "Échec de l'importation",
     "importedFromFiles": "{imported} transactions importées avec succès depuis {files} fichiers",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Type de compte pour {name}",
     "accountTypesNeeded": "Le fichier n'indique pas le type {count, plural, one {de # compte} other {de # comptes}}. Choisissez un type pour chacun avant l'importation.",
     "dateRange": "{start} au {end}"
+  },
+  "qifImporting": {
+    "heading": "Import de votre fichier QIF",
+    "failed": "Une erreur est survenue pendant l'import. Rien n'a été enregistré, vous pouvez donc importer à nouveau le fichier.",
+    "refused": "{reason} Rien n'a été enregistré.",
+    "failedAfterCommit": "L'importation a enregistré vos données, mais une étape ultérieure a échoué. Les transactions se trouvent dans vos comptes : importer à nouveau le même fichier les ajouterait une deuxième fois. Vérifiez vos comptes avant d'importer quoi que ce soit d'autre.",
+    "backToReview": "Retour à la vérification",
+    "repeatTitle": "Ce fichier a déjà été importé",
+    "repeatConfirm": "Importer quand même"
   },
   "navigation": {
     "back": "Retour",

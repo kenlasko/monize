@@ -27,6 +27,7 @@
     "importedMultiAccount": "成功导入 {imported} 笔交易，涵盖 {accounts} 个账户",
     "importedWithErrors": "已导入 {imported} 笔交易，{errors} 个错误",
     "multiAccountImportFailed": "多账户导入失败",
+    "multiAccountStartNoAnswer": "服务器没有响应，导入可能已经开始。请先检查您的交易，再重新导入此文件。",
     "selectAccountForAllFiles": "请为所有文件选择账户",
     "importFailed": "导入失败",
     "importedFromFiles": "成功从 {files} 个文件导入 {imported} 笔交易",
@@ -408,6 +409,15 @@
     "accountTypeFor": "{name} 的账户类型",
     "accountTypesNeeded": "文件未说明 {count, plural, other {# 个账户}}的类型。导入前请为每个账户选择类型。",
     "dateRange": "{start} 至 {end}"
+  },
+  "qifImporting": {
+    "heading": "正在导入您的 QIF 文件",
+    "failed": "导入过程中出现问题。没有保存任何内容，您可以重新导入该文件。",
+    "refused": "{reason} 没有保存任何内容。",
+    "failedAfterCommit": "导入已保存您的数据，但之后的一个步骤失败了。交易已在您的账户中，再次导入同一文件会重复添加这些交易。请先检查账户，再导入其他内容。",
+    "backToReview": "返回检查",
+    "repeatTitle": "此文件已导入过",
+    "repeatConfirm": "仍要导入"
   },
   "navigation": {
     "back": "上一步",

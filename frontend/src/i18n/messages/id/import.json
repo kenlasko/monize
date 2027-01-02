@@ -27,6 +27,7 @@
     "importedMultiAccount": "Berhasil mengimpor {imported} transaksi di {accounts} akun",
     "importedWithErrors": "Mengimpor {imported} transaksi dengan {errors} kesalahan",
     "multiAccountImportFailed": "Impor multi-akun gagal",
+    "multiAccountStartNoAnswer": "Server tidak menjawab, jadi impor mungkin sudah dimulai. Periksa transaksi Anda sebelum mengimpor berkas ini lagi.",
     "selectAccountForAllFiles": "Harap pilih akun untuk semua file",
     "importFailed": "Impor gagal",
     "importedFromFiles": "Berhasil mengimpor {imported} transaksi dari {files} file",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Jenis akun untuk {name}",
     "accountTypesNeeded": "File tidak menyebutkan jenis {count, plural, other {# akun}}. Pilih jenis untuk masing-masing sebelum mengimpor.",
     "dateRange": "{start} hingga {end}"
+  },
+  "qifImporting": {
+    "heading": "Mengimpor berkas QIF Anda",
+    "failed": "Terjadi kesalahan saat mengimpor. Tidak ada yang disimpan, jadi Anda dapat mengimpor berkas ini lagi.",
+    "refused": "{reason} Tidak ada yang disimpan.",
+    "failedAfterCommit": "Impor telah menyimpan data Anda, tetapi langkah setelahnya gagal. Transaksinya sudah ada di akun Anda, jadi mengimpor berkas yang sama lagi akan menambahkannya untuk kedua kalinya. Periksa akun Anda sebelum mengimpor hal lain.",
+    "backToReview": "Kembali ke peninjauan",
+    "repeatTitle": "Berkas ini sudah pernah diimpor",
+    "repeatConfirm": "Tetap impor"
   },
   "navigation": {
     "back": "Kembali",

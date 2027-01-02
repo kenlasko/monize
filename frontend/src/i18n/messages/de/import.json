@@ -27,6 +27,7 @@
     "importedMultiAccount": "{imported} Buchungen auf {accounts} Konten erfolgreich importiert",
     "importedWithErrors": "{imported} Buchungen mit {errors} Fehlern importiert",
     "multiAccountImportFailed": "Multi-Konto-Import fehlgeschlagen",
+    "multiAccountStartNoAnswer": "Der Server hat nicht geantwortet, der Import wurde also möglicherweise gestartet. Prüfen Sie Ihre Buchungen, bevor Sie diese Datei erneut importieren.",
     "selectAccountForAllFiles": "Bitte für alle Dateien ein Konto auswählen",
     "importFailed": "Import fehlgeschlagen",
     "importedFromFiles": "{imported} Buchungen aus {files} Dateien erfolgreich importiert",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Kontoart für {name}",
     "accountTypesNeeded": "Die Datei gibt nicht an, welche Art {count, plural, one {# Konto ist} other {# Konten sind}}. Wählen Sie vor dem Import für jedes eine Art.",
     "dateRange": "{start} bis {end}"
+  },
+  "qifImporting": {
+    "heading": "QIF-Datei wird importiert",
+    "failed": "Beim Import ist etwas schiefgegangen. Es wurde nichts gespeichert, Sie können die Datei also erneut importieren.",
+    "refused": "{reason} Es wurde nichts gespeichert.",
+    "failedAfterCommit": "Der Import hat Ihre Daten gespeichert, aber ein Schritt danach ist fehlgeschlagen. Die Buchungen befinden sich in Ihren Konten. Ein erneuter Import derselben Datei würde sie ein zweites Mal hinzufügen. Prüfen Sie Ihre Konten, bevor Sie etwas anderes importieren.",
+    "backToReview": "Zurück zur Überprüfung",
+    "repeatTitle": "Diese Datei wurde bereits importiert",
+    "repeatConfirm": "Trotzdem importieren"
   },
   "navigation": {
     "back": "Zurück",

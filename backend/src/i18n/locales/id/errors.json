@@ -702,6 +702,7 @@
     "mnyStagedFileInUse": "File Money ini sedang diimpor. Tunggu hingga impor selesai sebelum membuangnya.",
     "mnyImportAlreadyRunning": "Impor sedang berjalan. Tunggu hingga selesai sebelum memulai yang lain.",
     "mnyAlreadyImported": "File ini sudah diimpor pada {{ date }} (impor {{ jobId }}), dan catatannya masih ada di akun Anda. Mengimpornya lagi akan menggandakannya. Untuk menggantinya, mulai ulang dan pilih untuk mengganti data Anda yang ada.",
+    "qifAlreadyImported": "File ini sudah diimpor pada {{ date }}. Mengimpornya lagi akan menambahkan transaksi yang sama untuk kedua kalinya. Jika Anda sudah menghapusnya sejak itu, Anda dapat mengimpor file ini lagi.",
     "mnyExistingAccountClosed": "Akun \"{{ name }}\" yang sudah ada ditutup, sehingga file Money tidak dapat digabungkan ke dalamnya. Buka kembali atau ganti namanya, lalu impor lagi.",
     "mnyExistingAccountCurrency": "Akun \"{{ name }}\" yang sudah ada memakai {{ existing }}, tetapi akun di file Money memakai {{ file }}. Ganti nama salah satunya, lalu impor lagi.",
     "kmyNoFile": "Tidak ada berkas KMyMoney yang diunggah.",
