@@ -2041,6 +2041,7 @@
       "download": {
         "fresh": "Pobrano z SimpleFIN: {time}.",
         "reused": "Pokazano dane pobrane z SimpleFIN: {time}; nic nie zostało pobrane ponownie. Transakcje zaksięgowane przez bank od tego czasu nie są wymienione. Ponowne pobranie zużywa jedno z dziennych żądań SimpleFIN.",
+        "coversFrom": "To pobranie zaczyna się od {date}. Transakcje czekające na Twoją decyzję, których nie zawiera, są pokazane tak, jak zostały ostatnio zapisane, a żadne inne transakcje sprzed tej daty nie są wymienione. Pobierz ponownie, aby odczytać je z banku.",
         "again": "Pobierz ponownie"
       },
       "historyBatch": "Partia historii: od {from} do {to}.",

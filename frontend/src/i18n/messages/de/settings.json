@@ -2041,6 +2041,7 @@
       "download": {
         "fresh": "Von SimpleFIN heruntergeladen am {time}.",
         "reused": "Angezeigt wird, was am {time} von SimpleFIN heruntergeladen wurde; es wurde nichts erneut heruntergeladen. Buchungen, die die Bank seitdem verbucht hat, sind nicht aufgeführt. Ein erneuter Download verbraucht eine der täglichen SimpleFIN-Anfragen.",
+        "coversFrom": "Dieser Download beginnt am {date}. Buchungen, die auf Ihre Entscheidung warten und nicht darin enthalten sind, werden so angezeigt, wie sie zuletzt gespeichert wurden; andere Buchungen vor diesem Datum sind nicht aufgeführt. Laden Sie erneut herunter, um sie von der Bank zu lesen.",
         "again": "Erneut herunterladen"
       },
       "historyBatch": "Verlaufsabschnitt: {from} bis {to}.",

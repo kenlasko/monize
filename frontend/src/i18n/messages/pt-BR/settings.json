@@ -2041,6 +2041,7 @@
       "download": {
         "fresh": "Baixado do SimpleFIN em {time}.",
         "reused": "Mostrando o que foi baixado do SimpleFIN em {time}; nada foi baixado novamente. As transações que o banco lançou desde então não aparecem. Baixar novamente usa uma das solicitações diárias do SimpleFIN.",
+        "coversFrom": "Este download começa em {date}. As transações que aguardam sua decisão e que ele não contém aparecem como foram salvas pela última vez, e nenhuma outra transação anterior a essa data aparece. Baixe novamente para lê-las do banco.",
         "again": "Baixar novamente"
       },
       "historyBatch": "Lote do histórico: de {from} a {to}.",

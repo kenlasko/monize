@@ -2041,6 +2041,7 @@
       "download": {
         "fresh": "Diunduh dari SimpleFIN pada {time}.",
         "reused": "Menampilkan data yang diunduh dari SimpleFIN pada {time}; tidak ada yang diunduh ulang. Transaksi yang dibukukan bank sejak saat itu tidak tercantum. Mengunduh ulang menggunakan salah satu permintaan harian SimpleFIN.",
+        "coversFrom": "Unduhan ini dimulai pada {date}. Transaksi yang menunggu keputusan Anda dan tidak ada di dalamnya ditampilkan seperti terakhir kali disimpan, dan tidak ada transaksi lain sebelum tanggal itu yang tercantum. Unduh ulang untuk membacanya dari bank.",
         "again": "Unduh ulang"
       },
       "historyBatch": "Kelompok riwayat: {from} hingga {to}.",

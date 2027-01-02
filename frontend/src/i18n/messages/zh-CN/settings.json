@@ -2041,6 +2041,7 @@
       "download": {
         "fresh": "已于 {time} 从 SimpleFIN 下载。",
         "reused": "显示的是 {time} 从 SimpleFIN 下载的内容；未重新下载。此后银行入账的交易未列出。重新下载会占用 SimpleFIN 的一次每日请求。",
+        "coversFrom": "此次下载从 {date} 开始。等待您决定但未包含在其中的交易按上次保存的内容显示，该日期之前的其他交易未列出。重新下载即可从银行读取。",
         "again": "重新下载"
       },
       "historyBatch": "历史批次：{from} 至 {to}。",
