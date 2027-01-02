@@ -49,8 +49,9 @@ imported only by a decision that names it. The writer checks it, so 2/10 could
 relax who may sync an account without touching the rule.
 
 `held_duplicate_count` stays for now: accounts that held duplicates before #3488
-have a count and no waiting rows until their next write, and the account page shows
-it. 5/10 stops showing it. Dropping the column is a contract step for a later release.
+have a count and no waiting rows until their next write, and `waitingRowCount`
+in the account view includes it. Since 5/10 the account page shows that count and
+no longer a separate held-duplicates note. Dropping the column is a contract step for a later release.
 
 ## 3. Decisions
 

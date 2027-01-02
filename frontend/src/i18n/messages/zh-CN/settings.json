@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}。{suggested}",
       "matchNone": "没有关联任何银行账户：没有账号与您的账户相匹配。",
       "matchFailed": "无法匹配银行账户",
-      "syncAllNeedsPreview": "在每个新关联账户的首次导入得到确认之前，无法使用“全部同步”。请在该账户上使用“立即同步”打开预览。",
+      "syncAllNeedsPreview": "在每个账户的首次导入（包括剩余的历史记录）得到确认之前，无法使用“全部同步”。请在该账户上使用“立即同步”打开预览。",
       "notifySuccess": "每日同步后通知",
       "notifySuccessOptions": {
         "always": "每次同步后",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "账户已创建，但无法关联",
       "preview": "预览",
       "firstSyncPreview": "首次导入需通过交易预览来确认。",
-      "heldDuplicates": "{count, plural, other {# 条可能重复项正在预览中等待您决定。}}"
+      "needsReview": "待审核：{count, number}",
+      "review": "审核"
     },
     "link": {
       "title": "关联到 {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "请打开 {accounts} 的预览并确认首次导入",
       "withNeedsPreview": "{message}。{needsPreview}",
-      "heldDuplicates": "{count, plural, other {# 条可能重复项正在预览中等待您决定}}",
+      "heldDuplicates": "{count, plural, other {# 条可能重复项待审核}}",
       "withHeldDuplicates": "{message}。{held}"
     },
     "callback": {

@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}。{suggested}",
       "matchNone": "沒有關聯任何銀行帳戶：沒有帳號與您的科目相符。",
       "matchFailed": "無法比對銀行帳戶",
-      "syncAllNeedsPreview": "在每個新關聯科目的首次匯入獲得確認之前，無法使用「全部同步」。請在該科目上使用「立即同步」開啟預覽。",
+      "syncAllNeedsPreview": "在每個科目的首次匯入（包括剩餘的歷史記錄）獲得確認之前，無法使用「全部同步」。請在該科目上使用「立即同步」開啟預覽。",
       "notifySuccess": "每日同步後通知",
       "notifySuccessOptions": {
         "always": "每次同步後",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "科目已建立，但無法關聯",
       "preview": "預覽",
       "firstSyncPreview": "首次匯入需透過交易預覽來確認。",
-      "heldDuplicates": "{count, plural, other {# 筆可能重複項目正在預覽中等待您決定。}}"
+      "needsReview": "待審核：{count, number}",
+      "review": "審核"
     },
     "link": {
       "title": "關聯到 {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "請開啟 {accounts} 的預覽並確認首次匯入",
       "withNeedsPreview": "{message}。{needsPreview}",
-      "heldDuplicates": "{count, plural, other {# 筆可能重複項目正在預覽中等待您決定}}",
+      "heldDuplicates": "{count, plural, other {# 筆可能重複項目待審核}}",
       "withHeldDuplicates": "{message}。{held}"
     },
     "callback": {

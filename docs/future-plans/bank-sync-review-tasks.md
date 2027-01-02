@@ -25,7 +25,7 @@
 | 2/10 | #3489 | Sync the clear rows while others wait | 1 | [x] |
 | 3/10 | #3490 | The wider date window for possible duplicates | 2 | [x] |
 | 4/10 | #3491 | Reopening a review reuses the stored download | 1 | [ ] |
-| 5/10 | #3492 | The account shows that rows need a decision | 1, 2 | [ ] |
+| 5/10 | #3492 | The account shows that rows need a decision | 1, 2 | [x] |
 | 6/10 | #3493 | Review, apart from a read-only Downloaded transactions list | 4, 5 | [ ] |
 | 7/10 | #3494 | A notification opens the account it is about | 5, 6 | [ ] |
 | 8/10 | #3495 | Unsaved choices, a live balance and Merge all | 6 | [ ] |

@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Aucun compte bancaire n'a été lié : aucun n'a de numéro de compte correspondant à l'un de vos comptes.",
       "matchFailed": "Impossible d'associer les comptes bancaires",
-      "syncAllNeedsPreview": "« Tout synchroniser » attend que le premier import de chaque compte nouvellement lié soit confirmé. Utilisez « Synchroniser maintenant » sur ce compte pour afficher l'aperçu.",
+      "syncAllNeedsPreview": "« Tout synchroniser » attend que le premier import de chaque compte soit confirmé, y compris l'historique restant. Utilisez « Synchroniser maintenant » sur ce compte pour afficher l'aperçu.",
       "notifySuccess": "Notifier après la synchronisation quotidienne",
       "notifySuccessOptions": {
         "always": "Après chaque synchronisation",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Le compte a été créé, mais n'a pas pu être lié",
       "preview": "Aperçu",
       "firstSyncPreview": "Le premier import est confirmé à partir d'un aperçu des transactions.",
-      "heldDuplicates": "{count, plural, one {# doublon possible attend votre décision dans l'aperçu.} many {# de doublons possibles attendent votre décision dans l'aperçu.} other {# doublons possibles attendent votre décision dans l'aperçu.}}"
+      "needsReview": "À vérifier : {count, number}",
+      "review": "Vérifier"
     },
     "link": {
       "title": "Lier à {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Ouvrez l'aperçu de {accounts} et confirmez le premier import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# doublon possible attend votre décision dans l'aperçu} many {# de doublons possibles attendent votre décision dans l'aperçu} other {# doublons possibles attendent votre décision dans l'aperçu}}",
+      "heldDuplicates": "{count, plural, one {# doublon possible à vérifier} many {# de doublons possibles à vérifier} other {# doublons possibles à vérifier}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {

@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Tidak ada rekening bank yang ditautkan: tidak ada yang nomornya cocok dengan salah satu akun Anda.",
       "matchFailed": "Rekening bank tidak dapat dicocokkan",
-      "syncAllNeedsPreview": "Sinkronkan semua menunggu sampai impor pertama setiap akun yang baru ditautkan dikonfirmasi. Gunakan Sinkronkan sekarang pada akun itu untuk melihat pratinjau.",
+      "syncAllNeedsPreview": "Sinkronkan semua menunggu sampai impor pertama setiap akun dikonfirmasi, termasuk riwayat yang tersisa. Gunakan Sinkronkan sekarang pada akun itu untuk melihat pratinjau.",
       "notifySuccess": "Beri tahu setelah sinkronisasi harian",
       "notifySuccessOptions": {
         "always": "Setelah setiap sinkronisasi",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Akun dibuat, tetapi tidak dapat ditautkan",
       "preview": "Pratinjau",
       "firstSyncPreview": "Impor pertama dikonfirmasi dari pratinjau transaksi.",
-      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat menunggu keputusan Anda di pratinjau.}}"
+      "needsReview": "Perlu ditinjau: {count, number}",
+      "review": "Tinjau"
     },
     "link": {
       "title": "Tautkan ke {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Buka pratinjau untuk {accounts} dan konfirmasikan impor pertama",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat menunggu keputusan Anda di pratinjau}}",
+      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat perlu ditinjau}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
