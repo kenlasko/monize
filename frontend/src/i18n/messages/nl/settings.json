@@ -1886,8 +1886,7 @@
       "createdLinked": "Rekening gemaakt en gekoppeld",
       "createdLinkFailed": "De rekening is gemaakt, maar kon niet worden gekoppeld",
       "preview": "Voorbeeld",
-      "firstSyncPreview": "De eerste import wordt bevestigd aan de hand van een voorbeeld van de transacties.",
-      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat wacht in het voorbeeld op je beslissing.} other {# mogelijke duplicaten wachten in het voorbeeld op je beslissing.}}"
+      "firstSyncPreview": "De eerste import wordt bevestigd aan de hand van een voorbeeld van de transacties."
     },
     "link": {
       "title": "Koppelen aan {account}",

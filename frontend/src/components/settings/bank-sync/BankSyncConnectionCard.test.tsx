@@ -1839,24 +1839,54 @@ describe('BankSyncConnectionCard', () => {
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
-    it('keeps syncing while possible duplicates wait: Sync now syncs, Sync all stays on, and Preview opens the decision', async () => {
-      mockSyncAccount.mockResolvedValue(result({ imported: 1 }));
+    const synced = (over: Partial<BankSyncAccount>) =>
+      linked({
+        needsPreview: false,
+        lastSyncedAt: '2026-09-29T10:00:00.000Z',
+        lastSyncStatus: 'succeeded',
+        ...over,
+      });
+
+    it('shows how many held rows wait in place of Succeeded, and Review opens the stored download', async () => {
       mockPreviewAccount.mockResolvedValue(preview());
-      renderCard(
-        linked({ needsPreview: false, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
-      );
-      expect(
-        screen.getByText('1 possible duplicate is waiting for your decision in the preview.'),
-      ).toBeInTheDocument();
+      renderCard(synced({ needsReview: true, waitingRowCount: 2, heldDuplicateCount: 2 }));
+      expect(screen.getByText('Needs review: 2')).toBeInTheDocument();
+      expect(screen.queryByText('Succeeded')).not.toBeInTheDocument();
       expect(screen.queryByText(/first import is confirmed from a preview/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Sync all' })).toBeEnabled();
+
+      await click('Review');
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+      expect(mockPreviewAccount).toHaveBeenCalledTimes(1);
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
+    it('counts rows left with "Skip now" the same way, and Sync now still syncs', async () => {
+      mockSyncAccount.mockResolvedValue(result({ imported: 1 }));
+      mockPreviewAccount.mockResolvedValue(preview());
+      renderCard(synced({ needsReview: true, waitingRowCount: 1, heldDuplicateCount: 0 }));
+      expect(screen.getByText('Needs review: 1')).toBeInTheDocument();
 
       await click('Sync now');
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1');
       expect(mockPreviewAccount).not.toHaveBeenCalled();
 
-      await click('Preview');
+      await click('Review');
       await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+    });
+
+    it('shows both a failed last sync and the rows that wait', () => {
+      renderCard(synced({ lastSyncStatus: 'failed', needsReview: true, waitingRowCount: 1 }));
+      expect(screen.getByText('Failed')).toBeInTheDocument();
+      expect(screen.getByText('Needs review: 1')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Review' })).toBeEnabled();
+    });
+
+    it('says Succeeded, with no Review button, when nothing waits', () => {
+      renderCard(synced({ needsReview: false, waitingRowCount: 0 }));
+      expect(screen.getByText('Succeeded')).toBeInTheDocument();
+      expect(screen.queryByText(/Needs review/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
     });
 
     it('names the first import, not the rows that wait, while both hold: confirming it comes first', () => {
@@ -1864,7 +1894,8 @@ describe('BankSyncConnectionCard', () => {
         linked({ needsPreview: true, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
       );
       expect(screen.getByText(/first import is confirmed from a preview/)).toBeInTheDocument();
-      expect(screen.queryByText(/possible duplicate is waiting/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Needs review/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
     });
 
     it('offers no second Preview button while Sync now is the preview, and explains why', () => {

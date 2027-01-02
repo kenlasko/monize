@@ -1886,8 +1886,7 @@
       "createdLinked": "Konto erstellt und verknüpft",
       "createdLinkFailed": "Das Konto wurde erstellt, konnte aber nicht verknüpft werden",
       "preview": "Vorschau",
-      "firstSyncPreview": "Der erste Import wird anhand einer Vorschau der Buchungen bestätigt.",
-      "heldDuplicates": "{count, plural, one {# mögliches Duplikat wartet in der Vorschau auf Ihre Entscheidung.} other {# mögliche Duplikate warten in der Vorschau auf Ihre Entscheidung.}}"
+      "firstSyncPreview": "Der erste Import wird anhand einer Vorschau der Buchungen bestätigt."
     },
     "link": {
       "title": "Mit {account} verknüpfen",

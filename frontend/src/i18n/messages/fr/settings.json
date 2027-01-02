@@ -1886,8 +1886,7 @@
       "createdLinked": "Compte créé et lié",
       "createdLinkFailed": "Le compte a été créé, mais n'a pas pu être lié",
       "preview": "Aperçu",
-      "firstSyncPreview": "Le premier import est confirmé à partir d'un aperçu des transactions.",
-      "heldDuplicates": "{count, plural, one {# doublon possible attend votre décision dans l'aperçu.} many {# de doublons possibles attendent votre décision dans l'aperçu.} other {# doublons possibles attendent votre décision dans l'aperçu.}}"
+      "firstSyncPreview": "Le premier import est confirmé à partir d'un aperçu des transactions."
     },
     "link": {
       "title": "Lier à {account}",

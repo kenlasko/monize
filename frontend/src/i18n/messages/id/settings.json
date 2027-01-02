@@ -1886,8 +1886,7 @@
       "createdLinked": "Akun dibuat dan ditautkan",
       "createdLinkFailed": "Akun dibuat, tetapi tidak dapat ditautkan",
       "preview": "Pratinjau",
-      "firstSyncPreview": "Impor pertama dikonfirmasi dari pratinjau transaksi.",
-      "heldDuplicates": "{count, plural, other {# kemungkinan duplikat menunggu keputusan Anda di pratinjau.}}"
+      "firstSyncPreview": "Impor pertama dikonfirmasi dari pratinjau transaksi."
     },
     "link": {
       "title": "Tautkan ke {account}",

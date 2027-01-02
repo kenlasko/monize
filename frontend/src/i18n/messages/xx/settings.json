@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "[XX-The account was created but could not be linked-XX]",
       "preview": "[XX-Preview-XX]",
       "firstSyncPreview": "[XX-The first import is confirmed from a preview of the transactions.-XX]",
-      "heldDuplicates": "[XX-{count, plural, one {# possible duplicate is waiting for your decision in the preview.} other {# possible duplicates are waiting for your decision in the preview.}}-XX]"
+      "needsReview": "[XX-Needs review: {count, number}-XX]",
+      "review": "[XX-Review-XX]"
     },
     "link": {
       "title": "[XX-Link to {account}-XX]",

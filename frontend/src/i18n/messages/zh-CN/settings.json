@@ -1886,8 +1886,7 @@
       "createdLinked": "账户已创建并关联",
       "createdLinkFailed": "账户已创建，但无法关联",
       "preview": "预览",
-      "firstSyncPreview": "首次导入需通过交易预览来确认。",
-      "heldDuplicates": "{count, plural, other {# 条可能重复项正在预览中等待您决定。}}"
+      "firstSyncPreview": "首次导入需通过交易预览来确认。"
     },
     "link": {
       "title": "关联到 {account}",
