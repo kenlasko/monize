@@ -114,6 +114,21 @@ downloads"):
 17. The preview "Sync now" opens (a first import, the next history batch) may
     show a stored download too. Only a sync that imports directly is always fresh.
 
+Made in #3493 (the full text is in `docs/specs/bank-sync.md` sections 7a to 7c):
+
+18. "Downloaded transactions" has its own stored list: one per bank account, for
+    every provider, encrypted, out of every backup, replaced by each newer
+    download and deleted on unlink, on a link to another account and on a
+    disconnect. No time limit.
+19. An account that syncs has no Preview button. Exceptions are taken back in
+    "Downloaded transactions", each by its own button, and then wait for a
+    decision.
+20. Confirming a review also imports the clear new rows of the same download, and
+    the review says how many.
+21. The ledger records imported, merged, kept or replaced from now on. Older rows
+    show "Already in Monize", and a row whose transaction was deleted says so.
+22. Pending rows are only counted in the list.
+
 ## 4. What the later tasks must keep
 
 - **The window, absent rows and the schedule (settled by 2/10).** Decisions 5 to
@@ -125,10 +140,14 @@ downloads"):
 - **One matcher (settled by 3/10).** `matchPossibleDuplicates` serves bank sync
   and file imports, and `duplicateWindowDays` is the only answer to how far apart
   a pair may be.
-- **Stored downloads (settled by 4/10 for the review; 6/10).** Only SimpleFIN has
-  them, and a review on Enable Banking reads the bank each time it opens. The
-  newest download can be a daily sync's few days, so a list of "everything in the
-  last download" is that, not the review's range.
+- **Stored downloads (settled by 4/10 for the review, by 6/10 for the list).** Only
+  SimpleFIN has downloads that answer a read, and a review on Enable Banking reads
+  the bank each time it opens. The list of the last download answers no read. The
+  newest download can be a daily sync's few days, so the list is that, not the
+  review's range.
+- **What a review sends (settled by 6/10).** Rows it does not list (`needsDecision`
+  false) are still in its plan. A later task that changes what the confirmation
+  sends keeps them in `importKeys`, or they begin to wait.
 
 ## 5. Out of scope
 

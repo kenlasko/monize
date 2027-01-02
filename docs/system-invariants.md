@@ -835,7 +835,9 @@ Status              partial -- the index holds one row per external key, and
 ```
 
 A deleted transaction keeps its ledger row with `transaction_id` NULL, so a
-deleted row is not brought back by the next sync. The ledger is not in the
+deleted row is not brought back by the next sync. The ledger row's `outcome`
+(imported, merged, kept, replaced) is what "Downloaded transactions" shows and
+decides nothing here. The ledger is not in the
 backup yet (docs/future-plans/bank-sync-tasks.md BS11); the link form's
 default cut-off date is the mitigation after a restore.
 
@@ -947,7 +949,9 @@ Source of truth     bank_sync_waiting_rows(bank_account_id, external_key)
 Enforcement         BankSyncWriterService.write reads the waiting keys
                     (loadWaitingRows, bank-sync-waiting-rows.ts) under the
                     bank_sync_accounts row lock and, without a selection, never
-                    imports one; updateWaitingRows stores what is left undecided
+                    imports one (a selection names it: a review shows every
+                    undecided row it read, needsDecision, and sends the clear
+                    new rows along with the choices); updateWaitingRows stores what is left undecided
                     and deletes what was decided in the same transaction, which
                     also sets waiting_row_count. The check is by key, so the
                     daily sync, sync all and sync now run while rows wait and
@@ -962,14 +966,20 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     (unlisted_at) and is kept, so it is not imported if the bank
                     lists it again. Possible duplicates a release before
                     issue #3488 counted without storing are stored by the next
-                    write (unrecordedRowsThrough).
+                    write (unrecordedRowsThrough). An exception taken back on an
+                    account that syncs is stored as waiting in the transaction
+                    that deletes its ledger row
+                    (BankSyncDownloadsService.removeExceptions), so the next
+                    sync does not import it unasked.
 Concurrency scope   bank account
 Retry semantics     A retried sync leaves the row waiting again.
 Crash semantics     The waiting rows commit with the rest of the write or not at
                     all.
 Failure response    --
 Required tests      Integration: bank-sync-waiting-rows.integration.spec.ts
-                    (daily sync, sync all, sync now, every decision, re-link).
+                    (daily sync, sync all, sync now, every decision, re-link);
+                    bank-sync-downloads.integration.spec.ts (an exception taken
+                    back).
                     Unit: bank-sync-writer.service.spec.ts, views and cron.
 Status              enforced
 ```

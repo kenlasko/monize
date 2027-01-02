@@ -10,10 +10,10 @@
 - Anything another task covers is noted in the PR, not done.
 - Each PR updates the specification and the invariant entries it makes untrue
   and names their IDs.
-- English strings only, then `npm run i18n:pseudo`. The other locales, the user
-  guide and its screenshots are 10/10. `frontend/src/i18n/messages.parity.test.ts`
-  fails on a key the other locales lack, so a task that adds strings agrees with
-  the maintainer how its PR passes before it starts.
+- Develop in English, then `npm run i18n:pseudo`, and translate every added or
+  changed string into every locale as the PR's final commit
+  (`frontend/src/i18n/messages.parity.test.ts`). The user guide and its
+  screenshots are 10/10.
 - Gates: what `AGENTS.md` lists for each layer touched, once, quoted in the PR.
 - Tests and examples use made-up transactions.
 
@@ -26,11 +26,11 @@
 | 3/10 | #3490 | The wider date window for possible duplicates | 2 | [x] |
 | 4/10 | #3491 | Reopening a review reuses the stored download | 1 | [x] |
 | 5/10 | #3492 | The account shows that rows need a decision | 1, 2 | [x] |
-| 6/10 | #3493 | Review, apart from a read-only Downloaded transactions list | 4, 5 | [ ] |
+| 6/10 | #3493 | Review, apart from a read-only Downloaded transactions list | 4, 5 | [x] |
 | 7/10 | #3494 | A notification opens the account it is about | 5, 6 | [ ] |
 | 8/10 | #3495 | Unsaved choices, a live balance and Merge all | 6 | [ ] |
 | 9/10 | #3496 | Find a match in the register by hand | 6 | [ ] |
-| 10/10 | #3497 | User documentation, end-to-end tests, translations | all | [ ] |
+| 10/10 | #3497 | User documentation and end-to-end tests | all | [ ] |
 
 ### 1/10 Skipped rows wait
 
@@ -82,7 +82,9 @@ sync run. Re-linking leaves no waiting row.
   from the ledger and the waiting rows.
 - Since 2/10 a review can hold fewer rows than N: on SimpleFIN, rows more than 88
   days old follow once the newer ones are decided, and a bank can refuse to list a
-  row that old. The review says so; until then nothing does.
+  row that old. The review says so (`waitingAbsent`).
+- Observe: opening Downloaded transactions changes no table and makes no request;
+  after one import, merge, keep and exception the list names each.
 
 ### 7/10 The notification opens the account
 
@@ -109,4 +111,4 @@ sync run. Re-linking leaves no waiting row.
 
 ### 10/10 Finish
 
-- The user guide and its screenshots, the Playwright specs, every locale.
+- The user guide and its screenshots, the Playwright specs.

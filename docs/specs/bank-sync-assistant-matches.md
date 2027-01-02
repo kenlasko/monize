@@ -182,8 +182,8 @@ An undone merge is refused, and writes nothing, when the entry was deleted,
 was reconciled since, was moved to another account, has another date,
 reference or status than the merge gave it, or became a transfer or a split
 after the merge moved its date (its other legs carry that date). Any decision is
-refused when the ledger row it wrote is gone (the exception was taken back in the
-preview), when the account is closed, or when it was undone already. The undo
+refused when the ledger row it wrote is gone (the exception was taken
+back), when the account is closed, or when it was undone already. The undo
 deletes that row by its id (`ledger_row_id` in the log), so a newer decision that
 claimed the same key since is never touched.
 
@@ -236,7 +236,7 @@ same log and undo.
 | Approve after the entry changed, the row went, the request was dismissed: nothing written | integration |
 | Two approvals of one row at once write once | integration |
 | Undo each decision; refusals for reconciled, changed, deleted, twice | integration |
-| Undo an exception that was taken back in the preview, also when the row was added to the exceptions again: refused, nothing written | integration |
+| Undo an exception that was taken back, also when the row was added to the exceptions again: refused, nothing written | integration |
 | A proposal over MCP whose connection name cannot be read is stored, logged and shown as an unnamed connection | unit, frontend unit |
 | After an undo a preview reads back to the row while the syncs keep their own window, and after a new decision the usual window again; a row older than the bank serves can be decided again | unit, integration |
 | A preview of an account with held rows an older release counted but did not store keeps the skipped ones too | unit, integration |

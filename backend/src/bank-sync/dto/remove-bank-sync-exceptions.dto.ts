@@ -14,8 +14,8 @@ import {
 
 /**
  * `POST /bank-sync/accounts/:id/exceptions/remove` (spec section 7b): the keys of
- * the exceptions to take back, so the next sync shows those bank transactions as
- * new again. Only a ledger row that is an exception (`excluded_at` set, no
+ * the exceptions to take back, so those bank transactions can be
+ * decided again. Only a ledger row that is an exception (`excluded_at` set, no
  * transaction) can be removed; any other key is ignored.
  */
 export class RemoveBankSyncExceptionsDto {

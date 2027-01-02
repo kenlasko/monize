@@ -88,8 +88,8 @@ Full entries are in `docs/system-invariants.md`. The mechanisms:
 
 ## 4. Data model
 
-One migration creates the first four user-owned tables, a later one
-`bank_sync_waiting_rows`. Each has `user_id` and the direct RLS policy, enabled
+One migration creates the first four user-owned tables, later ones
+`bank_sync_waiting_rows` and `bank_sync_last_downloads`. Each has `user_id` and the direct RLS policy, enabled
 in the file that creates it.
 
 | Table | Key columns | Notes |
@@ -97,8 +97,9 @@ in the file that creates it.
 | `bank_sync_credentials` | `id`, `user_id`, `provider`, `application_id`, `private_key_enc` | `UNIQUE (user_id, provider)`. |
 | `bank_sync_connections` | `id`, `user_id`, `provider`, `institution_name`, `institution_country`, `psu_type`, `status`, `auth_state_hash`, `auth_started_at`, `external_session_id`, `valid_until`, `auto_sync`, `notify_success`, `tag_operation_type`, `last_error` | `status IN ('pending','active','expired','revoked','failed')`. Partial unique index on `auth_state_hash`. |
 | `bank_sync_accounts` | `id`, `user_id`, `connection_id`, `external_account_id`, `identification_hash`, `display_name`, `identifier_masked`, `account_identifier`, `cash_account_type`, `currency_code`, `account_id`, `sync_from_date`, `last_synced_at`, `last_success_at`, `last_sync_status`, `last_sync_error`, `last_imported_count`, `last_skipped_count`, `last_refused_count`, `bank_balance`, `bank_balance_currency`, `bank_balance_date` | `UNIQUE (connection_id, external_account_id)`; partial unique index on `account_id`; `CHECK (account_id IS NULL OR sync_from_date IS NOT NULL)`; `account_id` is `ON DELETE SET NULL`. |
-| `bank_sync_imported_transactions` | `id`, `user_id`, `account_id`, `external_key`, `transaction_id`, `booking_date`, `excluded_at`, `created_at` | `UNIQUE (account_id, external_key)`; `account_id` is `ON DELETE CASCADE`; `transaction_id` is `ON DELETE SET NULL`. |
+| `bank_sync_imported_transactions` | `id`, `user_id`, `account_id`, `external_key`, `transaction_id`, `booking_date`, `excluded_at`, `outcome`, `created_at` | `UNIQUE (account_id, external_key)`; `account_id` is `ON DELETE CASCADE`; `transaction_id` is `ON DELETE SET NULL`. `outcome IN ('imported','merged','kept','replaced')` says how the row came to be in Monize (section 7c); NULL on an exception and on a row from before it was recorded. |
 | `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `amount`, `currency_code`, `payee_text`, `description`, `reference_number`, `unlisted_at`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b), with what the bank said about them (NULL on a row stored before the content was kept); those with `unlisted_at` NULL are counted in `bank_sync_accounts.waiting_row_count`. |
+| `bank_sync_last_downloads` | `id`, `user_id`, `bank_account_id`, `fetched_at`, `date_from`, `date_to`, `pending_count`, `rows_enc` | `UNIQUE (bank_account_id)`; `bank_account_id` is `ON DELETE CASCADE`. The transactions of the account's last download, encrypted (section 7c). |
 
 A deleted Monize transaction keeps its ledger row (with `transaction_id`
 NULL). A deleted row therefore stays deleted: the next sync does not bring it
@@ -112,10 +113,12 @@ reported, shown beside the Monize balance for reconciliation. It never writes
 newer one: the time the bank gives each balance decides, and where that is the same
 or unknown, whether the account was synced since the download.
 
-**Backup.** All five tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
+**Backup.** All of these tables are in `INTENTIONALLY_EXCLUDED_TABLES`:
 credentials and connections are secrets and sessions under this instance's
 key; bank accounts are re-created by a new connection, and their waiting rows
-go with them: the new connection's first preview asks about every row. The
+go with them: the new connection's first preview asks about every row. The list
+of the last download belongs to the bank account and the next download replaces
+it. The
 ledger is excluded
 in the first release (task BS11 exports it). The consequence, and its guard: after a
 restore into a fresh instance the ledger is empty, so the link form defaults
@@ -418,6 +421,7 @@ answers one row per provider row:
 |---|---|
 | `outcome` | `new`, `possible_duplicate` (a new row that pairs with a transaction already in the account, [`import-duplicate-review.md`](./import-duplicate-review.md) section 4), `duplicate` (the ledger already has its key), `refused` (with the reason), `pending`, `before_cutoff` |
 | `transactionDate`, `amount`, `currencyCode`, `payeeText`, `description`, `referenceNumber` | as the planner produced them |
+| `needsDecision` | true for a `possible_duplicate`, and for a `new` row that waits already (section 7b); these are the rows a review lists |
 | `payeeName`, `categoryName`, `tagNames` | what the payee lookup and the `import` rules would give (`previewForRow`), with the default category of a payee the rules chose, as the write gives it |
 
 and a summary: the counts per outcome, the Monize account's current balance,
@@ -446,16 +450,31 @@ stored download and offers "Download again"
 ([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"). **No sync of several accounts imports one
 that is blocked (INV-BANKSYNC-004):** the daily sync skips it, and
 `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it and
-report it as `needs_preview`. Otherwise "Sync now" imports directly and offers
-the preview as a second button, also while rows wait; the daily sync never
-previews.
+report it as `needs_preview`. Otherwise "Sync now" imports directly, and the
+account has no preview to open (issue #3493): what needs a decision is in its
+review, and what became of the rest is in "Downloaded transactions" (section 7c).
+The daily sync never previews.
 
 **On the account (issue #3492).** While rows of an account that is not blocked
 wait, it shows "Needs review: N" (N is `waitingRowCount`: possible duplicates
 and rows left with "Skip now") in place of "Succeeded", and a "Review" button
-that opens the preview from the stored download where one can still be reused,
-without asking for a fresh one. A failed last sync still shows "Failed" beside
+that opens the review. A failed last sync still shows "Failed" beside
 the count. A blocked account shows its first-import text and no count.
+
+**The review (issue #3493).** It is the same read and the same confirmation as a
+preview, answered from the stored download where one can still be reused, but it
+lists only the rows with `needsDecision`. The other new rows of the same download
+need none: confirming the review imports them, as any sync would, and the review
+says how many there are. (Left out of the selection, they would begin to wait.)
+It can hold fewer rows than N, and `waitingAbsent` says why:
+
+| Field | Waiting rows that are not among the rows read | Confirming |
+|---|---|---|
+| `notListed` | dated inside the days read, and the bank does not list them any more | ends their wait (`unlisted_at`, section 7b) |
+| `later` | outside the days read, or they began to wait after the download shown was fetched | leaves them; a later review shows them |
+
+One function answers both for the preview and for the write
+(`waitingRowsAbsent`, `backend/src/bank-sync/bank-sync-waiting-rows.ts`).
 
 A direct `POST /bank-sync/accounts/:id/sync` without a `planFingerprint` (an API
 client) is refused with 409 for a SimpleFIN account that is blocked. For Enable
@@ -530,9 +549,20 @@ checked is either:
 - **skipped now** (the default): no transaction and no ledger row is written;
   the row waits for a decision (below) and the next preview shows it again;
 - **added to the exceptions**: a ledger row is written with `excluded_at`
-  set and no transaction, so no later sync imports it. The preview lists
-  exceptions in their own tab (`excluded`, apart from `duplicate`) with
-  "Remove from exceptions", which deletes that ledger row.
+  set and no transaction, so no later sync imports it. The preview of a blocked
+  account lists exceptions in their own tab (`excluded`, apart from `duplicate`),
+  and "Downloaded transactions" (section 7c) marks them for every linked account.
+  Both offer "Remove from exceptions", which deletes that ledger row.
+
+**An exception taken back.** On a blocked account the row is `new` again in the
+next preview. On an account that syncs it begins to wait for a decision, from
+what the stored list of the last download says about it: the next sync would
+otherwise import it unasked, or, once the row is older than the days that sync
+reads, nothing would offer it again. The ledger row and the waiting row change in
+one transaction, under the bank account's row lock. Nothing is stored for a row
+before the cut-off date, which no sync imports, nor while rows held by a release
+before issue #3488 are still unrecorded (below): the next sync makes that row
+wait with them.
 
 The sync body carries `{ planFingerprint, importKeys, excludeKeys }`, and
 `downloadedAt` (the preview's `download.fetchedAt`) when the preview came from
@@ -654,6 +684,61 @@ and the selection state live in `backend/src/import-preview/` and
 `frontend/src/components/import-preview/`, without bank types, for the
 unified import preview (`docs/future-plans/unified-import-preview.md`).
 
+## 7c. Downloaded transactions
+
+`GET /bank-sync/accounts/:id/downloaded-transactions` answers what the last
+download of one bank account held and what happened to each row
+(`backend/src/bank-sync/bank-sync-downloads.service.ts`, issue #3493). The page
+offers it for every linked bank account, also while a sync runs and after the
+consent ended.
+
+**Looking changes nothing.** The route reads four tables in one transaction. It
+takes no lease and no row lock, writes nothing and has no provider to ask, so it
+spends no request. Nothing is imported or reviewed from the list. Its one
+button, "Remove from exceptions", is a route of its own (section 7b).
+
+**What is stored**, decided by the maintainer on #3493:
+
+| Question | Answer |
+|---|---|
+| Which providers | All, in one table of its own. The stored SimpleFIN downloads stay a cache for reviews ([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"); this list answers no read |
+| Which fields | of each row the date, signed amount, currency, payee, description, reference, key and refusal reason; the days the bank answered for; how many rows were pending. Not the provider's raw answer |
+| How | one row per bank account, `rows_enc` encrypted with `EncryptionService` (AES-256-GCM), never in a backup |
+| How long | until the next download replaces it; no time limit. Deleted when the bank account is unlinked or linked to another account, and with the connection |
+| What counts as a download | a sync or preview whose data is newer than the list's (`fetched_at`). Opening a stored SimpleFIN download again is not newer. One SimpleFIN read holds every account of its connection, so for an account whose list is older than that read, its own next preview or sync stores it |
+
+It is stored after the plan and before the write, in a transaction of its own,
+so a sync whose write is refused is listed too. It is there to be looked at: a
+failure to store it is logged and never fails the sync, and the earlier list
+stays, with its own time.
+
+**What happened to a row is not stored with it.** It is read each time, so a
+decision made since shows:
+
+| Outcome | When |
+|---|---|
+| `refused` | the planner refused it; with the reason |
+| `excluded` | the ledger has it as an exception |
+| `imported`, `merged`, `kept`, `replaced` | the ledger's `outcome` |
+| `in_monize` | the ledger has it from before the outcome was recorded; shown as "Already in Monize", never guessed |
+| `waiting` | it is in `bank_sync_waiting_rows` |
+| `before_cutoff` | dated before the cut-off date as it is now |
+| `not_imported` | none of these: only a preview has read it, or the sync's write failed. The next sync takes it |
+
+A row whose Monize transaction was deleted since keeps its outcome and says so
+(`transactionDeleted`); it is never shown as waiting. Pending rows are counted,
+not listed.
+
+**When there is nothing to show** the answer says why: `missing` is `none`
+(nothing was downloaded since the link, or since Monize keeps the list) or
+`unreadable` (stored under another `ENCRYPTION_KEY`), and the page says what to
+do: sync, after renewing the connection if it ended.
+
+Example. A made-up "Cafe Example, -12.50" is merged into the entry "Lunch" and
+"Book Shop, -30.00" is added to the exceptions. The list shows "Merged" and
+"Exception". After "Remove from exceptions" the book shop row shows "Waiting for
+your decision" and the account "Needs review: 1".
+
 ## 8. The daily sync
 
 Each user is synced once a day at the time they chose
@@ -740,7 +825,8 @@ fields.
 | `GET /bank-sync/accounts/:id/link-defaults?accountId=` | | `{ newestTransactionDate, defaultSyncFromDate }` (section 7) |
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
 | `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, downloadedAt?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
-| `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | the bank account; deletes only excepted ledger rows |
+| `GET /bank-sync/accounts/:id/downloaded-transactions` | | `{ bankAccountId, currencyCode, download: { fetchedAt, dateFrom, dateTo, pending, rows } \| null, missing }` (section 7c) |
+| `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | `{ removed, waiting }`; deletes only excepted ledger rows (section 7b) |
 | `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |
 | `POST /bank-sync/decisions/:id/undo` | | `{ entry, waitsAgain }`; 409 when the transaction was deleted, reconciled or changed since, or the decision is already undone |
 | `GET /bank-sync/schedule` | | `{ time, timezone }`: when the daily sync runs, on the user's clock (section 8) |
@@ -787,6 +873,11 @@ currency.
 | A review shows what the daily sync held since an older, longer download, without another request | integration, `simplefin-import.integration.spec.ts` |
 | A SimpleFIN review opened two days later shows the same rows and spends no request; confirmed then, it is refused when the register changed, leaves a newer balance, and leaves the days since to the next sync; a replaced access URL never answers | integration, same file and `simplefin-read-store.integration.spec.ts`; unit, `bank-sync-stored-review.spec.ts` and `simplefin-read-retention.spec.ts` |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
+| Opening Downloaded transactions changes no table and makes no bank request, also while a sync holds the lease | integration, real PostgreSQL, `bank-sync-downloads.integration.spec.ts` |
+| After one import, merge, keep, replace, exception and skip each row is named so; a deleted transaction is said; an outcome nobody recorded is not guessed | integration, same file; unit, `bank-sync-downloads.service.spec.ts` |
+| The list goes with an unlink, a link to another account and a disconnect; only a newer download replaces it | integration and unit, same files |
+| An exception taken back on an account that syncs waits, and the next sync does not import it (INV-BANKSYNC-005) | integration, same file |
+| A review lists only undecided rows, and its confirmation imports the clear ones | integration, same file; unit, `bank-sync-preview.service.spec.ts` and `BankSyncPreviewModal.test.tsx` |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |
 | Cron: once per user per day, failure of one user isolated | unit with the real `withScopedDb` over a mock `DataSource` (`rls-context-smoke` pattern) |
