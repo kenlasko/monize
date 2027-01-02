@@ -226,8 +226,9 @@ export const bankSyncApi = {
    * consent on the connection.
    *
    * A SimpleFIN preview reuses a download of the last 24 hours when one covers
-   * the account, so a preview spends none of SimpleFIN's daily requests;
-   * `refresh` is the person asking to download again.
+   * the account, or, while rows of it wait for a decision, one of up to 30 days
+   * (`SIMPLEFIN_REVIEW_KEEP_DAYS`), so it spends none of SimpleFIN's daily
+   * requests; `refresh` asks for a new download.
    */
   previewAccount: async (
     id: string,

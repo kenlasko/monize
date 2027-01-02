@@ -441,7 +441,8 @@ the preview; preview again"), so what is written is exactly what was shown.
 | Has it **rows to review**? `bankAccountRowsToReview` | a row waits for a decision (`waiting_row_count`, section 7b) | `needsReview`, `waitingRowCount` | Nothing: the other rows sync |
 
 While the account is blocked, "Sync now" on the page opens the preview, and the
-import runs when the user confirms it. On SimpleFIN that preview downloads, unless
+import runs when the user confirms it. On SimpleFIN that preview downloads each
+time it is opened (a manual sync is always fresh, issue #3134), unless
 rows of the account wait already: then it opens on the stored download
 ([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"). **No sync of several accounts imports one
 that is blocked (INV-BANKSYNC-004):** the daily sync skips it, and

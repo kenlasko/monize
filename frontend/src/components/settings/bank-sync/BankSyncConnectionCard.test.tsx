@@ -1839,6 +1839,26 @@ describe('BankSyncConnectionCard', () => {
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
     });
 
+    it('is fresh each time it is opened while nothing waits, and goes back to the download once rows do', async () => {
+      mockPreviewAccount.mockResolvedValue(preview());
+      const openAndClose = async () => {
+        await click('Sync now');
+        expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
+        await click('Close');
+      };
+      const first = renderCard(linked({ needsPreview: true }));
+      await openAndClose();
+      await openAndClose();
+      first.unmount();
+      renderCard(linked({ needsPreview: true, needsReview: true, waitingRowCount: 1 }));
+      await openAndClose();
+      expect(mockPreviewAccount.mock.calls.map(([, options]) => options)).toEqual([
+        { refresh: true },
+        { refresh: true },
+        { refresh: false },
+      ]);
+    });
+
     it('keeps syncing while possible duplicates wait: Sync now syncs, Sync all stays on, and Preview opens the decision', async () => {
       mockSyncAccount.mockResolvedValue(result({ imported: 1 }));
       mockPreviewAccount.mockResolvedValue(preview());

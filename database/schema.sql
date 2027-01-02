@@ -3694,7 +3694,9 @@ CREATE INDEX idx_bank_sync_provider_requests_window
 
 -- SimpleFIN downloads kept for reuse (issue #3134): the raw Account Set
 -- responses of one complete read, encrypted under ENCRYPTION_KEY, reused by a
--- preview and its confirmation for 24 hours after fetched_at, then purged.
+-- preview and its confirmation for 24 hours after fetched_at, then purged. While
+-- rows of a bank account wait for a decision, a read stays for their review, up
+-- to 30 days (SIMPLEFIN_REVIEW_KEEP_DAYS, issue #3491).
 CREATE TABLE bank_sync_simplefin_reads (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

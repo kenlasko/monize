@@ -105,8 +105,10 @@ export function BankSyncAccountRow({
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  // "Sync now" opens the preview of a first import on a fresh download. "Preview",
-  // and going back to rows that wait for a decision, may reuse a stored one.
+  // A manual sync is always fresh (the maintainer's decision, issue #3134), so the
+  // preview "Sync now" opens downloads, each time it is opened. "Preview", and
+  // going back to rows that wait for a decision (issue #3491), may reuse a stored
+  // download.
   const [previewFresh, setPreviewFresh] = useState(false);
   const openPreview = (fresh: boolean) => {
     setPreviewFresh(fresh);
