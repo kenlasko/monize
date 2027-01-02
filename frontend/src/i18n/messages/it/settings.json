@@ -2045,8 +2045,15 @@
       },
       "historyBatch": "Lotto dello storico: dal {from} al {to}.",
       "historyBatchRemaining": "Lotto dello storico: dal {from} al {to}. Rimane altro storico. Dopo questa importazione, apri l’anteprima del lotto successivo.",
+      "unsaved": {
+        "removalPending": "Salvando non si rimuovono le eccezioni selezionate per la rimozione. Annulla e usa «Rimuovi dalle eccezioni», oppure ignora le modifiche.",
+        "notReady": "L’anteprima è ancora in lettura o in modifica, quindi non si può ancora salvare nulla.",
+        "readFailed": "Non è stato possibile rileggere l’anteprima, quindi non si può salvare nulla. Annulla e riprova, oppure ignora le modifiche."
+      },
       "applyDecisions": "Applica decisioni",
       "duplicates": {
+        "mergeAll": "Unisci tutte le corrispondenze esatte",
+        "mergeAllDone": "{set, plural, =0 {Unisci non è stato scelto per nessun possibile duplicato.} one {Unisci è stato scelto per # possibile duplicato. Non viene salvato nulla finché non confermi.} other {Unisci è stato scelto per # possibili duplicati. Non viene salvato nulla finché non confermi.}}{blocked, plural, =0 {} one { # non può essere unito: la sua transazione è riconciliata.} other { # non possono essere uniti: le loro transazioni sono riconciliate.}}",
         "intro": "Queste transazioni sembrano altre già presenti nel conto. Non viene salvato nulla per loro finché non decidi cosa fare con ciascuna.",
         "summary": "Possibili duplicati: {later} rimandati, {merge} uniti, {keep} mantenuti, {replace} sostituiti, {import} importati, {except} aggiunti alle eccezioni"
       }

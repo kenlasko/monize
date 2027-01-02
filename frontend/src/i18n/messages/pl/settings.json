@@ -2045,8 +2045,15 @@
       },
       "historyBatch": "Partia historii: od {from} do {to}.",
       "historyBatchRemaining": "Partia historii: od {from} do {to}. Pozostała dalsza historia. Po imporcie tej partii otwórz podgląd następnej.",
+      "unsaved": {
+        "removalPending": "Zapisanie nie usuwa wyjątków zaznaczonych do usunięcia. Anuluj i użyj „Usuń z wyjątków” albo odrzuć zmiany.",
+        "notReady": "Podgląd jest jeszcze odczytywany lub zmieniany, więc na razie nie można nic zapisać.",
+        "readFailed": "Nie udało się ponownie odczytać podglądu, więc nie można nic zapisać. Anuluj i spróbuj ponownie albo odrzuć zmiany."
+      },
       "applyDecisions": "Zastosuj decyzje",
       "duplicates": {
+        "mergeAll": "Scal wszystkie dokładne dopasowania",
+        "mergeAllDone": "{set, plural, =0 {Nie ustawiono scalania dla żadnego możliwego duplikatu.} one {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} few {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} many {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} other {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.}}{blocked, plural, =0 {} one { Nie można scalić # duplikatu: jego transakcja jest uzgodniona.} few { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} many { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} other { Nie można scalić # duplikatu: ich transakcje są uzgodnione.}}",
         "intro": "Te transakcje wyglądają jak transakcje, które są już na koncie. Nic nie zostanie dla nich zapisane, dopóki nie zdecydujesz, co zrobić z każdą z nich.",
         "summary": "Możliwe duplikaty: na później: {later}, scalone: {merge}, zachowane: {keep}, zastąpione: {replace}, zaimportowane: {import}, dodane do wyjątków: {except}"
       }

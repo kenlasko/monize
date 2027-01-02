@@ -2045,8 +2045,15 @@
       },
       "historyBatch": "歷史批次：{from} 至 {to}。",
       "historyBatchRemaining": "歷史批次：{from} 至 {to}。 仍有更多歷史記錄。匯入此批次後，請預覽下一批次。",
+      "unsaved": {
+        "removalPending": "儲存不會移除勾選待移除的例外。請取消後使用「從例外中移除」，或捨棄變更。",
+        "notReady": "預覽仍在讀取或變更中，暫時無法儲存任何內容。",
+        "readFailed": "無法重新讀取預覽，因此無法儲存任何內容。請取消後重試，或捨棄變更。"
+      },
       "applyDecisions": "套用決定",
       "duplicates": {
+        "mergeAll": "合併所有完全相符項目",
+        "mergeAllDone": "{set, plural, =0 {沒有任何可能重複項目被設為合併。} other {已將 # 筆可能重複項目設為合併。在您確認之前不會寫入任何內容。}}{blocked, plural, =0 {} other {另有 # 筆無法合併：對應的交易已對帳。}}",
         "intro": "這些交易看起來與帳戶中已有的交易相似。在您決定如何處理每一筆之前，不會為它們寫入任何內容。",
         "summary": "可能重複：{later} 筆留待稍後，{merge} 筆已合併，{keep} 筆已保留，{replace} 筆已取代，{import} 筆已匯入，{except} 筆已加入例外"
       }

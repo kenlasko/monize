@@ -2045,8 +2045,15 @@
       },
       "historyBatch": "Lote do histórico: de {from} a {to}.",
       "historyBatchRemaining": "Lote do histórico: de {from} a {to}. Há mais histórico. Após esta importação, abra a prévia do próximo lote.",
+      "unsaved": {
+        "removalPending": "Salvar não remove as exceções marcadas para remoção. Cancele e use \"Remover das exceções\", ou descarte as alterações.",
+        "notReady": "A prévia ainda está sendo lida ou alterada, então ainda não é possível salvar nada.",
+        "readFailed": "Não foi possível ler a prévia novamente, então não é possível salvar nada. Cancele e tente novamente, ou descarte as alterações."
+      },
       "applyDecisions": "Aplicar decisões",
       "duplicates": {
+        "mergeAll": "Mesclar todas as correspondências exatas",
+        "mergeAllDone": "{set, plural, =0 {Mesclar não foi escolhido em nenhuma possível transação duplicada.} one {Mesclar foi escolhido em # possível transação duplicada. Nada é gravado até você confirmar.} many {Mesclar foi escolhido em # possíveis transações duplicadas. Nada é gravado até você confirmar.} other {Mesclar foi escolhido em # possíveis transações duplicadas. Nada é gravado até você confirmar.}}{blocked, plural, =0 {} one { # não pode ser mesclada: a transação está conciliada.} many { # não podem ser mescladas: as transações estão conciliadas.} other { # não podem ser mescladas: as transações estão conciliadas.}}",
         "intro": "Estas transações parecem outras que já estão na conta. Nada é gravado para elas até você decidir o que fazer com cada uma.",
         "summary": "Possíveis transações duplicadas: {later} para depois, {merge} mescladas, {keep} mantidas, {replace} substituídas, {import} importadas, {except} adicionadas às exceções"
       }

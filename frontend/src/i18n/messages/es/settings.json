@@ -2045,8 +2045,15 @@
       },
       "historyBatch": "Lote del historial: del {from} al {to}.",
       "historyBatchRemaining": "Lote del historial: del {from} al {to}. Queda más historial. Después de importar este lote, abre la vista previa del siguiente.",
+      "unsaved": {
+        "removalPending": "Al guardar no se quitan las excepciones marcadas para quitar. Cancela y usa «Quitar de las excepciones», o descarta los cambios.",
+        "notReady": "La vista previa todavía se está leyendo o cambiando, así que aún no se puede guardar nada.",
+        "readFailed": "No se pudo volver a leer la vista previa, así que no se puede guardar nada. Cancela y vuelve a intentarlo, o descarta los cambios."
+      },
       "applyDecisions": "Aplicar decisiones",
       "duplicates": {
+        "mergeAll": "Fusionar todas las coincidencias exactas",
+        "mergeAllDone": "{set, plural, =0 {No se eligió Fusionar en ningún posible duplicado.} one {Se eligió Fusionar en # posible duplicado. No se guarda nada hasta que confirmes.} other {Se eligió Fusionar en # posibles duplicados. No se guarda nada hasta que confirmes.}}{blocked, plural, =0 {} one { # no se puede fusionar: su transacción está conciliada.} other { # no se pueden fusionar: sus transacciones están conciliadas.}}",
         "intro": "Estas transacciones se parecen a otras que ya están en la cuenta. No se guarda nada de ellas hasta que decidas qué hacer con cada una.",
         "summary": "Posibles duplicados: {later} para más tarde, {merge} fusionados, {keep} conservados, {replace} reemplazados, {import} importados, {except} añadidos a las excepciones"
       }
