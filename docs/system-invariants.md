@@ -514,7 +514,11 @@ Statement           An incoming bank sync, CSV, QIF or OFX row that pairs with a
                     only by a decision about that pair: import anyway or delete
                     the existing one and import. Without one it is held (bank
                     sync) or kept (file), and a decision about a pair other than
-                    the one shown writes nothing. A file row that matches a
+                    the one shown writes nothing. A bank row can also be
+                    matched by hand to a transaction the matcher did not pair it
+                    with, as a merge or a keep; a possible duplicate whose
+                    transaction was picked for another row is still undecided
+                    and waits. A file row that matches a
                     scheduled occurrence dated nearer than its transaction,
                     more than 3 days off, is no pair (INV-IMPORT-010), and a
                     transfer leg that a transfer or loan payment row of the
@@ -532,7 +536,11 @@ Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
                     ImportService.importParsedTransactions; the existing rows a
                     decision names are row-locked and re-paired before the
                     check. Bank sync: planFingerprint covers the pairs, and
-                    merge/keep/replace need it (400 otherwise). File: the
+                    merge/keep/replace need it (400 otherwise). A pair made by
+                    hand is not in the fingerprint: checkHandPicks
+                    (backend/src/bank-sync/bank-sync-hand-picks.ts) checks its
+                    owner, account, kind, ledger link, version and action with
+                    the transaction row-locked, before the first write. File: the
                     decisions are re-checked against the pairs (409). Bank sync
                     preview, on a re-read: keysWithSamePair
                     (frontend/src/lib/bank-sync-preview.ts) drops a decision
@@ -540,12 +548,14 @@ Enforcement         matchPossibleDuplicates / loadDuplicateCandidates, both
                     fingerprint sent with it would not catch.
 Concurrency scope   account
 Retry semantics     A refused decision wrote nothing; preview or check again.
-Failure response    409 (pair changed), 400 (decision not allowed or not a pair)
+Failure response    409 (pair changed), 400 (decision not allowed or not a pair,
+                    a match by hand that no longer stands)
 Required tests      Unit: possible-duplicates.spec.ts,
                     bank-sync-duplicates.spec.ts, bank-sync-writer and
                     import.service specs. Integration: bank-sync.integration.spec.ts
                     "possible duplicates",
                     bank-sync-waiting-rows.integration.spec.ts,
+                    bank-sync-find-match.integration.spec.ts,
                     import-duplicates.integration.spec.ts. Frontend:
                     bank-sync-preview.test.ts ("keysWithSamePair") and
                     BankSyncPreviewModal.test.tsx, a decision across a re-read.
@@ -948,7 +958,9 @@ Statement           A bank row a sync left undecided (left with "Skip now", or a
                     possible duplicate left for later) is written by no later
                     sync, attended or not, until the person names it in a
                     selection or approves a proposal about it
-                    (INV-BANKSYNC-006, which never imports). A row skipped
+                    (INV-BANKSYNC-006, which never imports). A possible
+                    duplicate whose transaction was picked for another row is
+                    left undecided too. A row skipped
                     before issue #3488 was not recorded, so this does not cover
                     it.
 Source of truth     bank_sync_waiting_rows(bank_account_id, external_key)
@@ -985,6 +997,8 @@ Crash semantics     The waiting rows commit with the rest of the write or not at
 Failure response    --
 Required tests      Integration: bank-sync-waiting-rows.integration.spec.ts
                     (daily sync, sync all, sync now, every decision, re-link);
+                    bank-sync-find-match.integration.spec.ts (a row whose
+                    transaction was picked for another);
                     bank-sync-downloads.integration.spec.ts (an exception taken
                     back).
                     Unit: bank-sync-writer.service.spec.ts, views and cron.

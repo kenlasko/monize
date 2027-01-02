@@ -129,14 +129,25 @@ Made in #3493 (the full text is in `docs/specs/bank-sync.md` sections 7a to 7c):
     show "Already in Monize", and a row whose transaction was deleted says so.
 22. Pending rows are only counted in the list.
 
+Made in #3496 (the full text is in `docs/specs/import-duplicate-review.md`
+section 4a):
+
+23. A register entry with another amount may be picked by hand. Both amounts and
+    the difference are shown, and the register's is never changed.
+24. A search for a match reads every date, not a wider window.
+25. A hand-picked entry is merged or kept, never deleted in favour of the bank's.
+26. Picking the entry the matcher gave another row sets that row free to wait. The
+    other rows are not paired again around the pick.
+
 ## 4. What the later tasks must keep
 
 - **The window, absent rows and the schedule (settled by 2/10).** Decisions 5 to
   7. A later task that reads the bank for a review goes through `bankReadFor`, and
   one that syncs without a decision must not widen its window for a waiting row.
-- **The fingerprint (9/10).** `planFingerprint` covers the pairs the matcher
-  found. A match picked by hand is not one of them, so the request must name the
-  register entry, and the write must check it under the lock.
+- **The fingerprint (settled by 9/10).** `planFingerprint` covers the pairs the
+  matcher found. A match picked by hand is not one of them: the request names the
+  register entry and its version (`handPicks`), and `checkHandPicks` checks it
+  under the lock.
 - **One matcher (settled by 3/10).** `matchPossibleDuplicates` serves bank sync
   and file imports, and `duplicateWindowDays` is the only answer to how far apart
   a pair may be.

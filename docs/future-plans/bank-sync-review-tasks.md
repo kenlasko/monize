@@ -29,7 +29,7 @@
 | 6/10 | #3493 | Review, apart from a read-only Downloaded transactions list | 4, 5 | [x] |
 | 7/10 | #3494 | A notification opens the account it is about | 5, 6 | [x] |
 | 8/10 | #3495 | Unsaved choices, a live balance and Merge all | 6 | [x] |
-| 9/10 | #3496 | Find a match in the register by hand | 6 | [ ] |
+| 9/10 | #3496 | Find a match in the register by hand | 6 | [x] |
 | 10/10 | #3497 | User documentation and end-to-end tests | all | [ ] |
 
 ### 1/10 Skipped rows wait
