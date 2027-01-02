@@ -13,7 +13,7 @@ import {
 } from "../../../common/db/scoped-db";
 import { todayYMD } from "../../../common/date-utils";
 import { FIAT_MONEY_DECIMALS, moneyUnits } from "../../../common/round.util";
-import { syncWindow } from "../../bank-sync-window";
+import { syncWindow, type DateWindow } from "../../bank-sync-window";
 import {
   SIMPLEFIN_DAILY_REQUEST_LIMIT,
   SimplefinRequestBudgetService,
@@ -26,7 +26,7 @@ import type {
 } from "../bank-sync-provider.interface";
 import {
   SimplefinReadStoreService,
-  type StoredReadUse,
+  type StoredReadLookup,
 } from "../../simplefin-read-store.service";
 import { SimplefinClient } from "./simplefin.client";
 import {
@@ -48,6 +48,19 @@ interface AccountRead {
   balance: BankBalance | null;
   pending: number;
   download?: SimplefinDownload;
+  storedDays?: DateWindow;
+}
+/** Which stored downloads may answer an operation (`withStoredReads`). */
+export interface StoredReadUse extends Pick<
+  StoredReadLookup,
+  "confirmation" | "shown"
+> {
+  /**
+   * Set for a bank account whose waiting rows can all be shown from what was
+   * stored about them: the days a download has to hold itself, which is less than
+   * the review covers. One kept for longer than a day then answers too.
+   */
+  review?: DateWindow;
 }
 interface StoredRead extends AccountRead {
   blocked: boolean;
@@ -65,6 +78,8 @@ export interface SimplefinDownload {
 interface CompleteRead {
   accounts: Map<string, StoredRead>;
   download: SimplefinDownload;
+  /** The days a stored download covers; absent for a new one. */
+  storedDays?: DateWindow;
 }
 interface ReadScope {
   userId: string;
@@ -115,14 +130,15 @@ export class SimplefinProvider {
   ) {}
 
   /**
-   * Let the reads `run` makes be answered from a stored download of the last
-   * `SIMPLEFIN_READ_REUSE_HOURS` (issue #3134): a preview and the
-   * confirmation of its plan. Everything else (a manual sync, the daily sync,
-   * "Download again") downloads, and stores what it downloaded.
+   * Let the reads `run` makes be answered from a stored download: one of the last
+   * `SIMPLEFIN_READ_REUSE_HOURS` (issue #3134), or for a review of waiting rows
+   * the one kept for it (issue #3491). A preview and the confirmation of its
+   * plan; everything else (a manual sync, the daily sync, "Download again")
+   * downloads, and stores what it downloaded.
    */
   withStoredReads<T>(
     run: () => Promise<T>,
-    use: StoredReadUse = "preview",
+    use: StoredReadUse = {},
   ): Promise<T> {
     return this.reuse.run(use, run);
   }
@@ -202,20 +218,27 @@ export class SimplefinProvider {
       hashToken(credentials.accessUrl),
       range,
     ]);
+    const use = this.reuse.getStore() ?? null;
     let read = scope?.reads.get(key);
     if (!read) {
-      read = this.completeRead(userId, credentials, range, true);
+      read = this.completeRead(userId, credentials, range, use);
       scope?.reads.set(key, read);
     }
-    let { accounts, download } = await read;
+    let { accounts, download, storedDays } = await read;
     let account = accounts.get(accountId);
-    if (download.reused && !usableAccount(account)) {
+    while (download.reused && !usableAccount(account)) {
       // A stored download that cannot answer for this account (added at
       // SimpleFIN after it, or blocked in it) would refuse every retry until
-      // it expired: download instead, which replaces it.
-      read = this.completeRead(userId, credentials, range, false);
+      // it expired. A review takes the one before it, which was kept for this;
+      // anything else downloads, which replaces it.
+      read = this.completeRead(
+        userId,
+        credentials,
+        range,
+        use?.review ? { ...use, before: download.fetchedAt } : null,
+      );
       scope?.reads.set(key, read);
-      ({ accounts, download } = await read);
+      ({ accounts, download, storedDays } = await read);
       account = accounts.get(accountId);
     }
     if (account?.blocked && account.problems.length > 0)
@@ -233,19 +256,21 @@ export class SimplefinProvider {
       balance: account.balance,
       pending: account.pending,
       download,
+      ...(storedDays ? { storedDays } : {}),
     };
   }
 
   /**
    * One complete read of `range`: a stored download when this operation may
-   * reuse one (`withStoredReads`) and one covers it, otherwise a new download,
-   * which is then stored for the operations that may reuse it.
+   * reuse one (`use`) and one covers it, or the unread days of a review,
+   * otherwise a new download, which is then stored for the operations that may
+   * reuse it.
    */
   private async completeRead(
     userId: string,
     credentials: SimplefinCredentials,
     range: { dateFrom: string; dateTo: string },
-    mayReuse: boolean,
+    use: (StoredReadUse & Pick<StoredReadLookup, "before">) | null,
   ): Promise<CompleteRead> {
     const key = {
       userId,
@@ -253,15 +278,20 @@ export class SimplefinProvider {
       accessUrlHash: hashToken(credentials.accessUrl),
     };
     const storedRange = { ...range, padded: simplefinWindowsPadded() };
-    const use = this.reuse.getStore();
-    if (mayReuse && use) {
-      const stored = await this.store.find(key, storedRange, use);
+    if (use) {
+      const { review, ...lookup } = use;
+      const stored = await this.store.find(
+        key,
+        review ? { ...storedRange, ...review } : storedRange,
+        { ...lookup, review: review !== undefined },
+      );
       if (stored) {
         const set = this.accountSet(credentials);
         for (const payload of stored.payloads) set.add(payload);
         return {
           accounts: set.finish(stored.payloads.length),
           download: { fetchedAt: stored.fetchedAt, reused: true },
+          storedDays: { dateFrom: stored.dateFrom, dateTo: stored.dateTo },
         };
       }
     }
@@ -299,6 +329,11 @@ export class SimplefinProvider {
         storedRange,
         range.dateTo >= todayYMD(),
         payloads,
+        new Set(
+          [...accounts]
+            .filter(([, account]) => usableAccount(account))
+            .map(([id]) => id),
+        ),
       )) || new Date().toISOString();
     return { accounts, download: { fetchedAt, reused: false } };
   }

@@ -2,6 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { hashToken } from "@/auth/crypto.util";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
 import { BankSyncProviderRegistry } from "@/bank-sync/providers/bank-sync-provider.registry";
+import { todayYMD } from "@/common/date-utils";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withSystemContext, withUserContext } from "@/common/db/with-context";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
@@ -11,6 +12,7 @@ import {
   SimplefinReadStoreService,
   type SimplefinReadKey,
   type SimplefinReadRange,
+  type StoredReadLookup,
 } from "@/bank-sync/simplefin-read-store.service";
 import {
   simplefinAccessUrl,
@@ -108,7 +110,12 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
           padded: true,
         }),
       ),
-    ).resolves.toEqual({ fetchedAt, payloads: [PAYLOAD] });
+    ).resolves.toEqual({
+      fetchedAt,
+      dateFrom: "2026-10-01",
+      dateTo: "2026-10-31",
+      payloads: [PAYLOAD],
+    });
   });
 
   it("answers no range it does not cover", async () => {
@@ -139,7 +146,11 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     ).resolves.not.toBeNull();
     // A confirmation reads what its preview read.
     await expect(
-      scoped(alice, () => store.find(key, OCTOBER, "confirmation")),
+      scoped(alice, () => store.find(key, OCTOBER, { confirmation: true })),
+    ).resolves.not.toBeNull();
+    // So does a review, which shows from elsewhere what the newer read found.
+    await expect(
+      scoped(alice, () => store.find(key, OCTOBER, { review: true })),
     ).resolves.not.toBeNull();
     // The days before it have no newer answer than the older read's.
     await expect(
@@ -214,27 +225,110 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
     expect(await rows()).toEqual([]);
   });
 
-  it("replaces the reads a newer one covers or makes pointless, and keeps the rest", async () => {
-    const save = (hash: string, range: SimplefinReadRange) =>
-      scoped(alice, () =>
-        store.save({ ...key, accessUrlHash: hash }, range, false, [PAYLOAD]),
+  it("answers a confirmation with the read its preview showed, and never with an older one", async () => {
+    const shownAt = async (range: SimplefinReadRange, memo: string) => {
+      const fetchedAt = await scoped(alice, () =>
+        store.save(key, range, true, [{ memo }]),
       );
-    await save(hashToken("old"), {
+      // Two reads in one millisecond could not be told apart.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return fetchedAt!;
+    };
+    const older = await shownAt(OCTOBER, "older");
+    const newer = await shownAt(
+      { ...OCTOBER, dateFrom: "2026-10-02" },
+      "newer",
+    );
+    const range = { ...OCTOBER, dateFrom: "2026-10-05" };
+    const find = (lookup: StoredReadLookup) =>
+      scoped(alice, () =>
+        store.find(key, range, { confirmation: true, ...lookup }),
+      );
+    await expect(find({ shown: older })).resolves.toMatchObject({
+      payloads: [{ memo: "older" }],
+    });
+    await expect(find({})).resolves.toMatchObject({ fetchedAt: newer });
+    await expect(find({ before: newer })).resolves.toMatchObject({
+      fetchedAt: older,
+    });
+    await harness.owner.query(
+      "DELETE FROM bank_sync_simplefin_reads WHERE date_from = '2026-10-01'",
+    );
+    // Gone: a newer one may do, and the fingerprint decides.
+    await expect(find({ shown: older })).resolves.toMatchObject({
+      fetchedAt: newer,
+    });
+    await expect(
+      find({ shown: new Date(Date.parse(newer) + 1).toISOString() }),
+    ).resolves.toBeNull();
+  });
+
+  it("answers a review for 30 days, but not a history batch that ends after the read and before today", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, true, [PAYLOAD]));
+    const aged = (days: number) =>
+      harness.owner.query(
+        "UPDATE bank_sync_simplefin_reads SET fetched_at = clock_timestamp() - make_interval(days => $1)",
+        [days],
+      );
+    const review = (dateTo: string) =>
+      scoped(alice, () =>
+        store.find(
+          key,
+          { dateFrom: "2026-10-05", dateTo, padded: true },
+          { review: true },
+        ),
+      );
+    await aged(29);
+    await expect(review(todayYMD())).resolves.not.toBeNull();
+    await expect(review("2026-10-20")).resolves.not.toBeNull();
+    await expect(review("2026-11-02")).resolves.toBeNull();
+    await aged(31);
+    await expect(review(todayYMD())).resolves.toBeNull();
+  });
+
+  it("does not bring back a download of an access URL replaced while it was in flight", async () => {
+    await scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD]));
+    await scoped(alice, () =>
+      setup.storeClaimedAccessUrl(
+        alice,
+        simplefinAccessUrl(
+          "https://beta-bridge.simplefin.org/simplefin/test",
+          "demo-user",
+          "demo-replaced",
+        ),
+        true,
+      ),
+    );
+    expect(await rows()).toEqual([]);
+    await expect(
+      scoped(alice, () => store.save(key, OCTOBER, false, [PAYLOAD])),
+    ).resolves.toBeNull();
+    expect(await rows()).toEqual([]);
+  });
+
+  it("replaces the reads a newer one covers or makes pointless, and keeps the rest", async () => {
+    const save = (range: SimplefinReadRange) =>
+      scoped(alice, () => store.save(key, range, false, [PAYLOAD]));
+    await save({
       dateFrom: "2026-08-01",
       dateTo: "2026-08-02",
       padded: true,
     });
-    await save(key.accessUrlHash, {
+    await harness.owner.query(
+      "UPDATE bank_sync_simplefin_reads SET access_url_hash = $1",
+      [hashToken("old")],
+    );
+    await save({
       dateFrom: "2026-10-10",
       dateTo: "2026-10-20",
       padded: true,
     });
-    await save(key.accessUrlHash, {
+    await save({
       dateFrom: "2026-09-01",
       dateTo: "2026-09-15",
       padded: true,
     });
-    await save(key.accessUrlHash, OCTOBER);
+    await save(OCTOBER);
     // The old access URL's read went with the first read stored after it; the
     // 10-20 October read is inside the new one; September is kept.
     expect((await rows()).map((row) => row.date_from)).toEqual([

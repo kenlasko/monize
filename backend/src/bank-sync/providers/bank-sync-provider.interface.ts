@@ -134,6 +134,11 @@ export interface BankAccountRead {
    * provider that is always read live.
    */
   download?: { fetchedAt: string; reused: boolean };
+  /**
+   * The days that stored download covers. They can be fewer than were asked for
+   * when it answers a review of waiting rows (`bank-sync-stored-review.ts`).
+   */
+  storedDays?: { dateFrom: string; dateTo: string };
 }
 export interface BankReadProvider {
   readAccount(

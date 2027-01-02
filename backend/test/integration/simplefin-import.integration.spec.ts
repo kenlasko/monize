@@ -6,6 +6,7 @@ import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.se
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
+import type { BankSyncPreviewView } from "@/bank-sync/bank-sync.types";
 import { BankSyncCronService } from "@/bank-sync/bank-sync-cron.service";
 import { SimplefinDiscoveryService } from "@/bank-sync/simplefin-discovery.service";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
@@ -426,6 +427,17 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       return bank;
     };
 
+    /** Confirm a preview as the page does, deciding nothing. */
+    const confirmShown = (shown: BankSyncPreviewView) =>
+      sync.syncAccount(
+        userId,
+        bankId,
+        null,
+        shown.planFingerprint,
+        undefined,
+        shown.download!.fetchedAt,
+      );
+
     it("a review does not reuse a longer download that lacks what the daily sync found since", async () => {
       await linkFrom(30);
       balance = { amount: "1200.5000", daysBack: 1 };
@@ -458,25 +470,22 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       // The review still open confirms what it showed, ends no other wait, and
       // leaves what the newer download said.
       jest.mocked(client.accounts).mockClear();
-      await scope(() =>
-        sync.syncAccount(userId, bankId, null, before.planFingerprint),
-      );
-      expect(client.accounts).not.toHaveBeenCalled();
+      await scope(() => confirmShown(before));
       expect(await card()).toEqual(synced);
 
+      // Opened again, it shows the daily sync's download, which is too short to
+      // hold the old row: that one comes from what was stored about it.
       const preview = await scope(() =>
         sync.previewAccount(userId, bankId, null),
       );
-      expect(preview.download).toMatchObject({ reused: false });
-      expect(preview.rows.map(({ outcome }) => outcome).sort()).toEqual([
-        "new",
-        "possible_duplicate",
+      expect(preview.download).toMatchObject({ reused: true });
+      expect(
+        preview.rows.map(({ outcome, amount }) => [outcome, Number(amount)]),
+      ).toEqual([
+        ["possible_duplicate", -3],
+        ["new", -30],
       ]);
-      // Opened again, it reads that one.
-      const reopened = await scope(() =>
-        sync.previewAccount(userId, bankId, null),
-      );
-      expect(reopened.download).toMatchObject({ reused: true });
+      expect(client.accounts).not.toHaveBeenCalled();
     });
 
     it("a review opened while the bank left a row out does not end its wait once the daily sync listed it again", async () => {
@@ -496,14 +505,262 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       await daily();
       expect((await state()).waiting_row_count).toBe(2);
 
-      await scope(() =>
-        sync.syncAccount(userId, bankId, null, open.planFingerprint),
-      );
+      await scope(() => confirmShown(open));
       expect((await state()).waiting_row_count).toBe(2);
       // A read made since may find it missing again.
       bankHolds(old);
       await confirmOnly();
       expect((await state()).waiting_row_count).toBe(1);
+    });
+
+    describe("opened again later (issue #3491)", () => {
+      /** Everything Monize did so far happened `days` earlier. */
+      const daysPass = async (days: number) => {
+        for (const sql of [
+          "UPDATE bank_sync_accounts SET last_success_at = last_success_at - make_interval(days => $1), last_synced_at = last_synced_at - make_interval(days => $1)",
+          "UPDATE bank_sync_waiting_rows SET created_at = created_at - make_interval(days => $1)",
+          "UPDATE bank_sync_simplefin_reads SET fetched_at = fetched_at - make_interval(days => $1), date_from = date_from - $1::int, date_to = date_to - $1::int",
+        ])
+          await harness.owner.query(sql, [days]);
+        await harness.module.get(BankSyncCronService).purgeExpiredReads();
+      };
+      const open = () => scope(() => sync.previewAccount(userId, bankId, null));
+      const shownRows = (preview: BankSyncPreviewView) =>
+        preview.rows.map(({ outcome, transactionDate, amount }) => [
+          outcome,
+          transactionDate,
+          Number(amount),
+        ]);
+      const requests = () => count("bank_sync_provider_requests");
+      const reads = () => count("bank_sync_simplefin_reads");
+      const byHand = (amount: number, daysBack: number) =>
+        harness.owner.query(
+          `INSERT INTO transactions
+             (user_id, account_id, transaction_date, amount, currency_code,
+              payee_name, status)
+           VALUES ($1, $2, $3, $4, 'USD', 'By hand', 'UNRECONCILED')`,
+          [userId, localId, addDaysYMD(today, -daysBack), amount],
+        );
+      /** A synced account: one row held as a possible duplicate, one skipped. */
+      const waitingSince = async () => {
+        await linkFrom(30);
+        await byHand(-3, 4);
+        bankHolds(posted("held", 4, "-3.00"), posted("skipped", 5, "-7.00"));
+        await confirmOnly();
+        jest.mocked(client.accounts).mockClear();
+      };
+
+      it("shows the same rows two days later, and asks SimpleFIN for nothing", async () => {
+        await waitingSince();
+        const spent = await requests();
+        const before = await open();
+        await daysPass(2);
+        const after = await open();
+        expect(shownRows(after)).toEqual(shownRows(before));
+        expect(shownRows(after).map(([outcome]) => outcome)).toEqual([
+          "possible_duplicate",
+          "new",
+        ]);
+        // It says when the data was downloaded.
+        expect(after.download!.reused).toBe(true);
+        expect(
+          Date.now() - Date.parse(after.download!.fetchedAt),
+        ).toBeGreaterThan(2 * 86_400_000 - 1000);
+        expect(client.accounts).not.toHaveBeenCalled();
+        expect(await requests()).toBe(spent);
+
+        // "Download again" still downloads.
+        const fresh = await scope(() =>
+          sync.previewAccount(userId, bankId, null, true),
+        );
+        expect(fresh.download!.reused).toBe(false);
+        expect(client.accounts).toHaveBeenCalled();
+        expect(await requests()).toBeGreaterThan(spent);
+      });
+
+      it("expires as any other download once the last row is decided, and at 30 days whatever waits", async () => {
+        await waitingSince();
+        await daysPass(29);
+        expect(await reads()).toBeGreaterThan(0);
+        await daysPass(2);
+        expect(await reads()).toBe(0);
+
+        const fresh = await open();
+        expect(fresh.download!.reused).toBe(false);
+        await daysPass(2);
+        expect(await reads()).toBeGreaterThan(0);
+        const reopened = await open();
+        await scope(() =>
+          sync.syncAccount(
+            userId,
+            bankId,
+            null,
+            reopened.planFingerprint,
+            {
+              importKeys: [],
+              excludeKeys: reopened.rows.map((row) => row.externalKey!),
+              mergeKeys: [],
+              keepKeys: [],
+              replaceKeys: [],
+            },
+            reopened.download!.fetchedAt,
+          ),
+        );
+        expect((await state()).waiting_row_count).toBe(0);
+        await daysPass(0);
+        expect(await reads()).toBe(0);
+      });
+
+      it("keeps the days since an old download unread: confirming it moves neither the window past them nor a newer balance back", async () => {
+        balance = { amount: "1200.5000", daysBack: 1 };
+        await waitingSince();
+        await daysPass(10);
+        // A refresh of the connection stored a newer balance meanwhile.
+        balance = { amount: "900.0000", daysBack: 0 };
+        bankHolds(posted("held", 4, "-3.00"));
+        await scope(() => discovery.discover(userId));
+        const shown = await open();
+        expect(shown.download!.reused).toBe(true);
+        await scope(() => confirmShown(shown));
+        expect((await card()).bank_balance).toBe(900);
+        const [{ read_at }] = await harness.owner.query(
+          "SELECT last_success_at AS read_at FROM bank_sync_accounts WHERE id=$1",
+          [bankId],
+        );
+        expect(read_at.toISOString()).toBe(shown.download!.fetchedAt);
+
+        // So the next daily sync finds what the bank posted nine days ago.
+        bankHolds(posted("held", 4, "-3.00"), posted("late", 9, "-8.00"));
+        await daily();
+        expect(await amounts()).toEqual([-8, -3]);
+      });
+
+      it("refuses a review opened days ago when the register changed since", async () => {
+        await waitingSince();
+        const shown = await open();
+        await daysPass(3);
+        // The skipped row now looks like an entry, so the pairs are not those shown.
+        await byHand(-7, 5);
+        await expect(
+          scope(() =>
+            sync.syncAccount(userId, bankId, null, shown.planFingerprint),
+          ),
+        ).rejects.toMatchObject({ status: 409 });
+        expect(client.accounts).not.toHaveBeenCalled();
+        expect((await state()).waiting_row_count).toBe(2);
+      });
+
+      it("never answers from what a replaced access URL downloaded", async () => {
+        await waitingSince();
+        await daysPass(2);
+        await scope(() =>
+          storage.storeClaimedAccessUrl(userId, rotatedAccess, true),
+        );
+        expect(await reads()).toBe(0);
+        const preview = await open();
+        expect(preview.download!.reused).toBe(false);
+        expect(jest.mocked(client.accounts).mock.calls[0][0]).toBe(
+          rotatedAccess,
+        );
+      });
+
+      it("stays open day after day beside the daily sync, which keeps one download", async () => {
+        await linkFrom(30);
+        bankHolds(posted("old", 20, "-30.00"));
+        await confirmOnly();
+        for (const day of [1, 2, 3]) {
+          await daysPass(1);
+          jest.mocked(client.accounts).mockClear();
+          await daily();
+          expect(client.accounts).toHaveBeenCalledTimes(1);
+          const review = await open();
+          expect(client.accounts).toHaveBeenCalledTimes(1);
+          expect(shownRows(review)).toEqual([
+            ["new", addDaysYMD(today, -20), -30],
+          ]);
+          // The one before goes when it is a day old.
+          await harness.module.get(BankSyncCronService).purgeExpiredReads();
+          expect({ day, reads: await reads() }).toEqual({ day, reads: 1 });
+          // One run a day claims it (`job_claims`).
+          await harness.owner.query("DELETE FROM job_claims");
+        }
+        const review = await open();
+        await scope(() =>
+          sync.syncAccount(
+            userId,
+            bankId,
+            null,
+            review.planFingerprint,
+            {
+              importKeys: [review.rows[0].externalKey!],
+              excludeKeys: [],
+              mergeKeys: [],
+              keepKeys: [],
+              replaceKeys: [],
+            },
+            review.download!.fetchedAt,
+          ),
+        );
+        expect(await amounts()).toEqual([-30]);
+        expect((await state()).waiting_row_count).toBe(0);
+      });
+
+      it("is answered from the last download its bank was in, while the bank fails at SimpleFIN", async () => {
+        await waitingSince();
+        const before = await open();
+        const rows = [posted("held", 4, "-3.00")];
+        jest.mocked(client.accounts).mockImplementation(async () => {
+          const data = payload();
+          data.accounts[0].transactions = rows;
+          data.errlist = [
+            {
+              code: "act.failed",
+              conn_id: "bank",
+              account_id: "checking",
+              msg: "Sign in again.",
+            },
+          ];
+          return data;
+        });
+        for (let day = 0; day < 3; day += 1) {
+          await daysPass(1);
+          await daily();
+          await harness.owner.query("DELETE FROM job_claims");
+        }
+        jest.mocked(client.accounts).mockClear();
+        const after = await open();
+        expect(shownRows(after)).toEqual(shownRows(before));
+        expect(client.accounts).not.toHaveBeenCalled();
+      });
+
+      it("does not hand an old download to an account with nothing to review", async () => {
+        const found = await scope(() => discovery.discover(userId));
+        const other = found.connections[0].accounts.find(
+          (a) => a.name === "card",
+        )!;
+        const localCard = await createTestAccount(harness.owner, userId, {
+          accountType: AccountType.CREDIT_CARD,
+          currencyCode: "USD",
+          openingBalance: 0,
+          currentBalance: 0,
+        });
+        await scope(() =>
+          sync.linkAccount(userId, other.id, {
+            accountId: localCard.id,
+            syncFromDate: addDaysYMD(today, -30),
+          }),
+        );
+        await waitingSince();
+        await confirm(other.id);
+        await daysPass(2);
+        jest.mocked(client.accounts).mockClear();
+        expect((await open()).download!.reused).toBe(true);
+        expect(client.accounts).not.toHaveBeenCalled();
+        const preview = await scope(() =>
+          sync.previewAccount(userId, other.id, null),
+        );
+        expect(preview.download!.reused).toBe(false);
+      });
     });
 
     it("an account held back for 50 days by an earlier release syncs up to today, and does not become a history batch", async () => {

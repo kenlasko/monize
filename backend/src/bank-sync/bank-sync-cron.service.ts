@@ -119,8 +119,10 @@ export class BankSyncCronService
 
   /**
    * Delete the stored SimpleFIN downloads past their 24 hours of reuse, of
-   * every user (issue #3134). A cross-user delete by age alone, so it runs
-   * under a system context and a second replica finds nothing left.
+   * every user (issue #3134), except those the review of waiting rows still
+   * uses, which go at `SIMPLEFIN_REVIEW_KEEP_DAYS` (issue #3491). A cross-user
+   * delete, so it runs under a system context; a second replica finds nothing
+   * left.
    */
   @Cron("41 * * * *", { timeZone: "UTC" })
   async purgeExpiredReads(): Promise<void> {

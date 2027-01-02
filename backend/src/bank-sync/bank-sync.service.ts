@@ -1,6 +1,8 @@
-import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
-import type { StoredReadUse } from "./simplefin-read-store.service";
-import { bankReadFor } from "./bank-sync-window";
+import {
+  SimplefinProvider,
+  type StoredReadUse,
+} from "./providers/simplefin/simplefin.provider";
+import { bankReadFor, unreadWindow } from "./bank-sync-window";
 import type { BankRead, DateWindow } from "./bank-sync-window";
 import {
   BadRequestException,
@@ -57,11 +59,17 @@ import {
   toBankSyncAccountView,
 } from "./bank-sync-views";
 import {
+  canShowFromStore,
+  lacksNewerRow,
+  withRowsBeforeDownload,
+} from "./bank-sync-stored-review";
+import {
   clearWaitingRows,
+  loadReviewRows,
   storePreviewedRows,
   unrecordedRowsThrough,
-  waitingBookingDates,
   type PreviewedRow,
+  type ReviewRow,
 } from "./bank-sync-waiting-rows";
 import {
   BankSyncPlanChangedException,
@@ -153,9 +161,20 @@ interface SyncContext {
   connection: BankSyncConnection;
   account: Account;
   usable: "ok" | "inactive" | "expired";
-  /** The booking dates of the rows waiting for a decision, oldest first. */
-  waitingDates: string[];
+  /** The rows waiting for a decision, oldest first. */
+  reviewRows: ReviewRow[];
 }
+
+/**
+ * What a read is for. `sync` decides nothing and always downloads. `preview` and
+ * `confirmation` read back to the rows that wait and may use a stored download,
+ * the confirmation the one its preview showed (`downloadedAt`); `refresh` is a
+ * preview the person asked to download again, and `decision` a selection sent
+ * without a preview's fingerprint.
+ */
+type ReadPurpose =
+  | { kind: "sync" | "decision" | "refresh" | "preview" }
+  | { kind: "confirmation"; downloadedAt?: string };
 
 /** A provider read, planned (steps 3 and 4 of a sync). */
 interface PlannedRead {
@@ -205,9 +224,9 @@ export class BankSyncService {
   ) {}
 
   /**
-   * Let `run`'s SimpleFIN reads be answered from a stored download of the last
-   * 24 hours (issue #3134): only a preview and the confirmation of its plan.
-   * A manual sync and the daily sync always download.
+   * Let `run`'s SimpleFIN reads be answered from a stored download (issues #3134
+   * and #3491): only a preview and the confirmation of its plan. A manual sync
+   * and the daily sync always download.
    */
   private withStoredReads<T>(
     use: StoredReadUse,
@@ -383,7 +402,8 @@ export class BankSyncService {
    * `selection` is what the person chose in the preview (spec section 7b): only
    * those keys are imported or excepted, and a key that is not a new row of the
    * plan is refused with 400. A selection that contradicts itself is refused
-   * here, before the bank is read.
+   * here, before the bank is read. `downloadedAt` is when the data of that
+   * preview was downloaded, which names the stored download to read.
    */
   async syncAccount(
     userId: string,
@@ -391,6 +411,7 @@ export class BankSyncService {
     psu: PsuContext | null,
     planFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> {
     if (selection !== undefined) assertDisjointSelection(selection);
     try {
@@ -400,6 +421,7 @@ export class BankSyncService {
         psu,
         planFingerprint,
         selection,
+        downloadedAt,
       );
     } catch (error) {
       throw toBankSyncException(error);
@@ -453,13 +475,11 @@ export class BankSyncService {
         bankAccountId,
         false,
         async ({ ctx, credentials }) => {
-          // A preview reuses the last day's download unless the person asked
-          // to download again. It shows the rows that wait, however old.
-          const fetched = refresh
-            ? await this.fetchAndPlan(ctx, credentials, psu, true)
-            : await this.withStoredReads("preview", () =>
-                this.fetchAndPlan(ctx, credentials, psu, true),
-              );
+          // A preview reuses a stored download unless the person asked to
+          // download again. It shows the rows that wait, however old.
+          const fetched = await this.fetchAndPlan(ctx, credentials, psu, {
+            kind: refresh ? "refresh" : "preview",
+          });
           const view = await this.previewer.build({
             userId,
             bankAccountId,
@@ -611,6 +631,7 @@ export class BankSyncService {
     psu: PsuContext | null,
     expectedFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> {
     return this.underLease(
       userId,
@@ -633,13 +654,14 @@ export class BankSyncService {
         // stored download, issue #3134), over the same dates; a sync without
         // one downloads. A decision can name a row that waited out the sync's
         // own window.
-        const decides =
-          expectedFingerprint !== undefined || selection !== undefined;
-        const fetched = expectedFingerprint
-          ? await this.withStoredReads("confirmation", () =>
-              this.fetchAndPlan(ctx, credentials, psu, decides),
-            )
-          : await this.fetchAndPlan(ctx, credentials, psu, decides);
+        const fetched = await this.fetchAndPlan(
+          ctx,
+          credentials,
+          psu,
+          expectedFingerprint
+            ? { kind: "confirmation", downloadedAt }
+            : { kind: selection === undefined ? "sync" : "decision" },
+        );
         const { explained, balance } = fetched;
         const { plan } = explained;
 
@@ -805,17 +827,18 @@ export class BankSyncService {
   /**
    * Steps 3 and 4 of a sync: read the bank outside any transaction, then plan.
    * A sync and a preview both come through here, so the preview lists exactly
-   * the plan its confirmation writes. `deciding` is set for those two: they read
-   * back to the rows that wait (`bankReadFor`).
+   * the plan its confirmation writes. Every purpose but a sync that decides
+   * nothing reads back to the rows that wait (`bankReadFor`).
    */
   private async fetchAndPlan(
     ctx: SyncContext,
     credentials: BankSyncCredentials,
     psu: PsuContext | null,
-    deciding: boolean,
+    purpose: ReadPurpose,
   ): Promise<PlannedRead> {
-    const { link, connection, account } = ctx;
+    const { link, connection, account, reviewRows } = ctx;
     const today = todayYMD();
+    const waiting = [...new Set(reviewRows.map((row) => row.bookingDate))];
     const readFor = (waitingDates: readonly string[]) =>
       bankReadFor({
         provider: connection.provider,
@@ -826,11 +849,18 @@ export class BankSyncService {
         waitingDates,
         today,
       });
-    const wanted = readFor(deciding ? ctx.waitingDates : []);
+    const wanted = readFor(purpose.kind === "sync" ? [] : waiting);
     // What is asked for, not the narrower range a bank may serve instead: every
     // waiting row older than that range is one the bank refuses to list.
     const [window] = wanted.windows;
-    const read = await this.readBank(ctx, credentials, psu, wanted);
+    const readBank = () => this.readBank(ctx, credentials, psu, wanted);
+    const read =
+      purpose.kind === "preview" || purpose.kind === "confirmation"
+        ? await this.withStoredReads(
+            this.storedReadUse(ctx, purpose, today),
+            readBank,
+          )
+        : await readBank();
     if (
       read.currencyCode !== null &&
       read.currencyCode !== account.currencyCode.toUpperCase()
@@ -855,11 +885,28 @@ export class BankSyncService {
     const balance = normalizeBankBalance(read.balance);
 
     // Step 4: plan.
-    const explained = explainBankImport(rows, {
+    let explained = explainBankImport(rows, {
       accountCurrencyCode: account.currencyCode,
       syncFromDate: link.syncFromDate ?? today,
       today,
     });
+    if (read.download?.reused && read.storedDays) {
+      const download = {
+        dateFrom: read.storedDays.dateFrom,
+        fetchedAt: read.download.fetchedAt,
+      };
+      if (
+        purpose.kind === "preview" &&
+        lacksNewerRow(explained, reviewRows, window, download)
+      )
+        return this.fetchAndPlan(ctx, credentials, psu, { kind: "refresh" });
+      explained = withRowsBeforeDownload(
+        explained,
+        reviewRows,
+        window,
+        download,
+      );
+    }
     explained.plan.pending += pending;
     if (connection.provider === "simplefin")
       explained.plan.review = {
@@ -875,6 +922,31 @@ export class BankSyncService {
       window,
       windowFor: (waitingDates) => readFor(waitingDates).windows[0],
       historyBatch: wanted.historyBatch,
+    };
+  }
+
+  /**
+   * Which stored downloads may answer a preview or its confirmation. While rows
+   * of a SimpleFIN account wait and all can be shown from what was stored about
+   * them, a download needs to hold only the days no complete sync has read yet.
+   */
+  private storedReadUse(
+    { link, connection, account, reviewRows }: SyncContext,
+    purpose: ReadPurpose,
+    today: string,
+  ): StoredReadUse {
+    const review =
+      connection.provider === "simplefin" &&
+      reviewRows.length > 0 &&
+      unrecordedRowsThrough(link) === null &&
+      canShowFromStore(reviewRows, account.currencyCode);
+    return {
+      ...(purpose.kind === "confirmation"
+        ? { confirmation: true, shown: purpose.downloadedAt }
+        : {}),
+      ...(review
+        ? { review: unreadWindow(link, bankAccountNeedsPreview(link), today) }
+        : {}),
     };
   }
 
@@ -1075,11 +1147,11 @@ export class BankSyncService {
       if (!connection) throw this.bankAccountNotFound(bankAccountId);
 
       const usable = await this.connectionUsability(m, userId, connection);
-      const waitingDates =
+      const reviewRows =
         link.waitingRowCount > 0
-          ? await waitingBookingDates(m, userId, link.id)
+          ? await loadReviewRows(m, userId, link.id)
           : [];
-      return { link, connection, account, usable, waitingDates };
+      return { link, connection, account, usable, reviewRows };
     });
   }
 
