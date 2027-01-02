@@ -6,6 +6,7 @@ import {
   readRunningImport,
   rememberRunningImport,
 } from '@/lib/binary-import-resume';
+import { getCached, setCache } from '@/lib/apiCache';
 import type { QifImportJob } from '@/lib/import';
 import { useAuthStore } from '@/store/authStore';
 import { MNY_POLL_INTERVAL_MS } from './useMnyImport';
@@ -210,6 +211,33 @@ describe('useQifImport', () => {
 
     await mount();
     expect(onCompleted).toHaveBeenCalledExactlyOnceWith(result);
+  });
+
+  it('follows an import whose start is answered only after the page was left', async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    let answer: (job: QifImportJob) => void = () => undefined;
+    api.start.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const hook = await mount();
+    act(() => void hook.result.current.start(request, 'all.qif'));
+    hook.unmount();
+    await act(async () => answer(job()));
+    expect(onRunning).not.toHaveBeenCalled();
+
+    api.getJob.mockResolvedValue(completed);
+    await poll();
+    expect(api.getJob).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the caches when the start got no answer, and not when it was refused', async () => {
+    const hook = await mount();
+    setCache('accounts:all:false', []);
+    api.start.mockRejectedValue(refusal(409, { message: 'An import is already running.' }));
+    await act(async () => void (await hook.result.current.start(request, 'all.qif')));
+    expect(getCached('accounts:all:false')).toBeDefined();
+
+    api.start.mockRejectedValue(refusal(504));
+    await act(async () => void (await hook.result.current.start(request, 'all.qif')));
+    expect(getCached('accounts:all:false')).toBeUndefined();
   });
 
   it('asks once per interval after leaving and coming back', async () => {

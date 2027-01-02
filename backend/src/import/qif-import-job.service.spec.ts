@@ -292,12 +292,14 @@ describe("QifImportJobService", () => {
       importService.importQifMultiAccountFile.mockResolvedValue({
         imported: 1,
         errorMessages: ["a\0b", "cut \ud83d", "whole \ud83d\ude00"],
+        createdMappings: { securities: { "Fund \ud83d\0": "sec-1" } },
       });
       const body = await startedBody();
 
       await expect(body(context)).resolves.toEqual({
         imported: 1,
         errorMessages: ["ab", "cut \ufffd", "whole \ud83d\ude00"],
+        createdMappings: { securities: { "Fund \ufffd": "sec-1" } },
       });
     });
   });

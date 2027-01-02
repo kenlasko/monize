@@ -8,6 +8,7 @@ import {
   type ImportResult,
   type QifImportJob,
 } from '@/lib/import';
+import { clearAllCache } from '@/lib/apiCache';
 import { getErrorCode, getErrorMessage } from '@/lib/errors';
 import {
   forgetRunningImport,
@@ -85,9 +86,11 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
    * is what drops the cached balances and lists (`getQifImportJob`), and the
    * pages the reader went to meanwhile cached them from before the import. It
    * stops for a newer follow, which asks instead, and for a session that ended.
+   *
+   * @param followed the generation that asked for the job: when it has passed,
+   *   the job is followed off screen from the start.
    */
-  const follow = useCallback((first: QifImportJob) => {
-    const followed = generation.current;
+  const follow = useCallback((first: QifImportJob, followed: number) => {
     const onScreen = () => generation.current === followed;
     const mine = ++newestFollow;
     const askLater = () => setTimeout(ask, MNY_POLL_INTERVAL_MS);
@@ -121,6 +124,10 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
           if (onScreen() || !isJobGone(error)) askLater();
         });
     };
+    if (!onScreen()) {
+      askLater();
+      return;
+    }
     callbacks.current.onRunning();
     show(first);
   }, []);
@@ -136,7 +143,7 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
         .then((latest) => {
           if (generation.current !== asked) return;
           setFileName(saved.fileName);
-          follow(latest);
+          follow(latest, asked);
         })
         .catch((error) => {
           // Anything but "no such job" keeps the entry for the next load.
@@ -166,17 +173,20 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
           fileName: name,
           baseCurrency: request.currencyCode,
         });
-        if (generation.current !== asked) return null;
-        setFileName(name);
-        follow(started);
+        if (generation.current === asked) setFileName(name);
+        follow(started, asked);
         return null;
       } catch (error) {
+        // The import may be running with no id here to follow it by, so what
+        // is cached is dropped now rather than when it ends.
+        const noAnswer = isRequestFailure(error);
+        if (noAnswer) clearAllCache();
         if (generation.current !== asked) return null;
         if (getErrorCode(error) === QIF_ALREADY_IMPORTED) {
           setRepeatWarning(getErrorMessage(error, ''));
           return null;
         }
-        return isRequestFailure(error)
+        return noAnswer
           ? { kind: 'noAnswer' }
           : { kind: 'refused', message: getErrorMessage(error, '') };
       }

@@ -227,12 +227,18 @@ function importFailure(error: unknown): unknown {
  * skipped rows, and it must not turn a committed import into a failed job.
  */
 function storableResult(result: ImportResultDto): ImportResultDto {
+  const text = (value: string) =>
+    Buffer.from(value.replaceAll("\0", ""), "utf8").toString("utf8");
   return JSON.parse(
-    JSON.stringify(result, (_key, value: unknown) =>
-      typeof value === "string"
-        ? Buffer.from(value.replaceAll("\0", ""), "utf8").toString("utf8")
-        : value,
-    ),
+    JSON.stringify(result, (_key, value: unknown) => {
+      if (typeof value === "string") return text(value);
+      // `createdMappings` is keyed by the file's own names.
+      if (value !== null && typeof value === "object" && !Array.isArray(value))
+        return Object.fromEntries(
+          Object.entries(value).map(([key, entry]) => [text(key), entry]),
+        );
+      return value;
+    }),
   ) as ImportResultDto;
 }
 
