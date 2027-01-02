@@ -174,8 +174,9 @@ parameter names are `BANK_SYNC_LINK_PARAMS` on both sides
 The page (`frontend/src/lib/bank-sync-link.ts`,
 `useBankSyncLink`):
 
-- reads its connections again when a link arrives, and looks the id up among
-  the reader's own. Nothing is requested with the id;
+- reads its connections and balances again when a link arrives (the daily sync
+  did not pass through this browser's caches), and looks the id up among the
+  reader's own. Nothing is requested with the id;
 - selects the provider of the account or connection it names;
 - takes the query out of the address (`history.replaceState`) before anything
   opens, so closing the review, a reload and the Back button do not open it

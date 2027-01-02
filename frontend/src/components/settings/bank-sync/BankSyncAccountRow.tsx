@@ -131,7 +131,9 @@ export function BankSyncAccountRow({
 
   const rowRef = useRef<HTMLLIElement>(null);
   const [openedFor, setOpenedFor] = useState<number | null>(null);
-  if (request?.review && request.key !== openedFor) {
+  // Never a review the row's own button would not open.
+  const opensReview = request !== null && request.review && !disabled;
+  if (opensReview && request.key !== openedFor) {
     setOpenedFor(request.key);
     setOpenPreview("review");
   }
@@ -144,9 +146,16 @@ export function BankSyncAccountRow({
       behavior: reduceMotion ? "auto" : "smooth",
     });
     // An opening review takes the focus itself.
-    if (!request.review) rowRef.current?.focus({ preventScroll: true });
+    if (!opensReview) rowRef.current?.focus({ preventScroll: true });
     onRequestHandled?.();
-  }, [request, onRequestHandled]);
+  }, [request, opensReview, onRequestHandled]);
+
+  // A review a link opened has no button to hand the focus back to: its row
+  // takes it. Only a row a link named can hold focus at all.
+  const closeReview = () => {
+    setOpenPreview(null);
+    if (highlighted) rowRef.current?.focus({ preventScroll: true });
+  };
 
   const linkedAccount = bankAccount.accountId
     ? accounts.find((account) => account.id === bankAccount.accountId)
@@ -592,17 +601,17 @@ export function BankSyncAccountRow({
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
           onClose={() => {
-            setOpenPreview(null);
+            closeReview();
             // A failed preview can have recorded a lapsed consent on the connection.
             void onChanged();
           }}
           onImported={(result) => {
-            setOpenPreview(null);
+            closeReview();
             notifySync([result], [bankAccount]);
             void onChanged();
           }}
           onOutcomeUnknown={() => {
-            setOpenPreview(null);
+            closeReview();
             toast.error(tSync("outcomeUnknown"));
             void onChanged();
           }}

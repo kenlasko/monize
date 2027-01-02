@@ -14,6 +14,15 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
+const mockDemoMode = vi.fn(() => false);
+vi.mock("@/hooks/useDemoMode", () => ({ useDemoMode: () => mockDemoMode() }));
+
+const mockInvalidateBalances = vi.fn();
+vi.mock("@/lib/apiCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/apiCache")>()),
+  invalidateBalanceCaches: () => mockInvalidateBalances(),
+}));
+
 vi.mock("@/components/auth/ProtectedRoute", () => ({
   ProtectedRoute: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
@@ -164,6 +173,7 @@ const provider = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockDemoMode.mockReturnValue(false);
   __resetModalStateForTesting();
   Element.prototype.scrollIntoView = scrollIntoView;
   pushedFrom = [];
@@ -195,6 +205,17 @@ describe("a held-duplicates link", () => {
     expect(window.location.search).toBe("");
     expect(pushedFrom).toEqual([""]);
     expect(toast).not.toHaveBeenCalled();
+    // The sync behind the notice moved money this browser has not seen.
+    expect(mockInvalidateBalances).toHaveBeenCalled();
+  });
+
+  it("opens no review the row's own button would not open, in demo mode", async () => {
+    mockDemoMode.mockReturnValue(true);
+    await open("/settings/bank-sync?review=b1");
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Bank b1").closest("li")).toHaveFocus();
   });
 
   it.each([
@@ -210,6 +231,8 @@ describe("a held-duplicates link", () => {
 
     await waitFor(() => expect(screen.queryByText("review:b1")).toBeNull());
     expect(window.location.search).toBe("");
+    // A keyboard reader carries on from the account, not from the top.
+    expect(screen.getByText("Bank b1").closest("li")).toHaveFocus();
     // Switching away and back remounts the row; the link was already used.
     fireEvent.change(nativeSelectOf(screen.getByLabelText("Data provider")), {
       target: { value: "enable_banking" },
@@ -259,6 +282,7 @@ describe("a held-duplicates link", () => {
 
   it("opens the plain page for a notification written before the link", async () => {
     await open("/settings/bank-sync");
+    expect(mockInvalidateBalances).not.toHaveBeenCalled();
 
     expect(provider()).toBe("enable_banking");
     expect(screen.queryByRole("dialog")).toBeNull();

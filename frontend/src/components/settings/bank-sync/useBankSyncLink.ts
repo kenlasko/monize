@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
-import { invalidateCache } from '@/lib/apiCache';
+import { invalidateBalanceCaches, invalidateCache } from '@/lib/apiCache';
 import {
   parseBankSyncLink,
   resolveBankSyncLink,
@@ -55,8 +55,10 @@ export function useBankSyncLink(onProvider: (provider: string) => void) {
     if (param === null || id === null) return;
     pending.current = { param, id };
     // The daily sync that wrote the notification did not pass through this
-    // browser, so a cached list may not know what it did.
+    // browser: neither the cached connections nor the cached balances know
+    // what it did.
     invalidateCache('bank-sync:connections');
+    invalidateBalanceCaches();
   }, [param, id]);
 
   const show = useCallback((bankAccountId: string, review: boolean) => {
