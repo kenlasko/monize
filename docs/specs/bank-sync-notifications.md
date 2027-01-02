@@ -155,6 +155,7 @@ never used: the page would restore the reader's saved filters, which can
 hide the imported rows. Known limit: the page reads `accountIds` and
 `accountStatus` only when it loads, so a click on a several-account notice
 while the Transactions page is already open leaves its filters as they were.
+
 **Where a held-duplicates and a failed-sync notice lead (issue #3494).** Both
 open the Bank Sync page on the accounts they are about:
 
@@ -183,7 +184,8 @@ The page (`frontend/src/lib/bank-sync-link.ts`,
   again;
 - opens the review as the account's own "Review" button does: on SimpleFIN from
   the stored download where one can answer, on Enable Banking by reading the
-  bank;
+  bank. While that button is disabled (demo mode, or a sync or a save of the
+  account running) the account is only brought into view;
 - builds a list from what the connection holds now, so a reviewed account leaves
   it;
 - opens as usual with a short message for an unknown id, another person's, an

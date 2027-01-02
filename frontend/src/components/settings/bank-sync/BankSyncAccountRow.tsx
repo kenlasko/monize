@@ -128,11 +128,12 @@ export function BankSyncAccountRow({
   const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const controlsDisabled = disabled || busy || syncing;
 
   const rowRef = useRef<HTMLLIElement>(null);
   const [openedFor, setOpenedFor] = useState<number | null>(null);
   // Never a review the row's own button would not open.
-  const opensReview = request !== null && request.review && !disabled;
+  const opensReview = request !== null && request.review && !controlsDisabled;
   if (opensReview && request.key !== openedFor) {
     setOpenedFor(request.key);
     setOpenPreview("review");
@@ -329,7 +330,6 @@ export function BankSyncAccountRow({
           refused: bankAccount.lastRefusedCount,
         })
       : null;
-  const controlsDisabled = disabled || busy || syncing;
   const linkedMismatch = linkedAccount
     ? mismatchFor(bankAccount.cashAccountType, linkedAccount)
     : null;

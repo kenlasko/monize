@@ -1156,6 +1156,13 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(screen.getByRole('button', { name }));
       });
 
+    it('lists the possible duplicates first, ahead of rows the bank listed before them', async () => {
+      await open();
+      const [first, second] = bodyRows();
+      expect(first).toHaveTextContent('Lookalike');
+      expect(second).toHaveTextContent('Skipped');
+    });
+
     it('lists only the rows that need a decision, and no tab for the others', async () => {
       await open();
       expect(screen.getByRole('heading', { name: 'Review transactions for Checking' })).toBeInTheDocument();

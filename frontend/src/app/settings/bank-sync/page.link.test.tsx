@@ -218,6 +218,26 @@ describe("a held-duplicates link", () => {
     expect(screen.getByText("Bank b1").closest("li")).toHaveFocus();
   });
 
+  it("opens no review while a sync of the account runs", async () => {
+    mockSync.mockReturnValue(new Promise(() => {}));
+    const view = await open("/settings/bank-sync");
+    fireEvent.change(nativeSelectOf(screen.getByLabelText("Data provider")), {
+      target: { value: "simplefin" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Sync now" }));
+    });
+
+    window.history.replaceState(null, "", "/settings/bank-sync?review=b1");
+    await act(async () => {
+      view.rerender(<BankSyncSettingsPage />);
+    });
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Bank b1").closest("li")).toHaveFocus();
+  });
+
   it.each([
     ["its Close button", () => fireEvent.click(screen.getByText("Close review"))],
     ["the Back button", () => window.history.back()],
@@ -312,6 +332,44 @@ describe("a held-duplicates link", () => {
 
     await screen.findByText("review:b2");
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["an expired connection", "expired", false],
+    ["demo mode", "active", true],
+  ] as const)("lists accounts only to be shown on %s", async (_name, status, demo) => {
+    mockDemoMode.mockReturnValue(demo);
+    const [enableBanking, simplefin] = connections([
+      bankAccount("b1", "m1", { waitingRowCount: 2 }),
+      bankAccount("b2", "m2", { waitingRowCount: 1 }),
+    ]);
+    mockListConnections.mockResolvedValue([
+      enableBanking,
+      { ...simplefin, status },
+    ]);
+    await open("/settings/bank-sync?reviewConnection=c-sf");
+
+    const list = await screen.findByRole("list", {
+      name: "Accounts to review at Beta Bank",
+    });
+    expect(
+      within(list).queryByRole("button", { name: "Review" }),
+    ).toBeNull();
+    if (status === "expired") {
+      expect(toast).toHaveBeenCalledWith(
+        "The bank connection is not active, so its rows cannot be reviewed now.",
+        expect.objectContaining({ id: "bank-sync-link" }),
+      );
+    } else {
+      expect(toast).not.toHaveBeenCalled();
+    }
+
+    await act(async () => {
+      fireEvent.click(within(list).getAllByRole("button", { name: "Show" })[0]);
+    });
+
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
