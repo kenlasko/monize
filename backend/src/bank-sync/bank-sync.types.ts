@@ -212,12 +212,6 @@ export interface BankSyncScheduleView {
 export type BankSyncConnectionSyncEntry =
   BankSyncResult | BankSyncAccountFailure;
 
-/** `POST /bank-sync/accounts/:id/exceptions/remove` (spec section 7b). */
-export interface BankSyncRemovedExceptionsView {
-  /** How many exceptions were deleted; a key that is not an exception is not counted. */
-  removed: number;
-}
-
 /** A bank account linked to a Monize account by `POST .../match` or the callback. */
 export interface BankSyncLinkedMatch {
   bankAccountId: string;
@@ -275,6 +269,12 @@ export type BankSyncPreviewLabels = ImportPreviewLabels;
 /** One provider row as the preview lists it (spec section 7a). */
 export interface BankSyncPreviewRowView {
   outcome: BankSyncPreviewOutcome;
+  /**
+   * True for the rows a review lists (spec section 7a): a possible duplicate, and
+   * a new row that waits for a decision already. Any other `new` row needs none:
+   * every sync imports it, and so does the confirmation of a review.
+   */
+  needsDecision: boolean;
   /**
    * The duplicate key of a planned row (a `new`, `possible_duplicate`,
    * `duplicate` or `excluded` one),
@@ -334,8 +334,21 @@ export interface BankSyncPreviewDownload {
   coversFrom?: string;
 }
 
+/** The rows that wait for a decision and are not among a preview's rows. */
+export interface BankSyncPreviewAbsentView {
+  /**
+   * In the dates shown, and the bank does not list them any more: confirming
+   * ends their wait.
+   */
+  notListed: number;
+  /** Not in this read; they wait on, and a later review shows them. */
+  later: number;
+}
+
 /** `POST /bank-sync/accounts/:id/preview`: nothing in it was written. */
 export interface BankSyncPreviewView {
+  /** Why a review can hold fewer rows than the account says wait. */
+  waitingAbsent: BankSyncPreviewAbsentView;
   history?: { dateFrom: string; dateTo: string; remaining: boolean };
   bankAccountId: string;
   /** The Monize account's currency: every amount of a new row is in it. */

@@ -27,6 +27,11 @@ import type { Request as ExpressRequest } from "express";
 import { DemoRestricted } from "../common/decorators/demo-restricted.decorator";
 import { BankSyncConnectionsService } from "./bank-sync-connections.service";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
+import { BankSyncDownloadsService } from "./bank-sync-downloads.service";
+import type {
+  BankSyncDownloadedTransactionsView,
+  BankSyncRemovedExceptionsView,
+} from "./bank-sync-downloads.types";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import type {
@@ -39,7 +44,6 @@ import type {
   BankSyncLinkDefaultsView,
   BankSyncMatchedConnectionView,
   BankSyncPreviewView,
-  BankSyncRemovedExceptionsView,
   BankSyncResult,
   BankSyncScheduleView,
   BankSyncStatusView,
@@ -85,6 +89,7 @@ export class BankSyncController {
     private readonly bankSync: BankSyncService,
     private readonly simplefinCredentials: SimplefinCredentialsService,
     private readonly schedule: BankSyncScheduleService,
+    private readonly downloads: BankSyncDownloadsService,
   ) {}
 
   @Get("status")
@@ -334,12 +339,29 @@ export class BankSyncController {
     );
   }
 
+  /**
+   * Read-only, so neither throttled nor demo-restricted: it asks nothing of the
+   * bank and takes no lease.
+   */
+  @Get("accounts/:id/downloaded-transactions")
+  @ApiOperation({
+    summary:
+      "What the last download of a bank account held, and what happened to each transaction",
+  })
+  @ApiParam({ name: "id", description: "Bank account ID" })
+  downloadedTransactions(
+    @Request() req: AuthedRequest,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<BankSyncDownloadedTransactionsView> {
+    return this.downloads.view(req.user.id, id);
+  }
+
   @Post("accounts/:id/exceptions/remove")
   @DemoRestricted()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      "Take transactions back out of a bank account's exceptions, so the next sync shows them as new again",
+      "Take transactions back out of a bank account's exceptions, so they can be decided again",
   })
   @ApiParam({ name: "id", description: "Bank account ID" })
   removeExceptions(
@@ -347,7 +369,7 @@ export class BankSyncController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: RemoveBankSyncExceptionsDto,
   ): Promise<BankSyncRemovedExceptionsView> {
-    return this.bankSync.removeExceptions(req.user.id, id, dto.keys);
+    return this.downloads.removeExceptions(req.user.id, id, dto.keys);
   }
 
   @Post("connections/:id/sync")

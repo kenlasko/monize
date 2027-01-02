@@ -53,7 +53,7 @@ import {
   type BankOperation,
   type OperationDirection,
 } from "./bank-operation";
-import { RULES_BATCH_SIZE } from "./bank-sync.constants";
+import { RULES_BATCH_SIZE, type BankRowOutcome } from "./bank-sync.constants";
 import { findOrCreateTagId } from "./bank-sync-operation-tags";
 import type { BankSyncProfile } from "./bank-sync-profiles";
 import {
@@ -591,11 +591,19 @@ export class BankSyncWriterService {
         const claimed = returnedRows<{ id: string }>(
           await m.query(
             `INSERT INTO bank_sync_imported_transactions
-               (user_id, account_id, external_key, booking_date)
-             VALUES ($1, $2, $3, $4)
+               (user_id, account_id, external_key, booking_date, outcome)
+             VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (account_id, external_key) DO NOTHING
              RETURNING id`,
-            [userId, accountId, row.externalKey, row.transactionDate],
+            [
+              userId,
+              accountId,
+              row.externalKey,
+              row.transactionDate,
+              (pair !== undefined && decision === "replace"
+                ? "replaced"
+                : "imported") satisfies BankRowOutcome,
+            ],
           ),
         );
         if (claimed.length === 0) {

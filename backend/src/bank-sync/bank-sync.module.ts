@@ -25,6 +25,7 @@ import { BankSyncController } from "./bank-sync.controller";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
 import { BankSyncConsentReminderService } from "./bank-sync-consent-reminder.service";
 import { BankSyncCronService } from "./bank-sync-cron.service";
+import { BankSyncDownloadsService } from "./bank-sync-downloads.service";
 import { BankSyncMatchService } from "./bank-sync-match.service";
 import { BankSyncOutcomeNotifier } from "./bank-sync-outcome-notifier.service";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
@@ -90,6 +91,7 @@ import { EnableBankingProvider } from "./providers/enable-banking/enable-banking
     BankSyncConnectionsService,
     BankSyncWriterService,
     BankSyncPreviewService,
+    BankSyncDownloadsService,
     BankSyncService,
     BankSyncMatchService,
     BankSyncOutcomeNotifier,

@@ -229,3 +229,12 @@ function simplefinRead({
       : later(reachBackTo(oldest, link, today), reach);
   return { windows: [{ dateFrom, dateTo }], historyBatch: false };
 }
+
+/** The days of `window` that `days` holds too; all of them when it is unknown. */
+export function withinDays(window: DateWindow, days?: DateWindow): DateWindow {
+  if (days === undefined) return window;
+  return {
+    dateFrom: days.dateFrom > window.dateFrom ? days.dateFrom : window.dateFrom,
+    dateTo: days.dateTo < window.dateTo ? days.dateTo : window.dateTo,
+  };
+}

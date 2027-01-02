@@ -131,6 +131,7 @@ describe("BankSyncPreviewService", () => {
     balance: null,
     tagOperationType: true,
     profile: PKO_BP,
+    window: { dateFrom: "2026-08-01", dateTo: "2026-09-30" },
     ...over,
   });
 
@@ -217,6 +218,71 @@ describe("BankSyncPreviewService", () => {
       ]);
       expect(view.rows[2].refusalReason).toBe("currency_mismatch");
       expect(view.rows[0].refusalReason).toBeNull();
+    });
+
+    describe("which of them a review lists (spec section 7a)", () => {
+      const waitingRow = (
+        external_key: string,
+        booking_date: string,
+        over: Record<string, unknown> = {},
+      ) => ({
+        id: `w-${external_key}`,
+        external_key,
+        listed: true,
+        booking_date,
+        created_at: new Date("2026-09-20T10:00:00.000Z"),
+        ...over,
+      });
+      const waiting = (...rows: ReturnType<typeof waitingRow>[]) =>
+        manager.query.mockImplementation(async (sql: string) =>
+          String(sql).includes("SELECT w.external_key") ? rows : [],
+        );
+      const undecided = (view: { rows: { needsDecision: boolean }[] }) =>
+        view.rows.map((r) => r.needsDecision);
+
+      it("is a new row that waits already, not one any sync imports", async () => {
+        const [first] = input().explained.plan.planned;
+        waiting(waitingRow(first.externalKey, "2026-09-10"));
+        const view = await service.build(input());
+        expect(view.rows[1].outcome).toBe("new");
+        expect(undecided(view)).toEqual([true, false, false, false, false]);
+        expect(view.waitingAbsent).toEqual({ notListed: 0, later: 0 });
+      });
+
+      it("is every new row an earlier release may have held without storing it", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            heldDuplicateCount: 1,
+            lastSyncedAt: new Date("2026-09-20T12:00:00.000Z"),
+          }),
+        );
+        expect(undecided(await service.build(input()))).toEqual([
+          true,
+          true,
+          false,
+          false,
+          false,
+        ]);
+      });
+
+      it("says how many waiting rows are not shown: the ones confirming forgets, and the ones it leaves", async () => {
+        waiting(
+          waitingRow("gone", "2026-09-05"),
+          waitingRow("older", "2026-07-01"),
+          waitingRow("unlisted", "2026-09-05", { listed: false }),
+        );
+        expect((await service.build(input())).waitingAbsent).toEqual({
+          notListed: 1,
+          later: 1,
+        });
+        // A download older than a row's wait says nothing about that row.
+        const reused = await service.build(
+          input({
+            download: { fetchedAt: "2026-09-19T10:00:00.000Z", reused: true },
+          }),
+        );
+        expect(reused.waitingAbsent).toEqual({ notListed: 0, later: 2 });
+      });
     });
 
     it("gives a new row the planner's own date, signed money, currency and text", async () => {

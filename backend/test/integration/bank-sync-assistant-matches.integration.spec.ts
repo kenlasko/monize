@@ -9,6 +9,7 @@ import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.se
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
 import type { BankSyncSelection } from "@/bank-sync/bank-sync-selection";
 import { BankSyncPreviewService } from "@/bank-sync/bank-sync-preview.service";
+import { BankSyncDownloadsService } from "@/bank-sync/bank-sync-downloads.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
@@ -791,16 +792,19 @@ describe("Bank sync assistant matches (integration)", () => {
       }
     });
 
-    describe("of an exception taken back in the preview", () => {
+    describe("of an exception taken back", () => {
       const takeBack = async () => {
         const [{ external_key }] = await query<{ external_key: string }>(
           `SELECT external_key FROM bank_sync_imported_transactions`,
         );
         expect(
           await asAlice(() =>
-            bankSync.removeExceptions(aliceId, bankAccountId, [external_key]),
+            harness.module
+              .get(BankSyncDownloadsService)
+              .removeExceptions(aliceId, bankAccountId, [external_key]),
           ),
-        ).toEqual({ removed: 1 });
+          // The first import is not confirmed, so its preview offers the row.
+        ).toEqual({ removed: 1, waiting: 0 });
       };
       /** Everything an undo could write. */
       const state = async () => ({

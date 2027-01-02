@@ -30,6 +30,7 @@ import {
   normalizeBankBalance,
   syncWindow,
 } from "./bank-sync.service";
+import { BankSyncDownloadsService } from "./bank-sync-downloads.service";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
 import {
@@ -213,6 +214,9 @@ describe("BankSyncService", () => {
   const previewer: jest.Mocked<Pick<BankSyncPreviewService, "build">> = {
     build: jest.fn(),
   };
+  const downloads: jest.Mocked<Pick<BankSyncDownloadsService, "record">> = {
+    record: jest.fn(),
+  };
   const jobClaims = createJobClaimMock();
   const netWorth: jest.Mocked<Pick<NetWorthService, "triggerDebouncedRecalc">> =
     { triggerDebouncedRecalc: jest.fn() };
@@ -306,6 +310,7 @@ describe("BankSyncService", () => {
         { provide: BankSyncProviderRegistry, useValue: registry },
         { provide: BankSyncWriterService, useValue: writer },
         { provide: BankSyncPreviewService, useValue: previewer },
+        { provide: BankSyncDownloadsService, useValue: downloads },
         { provide: JobClaimService, useValue: jobClaims },
         { provide: NetWorthService, useValue: netWorth },
         { provide: RateHistoryCatchUpService, useValue: rateHistoryCatchUp },
@@ -521,6 +526,26 @@ describe("BankSyncService", () => {
             String(call[0]).includes("DELETE FROM bank_sync_waiting_rows"),
           )
           .map((call) => call[1]);
+
+      /** The bank accounts whose list of the last download was deleted. */
+      const clearedDownloads = () =>
+        statements("DELETE FROM bank_sync_last_downloads").map(
+          (call) => call[1],
+        );
+
+      it("deletes the list of the last download with an unlink or another account, and keeps it when only the cut-off moves", async () => {
+        linkRepo.findOne.mockResolvedValue(synced());
+        await link({ accountId: ACCOUNT_ID, syncFromDate: "2026-01-01" });
+        expect(clearedDownloads()).toEqual([]);
+
+        accountRepo.findOne.mockResolvedValue(
+          account({ id: OTHER_ACCOUNT_ID }),
+        );
+        await link({ accountId: OTHER_ACCOUNT_ID });
+        expect(clearedDownloads()).toEqual([[BANK_ACCOUNT_ID, USER_ID]]);
+        await link({ accountId: null });
+        expect(clearedDownloads()).toHaveLength(2);
+      });
 
       it("forgets the last success when the Monize account changes, so the window starts at the cut-off", async () => {
         const row = synced();
@@ -1582,6 +1607,85 @@ describe("BankSyncService", () => {
     });
   });
 
+  describe("what Downloaded transactions is told of a read (spec section 7c)", () => {
+    const recorded = () =>
+      downloads.record.mock.calls.map(
+        ([{ window, pending, fetchedAt, explained }]) => ({
+          window,
+          pending,
+          fetchedAt,
+          outcomes: explained.entries.map((entry) => entry.outcome),
+        }),
+      );
+    const SYNC = { dateFrom: "2026-08-01", dateTo: "2026-09-30" };
+
+    beforeEach(() => {
+      previewer.build.mockResolvedValue({ planFingerprint: "f" } as never);
+      provider.fetchTransactions.mockResolvedValue([
+        bankTransaction({ entryReference: "ref-1" }),
+        bankTransaction({ entryReference: "ref-3", booked: false }),
+      ]);
+    });
+
+    it("is every sync and preview, with the rows, the days and how many are pending", async () => {
+      await service.syncAccountEntry(USER_ID, BANK_ACCOUNT_ID, null);
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      const expected = {
+        window: SYNC,
+        pending: 1,
+        fetchedAt: NOW.toISOString(),
+        outcomes: ["planned", "pending"],
+      };
+      expect(recorded()).toEqual([expected, expected]);
+    });
+
+    it("comes before the write, so a sync whose write is refused is listed too", async () => {
+      writer.write.mockRejectedValue(new ConflictException("refused"));
+      await expect(
+        service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(downloads.record).toHaveBeenCalledTimes(1);
+    });
+
+    it("is nothing when the bank did not answer", async () => {
+      provider.fetchTransactions.mockRejectedValue(
+        new BankSyncProviderError("unavailable", "down"),
+      );
+      await expect(
+        service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null),
+      ).rejects.toBeInstanceOf(HttpException);
+      expect(downloads.record).not.toHaveBeenCalled();
+    });
+
+    it("names the narrower days a bank served instead of those a review asked for", async () => {
+      linkRepo.findOne.mockResolvedValue(
+        bankAccountRow({
+          syncFromDate: "2026-01-01",
+          lastSuccessAt: new Date("2026-09-29T12:00:00.000Z"),
+          waitingRowCount: 1,
+        }),
+      );
+      manager.query.mockImplementation(async (sql: string) =>
+        String(sql).includes("SELECT w.external_key")
+          ? [{ external_key: "k110", booking_date: "2026-06-12" }]
+          : [],
+      );
+      provider.fetchTransactions.mockImplementation(
+        async (_credentials, _account, { dateFrom }) => {
+          if (dateFrom < "2026-08-31") {
+            throw new BankSyncProviderError("period_unavailable", "too old");
+          }
+          return [];
+        },
+      );
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(recorded()[0].window).toEqual({
+        dateFrom: "2026-09-22",
+        dateTo: "2026-09-30",
+      });
+    });
+  });
+
   describe("which reads may reuse a stored download (issue #3134)", () => {
     beforeEach(() => {
       previewer.build.mockResolvedValue({ planFingerprint: "f" } as never);
@@ -1689,6 +1793,15 @@ describe("BankSyncService", () => {
       });
       expect(plannedKeys()).toEqual([key("b")]);
       expect(readAccount).toHaveBeenCalledTimes(1);
+      // The list of the last download is told what the download held: not the
+      // older row added to the review, and only the days it has.
+      expect(downloads.record).toHaveBeenCalledTimes(1);
+      const [told] = downloads.record.mock.calls[0];
+      expect(told.explained.plan.planned).toEqual([]);
+      expect(told).toMatchObject({
+        fetchedAt: FETCHED,
+        window: { dateFrom: "2026-09-20", dateTo: "2026-09-28" },
+      });
     });
 
     it("names the first day the download holds only when the review begins before it", async () => {
@@ -1974,69 +2087,6 @@ describe("BankSyncService", () => {
         ]).toEqual([profileId, profileId, profileId]);
       },
     );
-  });
-
-  describe("removeExceptions (spec section 7b)", () => {
-    it("deletes only the ledger rows that are exceptions, for the caller's linked account, under the bank account's lock", async () => {
-      manager.query.mockResolvedValue([{ id: "l1" }, { id: "l2" }]);
-
-      const result = await service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, [
-        "ref:a",
-        "ref:b",
-      ]);
-
-      expect(result).toEqual({ removed: 2 });
-      expect(linkRepo.findOne).toHaveBeenCalledWith({
-        where: { id: BANK_ACCOUNT_ID, userId: USER_ID },
-        lock: { mode: "pessimistic_write" },
-      });
-      const [sql, params] = manager.query.mock.calls[0];
-      expect(String(sql)).toMatch(
-        /^\s*DELETE FROM bank_sync_imported_transactions/,
-      );
-      expect(String(sql)).toContain("excluded_at IS NOT NULL");
-      expect(String(sql)).toContain("transaction_id IS NULL");
-      expect(String(sql)).toContain("external_key = ANY($3::varchar[])");
-      expect(params).toEqual([USER_ID, ACCOUNT_ID, ["ref:a", "ref:b"]]);
-    });
-
-    it("counts only what was removed: a key that is not an exception removes nothing", async () => {
-      manager.query.mockResolvedValue([]);
-      await expect(
-        service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, ["ref:imported"]),
-      ).resolves.toEqual({ removed: 0 });
-    });
-
-    it("sends each key once", async () => {
-      await service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, [
-        "ref:a",
-        "ref:a",
-        "ref:b",
-      ]);
-      expect(manager.query.mock.calls[0][1][2]).toEqual(["ref:a", "ref:b"]);
-    });
-
-    it("is 404 for a bank account that is not the caller's, deleting nothing", async () => {
-      linkRepo.findOne.mockResolvedValue(null);
-      await expect(
-        service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, ["ref:a"]),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(manager.query).not.toHaveBeenCalled();
-    });
-
-    it("is 409 for a bank account that is not linked: there is no ledger to take them from", async () => {
-      linkRepo.findOne.mockResolvedValue(bankAccountRow({ accountId: null }));
-      await expect(
-        service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, ["ref:a"]),
-      ).rejects.toBeInstanceOf(ConflictException);
-      expect(manager.query).not.toHaveBeenCalled();
-    });
-
-    it("takes no lease and asks nothing of the bank", async () => {
-      await service.removeExceptions(USER_ID, BANK_ACCOUNT_ID, ["ref:a"]);
-      expect(jobClaims.claimLease).not.toHaveBeenCalled();
-      expect(provider.fetchTransactions).not.toHaveBeenCalled();
-    });
   });
 
   describe("syncAccountEntry", () => {

@@ -4,6 +4,7 @@ import {
   mergeIntoExisting,
   type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
+import type { BankRowOutcome } from "./bank-sync.constants";
 import type { WaitingBankRow } from "./bank-sync-waiting-rows";
 
 /**
@@ -13,12 +14,19 @@ import type { WaitingBankRow } from "./bank-sync-waiting-rows";
  * claim is `INSERT ... ON CONFLICT (account_id, external_key) DO NOTHING`
  * (INV-BANKSYNC-001): null means another writer claimed the key first, and
  * nothing else was written. Otherwise the answer is the id of the ledger row,
- * which is what an undo deletes.
+ * which is what an undo deletes. The claim records what was decided (`outcome`),
+ * which the list of downloaded transactions shows (spec section 7c).
  */
 type ClaimedRow = Pick<
   WaitingBankRow,
   "externalKey" | "transactionDate" | "referenceNumber"
 >;
+
+/** What each decision about an existing transaction is recorded as. */
+const DECISION_OUTCOMES = {
+  merge: "merged",
+  keep: "kept",
+} as const satisfies Record<"merge" | "keep", BankRowOutcome>;
 
 /** Add a bank row to the exceptions: a ledger row with no transaction, so no later sync imports it. */
 export async function claimException(
@@ -58,11 +66,19 @@ export async function claimForExisting(
   const claimed = returnedRows<{ id: string }>(
     await m.query(
       `INSERT INTO bank_sync_imported_transactions
-         (user_id, account_id, external_key, booking_date, transaction_id)
-       VALUES ($1, $2, $3, $4, $5)
+         (user_id, account_id, external_key, booking_date, transaction_id,
+          outcome)
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (account_id, external_key) DO NOTHING
        RETURNING id`,
-      [userId, accountId, row.externalKey, row.transactionDate, existing.id],
+      [
+        userId,
+        accountId,
+        row.externalKey,
+        row.transactionDate,
+        existing.id,
+        DECISION_OUTCOMES[decision],
+      ],
     ),
   );
   if (claimed.length === 0) return null;

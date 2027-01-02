@@ -132,7 +132,15 @@ describe("newPlannedRows", () => {
       row({ externalKey: "ref:3" }),
     ];
     const held = new Map<string, HeldLedgerRow>([
-      ["ref:2", { key: "ref:2", excluded: false }],
+      [
+        "ref:2",
+        {
+          key: "ref:2",
+          excluded: false,
+          outcome: null,
+          transactionDeleted: false,
+        },
+      ],
     ]);
     expect(newPlannedRows(rows, held).map((r) => r.externalKey)).toEqual([
       "ref:1",
@@ -146,7 +154,15 @@ describe("newPlannedRows", () => {
       row({ externalKey: "ref:new|2" }),
     ];
     const held = new Map<string, HeldLedgerRow>([
-      ["ref:new|1", { key: "ref:old", excluded: true }],
+      [
+        "ref:new|1",
+        {
+          key: "ref:old",
+          excluded: true,
+          outcome: null,
+          transactionDeleted: false,
+        },
+      ],
     ]);
     expect(newPlannedRows(rows, held).map((r) => r.externalKey)).toEqual([
       "ref:new|2",
@@ -179,7 +195,12 @@ describe("findHeldRows", () => {
     expect([...held]).toEqual([
       [
         "ref:R|2026-09-10|-12.3400:0",
-        { key: "ref:R|2026-09-10|-12.3400:0", excluded: false },
+        {
+          key: "ref:R|2026-09-10|-12.3400:0",
+          excluded: false,
+          outcome: null,
+          transactionDeleted: false,
+        },
       ],
     ]);
   });
@@ -196,6 +217,8 @@ describe("findHeldRows", () => {
     expect(held.get("ref:R|2026-09-10|-12.3400:0")).toEqual({
       key: "ref:R#abc",
       excluded: false,
+      outcome: null,
+      transactionDeleted: false,
     });
   });
 
@@ -207,6 +230,8 @@ describe("findHeldRows", () => {
     expect(held.get("ref:R|2026-09-10|-12.3400:0")).toEqual({
       key: "ref:R",
       excluded: false,
+      outcome: null,
+      transactionDeleted: false,
     });
   });
 
@@ -227,6 +252,8 @@ describe("findHeldRows", () => {
     expect(held.get("ref:R|2026-09-10|-12.3400:0")).toEqual({
       key: "ref:R#abc",
       excluded: true,
+      outcome: null,
+      transactionDeleted: false,
     });
   });
 
@@ -243,9 +270,33 @@ describe("findHeldRows", () => {
       row({ externalKey: "ref:4" }),
     ]);
     expect([...held]).toEqual([
-      ["ref:1", { key: "ref:1", excluded: true }],
-      ["ref:2", { key: "ref:2", excluded: false }],
-      ["ref:3", { key: "ref:3", excluded: false }],
+      [
+        "ref:1",
+        {
+          key: "ref:1",
+          excluded: true,
+          outcome: null,
+          transactionDeleted: false,
+        },
+      ],
+      [
+        "ref:2",
+        {
+          key: "ref:2",
+          excluded: false,
+          outcome: null,
+          transactionDeleted: false,
+        },
+      ],
+      [
+        "ref:3",
+        {
+          key: "ref:3",
+          excluded: false,
+          outcome: null,
+          transactionDeleted: false,
+        },
+      ],
     ]);
   });
 
@@ -273,5 +324,60 @@ describe("findHeldRows", () => {
       new Map(),
     );
     expect(query).not.toHaveBeenCalled();
+  });
+
+  it("says what became of a row: its outcome, and that its transaction was deleted", async () => {
+    const ledger = (over: Record<string, unknown>) => ({
+      booking_date: "2026-09-10",
+      excluded: false,
+      outcome: null,
+      has_transaction: true,
+      ...over,
+    });
+    query.mockResolvedValue([
+      ledger({ external_key: "ref:1", outcome: "merged" }),
+      ledger({
+        external_key: "ref:2",
+        outcome: "imported",
+        has_transaction: false,
+      }),
+      ledger({ external_key: "ref:3" }),
+      // An exception never had a transaction, so none was deleted.
+      ledger({ external_key: "ref:4", excluded: true, has_transaction: false }),
+    ]);
+    const held = await findHeldRows(
+      m,
+      "user-1",
+      "acc-1",
+      ["ref:1", "ref:2", "ref:3", "ref:4"].map((externalKey) =>
+        row({ externalKey }),
+      ),
+    );
+    expect([...held.values()]).toEqual([
+      {
+        key: "ref:1",
+        excluded: false,
+        outcome: "merged",
+        transactionDeleted: false,
+      },
+      {
+        key: "ref:2",
+        excluded: false,
+        outcome: "imported",
+        transactionDeleted: true,
+      },
+      {
+        key: "ref:3",
+        excluded: false,
+        outcome: null,
+        transactionDeleted: false,
+      },
+      {
+        key: "ref:4",
+        excluded: true,
+        outcome: null,
+        transactionDeleted: false,
+      },
+    ]);
   });
 });

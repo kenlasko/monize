@@ -5,6 +5,7 @@ import {
   REQUEST_TIMEOUT_MS,
 } from "./providers/enable-banking/enable-banking.client";
 import {
+  BANK_ROW_OUTCOMES,
   BANK_SYNC_CONNECTION_STATUSES,
   BANK_SYNC_DEFAULT_NOTIFY_SUCCESS,
   BANK_SYNC_DEFAULT_TAG_OPERATION_TYPE,
@@ -250,6 +251,30 @@ describe("the columns of the preview details (spec section 7b)", () => {
       /ADD COLUMN IF NOT EXISTS tag_operation_type BOOLEAN NOT NULL DEFAULT true;/,
     );
     expect(DETAILS_MIGRATION).not.toMatch(/\b(DROP|RENAME)\b\s+(COLUMN|TO)/i);
+  });
+});
+
+describe("the outcome of an imported bank row (spec section 7c)", () => {
+  const OUTCOME_MIGRATION_FILES = readdirSync(
+    join(DATABASE, "migrations"),
+  ).filter((name) => name.endsWith("_bank_sync_downloaded_transactions.sql"));
+  const OUTCOME_MIGRATION = OUTCOME_MIGRATION_FILES.map((name) =>
+    readFileSync(join(DATABASE, "migrations", name), "utf8"),
+  ).join("\n");
+
+  it("finds the migration it is checking", () => {
+    expect(OUTCOME_MIGRATION_FILES).toHaveLength(1);
+  });
+
+  it.each([
+    ["schema.sql", tableBody(SCHEMA, "bank_sync_imported_transactions")],
+    ["the migration", OUTCOME_MIGRATION],
+  ])("%s lists exactly BANK_ROW_OUTCOMES, in a nullable column", (_l, sql) => {
+    const match = /CHECK \(outcome IN \(([^)]*)\)\)/.exec(sql);
+    expect(
+      match?.[1].split(",").map((value) => value.trim().replace(/'/g, "")),
+    ).toEqual([...BANK_ROW_OUTCOMES]);
+    expect(sql).toMatch(/outcome VARCHAR\(10\)(?!\s+NOT NULL)/);
   });
 });
 

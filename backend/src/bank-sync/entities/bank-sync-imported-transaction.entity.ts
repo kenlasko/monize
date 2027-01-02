@@ -11,6 +11,7 @@ import {
 import { User } from "../../users/entities/user.entity";
 import { Account } from "../../accounts/entities/account.entity";
 import { Transaction } from "../../transactions/entities/transaction.entity";
+import type { BankRowOutcome } from "../bank-sync.constants";
 
 /**
  * The ledger behind INV-BANKSYNC-001 (docs/specs/bank-sync.md sections 3, 4 and
@@ -81,4 +82,12 @@ export class BankSyncImportedTransaction {
    */
   @Column({ type: "timestamptz", name: "excluded_at", nullable: true })
   excludedAt: Date | null;
+
+  /**
+   * How the bank row came to be in Monize (spec section 7c). Null on an
+   * exception, and on a row from before it was recorded: that outcome is
+   * unknown, and is shown as "already in Monize".
+   */
+  @Column({ type: "varchar", length: 10, nullable: true })
+  outcome: BankRowOutcome | null;
 }

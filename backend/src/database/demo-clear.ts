@@ -128,6 +128,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   bank_sync_credentials: "cascades from bank_sync_connections",
   bank_sync_decision_log: "cascades from accounts",
   bank_sync_imported_transactions: "cascades from bank_sync_connections",
+  bank_sync_last_downloads: "cascades from bank_sync_connections",
   bank_sync_provider_requests: "cascades from bank_sync_connections",
   bank_sync_simplefin_reads: "cascades from bank_sync_credentials",
   bank_sync_waiting_rows: "cascades from bank_sync_connections",
