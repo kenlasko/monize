@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# possibile duplicato} many {# di possibili duplicati} other {# possibili duplicati}}",
-    "intro": "Queste righe del file sembrano transazioni già presenti nel conto. Ognuna resta com'è a meno che tu non scelga diversamente; non viene importato nulla finché non premi Importa.",
+    "intro": "Queste righe del file sembrano transazioni già presenti nel conto. Una riga lasciata su «Mantieni la mia» non viene importata. Confronta le date: un pagamento ripetuto dello stesso importo può sembrare uno precedente. Non viene importato nulla finché non premi Importa.",
     "fileHeading": "{file} in {account}",
     "fromFile": "Nel file il {date}:",
     "noPayee": "Nessun beneficiario",

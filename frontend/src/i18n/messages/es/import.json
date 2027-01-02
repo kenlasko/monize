@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# posible duplicado} many {# de posibles duplicados} other {# posibles duplicados}}",
-    "intro": "Estas filas del archivo se parecen a transacciones que ya están en la cuenta. Cada una se queda como está salvo que elijas otra cosa; no se importa nada hasta que pulses Importar.",
+    "intro": "Estas filas del archivo se parecen a transacciones que ya están en la cuenta. Una fila que se deje en «Conservar la mía» no se importa. Compara las fechas: un pago repetido del mismo importe puede parecerse a uno anterior. No se importa nada hasta que pulses Importar.",
     "fileHeading": "{file} en {account}",
     "fromFile": "En el archivo el {date}:",
     "noPayee": "Sin beneficiario",

@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# możliwy duplikat} few {# możliwe duplikaty} many {# możliwych duplikatów} other {# możliwego duplikatu}}",
-    "intro": "Te wiersze pliku wyglądają jak transakcje, które są już na koncie. Każda pozostaje bez zmian, chyba że wybierzesz inaczej; nic nie zostanie zaimportowane, dopóki nie naciśniesz Importuj.",
+    "intro": "Te wiersze pliku wyglądają jak transakcje, które są już na koncie. Wiersz pozostawiony z opcją „Zachowaj moją” nie jest importowany. Porównaj daty: powtarzająca się płatność tej samej kwoty może wyglądać jak wcześniejsza. Nic nie zostanie zaimportowane, dopóki nie naciśniesz Importuj.",
     "fileHeading": "{file} do konta {account}",
     "fromFile": "W pliku z dnia {date}:",
     "noPayee": "Brak odbiorcy",

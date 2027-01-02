@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# olası mükerrer} other {# olası mükerrer}}",
-    "intro": "Dosyanın bu satırları hesapta zaten bulunan işlemlere benziyor. Aksini seçmediğiniz sürece her biri olduğu gibi korunur; İçe aktar'a basana kadar hiçbir şey içe aktarılmaz.",
+    "intro": "Dosyanın bu satırları hesapta zaten bulunan işlemlere benziyor. \"Benimkini tut\" olarak bırakılan satır içe aktarılmaz. Tarihleri karşılaştırın: aynı tutardaki yinelenen bir ödeme, daha önceki bir ödemeye benzeyebilir. İçe aktar'a basana kadar hiçbir şey içe aktarılmaz.",
     "fileHeading": "{file} dosyasından {account} hesabına",
     "fromFile": "Dosyada {date} tarihinde:",
     "noPayee": "Alacaklı yok",
