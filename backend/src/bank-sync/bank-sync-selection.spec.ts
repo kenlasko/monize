@@ -6,12 +6,20 @@ import {
   type BankSyncSelection,
 } from "./bank-sync-selection";
 
+const pick = (key: string, transactionId: string) => ({
+  key,
+  transactionId,
+  version: "0f".repeat(32),
+  action: "keep" as const,
+});
+
 const EMPTY = {
   importKeys: [],
   excludeKeys: [],
   mergeKeys: [],
   keepKeys: [],
   replaceKeys: [],
+  handPicks: [],
 };
 
 function selection(over: Partial<BankSyncSelection> = {}): BankSyncSelection {
@@ -39,6 +47,9 @@ describe("selectionOf", () => {
     );
     expect(selectionOf({ replaceKeys: ["e"] })).toEqual(
       selection({ replaceKeys: ["e"] }),
+    );
+    expect(selectionOf({ handPicks: [pick("f", "tx-1")] })).toEqual(
+      selection({ handPicks: [pick("f", "tx-1")] }),
     );
   });
 
@@ -104,5 +115,45 @@ describe("assertDisjointSelection", () => {
     expect(() => assertDisjointSelection(selection(over))).toThrow(
       BadRequestException,
     );
+  });
+});
+
+describe("a pair picked by hand", () => {
+  it("names an existing transaction, so it needs the preview's fingerprint", () => {
+    expect(
+      namesExistingTransactions(selection({ handPicks: [pick("a", "tx-1")] })),
+    ).toBe(true);
+  });
+
+  it.each([
+    "importKeys",
+    "excludeKeys",
+    "mergeKeys",
+    "keepKeys",
+    "replaceKeys",
+  ] as const)("is refused for a row that is in %s too", (list) => {
+    expect(() =>
+      assertDisjointSelection(
+        selection({ [list]: ["a"], handPicks: [pick("a", "tx-1")] }),
+      ),
+    ).toThrow(BadRequestException);
+  });
+
+  it("is refused when a row or a transaction is picked twice", () => {
+    expect(() =>
+      assertDisjointSelection(
+        selection({ handPicks: [pick("a", "tx-1"), pick("a", "tx-2")] }),
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      assertDisjointSelection(
+        selection({ handPicks: [pick("a", "tx-1"), pick("b", "tx-1")] }),
+      ),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      assertDisjointSelection(
+        selection({ handPicks: [pick("a", "tx-1"), pick("b", "tx-2")] }),
+      ),
+    ).not.toThrow();
   });
 });

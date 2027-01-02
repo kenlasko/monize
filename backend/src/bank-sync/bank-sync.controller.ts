@@ -32,6 +32,7 @@ import type {
   BankSyncDownloadedTransactionsView,
   BankSyncRemovedExceptionsView,
 } from "./bank-sync-downloads.types";
+import { BankSyncRegisterEntriesService } from "./bank-sync-register-entries.service";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import type {
@@ -44,6 +45,7 @@ import type {
   BankSyncLinkDefaultsView,
   BankSyncMatchedConnectionView,
   BankSyncPreviewView,
+  BankSyncRegisterEntriesView,
   BankSyncResult,
   BankSyncScheduleView,
   BankSyncStatusView,
@@ -53,6 +55,7 @@ import { CreateBankSyncConnectionDto } from "./dto/create-bank-sync-connection.d
 import { LinkBankSyncAccountDto } from "./dto/link-bank-sync-account.dto";
 import { LinkDefaultsQueryDto } from "./dto/link-defaults-query.dto";
 import { ListInstitutionsQueryDto } from "./dto/list-institutions-query.dto";
+import { ListRegisterEntriesDto } from "./dto/list-register-entries.dto";
 import { RemoveBankSyncExceptionsDto } from "./dto/remove-bank-sync-exceptions.dto";
 import { SaveBankSyncCredentialsDto } from "./dto/save-bank-sync-credentials.dto";
 import { PreviewBankSyncAccountDto } from "./dto/preview-bank-sync-account.dto";
@@ -90,6 +93,7 @@ export class BankSyncController {
     private readonly simplefinCredentials: SimplefinCredentialsService,
     private readonly schedule: BankSyncScheduleService,
     private readonly downloads: BankSyncDownloadsService,
+    private readonly registerEntries: BankSyncRegisterEntriesService,
   ) {}
 
   @Get("status")
@@ -354,6 +358,25 @@ export class BankSyncController {
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<BankSyncDownloadedTransactionsView> {
     return this.downloads.view(req.user.id, id);
+  }
+
+  /**
+   * Read-only, like the list above. A `POST` because it carries the
+   * transactions already picked in the review, which can be too many for a URL.
+   */
+  @Post("accounts/:id/register-entries")
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      "The transactions of the linked account a bank transaction can be matched to by hand, closest first",
+  })
+  @ApiParam({ name: "id", description: "Bank account ID" })
+  listRegisterEntries(
+    @Request() req: AuthedRequest,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: ListRegisterEntriesDto,
+  ): Promise<BankSyncRegisterEntriesView> {
+    return this.registerEntries.list(req.user.id, id, dto);
   }
 
   @Post("accounts/:id/exceptions/remove")

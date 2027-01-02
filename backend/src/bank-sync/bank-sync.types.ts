@@ -1,3 +1,4 @@
+import type { HandPickAction } from "./bank-sync-hand-picks";
 import type {
   BankSyncConnectionStatus,
   BankSyncNotifySuccessMode,
@@ -337,6 +338,31 @@ export interface BankSyncPreviewRowView {
   duplicateActions: DuplicateAction[];
   /** Set for a `new` or `possible_duplicate` row; null otherwise. */
   balanceEffects: BankSyncBalanceEffects | null;
+}
+
+/**
+ * A transaction of the account a bank row can be matched to by hand
+ * (docs/specs/import-duplicate-review.md section 4a).
+ */
+export interface BankSyncRegisterEntryView extends DuplicateExistingView {
+  /** What the confirmation sends back, so a transaction changed since is refused. */
+  version: string;
+  /** What section 3 allows for it, of merge and keep. */
+  actions: HandPickAction[];
+  /** Whether a merge gives it the bank's date (not a transfer leg or a split). */
+  mergeMovesDate: boolean;
+  /** What a merge moves the account's balance by; null where it is not allowed. */
+  mergeBalanceEffect: string | null;
+}
+
+/** `POST /bank-sync/accounts/:id/register-entries`: one page, closest first. */
+export interface BankSyncRegisterEntriesView {
+  currencyCode: string;
+  items: BankSyncRegisterEntryView[];
+  /** Ask for the next page with it; null on the last one. */
+  nextOffset: number | null;
+  /** The days listed; null for a search, which reads every date. */
+  window: { dateFrom: string; dateTo: string } | null;
 }
 
 /** When the bank data of a preview was downloaded (SimpleFIN, issue #3134). */
