@@ -1,4 +1,6 @@
+import { addDaysYMD } from "../common/date-utils";
 import { NO_BANK_OPERATION } from "./bank-operation";
+import { SYNC_OVERLAP_DAYS } from "./bank-sync.constants";
 import type { ReviewRow } from "./bank-sync-waiting-rows";
 import type { DateWindow } from "./bank-sync-window";
 import type {
@@ -36,9 +38,23 @@ export function canShowFromStore(
 }
 
 /**
- * The plan with the waiting rows dated inside `window` but before the download
- * begins. Only those: a row missing from the days the download covers is one the
- * bank no longer listed then, or one that began to wait since (`lacksNewerRow`).
+ * The first day on which a row missing from the download is one the bank did not
+ * list then. A bank can move a row's date, so a row stored with a date in the
+ * first week of a download that begins after `window` may have moved to before
+ * it: that the download lacks the row says nothing. Nothing older was asked for
+ * when the download holds the whole window, so there its first day counts.
+ */
+function conclusiveFrom(window: DateWindow, download: StoredDownload): string {
+  return download.dateFrom > window.dateFrom
+    ? addDaysYMD(download.dateFrom, SYNC_OVERLAP_DAYS)
+    : download.dateFrom;
+}
+
+/**
+ * The plan with the waiting rows dated inside `window` that the download is too
+ * short to speak for (`conclusiveFrom`). Only those: a row missing from a later
+ * day is one the bank no longer listed then, or one that began to wait since
+ * (`lacksNewerRow`).
  */
 export function withRowsBeforeDownload(
   explained: ExplainedBankImport,
@@ -47,12 +63,13 @@ export function withRowsBeforeDownload(
   download: StoredDownload,
 ): ExplainedBankImport {
   const planned = new Set(explained.plan.planned.map((row) => row.externalKey));
+  const conclusive = conclusiveFrom(window, download);
   const added = rows.flatMap(({ externalKey, bookingDate, content }) =>
     content !== null &&
     !planned.has(externalKey) &&
     bookingDate >= window.dateFrom &&
     bookingDate <= window.dateTo &&
-    bookingDate < download.dateFrom
+    bookingDate < conclusive
       ? [content]
       : [],
   );
@@ -88,8 +105,8 @@ export function withRowsBeforeDownload(
 }
 
 /**
- * Whether a row began to wait after the download was made, on a day it covers,
- * and is not in it: the sync that held the row could not store its own download.
+ * Whether a row began to wait after the download was made, on a day it speaks for
+ * (`conclusiveFrom`), and is not in it: the sync that held the row could not store its own download.
  * A preview then downloads rather than leave the row out.
  */
 export function lacksNewerRow(
@@ -100,10 +117,11 @@ export function lacksNewerRow(
 ): boolean {
   const planned = new Set(explained.plan.planned.map((row) => row.externalKey));
   const fetchedAt = new Date(download.fetchedAt);
+  const conclusive = conclusiveFrom(window, download);
   return rows.some(
     ({ externalKey, bookingDate, since }) =>
       since > fetchedAt &&
-      bookingDate >= download.dateFrom &&
+      bookingDate >= conclusive &&
       bookingDate >= window.dateFrom &&
       bookingDate <= window.dateTo &&
       !planned.has(externalKey),

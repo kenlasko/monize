@@ -92,11 +92,24 @@ describe("a review answered by a stored download (issue #3491)", () => {
       [],
       [row("a", "2026-08-10")],
       [row("b", "2026-07-31")],
-      // On a day the download covers: the bank did not list it then.
-      [row("b", "2026-09-13")],
+      // Past the download's first week: the bank did not list it then.
+      [row("b", "2026-09-20")],
       [row("b", "2026-08-10", { content: null })],
     ])
       expect(withRowsBeforeDownload(plan, rows, WINDOW, DOWNLOAD)).toBe(plan);
+  });
+
+  it("keeps a row the bank may have moved to before a short download", () => {
+    // Stored as 19 September; the bank may date it up to a week earlier now,
+    // and the download begins on the 13th.
+    const moved = row("b", "2026-09-19");
+    expect(
+      keysOf(withRowsBeforeDownload(listed("a"), [moved], WINDOW, DOWNLOAD)),
+    ).toEqual([key("a"), key("b")]);
+    // A download of the whole window would hold it, so the bank dropped it.
+    const plan = listed("a");
+    const whole = { dateFrom: "2026-09-13", dateTo: "2026-09-22" };
+    expect(withRowsBeforeDownload(plan, [moved], whole, DOWNLOAD)).toBe(plan);
   });
 
   it("can show the rows only when the content of each is stored, in the account's currency", () => {
@@ -120,6 +133,7 @@ describe("a review answered by a stored download (issue #3491)", () => {
     expect(lacks([row("b", "2026-09-15")])).toBe(false);
     // Shown from what was stored about it.
     expect(lacks([row("b", "2026-08-10", { since })])).toBe(false);
+    expect(lacks([row("b", "2026-09-19", { since })])).toBe(false);
     expect(lacks([row("a", "2026-09-15", { since })])).toBe(false);
     expect(lacks([row("b", "2026-09-23", { since })])).toBe(false);
   });

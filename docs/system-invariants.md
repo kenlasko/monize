@@ -954,8 +954,8 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     last_success_at moves; a preview and its confirmation read
                     back to the waiting booking_dates (bankReadFor), or show the
                     row from its stored content when a stored SimpleFIN download
-                    begins after it (withRowsBeforeDownload), so the row can
-                    still be decided. A row here claims no ledger key
+                    begins after it, or less than a week before it
+                    (withRowsBeforeDownload), so the row can still be decided. A row here claims no ledger key
                     (INV-BANKSYNC-001). linkAccount deletes the rows with the
                     last success. A row dated inside a preview the person
                     confirmed, and missing from it, stops counting as waiting

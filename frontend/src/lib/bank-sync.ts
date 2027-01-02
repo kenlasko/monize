@@ -220,9 +220,10 @@ export const bankSyncApi = {
 
   /**
    * What a sync of this account would do, listed row by row; nothing is
-   * written. It reads the bank, so it takes a sync's timeout. A failure drops
-   * `bank-sync:` because the server may have recorded a lapsed consent on the
-   * connection; a success changes nothing a cache holds.
+   * imported. It reads the bank, so it takes a sync's timeout. Either way it
+   * drops `bank-sync:`: a success can store rows that wait for a decision, which
+   * the account's `needsReview` counts, and a failure can record a lapsed
+   * consent on the connection.
    *
    * A SimpleFIN preview reuses a download of the last 24 hours when one covers
    * the account, so a preview spends none of SimpleFIN's daily requests;
@@ -239,9 +240,8 @@ export const bankSyncApi = {
         { timeout: SYNC_TIMEOUT_MS },
       );
       return response.data;
-    } catch (error) {
+    } finally {
       invalidateCache('bank-sync:');
-      throw error;
     }
   },
 

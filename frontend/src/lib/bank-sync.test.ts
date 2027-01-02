@@ -283,11 +283,11 @@ describe('bankSyncApi', () => {
       );
     });
 
-    it('writes nothing, so it drops no cache when it succeeds', async () => {
+    it('re-reads bank-sync, and only that, when it succeeded: the server may have stored rows that wait', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
       seedCaches();
       await bankSyncApi.previewAccount('ba-1');
-      expect(getCached('bank-sync:connections')).toBeDefined();
+      expect(getCached('bank-sync:connections')).toBeUndefined();
       expect(getCached('accounts:all:false')).toBeDefined();
       expect(getCached('investments:summary')).toBeDefined();
     });
