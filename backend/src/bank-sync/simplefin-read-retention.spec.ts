@@ -1,4 +1,5 @@
 import {
+  reachesEnd,
   supersededReads,
   type ReviewingAccount,
   type StoredReadFacts,
@@ -29,7 +30,7 @@ const daily = (
 /** Synced on the 18th: a review needs the days from the 11th on. */
 const reviewing: ReviewingAccount = {
   externalAccountId: "checking",
-  lastSuccessAt: at("18"),
+  answeredAt: at("18"),
   unread: { dateFrom: "2026-11-11", dateTo: TODAY },
 };
 
@@ -127,14 +128,20 @@ describe("supersededReads (issue #3491)", () => {
     ]);
   });
 
-  it("keeps only the newest for a first import that was never confirmed", () => {
-    expect(
-      dropped({
-        answersFor: new Set(),
-        reviewing: [{ ...reviewing, lastSuccessAt: null }],
-        reads: [daily("older", "17"), daily("newer", "18")],
-      }),
-    ).toEqual(["older"]);
+  it("keeps the oldest beside the newest when none is from before the account was answered for: it took that one's place", () => {
+    const reads = [
+      daily("good", "18", { fetchedAt: new Date("2026-11-18T15:00:00.000Z") }),
+      daily("failed-1", "19", { dateFrom: "2026-11-10" }),
+      daily("failed-2", "20", { dateFrom: "2026-11-10" }),
+    ];
+    for (const answeredAt of [at("18"), null])
+      expect(
+        dropped({
+          answersFor: new Set(),
+          reviewing: [{ ...reviewing, answeredAt }],
+          reads,
+        }),
+      ).toEqual(["failed-1"]);
   });
 
   it("does not keep one for a history batch whose end it did not reach", () => {
@@ -146,6 +153,22 @@ describe("supersededReads (issue #3491)", () => {
       "synced",
     ]);
   });
+
+  it.each([
+    // The day it was fetched stands in for the present, however late.
+    ["2026-11-18", true, TODAY, true],
+    ["2026-11-18", false, TODAY, false],
+    // A batch that is over by now needs its last day read to the end.
+    ["2026-11-18", true, "2026-11-18", false],
+    ["2026-11-18", false, "2026-11-18", true],
+    ["2026-11-18", true, "2026-11-17", true],
+    ["2026-11-18", true, "2026-11-19", false],
+  ])(
+    "a download up to %s (reaching the present: %s) holds the days to %s: %s",
+    (dateTo, reachesPresent, end, held) => {
+      expect(reachesEnd({ dateTo, reachesPresent }, end, TODAY)).toBe(held);
+    },
+  );
 
   it("drops one past the limit and one of another access URL, whatever waits", () => {
     const reads = [

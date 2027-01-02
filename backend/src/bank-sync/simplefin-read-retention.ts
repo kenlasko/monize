@@ -34,7 +34,11 @@ export interface StoredReadFacts extends ReadCoverage {
 /** A bank account with rows waiting for a decision. */
 export interface ReviewingAccount {
   externalAccountId: string;
-  lastSuccessAt: Date | null;
+  /**
+   * When a download last surely answered for the account: its last complete sync,
+   * or for a first import the newest row a preview left waiting.
+   */
+  answeredAt: Date | null;
   /** The days a download has to hold to answer its review (`unreadWindow`). */
   unread: DateWindow;
 }
@@ -49,6 +53,22 @@ export interface SupersededReadsInput {
   today: string;
 }
 
+/**
+ * Whether a download that ended on `dateTo` holds every day up to `end`. The day
+ * it was fetched is only half read, so it stands in for the present and never for
+ * the end of a history batch that is over by now: the next batch starts after
+ * that day, and its later rows would be read by neither. The one condition
+ * `SimplefinReadStoreService.find` asks in SQL.
+ */
+export function reachesEnd(
+  read: Pick<ReadCoverage, "dateTo" | "reachesPresent">,
+  end: string,
+  today: string,
+): boolean {
+  if (end >= today) return read.reachesPresent || read.dateTo >= end;
+  return read.dateTo > end || (read.dateTo === end && !read.reachesPresent);
+}
+
 /** Whether a download holds these days, for the reader `next` was made for. */
 function holds(
   read: ReadCoverage,
@@ -58,8 +78,7 @@ function holds(
 ): boolean {
   return (
     read.dateFrom <= days.dateFrom &&
-    (read.dateTo >= days.dateTo ||
-      (read.reachesPresent && days.dateTo >= today)) &&
+    reachesEnd(read, days.dateTo, today) &&
     (read.padded || !next.padded)
   );
 }
@@ -67,9 +86,10 @@ function holds(
 /**
  * The downloads one account's review still needs beside the new one: none when
  * the new one answers for it. Otherwise (its bank failed at SimpleFIN, or the
- * download left its unread days out) the newest that holds them, and the newest
- * from up to its last complete sync, because nothing says whether one made since
- * could answer for the account.
+ * download left its unread days out) the newest that holds them, and one that
+ * surely answers, because nothing says whether the newest does: the newest from
+ * up to `answeredAt`, or when none is left the oldest, which replaced it by
+ * answering.
  */
 function neededBy(
   account: ReviewingAccount,
@@ -88,12 +108,13 @@ function neededBy(
         holds(read, account.unread, next, today),
     )
     .sort((a, b) => b.fetchedAt.getTime() - a.fetchedAt.getTime());
-  const { lastSuccessAt } = account;
-  const synced =
-    lastSuccessAt === null
+  if (candidates.length === 0) return [];
+  const { answeredAt } = account;
+  const answering =
+    answeredAt === null
       ? undefined
-      : candidates.find((read) => read.fetchedAt <= lastSuccessAt);
-  return [candidates[0], synced].filter((read) => read !== undefined);
+      : candidates.find((read) => read.fetchedAt <= answeredAt);
+  return [candidates[0], answering ?? candidates[candidates.length - 1]];
 }
 
 /** The ids of the stored downloads to delete when `next` is stored. */

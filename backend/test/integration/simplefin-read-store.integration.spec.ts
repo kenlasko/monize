@@ -2,7 +2,6 @@ import { ConfigService } from "@nestjs/config";
 import { hashToken } from "@/auth/crypto.util";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
 import { BankSyncProviderRegistry } from "@/bank-sync/providers/bank-sync-provider.registry";
-import { todayYMD } from "@/common/date-utils";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withSystemContext, withUserContext } from "@/common/db/with-context";
 import { SimplefinCredentialsService } from "@/bank-sync/simplefin-credentials.service";
@@ -84,6 +83,26 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
   afterAll(async () => {
     if (harness) await harness.close();
   });
+  // The downloads below are October's: "today" is its last day, for the store's
+  // own clock alone (PostgreSQL stamps `fetched_at` with the real time).
+  beforeEach(() =>
+    jest.useFakeTimers({
+      now: new Date("2026-10-31T12:00:00.000Z"),
+      doNotFake: [
+        "hrtime",
+        "nextTick",
+        "performance",
+        "queueMicrotask",
+        "setImmediate",
+        "clearImmediate",
+        "setInterval",
+        "clearInterval",
+        "setTimeout",
+        "clearTimeout",
+      ],
+    }),
+  );
+  afterEach(() => jest.useRealTimers());
   beforeEach(async () => {
     await harness.owner.query("DELETE FROM bank_sync_connections");
     await harness.owner.query("DELETE FROM bank_sync_simplefin_reads");
@@ -278,12 +297,15 @@ describe("Stored SimpleFIN downloads under real PostgreSQL/RLS", () => {
           { review: true },
         ),
       );
+    jest.setSystemTime(new Date("2026-11-29T12:00:00.000Z"));
     await aged(29);
-    await expect(review(todayYMD())).resolves.not.toBeNull();
+    await expect(review("2026-11-29")).resolves.not.toBeNull();
     await expect(review("2026-10-20")).resolves.not.toBeNull();
     await expect(review("2026-11-02")).resolves.toBeNull();
+    // The bank posted more on the day of the download, after it was made.
+    await expect(review("2026-10-31")).resolves.toBeNull();
     await aged(31);
-    await expect(review(todayYMD())).resolves.toBeNull();
+    await expect(review("2026-11-29")).resolves.toBeNull();
   });
 
   it("does not bring back a download of an access URL replaced while it was in flight", async () => {

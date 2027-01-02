@@ -165,7 +165,10 @@ export class SimplefinReadStoreService {
               WHERE r.user_id = $1 AND r.credential_id = $2 AND r.access_url_hash = $3
                 AND r.fetched_at > clock_timestamp() - make_interval(hours => $6)
                 AND r.date_from <= $4::date
-                AND (r.date_to >= $5::date OR (r.reaches_present AND $9::boolean))
+                AND CASE WHEN $9::boolean
+                         THEN r.reaches_present OR r.date_to >= $5::date
+                         ELSE r.date_to > $5::date
+                           OR (r.date_to = $5::date AND NOT r.reaches_present) END
                 AND (r.padded OR NOT $7::boolean)
                 AND ($10::timestamptz IS NULL OR ${fetched} >= $10::timestamptz)
                 AND ($11::timestamptz IS NULL OR ${fetched} < $11::timestamptz)
@@ -191,9 +194,8 @@ export class SimplefinReadStoreService {
                 : SIMPLEFIN_READ_REUSE_HOURS,
               range.padded,
               review || lookup.confirmation === true,
-              // Days after an old read, and before today, were not read by it: a
-              // history batch that ends there needs a read that holds them.
-              !review || range.dateTo >= todayYMD(),
+              // The day a read was fetched is only half read (`reachesEnd`).
+              range.dateTo >= todayYMD(),
               lookup.shown ?? null,
               lookup.before ?? null,
             ],
@@ -433,8 +435,12 @@ export class SimplefinReadStoreService {
       sync_from_date: string | null;
       last_success_at: Date | null;
       backfill_through: string | null;
+      newest_wait: Date | null;
     }[] = await m.query(
       `SELECT a.external_account_id, a.account_id, a.last_success_at,
+              (SELECT MAX(w.created_at) FROM bank_sync_waiting_rows w
+                WHERE w.bank_account_id = a.id AND w.user_id = a.user_id
+                  AND w.unlisted_at IS NULL) AS newest_wait,
               TO_CHAR(a.sync_from_date, 'YYYY-MM-DD') AS sync_from_date,
               TO_CHAR(a.backfill_through, 'YYYY-MM-DD') AS backfill_through
          FROM bank_sync_accounts a
@@ -450,10 +456,11 @@ export class SimplefinReadStoreService {
         lastSuccessAt: row.last_success_at,
         backfillThrough: row.backfill_through,
       };
+      const blocked = bankAccountNeedsPreview(link);
       return {
         externalAccountId: row.external_account_id,
-        lastSuccessAt: row.last_success_at,
-        unread: unreadWindow(link, bankAccountNeedsPreview(link), today),
+        answeredAt: blocked ? row.newest_wait : row.last_success_at,
+        unread: unreadWindow(link, blocked, today),
       };
     });
   }

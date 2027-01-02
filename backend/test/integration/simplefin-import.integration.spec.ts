@@ -705,13 +705,11 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         expect((await state()).waiting_row_count).toBe(0);
       });
 
-      it("is answered from the last download its bank was in, while the bank fails at SimpleFIN", async () => {
-        await waitingSince();
-        const before = await open();
-        const rows = [posted("held", 4, "-3.00")];
+      /** The checking account's bank fails at SimpleFIN from now on. */
+      const bankFails = () =>
         jest.mocked(client.accounts).mockImplementation(async () => {
           const data = payload();
-          data.accounts[0].transactions = rows;
+          data.accounts[0].transactions = [];
           data.errlist = [
             {
               code: "act.failed",
@@ -722,6 +720,11 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
           ];
           return data;
         });
+
+      it("is answered from the last download its bank was in, while the bank fails at SimpleFIN", async () => {
+        await waitingSince();
+        const before = await open();
+        bankFails();
         for (let day = 0; day < 3; day += 1) {
           await daysPass(1);
           await daily();
@@ -729,6 +732,23 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
         }
         jest.mocked(client.accounts).mockClear();
         const after = await open();
+        expect(shownRows(after)).toEqual(shownRows(before));
+        expect(client.accounts).not.toHaveBeenCalled();
+      });
+
+      it("keeps that download for a first import too, however often the person downloads again", async () => {
+        await byHand(-3, 4);
+        bankHolds(posted("held", 4, "-3.00"));
+        const before = await open();
+        expect((await state()).waiting_row_count).toBe(1);
+        bankFails();
+        for (let attempt = 0; attempt < 3; attempt += 1)
+          await expect(
+            scope(() => sync.previewAccount(userId, bankId, null, true)),
+          ).rejects.toMatchObject({ status: expect.any(Number) });
+        jest.mocked(client.accounts).mockClear();
+        const after = await open();
+        expect(after.download!.fetchedAt).toBe(before.download!.fetchedAt);
         expect(shownRows(after)).toEqual(shownRows(before));
         expect(client.accounts).not.toHaveBeenCalled();
       });
