@@ -315,7 +315,7 @@ export function BankSyncPreviewModal({
             </Button>
           </div>
         )}
-        {ready && (
+        {ready && body && (
           <ImportPreviewRuleTestProvider scope={ready}>
             {ready.download && (
               <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
@@ -348,7 +348,7 @@ export function BankSyncPreviewModal({
             )}
             <BankSyncPreviewList
               preview={ready}
-            balances={previewBalances(ready, body ?? { importKeys: [], mergeKeys: [], replaceKeys: [] })}
+              balances={previewBalances(ready, body)}
               filter={filter}
               onFilterChange={setFilter}
               selection={selection}
