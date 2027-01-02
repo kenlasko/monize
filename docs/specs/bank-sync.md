@@ -450,6 +450,7 @@ currency.
 | Skip, leave for later, exception, keep mine | none |
 | Merge | none |
 | Delete mine and import | the row's amount less the deleted transaction's |
+| Merge into, or keep, a transaction found by hand | as Merge and keep mine. The list gives the merge's effect (`mergeBalanceEffect`), worked out from the register's amount, which stays when the bank's differs |
 
 A row or a transaction dated after today counts for nothing, as in
 `recalculateCurrentBalance`, which sums the ledger up to today. So an imported
@@ -599,15 +600,16 @@ unrecorded (below), which ends with the first write after the upgrade.
 
 The sync body carries `{ planFingerprint, importKeys, excludeKeys }`, and
 `downloadedAt` (the preview's `download.fetchedAt`) when the preview came from
-SimpleFIN. The
-fingerprint stays the whole plan's, so the write still refuses a changed
-bank answer; the write also refuses (400) a key that is not a `new` row of
+SimpleFIN. The possible duplicates add their own lists, and `handPicks` the rows
+matched by hand ([`import-duplicate-review.md`](./import-duplicate-review.md)
+sections 4 and 4a). The fingerprint stays the whole plan's, so the write still
+refuses a changed bank answer; the write also refuses (400) a key that is not a `new` row of
 that plan. Exceptions and imports are written in the same transaction.
 
 **Closing with unsaved choices.** The choices live in the dialog only. Once
 one differs from what the preview opened with (a row unchecked, a possible
-duplicate decided, an exception ticked for removal), every way of closing
-(the Close button, Escape, the backdrop, Back) asks first with the
+duplicate decided, a row matched by hand, an exception ticked for removal), every
+way of closing (the Close button, Escape, the backdrop, Back) asks first with the
 unsaved-changes dialog. Saving there is the dialog's own confirmation, and is
 not offered while an exception is ticked for removal, which an import does not
 do. A preview read again while the question is open takes the question down, so
@@ -870,7 +872,8 @@ fields.
 | `PATCH /bank-sync/accounts/:id` | `{ accountId: uuid \| null, syncFromDate? }` | the bank account |
 | `GET /bank-sync/accounts/:id/link-defaults?accountId=` | | `{ newestTransactionDate, defaultSyncFromDate }` (section 7) |
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
-| `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, downloadedAt?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
+| `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, downloadedAt?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys?, handPicks? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4); 400 for a match by hand that no longer stands (section 4a there) |
+| `POST /bank-sync/accounts/:id/register-entries` | `{ date, amount, search?, offset?, excludeTransactionIds? }` | `{ currencyCode, items, nextOffset, window }`: the transactions a bank row can be matched to by hand; writes nothing ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4a) |
 | `GET /bank-sync/accounts/:id/downloaded-transactions` | | `{ bankAccountId, currencyCode, download: { fetchedAt, dateFrom, dateTo, pending, rows } \| null, missing }` (section 7c) |
 | `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | `{ removed, waiting }`; deletes only excepted ledger rows; 409 for one that has to wait and is not in the stored list (section 7b) |
 | `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |

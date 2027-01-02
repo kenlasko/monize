@@ -251,11 +251,89 @@ export interface LoadDuplicateCandidatesOptions {
   excludeBankSynced: boolean;
 }
 
+/** A candidate as the two reads below select it. */
+interface CandidateRecord {
+  id: string;
+  transaction_date: string;
+  amount: string;
+  payee_name: string | null;
+  category_name: string | null;
+  description: string | null;
+  reference_number: string | null;
+  status: TransactionStatus | null;
+  is_transfer: boolean | null;
+  is_split: boolean | null;
+  transfer_account_name: string | null;
+  transfer_account_id: string | null;
+  external_id: string | null;
+  updated_at_epoch: string;
+  shared_managed: boolean | null;
+}
+
+const CANDIDATE_SELECT = `
+      SELECT t.id,
+              TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS transaction_date,
+              t.amount::text AS amount,
+              COALESCE(p.name, t.payee_name) AS payee_name,
+              c.name AS category_name,
+              t.description,
+              t.reference_number,
+              t.status,
+              t.is_transfer,
+              t.is_split,
+              la.name AS transfer_account_name,
+              lt.account_id AS transfer_account_id,
+              t.external_id,
+              EXTRACT(EPOCH FROM t.updated_at)::text AS updated_at_epoch,
+              (t.shared_expense_posting_id IS NOT NULL) AS shared_managed
+         FROM transactions t
+         LEFT JOIN payees p ON p.id = t.payee_id
+         LEFT JOIN categories c ON c.id = t.category_id
+         LEFT JOIN transactions lt ON lt.id = t.linked_transaction_id
+         LEFT JOIN accounts la ON la.id = lt.account_id`;
+
+/**
+ * Which rows of `transactions t` an import may pair with at all (spec section
+ * 2): not VOID, not a split child and not the cash leg of an investment
+ * transaction. The one predicate of the matcher, the list a person picks from
+ * and the check of what they picked.
+ */
+export const PAIRABLE_TRANSACTION_SQL = `(t.status IS NULL OR t.status <> 'VOID')
+          AND t.parent_transaction_id IS NULL
+          -- includes VOID: records read -- a trade's cash leg is the trade's
+          -- whatever its status, and the import cannot merge or delete it.
+          AND NOT EXISTS (
+                SELECT 1 FROM investment_transactions it
+                 WHERE it.transaction_id = (t.id))`;
+
+/** Whether no bank row was imported as, or linked to, this row of `transactions t`. */
+export const NOT_BANK_SYNCED_SQL = `NOT EXISTS (
+                SELECT 1 FROM bank_sync_imported_transactions b
+                 WHERE b.transaction_id = (t.id))`;
+
+function toCandidate(row: CandidateRecord): DuplicateCandidate {
+  return {
+    id: row.id,
+    transactionDate: row.transaction_date,
+    amount: Number(row.amount),
+    payeeName: row.payee_name,
+    categoryName: row.category_name,
+    description: row.description,
+    referenceNumber: row.reference_number,
+    status: row.status ?? TransactionStatus.UNRECONCILED,
+    isTransfer: row.is_transfer === true,
+    isSplit: row.is_split === true,
+    transferAccountName: row.transfer_account_name,
+    transferAccountId: row.transfer_account_id ?? null,
+    externalId: row.external_id ?? null,
+  };
+}
+
 /**
  * The existing transactions of `account` that `incoming` could pair with: the
  * same amounts, dated within the widest window of the incoming rows
- * (`duplicateWindowDays`) of the incoming dates, not VOID, not a split child and
- * not the cash leg of an investment transaction (spec section 2). One range for
+ * (`duplicateWindowDays`) of the incoming dates, and pairable
+ * (`PAIRABLE_TRANSACTION_SQL`). One range for
  * the whole batch, so it holds rows `matchPossibleDuplicates` then leaves out.
  * One read-only `SELECT` in the caller's transaction, filtered by `userId`, in
  * date order.
@@ -286,73 +364,68 @@ export async function loadDuplicateCandidates(
       incoming.map((row) => amountKey(row.amount).toFixed(MONEY_SCALE)),
     ),
   ];
-  const rows = returnedRows<{
-    id: string;
-    transaction_date: string;
-    amount: string;
-    payee_name: string | null;
-    category_name: string | null;
-    description: string | null;
-    reference_number: string | null;
-    status: TransactionStatus | null;
-    is_transfer: boolean | null;
-    is_split: boolean | null;
-    transfer_account_name: string | null;
-    transfer_account_id: string | null;
-    external_id: string | null;
-  }>(
+  const rows = returnedRows<CandidateRecord>(
     await m.query(
-      `SELECT t.id,
-              TO_CHAR(t.transaction_date, 'YYYY-MM-DD') AS transaction_date,
-              t.amount::text AS amount,
-              COALESCE(p.name, t.payee_name) AS payee_name,
-              c.name AS category_name,
-              t.description,
-              t.reference_number,
-              t.status,
-              t.is_transfer,
-              t.is_split,
-              la.name AS transfer_account_name,
-              lt.account_id AS transfer_account_id,
-              t.external_id
-         FROM transactions t
-         LEFT JOIN payees p ON p.id = t.payee_id
-         LEFT JOIN categories c ON c.id = t.category_id
-         LEFT JOIN transactions lt ON lt.id = t.linked_transaction_id
-         LEFT JOIN accounts la ON la.id = lt.account_id
+      `${CANDIDATE_SELECT}
         WHERE t.user_id = $1
           AND t.account_id = $2
           AND t.transaction_date BETWEEN $3::date AND $4::date
           AND t.amount = ANY($5::numeric[])
-          AND (t.status IS NULL OR t.status <> 'VOID')
-          AND t.parent_transaction_id IS NULL
-          -- includes VOID: records read -- a trade's cash leg is the trade's
-          -- whatever its status, and the import cannot merge or delete it.
-          AND NOT EXISTS (
-                SELECT 1 FROM investment_transactions it
-                 WHERE it.transaction_id = t.id)
-          AND (NOT $6::boolean OR NOT EXISTS (
-                SELECT 1 FROM bank_sync_imported_transactions b
-                 WHERE b.transaction_id = t.id))
+          AND ${PAIRABLE_TRANSACTION_SQL}
+          AND (NOT $6::boolean OR ${NOT_BANK_SYNCED_SQL})
         ORDER BY t.transaction_date, t.created_at, t.id`,
       [userId, account.id, from, to, amounts, options.excludeBankSynced],
     ),
   );
-  return rows.map((row) => ({
-    id: row.id,
-    transactionDate: row.transaction_date,
-    amount: Number(row.amount),
-    payeeName: row.payee_name,
-    categoryName: row.category_name,
-    description: row.description,
-    referenceNumber: row.reference_number,
-    status: row.status ?? TransactionStatus.UNRECONCILED,
-    isTransfer: row.is_transfer === true,
-    isSplit: row.is_split === true,
-    transferAccountName: row.transfer_account_name,
-    transferAccountId: row.transfer_account_id ?? null,
-    externalId: row.external_id ?? null,
-  }));
+  return rows.map(toCandidate);
+}
+
+/** A transaction a person can match by hand, as it is now. */
+export interface PairableTransaction {
+  transaction: DuplicateCandidate;
+  /** When it was last written, to the database's own precision. */
+  updatedAtEpoch: string;
+  /**
+   * Booked by Shared expenses, which owns its date and reference: the database
+   * refuses a merge into it (trigger `shared_transactions_protect`).
+   */
+  sharedManaged: boolean;
+}
+
+/**
+ * The transactions among `ids` a bank row can be matched to by hand: in this
+ * account, pairable (`PAIRABLE_TRANSACTION_SQL`) and matched to no bank row yet.
+ * Any amount and any date. One that is not, or is gone, is absent from the
+ * answer. Read-only, filtered by `userId`.
+ */
+export async function loadPairableTransactions(
+  m: EntityManager,
+  userId: string,
+  accountId: string,
+  ids: readonly string[],
+): Promise<Map<string, PairableTransaction>> {
+  if (ids.length === 0) return new Map();
+  const rows = returnedRows<CandidateRecord>(
+    await m.query(
+      `${CANDIDATE_SELECT}
+        WHERE t.user_id = $1
+          AND t.account_id = $2
+          AND t.id = ANY($3::uuid[])
+          AND ${PAIRABLE_TRANSACTION_SQL}
+          AND ${NOT_BANK_SYNCED_SQL}`,
+      [userId, accountId, [...ids]],
+    ),
+  );
+  return new Map(
+    rows.map((row) => [
+      row.id,
+      {
+        transaction: toCandidate(row),
+        updatedAtEpoch: row.updated_at_epoch,
+        sharedManaged: row.shared_managed === true,
+      },
+    ]),
+  );
 }
 
 /**

@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Una decisión sobre un posible duplicado necesita la vista previa que lo mostró. No se importó nada; vuelve a generar la vista previa.",
     "selectionNotDuplicate": "Una transacción elegida para fusionar, conservar o reemplazar ya no es un posible duplicado. No se importó nada; vuelve a generar la vista previa.",
     "duplicateActionNotAllowed": "Una transacción conciliada no se puede fusionar ni reemplazar, y una transferencia o una transacción con desglose no se puede reemplazar. No se importó nada; consérvala o importa la fila del banco junto a ella.",
-    "exceptionNotInList": "La lista de la última descarga cambió desde que la abriste. No se quitó nada; vuelve a mirar la lista."
+    "exceptionNotInList": "La lista de la última descarga cambió desde que la abriste. No se quitó nada; vuelve a mirar la lista.",
+    "transactionPickedTwice": "Una de tus transacciones está asociada a dos transacciones del banco. No se importó nada; asóciala a una sola.",
+    "handPickChanged": "Una transacción que elegiste se cambió, eliminó o asoció después de que la eligieras. No se importó nada; vuelve a buscarle una coincidencia.",
+    "handPickNotMergeable": "Una transacción conciliada o registrada en Gastos compartidos no se puede fusionar. No se importó nada; conserva la tuya."
   },
   "warranties": {
     "notFound": "Garantía con ID {{ id }} no encontrada",

@@ -8,12 +8,15 @@ import { ImportPreviewDuplicatePanel } from '@/components/import-preview/ImportP
 import { ImportPreviewExpandButton } from '@/components/import-preview/ImportPreviewExpandButton';
 import { ImportPreviewPayeeCell } from '@/components/import-preview/ImportPreviewPayeeCell';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { Td } from '@/components/ui/Table';
+import type { HandPick } from '@/lib/bank-sync-hand-picks';
 import { OUTCOME_VARIANTS } from '@/lib/bank-sync-preview';
 import type { DuplicateChoice } from '@/lib/import-duplicates';
 import type { UncheckedChoice } from '@/lib/import-preview';
-import type { BankSyncPreviewRow } from '@/types/bank-sync';
+import type { BankSyncHandPickAction, BankSyncPreviewRow } from '@/types/bank-sync';
+import { BankSyncHandPickPanel } from './BankSyncHandPickPanel';
 import { PreviewRowDetails, previewDetailsId } from './BankSyncPreviewRowDetails';
 import { useBankRowText } from './useBankRowText';
 
@@ -54,6 +57,16 @@ export interface PreviewRowControls {
     options: readonly DuplicateChoice[];
     choice: DuplicateChoice;
     onChange: (choice: DuplicateChoice) => void;
+    /** Its transaction was matched to another row by hand. */
+    taken: boolean;
+  };
+  /** For a row the person decides about: the match made by hand, and the way to make one. */
+  match?: {
+    /** Set for a matched row, whose checkbox or decision is set aside. */
+    pick: HandPick | null;
+    onFind: () => void;
+    onActionChange: (action: BankSyncHandPickAction) => void;
+    onRemove: () => void;
   };
 }
 
@@ -79,8 +92,32 @@ function RowBox({ row, controls, payeeText }: { row: BankSyncPreviewRow; control
 const hasDetails = (row: BankSyncPreviewRow): boolean =>
   (row.outcome === 'new' || row.outcome === 'possible_duplicate') && row.externalKey !== null;
 
-/** The transaction a possible duplicate looks like, and the decision about it. */
-function DuplicatePanel({
+/** Opens the register entries a row without a match can be matched to. */
+function FindMatchButton({ controls, payeeText }: { controls: PreviewRowControls; payeeText: string }) {
+  const t = useTranslations('settings.bankSync.preview.match');
+  if (!controls.match || controls.match.pick) return null;
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={controls.match.onFind}
+      disabled={controls.disabled}
+      aria-label={t('findFor', { payee: payeeText })}
+    >
+      {t('find')}
+    </Button>
+  );
+}
+
+const hasDecisionPanel = (row: BankSyncPreviewRow, controls: PreviewRowControls): boolean =>
+  !!controls.match?.pick || (!!controls.duplicate && !!row.existingTransaction);
+
+/**
+ * The transaction a row was matched to by hand, or the one a possible duplicate
+ * looks like, and the decision about it.
+ */
+function DecisionPanel({
   row,
   rowId,
   payeeText,
@@ -93,6 +130,21 @@ function DuplicatePanel({
   accountCurrency: string;
   controls: PreviewRowControls;
 }) {
+  const t = useTranslations('settings.bankSync.preview.match');
+  if (controls.match?.pick) {
+    return (
+      <BankSyncHandPickPanel
+        pick={controls.match.pick}
+        rowId={rowId}
+        rowLabel={payeeText}
+        currencyCode={accountCurrency}
+        disabled={controls.disabled}
+        onActionChange={controls.match.onActionChange}
+        onFind={controls.match.onFind}
+        onRemove={controls.match.onRemove}
+      />
+    );
+  }
   if (!controls.duplicate || !row.existingTransaction) return null;
   return (
     <ImportPreviewDuplicatePanel
@@ -104,6 +156,7 @@ function DuplicatePanel({
       choice={controls.duplicate.choice}
       onChange={controls.duplicate.onChange}
       disabled={controls.disabled}
+      note={controls.duplicate.taken ? <p>{t('taken')}</p> : undefined}
     />
   );
 }
@@ -113,7 +166,7 @@ export function PreviewRow({ row, accountCurrency, controls }: PreviewRowProps) 
   const idPrefix = useId();
   const [expanded, setExpanded] = useState(false);
   const detailsId = previewDetailsId(idPrefix, row.externalKey ?? 'row');
-  const unchecked = row.outcome === 'new' && !controls.checked;
+  const unchecked = row.outcome === 'new' && controls.boxed && !controls.checked;
 
   return (
     <Fragment>
@@ -171,12 +224,15 @@ export function PreviewRow({ row, accountCurrency, controls }: PreviewRowProps) 
               disabled={controls.disabled}
             />
           )}
+          <div className="mt-1 empty:hidden">
+            <FindMatchButton controls={controls} payeeText={payeeText} />
+          </div>
         </Td>
       </tr>
-      {controls.duplicate && row.existingTransaction && (
+      {hasDecisionPanel(row, controls) && (
         <tr>
           <Td colSpan={6} className="px-3 pb-3">
-            <DuplicatePanel
+            <DecisionPanel
               row={row}
               rowId={idPrefix}
               payeeText={payeeText}
@@ -203,7 +259,7 @@ export function PreviewCard({ row, accountCurrency, controls }: PreviewRowProps)
   const idPrefix = useId();
   const [expanded, setExpanded] = useState(false);
   const detailsId = previewDetailsId(idPrefix, row.externalKey ?? 'row');
-  const unchecked = row.outcome === 'new' && !controls.checked;
+  const unchecked = row.outcome === 'new' && controls.boxed && !controls.checked;
 
   return (
     <li
@@ -257,7 +313,8 @@ export function PreviewCard({ row, accountCurrency, controls }: PreviewRowProps)
           disabled={controls.disabled}
         />
       )}
-      <DuplicatePanel
+      <FindMatchButton controls={controls} payeeText={payeeText} />
+      <DecisionPanel
         row={row}
         rowId={idPrefix}
         payeeText={payeeText}

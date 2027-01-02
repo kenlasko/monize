@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Une décision sur un doublon possible nécessite l'aperçu qui l'a affiché. Rien n'a été importé ; générez de nouveau l'aperçu.",
     "selectionNotDuplicate": "Une transaction choisie pour être fusionnée, gardée ou remplacée n'est plus un doublon possible. Rien n'a été importé ; générez de nouveau l'aperçu.",
     "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé ; gardez-la ou importez la ligne de la banque à côté.",
-    "exceptionNotInList": "La liste du dernier téléchargement a changé depuis que vous l'avez ouverte. Rien n'a été retiré ; consultez de nouveau la liste."
+    "exceptionNotInList": "La liste du dernier téléchargement a changé depuis que vous l'avez ouverte. Rien n'a été retiré ; consultez de nouveau la liste.",
+    "transactionPickedTwice": "Une de vos transactions est associée à deux transactions de la banque. Rien n'a été importé ; associez-la à une seule.",
+    "handPickChanged": "Une transaction que vous avez choisie a été modifiée, supprimée ou associée depuis. Rien n'a été importé ; trouvez-lui de nouveau une correspondance.",
+    "handPickNotMergeable": "Une transaction rapprochée ou enregistrée dans Dépenses partagées ne peut pas être fusionnée. Rien n'a été importé ; gardez plutôt la vôtre."
   },
   "warranties": {
     "notFound": "Garantie avec l'ID {{ id }} introuvable",

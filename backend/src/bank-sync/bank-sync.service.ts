@@ -53,6 +53,7 @@ import {
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { resolveConnectionProfile } from "./bank-sync-profiles";
 import {
+  BankSyncSelectionRefusedException,
   assertDisjointSelection,
   type BankSyncSelection,
 } from "./bank-sync-selection";
@@ -76,7 +77,6 @@ import {
 } from "./bank-sync-waiting-rows";
 import {
   BankSyncPlanChangedException,
-  BankSyncSelectionRefusedException,
   BankSyncWriterService,
 } from "./bank-sync-writer.service";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";

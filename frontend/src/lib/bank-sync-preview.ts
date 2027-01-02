@@ -104,17 +104,20 @@ export interface PreviewBalances {
  * worked out here but the sum, so a later date, a merge or a deleted
  * transaction count as the server counts them. The server's `difference` is
  * null when the bank's balance is unknown or in another currency, and then
- * there is none to show whatever is chosen.
+ * there is none to show whatever is chosen. `pickEffects` are the effects of
+ * the merges into a transaction found by hand, which no row carries.
  */
 export function previewBalances(
   preview: Pick<BankSyncPreview, 'rows' | 'currencyCode' | 'monizeBalance' | 'bankBalance' | 'difference'>,
   writes: PreviewWrites,
+  pickEffects: readonly (string | null)[] = [],
 ): PreviewBalances {
   const rows = new Map(preview.rows.map((row) => [row.externalKey, row]));
   const effects = [
     ...writes.importKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.import)),
     ...writes.mergeKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.merge)),
     ...writes.replaceKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.replace)),
+    ...pickEffects.map(previewAmount),
   ];
   const terms = [previewAmount(preview.monizeBalance), ...effects];
   const known = terms.filter((term): term is number => term !== null);
@@ -139,16 +142,31 @@ export function initialPreviewFilter(preview: Pick<BankSyncPreview, 'summary'>):
 /**
  * The possible duplicates of a preview with the choices each offers: the
  * actions the server allows for its pair, plus leaving it for later (the
- * default) and adding it to the exceptions.
+ * default) and adding it to the exceptions. A pair whose transaction was
+ * matched to another row by hand (`takenIds`) offers nothing that touches it.
  */
 export function duplicateRowsOf(
   rows: readonly BankSyncPreviewRow[],
-): { key: string; options: DuplicateChoice[] }[] {
-  return rows.flatMap((row) =>
-    row.outcome === 'possible_duplicate' && row.externalKey !== null
-      ? [{ key: row.externalKey, options: duplicateOptions(row.duplicateActions ?? [], ['later', 'except']) }]
-      : [],
-  );
+  takenIds: ReadonlySet<string> = new Set(),
+): PossibleDuplicateRow[] {
+  return rows.flatMap((row) => {
+    if (row.outcome !== 'possible_duplicate' || row.externalKey === null) return [];
+    const transactionId = row.existingTransaction?.id ?? null;
+    const taken = transactionId !== null && takenIds.has(transactionId);
+    const allowed = (row.duplicateActions ?? []).filter((action) => !taken || action === 'import');
+    return [
+      { key: row.externalKey, options: duplicateOptions(allowed, ['later', 'except']), transactionId, taken },
+    ];
+  });
+}
+
+export interface PossibleDuplicateRow {
+  key: string;
+  options: DuplicateChoice[];
+  /** The transaction it pairs with. */
+  transactionId: string | null;
+  /** That transaction was matched to another bank row by hand. */
+  taken: boolean;
 }
 
 /** The transaction each possible duplicate pairs with, by row key. */

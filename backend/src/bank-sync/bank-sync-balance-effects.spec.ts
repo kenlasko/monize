@@ -11,7 +11,8 @@ const candidate = (
 ): DuplicateCandidate => ({
   id: "tx-existing",
   transactionDate: existing.date,
-  amount: Number(amount),
+  // The bank's own amount, unless the case is a pair picked by hand.
+  amount: Number(existing.amount ?? amount),
   payeeName: null,
   categoryName: null,
   description: null,

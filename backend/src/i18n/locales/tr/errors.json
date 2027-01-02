@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Olası bir mükerrerle ilgili karar, onu gösteren önizlemeyi gerektirir. Hiçbir şey içe aktarılmadı; yeniden önizleyin.",
     "selectionNotDuplicate": "Birleştirmek, tutmak veya değiştirmek için seçilen bir işlem artık olası bir mükerrer değil. Hiçbir şey içe aktarılmadı; yeniden önizleyin.",
     "duplicateActionNotAllowed": "Mutabakatı sağlanmış bir işlem birleştirilemez veya değiştirilemez, bir transfer veya bölünmüş bir işlem de değiştirilemez. Hiçbir şey içe aktarılmadı; işlemi tutun ya da bankanın satırını yanına içe aktarın.",
-    "exceptionNotInList": "Son indirmenin listesi siz açtıktan sonra değişti. Hiçbir şey kaldırılmadı; listeyi yeniden kontrol edin."
+    "exceptionNotInList": "Son indirmenin listesi siz açtıktan sonra değişti. Hiçbir şey kaldırılmadı; listeyi yeniden kontrol edin.",
+    "transactionPickedTwice": "İşlemlerinizden biri iki banka işlemiyle eşleştirilmiş. Hiçbir şey içe aktarılmadı; yalnızca biriyle eşleştirin.",
+    "handPickChanged": "Seçtiğiniz bir işlem o zamandan beri değiştirildi, silindi veya eşleştirildi. Hiçbir şey içe aktarılmadı; onun için yeniden eşleşme bulun.",
+    "handPickNotMergeable": "Mutabakatı sağlanmış veya Paylaşılan giderler bölümünde kaydedilmiş bir işlem birleştirilemez. Hiçbir şey içe aktarılmadı; bunun yerine sizinkini tutun."
   },
   "warranties": {
     "notFound": "{{ id }} kimliğine sahip garanti bulunamadı",

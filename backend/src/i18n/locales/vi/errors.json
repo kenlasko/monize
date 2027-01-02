@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Quyết định về một giao dịch có thể trùng lặp cần phần xem trước đã hiển thị nó. Chưa có gì được nhập; hãy xem trước lại.",
     "selectionNotDuplicate": "Một giao dịch được chọn để gộp, giữ hoặc thay thế không còn là giao dịch có thể trùng lặp nữa. Chưa có gì được nhập; hãy xem trước lại.",
     "duplicateActionNotAllowed": "Không thể gộp hoặc thay thế giao dịch đã điều hoà, và không thể thay thế giao dịch chuyển khoản hoặc giao dịch chia nhỏ. Chưa có gì được nhập; hãy giữ nó hoặc nhập dòng của ngân hàng bên cạnh nó.",
-    "exceptionNotInList": "Danh sách của lần tải xuống gần nhất đã thay đổi kể từ khi bạn mở. Không có gì bị bỏ; hãy kiểm tra lại danh sách."
+    "exceptionNotInList": "Danh sách của lần tải xuống gần nhất đã thay đổi kể từ khi bạn mở. Không có gì bị bỏ; hãy kiểm tra lại danh sách.",
+    "transactionPickedTwice": "Một giao dịch của bạn được ghép với hai giao dịch ngân hàng. Chưa có gì được nhập; hãy chỉ ghép với một giao dịch.",
+    "handPickChanged": "Giao dịch bạn chọn đã bị thay đổi, xóa hoặc ghép kể từ khi bạn chọn. Chưa có gì được nhập; hãy tìm lại giao dịch khớp.",
+    "handPickNotMergeable": "Không thể gộp giao dịch đã điều hoà hoặc được ghi trong Chi phí chung. Chưa có gì được nhập; hãy giữ giao dịch của bạn."
   },
   "warranties": {
     "notFound": "Không tìm thấy bảo hành với ID {{ id }}",

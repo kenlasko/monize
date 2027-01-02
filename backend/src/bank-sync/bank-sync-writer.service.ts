@@ -72,9 +72,12 @@ import {
 } from "./bank-sync-plan-fingerprint";
 import {
   assertDisjointSelection,
+  BankSyncSelectionRefusedException,
   namesExistingTransactions,
+  transactionPickedTwice,
   type BankSyncSelection,
 } from "./bank-sync-selection";
+import { checkHandPicks, type CheckedHandPick } from "./bank-sync-hand-picks";
 import { claimException, claimForExisting } from "./bank-row-claims";
 import { countWaitingPairs } from "./bank-row-pairs";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
@@ -105,12 +108,14 @@ export interface NormalizedBankBalance {
  */
 export class BankSyncPlanChangedException extends ConflictException {}
 
-/**
- * The selection names a row that is not a new row of the plan (spec section 7b).
- * A 400 raised before the first write; its own class for the same reason: the
- * sync that raised it attempted nothing, so it does not record itself as failed.
- */
-export class BankSyncSelectionRefusedException extends BadRequestException {}
+function planChanged(): BankSyncPlanChangedException {
+  return new BankSyncPlanChangedException(
+    tr(
+      "errors.bankSync.planChanged",
+      "The bank's data changed since the preview. Nothing was imported; preview again.",
+    ),
+  );
+}
 
 export interface BankSyncWriteInput {
   userId: string;
@@ -268,6 +273,12 @@ export interface BankSyncWriteOutcome {
  * merge, keep or replace needs the preview's fingerprint, which covers the
  * pairs, so a decision is never applied to a pair other than the one shown.
  *
+ * **Pairs picked by hand.** The fingerprint does not cover a pair the person
+ * chose in the register (section 4a of the same spec), so each is checked here
+ * (`checkHandPicks`) with its transaction row-locked. Where the matcher had
+ * paired that transaction with another row, the other row is left waiting: it
+ * was not shown as new, so it is not imported unasked.
+ *
  * **A rejected sync has not already written.** The link and the account are
  * locked and re-checked before the first insert: a re-link, a new cut-off
  * date, a close or a currency change during the fetch refuses the whole write
@@ -304,6 +315,23 @@ function isOlderBalance(
   return (
     stored.lastSuccessAt !== null && new Date(fetchedAt) < stored.lastSuccessAt
   );
+}
+
+/**
+ * The pair each row is written with: the one picked by hand, else the one the
+ * matcher found, unless its transaction was picked for another row.
+ */
+function pairsToWrite(
+  duplicates: ReadonlyMap<string, DuplicateCandidate>,
+  picked: ReadonlyMap<string, CheckedHandPick>,
+): Map<string, DuplicateCandidate> {
+  const taken = new Set(
+    [...picked.values()].map(({ existing }) => existing.id),
+  );
+  return new Map([
+    ...[...duplicates].filter(([, existing]) => !taken.has(existing.id)),
+    ...[...picked].map(([key, { existing }]) => [key, existing] as const),
+  ]);
 }
 
 @Injectable()
@@ -417,12 +445,7 @@ export class BankSyncWriterService {
       //     A confirmed preview or a selection: what is about to be written is
       //     what was shown.
       if (plan.review && (link.backfillThrough ?? null) !== plan.review.cursor)
-        throw new BankSyncPlanChangedException(
-          tr(
-            "errors.bankSync.planChanged",
-            "The bank's data changed since the preview. Nothing was imported; preview again.",
-          ),
-        );
+        throw planChanged();
       const { selection } = input;
       if (selection !== undefined) assertDisjointSelection(selection);
       if (
@@ -453,9 +476,13 @@ export class BankSyncWriterService {
       //     move before this commits.
       let duplicates = await findBankRowDuplicates(m, userId, account, newRows);
       const decisionByKey = this.decisionsOf(selection);
-      const decidedExisting = [...duplicates]
-        .filter(([key]) => decisionByKey.has(key))
-        .map(([, existing]) => existing.id);
+      const handPicks = selection?.handPicks ?? [];
+      const decidedExisting = [
+        ...[...duplicates]
+          .filter(([key]) => decisionByKey.has(key))
+          .map(([, existing]) => existing.id),
+        ...handPicks.map((pick) => pick.transactionId),
+      ];
       if (decidedExisting.length > 0) {
         await lockTransactionRows(m, decidedExisting, userId);
         duplicates = await findBankRowDuplicates(m, userId, account, newRows);
@@ -465,21 +492,18 @@ export class BankSyncWriterService {
         planFingerprint(newRows, plan.review, duplicates) !==
           input.expectedFingerprint
       ) {
-        throw new BankSyncPlanChangedException(
-          tr(
-            "errors.bankSync.planChanged",
-            "The bank's data changed since the preview. Nothing was imported; preview again.",
-          ),
-        );
+        throw planChanged();
       }
       const importKeys =
         selection === undefined ? null : new Set(selection.importKeys);
       const excludeKeys =
         selection === undefined ? null : new Set(selection.excludeKeys);
       if (selection !== undefined) {
-        const stray = [...selection.importKeys, ...selection.excludeKeys].some(
-          (key) => !newKeys.has(key),
-        );
+        const stray = [
+          ...selection.importKeys,
+          ...selection.excludeKeys,
+          ...handPicks.map((pick) => pick.key),
+        ].some((key) => !newKeys.has(key));
         if (stray) {
           throw new BankSyncSelectionRefusedException(
             tr(
@@ -488,8 +512,25 @@ export class BankSyncWriterService {
             ),
           );
         }
-        this.assertDuplicateDecisions(decisionByKey, duplicates);
+        // The fingerprint covers a row's key and amount. A key can hold no date,
+        // and the date is what the person was shown a merge would give.
+        const plannedDates = new Map(
+          newRows.map((row) => [row.externalKey, row.transactionDate]),
+        );
+        if (
+          handPicks.some((pick) => plannedDates.get(pick.key) !== pick.bankDate)
+        ) {
+          throw planChanged();
+        }
+        this.assertDuplicateDecisions(
+          decisionByKey,
+          duplicates,
+          new Set(handPicks.map((pick) => pick.transactionId)),
+        );
       }
+      const pickedByKey: ReadonlyMap<string, CheckedHandPick> =
+        await checkHandPicks(m, userId, accountId, handPicks);
+      const pairs = pairsToWrite(duplicates, pickedByKey);
 
       // 3d. The rows left undecided by an earlier write, under the same lock.
       const waiting = await loadWaitingRows(m, userId, bankAccountId);
@@ -544,13 +585,15 @@ export class BankSyncWriterService {
           }
           continue;
         }
-        const pair = duplicates.get(row.externalKey);
+        const pair = pairs.get(row.externalKey);
         const decision: DuplicateAction | "except" | null =
           selection === undefined
             ? pair === undefined && !waitsAlready(row)
               ? "import"
               : null
-            : (decisionByKey.get(row.externalKey) ?? null);
+            : (pickedByKey.get(row.externalKey)?.action ??
+              decisionByKey.get(row.externalKey) ??
+              null);
         if (decision === null) {
           // Nobody decided: a plain new row left for later, or a possible
           // duplicate held back. Either waits for the person.
@@ -767,9 +810,10 @@ export class BankSyncWriterService {
         waitingRowCount,
         // A row that waits although this write was not given it can be a possible
         // duplicate too: it is older than the dates read, a newer sync held it
-        // after an older download, or an undo released it meanwhile.
+        // after an older download, or an undo released it meanwhile. So can one
+        // that looked like a transaction a pick by hand took or let go.
         heldDuplicates:
-          waitingRowCount > undecided.length
+          waitingRowCount > undecided.length || pickedByKey.size > 0
             ? await countWaitingPairs(m, userId, accountId)
             : heldDuplicates,
         // The first import of a link is confirmed by a person. A write nobody
@@ -847,12 +891,14 @@ export class BankSyncWriterService {
 
   /**
    * Refuses (400), before anything is written, a merge, keep or replace that
-   * does not name a possible duplicate of the plan made under the lock, or
-   * that spec section 3 does not allow for the transaction it pairs with.
+   * does not name a possible duplicate of the plan made under the lock, that
+   * spec section 3 does not allow for the transaction it pairs with, or whose
+   * transaction is matched to another row by hand.
    */
   private assertDuplicateDecisions(
     decisions: ReadonlyMap<string, DuplicateAction | "except">,
     duplicates: ReadonlyMap<string, DuplicateCandidate>,
+    pickedIds: ReadonlySet<string>,
   ): void {
     for (const [key, decision] of decisions) {
       if (decision === "import" || decision === "except") continue;
@@ -865,6 +911,7 @@ export class BankSyncWriterService {
           ),
         );
       }
+      if (pickedIds.has(pair.id)) throw transactionPickedTwice();
       if (!allowedDuplicateActions(pair).includes(decision)) {
         throw new BankSyncSelectionRefusedException(
           tr(

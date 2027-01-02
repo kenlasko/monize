@@ -35,10 +35,11 @@ import { RULES_BATCH_SIZE } from "./bank-sync.constants";
 import { resolveProfile } from "./bank-sync-profiles";
 import {
   BankSyncPlanChangedException,
-  BankSyncSelectionRefusedException,
   BankSyncWriteInput,
   BankSyncWriterService,
 } from "./bank-sync-writer.service";
+import { HAND_PICK_CHANGED, transactionVersion } from "./bank-sync-hand-picks";
+import { BankSyncSelectionRefusedException } from "./bank-sync-selection";
 import {
   ACCOUNT_ID,
   bankAccountRow,
@@ -2666,6 +2667,318 @@ describe("BankSyncWriterService", () => {
         ).rejects.toBeInstanceOf(BankSyncPlanChangedException);
         wroteNothing();
       });
+    });
+  });
+
+  describe("pairs picked by hand (docs/specs/import-duplicate-review.md section 4a)", () => {
+    /** What the register query answers for one transaction. */
+    const entry = (over: Record<string, unknown> = {}) => ({
+      id: "tx-picked",
+      transaction_date: "2026-08-30",
+      amount: "-11.00000000",
+      payee_name: "Corner shop",
+      category_name: null,
+      description: null,
+      reference_number: null,
+      status: "UNRECONCILED",
+      is_transfer: false,
+      is_split: false,
+      transfer_account_name: null,
+      transfer_account_id: null,
+      external_id: null,
+      updated_at_epoch: "1788000000.123456",
+      ...over,
+    });
+    const versionOf = (record: ReturnType<typeof entry>) =>
+      transactionVersion({
+        transaction: {
+          id: record.id,
+          transactionDate: record.transaction_date,
+          amount: Number(record.amount),
+          payeeName: record.payee_name,
+          categoryName: null,
+          description: null,
+          referenceNumber: record.reference_number,
+          status: record.status as TransactionStatus,
+          isTransfer: record.is_transfer,
+          isSplit: record.is_split,
+          transferAccountName: null,
+          transferAccountId: record.transfer_account_id,
+          externalId: null,
+        },
+        updatedAtEpoch: record.updated_at_epoch,
+        sharedManaged: false,
+      });
+    const pick = (
+      key: string,
+      record = entry(),
+      action: "merge" | "keep" = "merge",
+    ) => ({
+      key,
+      bankDate: row({}).transactionDate,
+      transactionId: record.id,
+      version: versionOf(record),
+      action,
+    });
+    const rows = () => [
+      row({ externalKey: "ref:1" }),
+      row({ externalKey: "ref:2", amount: 50 }),
+    ];
+    const NO_LISTS = {
+      importKeys: [],
+      excludeKeys: [],
+      mergeKeys: [],
+      keepKeys: [],
+      replaceKeys: [],
+    };
+    /** The register holds `pairable` by id, and `looksLike` for the matcher. */
+    function registerHolding(pairable: object[], looksLike: object[] = []) {
+      ledger();
+      const answer = manager.query.getMockImplementation()!;
+      manager.query.mockImplementation(
+        async (sql: string, params?: unknown[]) => {
+          const text = String(sql);
+          if (!text.includes("FROM transactions t")) return answer(sql, params);
+          return text.includes("t.id = ANY($3::uuid[])") ? pairable : looksLike;
+        },
+      );
+    }
+    const claims = () =>
+      statements("INSERT INTO bank_sync_imported_transactions").map(
+        (call) => call[1] as unknown[],
+      );
+    const fingerprint = (pairs?: Map<string, { id: string }>) =>
+      planFingerprint(rows(), undefined, pairs);
+    let countPairs: jest.SpyInstance;
+
+    beforeEach(() => {
+      countPairs = jest
+        .spyOn(bankRowPairs, "countWaitingPairs")
+        .mockResolvedValue(0);
+    });
+    afterEach(() => countPairs.mockRestore());
+
+    it("merges into a transaction of another amount and a far date, and never touches its amount", async () => {
+      registerHolding([entry()]);
+      const outcome = await service.write(
+        input(rows(), {
+          expectedFingerprint: fingerprint(),
+          selection: {
+            ...NO_LISTS,
+            importKeys: ["ref:2"],
+            handPicks: [pick("ref:1")],
+          },
+        }),
+      );
+
+      expect(outcome).toMatchObject({ imported: 1, merged: 1 });
+      expect(claims()[0]).toEqual([
+        USER_ID,
+        ACCOUNT_ID,
+        "ref:1",
+        "2026-09-10",
+        "tx-picked",
+        "merged",
+      ]);
+      const [[sql, params]] = statements("UPDATE transactions");
+      expect(String(sql)).not.toMatch(/amount/i);
+      expect(params).toEqual([
+        "tx-picked",
+        USER_ID,
+        true,
+        "2026-09-10",
+        "REF-1",
+        TransactionStatus.CLEARED,
+        null,
+      ]);
+      // The rematch is told both the day it left and the day it went to.
+      expect(outcome.writtenDates).toEqual(
+        expect.arrayContaining(["2026-08-30", "2026-09-10"]),
+      );
+      expect(accountsService.recalculateCurrentBalance).toHaveBeenCalledWith(
+        USER_ID,
+        ACCOUNT_ID,
+      );
+    });
+
+    it("keeps: claims the bank row's key and changes nothing on the transaction", async () => {
+      registerHolding([entry({ status: "RECONCILED" })]);
+      const outcome = await service.write(
+        input(rows(), {
+          expectedFingerprint: fingerprint(),
+          selection: {
+            ...NO_LISTS,
+            handPicks: [pick("ref:1", entry({ status: "RECONCILED" }), "keep")],
+          },
+        }),
+      );
+      expect(outcome).toMatchObject({ imported: 0, kept: 1 });
+      expect(claims()[0][5]).toBe("kept");
+      expect(statements("UPDATE transactions")).toHaveLength(0);
+    });
+
+    it("locks the transaction before it is checked", async () => {
+      registerHolding([entry()]);
+      await service.write(
+        input(rows(), {
+          expectedFingerprint: fingerprint(),
+          selection: { ...NO_LISTS, handPicks: [pick("ref:1")] },
+        }),
+      );
+      const sql = manager.query.mock.calls.map((call) => String(call[0]));
+      const locked = sql.findIndex(
+        (text) => text.includes("FROM transactions") && /FOR UPDATE/.test(text),
+      );
+      const checked = sql.findIndex((text) =>
+        text.includes("t.id = ANY($3::uuid[])"),
+      );
+      expect(locked).toBeGreaterThan(-1);
+      expect(checked).toBeGreaterThan(locked);
+      expect(manager.query.mock.calls[locked][1]).toContainEqual(["tx-picked"]);
+    });
+
+    it("leaves the row the transaction was paired with waiting, not imported, and counts the pairs again", async () => {
+      // The matcher pairs ref:1 with the transaction; the person gives it to ref:2.
+      const taken = entry({ amount: "-12.34", transaction_date: "2026-09-08" });
+      registerHolding([taken], [taken]);
+      const outcome = await service.write(
+        input(rows(), {
+          expectedFingerprint: fingerprint(
+            new Map([["ref:1", { id: "tx-picked" }]]),
+          ),
+          selection: {
+            ...NO_LISTS,
+            handPicks: [pick("ref:2", taken)],
+          },
+        }),
+      );
+      expect(outcome).toMatchObject({
+        imported: 0,
+        merged: 1,
+        heldDuplicates: 0,
+      });
+      expect(claims().map((params) => params[2])).toEqual(["ref:2"]);
+      const waiting = statements("INSERT INTO bank_sync_waiting_rows");
+      expect(waiting[0][1]).toContainEqual(["ref:1"]);
+      expect(countPairs).toHaveBeenCalledWith(manager, USER_ID, ACCOUNT_ID);
+    });
+
+    it("still imports the row a transaction was taken from when the person says so", async () => {
+      const taken = entry({ amount: "-12.34", transaction_date: "2026-09-08" });
+      registerHolding([taken], [taken]);
+      const outcome = await service.write(
+        input(rows(), {
+          expectedFingerprint: fingerprint(
+            new Map([["ref:1", { id: "tx-picked" }]]),
+          ),
+          selection: {
+            ...NO_LISTS,
+            importKeys: ["ref:1"],
+            handPicks: [pick("ref:2", taken, "keep")],
+          },
+        }),
+      );
+      expect(outcome).toMatchObject({ imported: 1, kept: 1 });
+    });
+
+    describe("refusals, before any write", () => {
+      const refusal = async (
+        selection: Partial<BankSyncWriteInput["selection"]>,
+        over: Partial<BankSyncWriteInput> = {},
+      ) => {
+        const error: unknown = await service
+          .write(
+            input(rows(), {
+              expectedFingerprint: fingerprint(),
+              selection: { ...NO_LISTS, ...selection },
+              ...over,
+            }),
+          )
+          .catch((thrown: unknown) => thrown);
+        expect(error).toBeInstanceOf(BankSyncSelectionRefusedException);
+        expect(claims()).toHaveLength(0);
+        expect(statements("UPDATE transactions")).toHaveLength(0);
+        expect(manager.create).not.toHaveBeenCalled();
+        expect(statements("bank_sync_accounts")).toHaveLength(0);
+        return error as BankSyncSelectionRefusedException;
+      };
+
+      it("refuses one that is no longer there to match, naming the bank row", async () => {
+        registerHolding([]);
+        const error = await refusal({
+          importKeys: ["ref:2"],
+          handPicks: [pick("ref:1")],
+        });
+        expect(error.getResponse()).toMatchObject({
+          errorCode: HAND_PICK_CHANGED,
+          errors: [{ key: "ref:1" }],
+        });
+      });
+
+      it("refuses one edited since it was shown", async () => {
+        registerHolding([entry({ updated_at_epoch: "1788000099" })]);
+        const error = await refusal({ handPicks: [pick("ref:1")] });
+        expect(error.getResponse()).toMatchObject({
+          errorCode: HAND_PICK_CHANGED,
+        });
+      });
+
+      it("refuses to merge a reconciled one", async () => {
+        const reconciled = entry({ status: "RECONCILED" });
+        registerHolding([reconciled]);
+        await refusal({ handPicks: [pick("ref:1", reconciled, "merge")] });
+      });
+
+      it("refuses a bank row that is not a new row of the plan", async () => {
+        registerHolding([entry()]);
+        await refusal({ handPicks: [pick("ref:9")] });
+      });
+
+      it("refuses, as a changed plan, one whose row the bank dates another day than was shown", async () => {
+        registerHolding([entry()]);
+        const shown = { ...pick("ref:1"), bankDate: "2026-09-01" };
+        await expect(
+          service.write(
+            input(rows(), {
+              expectedFingerprint: fingerprint(),
+              selection: {
+                ...NO_LISTS,
+                importKeys: ["ref:2"],
+                handPicks: [shown],
+              },
+            }),
+          ),
+        ).rejects.toBeInstanceOf(BankSyncPlanChangedException);
+        expect(claims()).toHaveLength(0);
+        expect(statements("UPDATE transactions")).toHaveLength(0);
+      });
+
+      it("refuses without the preview's fingerprint", async () => {
+        registerHolding([entry()]);
+        await refusal(
+          { handPicks: [pick("ref:1")] },
+          { expectedFingerprint: undefined },
+        );
+      });
+
+      it.each(["mergeKeys", "keepKeys", "replaceKeys"])(
+        "refuses a transaction picked for one row and decided for another by %s",
+        async (list) => {
+          const both = entry({
+            amount: "-12.34",
+            transaction_date: "2026-09-08",
+          });
+          registerHolding([both], [both]);
+          await refusal(
+            { [list]: ["ref:1"], handPicks: [pick("ref:2", both)] },
+            {
+              expectedFingerprint: fingerprint(
+                new Map([["ref:1", { id: "tx-picked" }]]),
+              ),
+            },
+          );
+        },
+      );
     });
   });
 });

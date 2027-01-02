@@ -14,6 +14,8 @@ import type {
   BankSyncLinkDefaults,
   BankSyncMatchedConnection,
   BankSyncPreview,
+  BankSyncRegisterEntries,
+  BankSyncRegisterEntriesQuery,
   BankSyncRemovedExceptions,
   BankSyncResult,
   BankSyncSchedule,
@@ -248,6 +250,21 @@ export const bankSyncApi = {
   },
 
   /**
+   * The transactions of the linked account a bank row can be matched to by
+   * hand, one page, closest first. It only reads, and asks nothing of the bank.
+   */
+  listRegisterEntries: async (
+    id: string,
+    query: BankSyncRegisterEntriesQuery,
+  ): Promise<BankSyncRegisterEntries> => {
+    const response = await apiClient.post<BankSyncRegisterEntries>(
+      `/bank-sync/accounts/${id}/register-entries`,
+      query,
+    );
+    return response.data;
+  },
+
+  /**
    * Sync one account. With the `planFingerprint` of a preview the server
    * imports exactly the rows that preview listed and answers 409 when the
    * bank's data has changed since. With a `selection` (the person's choice in
@@ -275,6 +292,7 @@ export const bankSyncApi = {
             ...(selection.mergeKeys?.length ? { mergeKeys: selection.mergeKeys } : {}),
             ...(selection.keepKeys?.length ? { keepKeys: selection.keepKeys } : {}),
             ...(selection.replaceKeys?.length ? { replaceKeys: selection.replaceKeys } : {}),
+            ...(selection.handPicks?.length ? { handPicks: selection.handPicks } : {}),
           }
         : {}),
     };

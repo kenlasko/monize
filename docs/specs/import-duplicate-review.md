@@ -224,6 +224,86 @@ as for an import: a key a concurrent sync claimed is skipped. The balance is
 recalculated from the ledger when anything was written, merged or deleted,
 and the net-worth recompute is dispatched after the commit (INV-CACHE-001).
 
+## 4a. Find a match by hand (bank sync, issue #3496)
+
+The matcher pairs equal amounts inside the window. When it finds nothing, or the
+wrong transaction, the person picks the right one: every `new` and
+`possible_duplicate` row of a preview or a review has **Find a Match**.
+
+**The list.** `POST /bank-sync/accounts/:id/register-entries` answers the
+transactions of the linked account, closest amount first, then closest date, 20
+to a page (`BankSyncRegisterEntriesService`). It is a POST because its body
+carries the excluded ids; it writes nothing, takes no lease and no lock, and
+asks nothing of the bank.
+
+| Body | Meaning |
+|---|---|
+| `date`, `amount` | the bank row's, which the order is measured from |
+| `search` | the register's search. Blank: the 14 days either side of `date` (`REGISTER_ENTRY_WINDOW_DAYS`). Otherwise every date |
+| `offset` | the `nextOffset` of the page before |
+| `excludeTransactionIds` | transactions already chosen for another row of this review |
+
+It leaves out what no bank row can be matched to (`PAIRABLE_TRANSACTION_SQL`:
+VOID, a split's child line, the cash leg of an investment transaction) and what
+the ledger already names. Both are the conditions the write checks. Each item
+has section 3's fields and `version`, `actions` (of merge and keep),
+`mergeMovesDate` and `mergeBalanceEffect`.
+
+**What can be done with a pick.** Merge or Keep mine, as section 3 defines
+them. A Reconciled transaction can only be kept, and so can one booked in Shared
+expenses, whose date and reference are changed there alone
+(`shared_protect_ledger_transaction`). Nothing is imported or deleted.
+
+**The amount may differ.** The dialog then shows both amounts and the difference
+and says that the register's stays as it is. No merge changes an amount. What a
+merge moves the balance by is therefore worked out from the register's amount:
+nothing, or that amount when the merge brings a transaction entered ahead onto
+the bank's date ([`bank-sync.md`](./bank-sync.md) 7a).
+
+**The date is said first.** Before Merge can be pressed, the dialog names the date
+the merge moves the transaction from and to, or says that a transfer leg or a
+split parent keeps its own.
+
+**One transaction, one bank row.** A transaction picked for one row, or decided
+for the row it was paired with, is not listed for another. One that only looks
+like an undecided row is listed, and picking it sets that row free: the row can
+still be left for later, imported, excepted or matched to something else, and
+left alone it **waits** (INV-BANKSYNC-005). It is never imported as new because
+its transaction went to another row. The rows are not paired again around a
+pick: a third row the preview showed as `new` is written as it was confirmed.
+
+**What is sent.** The sync body gains `handPicks: [{ key, bankDate, transactionId,
+version, action }]`. The fingerprint covers the matcher's pairs and not these, so each
+one carries `version`, a hash of the transaction's last change and of the facts
+a merge depends on (`transactionVersion`), and `bankDate`, the date the person was
+shown a merge would give: the fingerprint covers keys and amounts, and a key can
+hold no date. `handPicks` needs `planFingerprint`,
+and its keys are in none of the other five lists.
+
+**What the write checks.** In the write transaction, with the bank account, the
+Monize account and then the named transactions row-locked, before the first
+write (`checkHandPicks`):
+
+| Refused (400 unless said otherwise), nothing written | |
+|---|---|
+| The bank row is not a `new` row of the plan, or is in another list too | the same refusal as for any other key |
+| The bank dates the row another day than `bankDate` | 409, a changed plan: the review is read again and the row asks for a match again |
+| One transaction picked for two rows, or picked for one and merged, kept or replaced as another's pair | `transactionPickedTwice` |
+| The transaction is another user's, in another account, VOID, a split's child line, an investment's cash leg, already matched to a bank row, deleted, or changed since it was listed | `handPickChanged`, `errorCode: BANK_SYNC_HAND_PICK_CHANGED`, `errors: [{ key }]` naming the bank rows |
+| A merge into a Reconciled transaction, or one booked in Shared expenses | `handPickNotMergeable` |
+
+One refused pick refuses the whole write. A refusal is not recorded as a failed
+sync. A pick that passes claims the ledger key for the transaction exactly as
+the same action on a possible duplicate does, so no later sync brings the row
+back (INV-BANKSYNC-001).
+
+**In the review.** A matched row's checkbox or decision is set aside, not
+changed: removing the match brings it back, and closing Find a Match without a
+decision changes nothing. A row whose match the server refused, or whose date or
+amount the bank changed when it is read again, is marked "match again": nothing
+is sent for it, so it waits and is not imported in its place. A review lists a
+matched row even when a new read finds that it needs no decision any more.
+
 ## 5. File import
 
 **Check.** `POST /import/qif/duplicates`, `POST /import/ofx/duplicates` and
@@ -264,7 +344,10 @@ decision.** Mechanism: the write paths (`BankSyncWriterService.write`,
 transaction through `matchPossibleDuplicates` and write a paired row only for
 "import anyway" or "delete mine and import"; a decision about a pair that is
 not the one shown is refused before the first write (the fingerprint for bank
-sync, the re-pairing for a file).
+sync, the re-pairing for a file). A pair made by hand (section 4a) is a
+decision of its own and is checked against the transaction itself
+(`checkHandPicks`), because neither of those covers it; a possible duplicate
+whose transaction was picked for another row is still one, and waits.
 
 P1 to P3 of `docs/future-plans/unified-import-preview.md` hold for the new
 lists: the commit pairs through the same functions as the preview, a key is
@@ -298,6 +381,11 @@ claimed at most once, and a rejected selection writes nothing.
 | merge/keep/replace without a fingerprint, or naming a row that is not a pair, or merge on a Reconciled row: 400 before any write | unit |
 | A held row makes the account one with rows to review, not a blocked one | unit, `bank-sync-views.spec.ts` |
 | A daily sync writes `BANK_SYNC_DUPLICATES_HELD` for newly held rows, once per connection and day, and not again for the same rows the next day | unit, `bank-sync-outcome-notifier.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
+| Find a match lists 14 days either side and no more, in order, without what is matched, excluded or cannot be matched; a search reads every date; pages do not overlap | integration, `bank-sync-find-match.integration.spec.ts`; unit, `bank-sync-register-entries.service.spec.ts` |
+| A hand-picked merge and keep claim the key, move the balance as shown, leave a differing amount alone, and the next sync brings nothing back | integration, same file; unit, `bank-sync-balance-effects.spec.ts` |
+| Each refused pick writes nothing | integration, same file; unit, `bank-sync-writer.service.spec.ts`, `bank-sync-hand-picks.spec.ts`, `bank-sync-selection.spec.ts` |
+| A row whose transaction was picked for another row waits | integration, same file; unit, `bank-sync-writer.service.spec.ts` |
+| Opening and closing Find a Match keeps every other choice; the differing amount and the moved date are shown before the decision; a refused or outdated match is asked for again | unit, `BankSyncFindMatch.test.tsx`, `bank-sync-hand-picks.test.ts` |
 | File import: no decision keeps the row; a decision about a stale pair refuses with nothing written; merge and replace | unit, `import.service.spec.ts` |
 | File import: a leg that a transfer, loan payment or split-total row of the file records pairs with no other row | unit, `import-duplicates.spec.ts`; integration, `import-duplicates.integration.spec.ts` |
 | Wizard: no pair imports at once; pairs show the list; the decisions reach the import | unit, `useImportWizard` and step tests |

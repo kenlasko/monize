@@ -35,9 +35,9 @@ import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { SimplefinProvider } from "./providers/simplefin/simplefin.provider";
 import {
   BankSyncPlanChangedException,
-  BankSyncSelectionRefusedException,
   BankSyncWriterService,
 } from "./bank-sync-writer.service";
+import { BankSyncSelectionRefusedException } from "./bank-sync-selection";
 import {
   ACCOUNT_ID,
   BANK_ACCOUNT_ID,

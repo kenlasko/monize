@@ -30,6 +30,7 @@ import { BankSyncMatchService } from "./bank-sync-match.service";
 import { BankSyncOutcomeNotifier } from "./bank-sync-outcome-notifier.service";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { loadBankSyncProfiles } from "./bank-sync-profiles";
+import { BankSyncRegisterEntriesService } from "./bank-sync-register-entries.service";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import { BankSyncWriterService } from "./bank-sync-writer.service";
@@ -92,6 +93,7 @@ import { EnableBankingProvider } from "./providers/enable-banking/enable-banking
     BankSyncWriterService,
     BankSyncPreviewService,
     BankSyncDownloadsService,
+    BankSyncRegisterEntriesService,
     BankSyncService,
     BankSyncMatchService,
     BankSyncOutcomeNotifier,

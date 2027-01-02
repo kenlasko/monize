@@ -255,6 +255,22 @@ describe('bankSyncApi', () => {
     });
   });
 
+  it('asks for the register entries a row can be matched to, and sends the matches with the sync', async () => {
+    const page = { currencyCode: 'PLN', items: [], nextOffset: null, window: null };
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ data: page });
+    const query = { date: '2026-09-10', amount: -50, search: 'rent', offset: 20 };
+    await expect(bankSyncApi.listRegisterEntries('ba-1', query)).resolves.toBe(page);
+    expect(apiClient.post).toHaveBeenLastCalledWith('/bank-sync/accounts/ba-1/register-entries', query);
+
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { imported: 0 } });
+    const pick = { key: 'ref:a', bankDate: '2026-09-10', transactionId: 'tx-1', version: 'v1', action: 'keep' as const };
+    await bankSyncApi.syncAccount('ba-1', 'f', { importKeys: [], excludeKeys: [], handPicks: [pick] });
+    expect(vi.mocked(apiClient.post).mock.lastCall?.[1]).toMatchObject({ handPicks: [pick] });
+    // An older server refuses a list it does not know, so an empty one is not sent.
+    await bankSyncApi.syncAccount('ba-1', 'f', { importKeys: [], excludeKeys: [], handPicks: [] });
+    expect(vi.mocked(apiClient.post).mock.lastCall?.[1]).not.toHaveProperty('handPicks');
+  });
+
   describe('previewAccount', () => {
     it('POSTs the preview route with a long timeout and returns the preview', async () => {
       const preview = { planFingerprint: 'f'.repeat(64) };

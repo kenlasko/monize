@@ -80,6 +80,40 @@
         "isSplit": false
       },
       "effects": { "import": "-15.0000", "merge": "0.0000" }
+    },
+    {
+      "key": "picked-other-amount",
+      "date": "2026-09-10",
+      "amount": "-23.0000",
+      "existing": {
+        "date": "2026-09-01",
+        "amount": "-20.0000",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-23.0000",
+        "merge": "0.0000",
+        "replace": "-3.0000"
+      }
+    },
+    {
+      "key": "picked-other-amount-ahead",
+      "date": "2026-09-30",
+      "amount": "-30.0000",
+      "existing": {
+        "date": "2026-10-09",
+        "amount": "-33.0000",
+        "status": "UNRECONCILED",
+        "isTransfer": false,
+        "isSplit": false
+      },
+      "effects": {
+        "import": "-30.0000",
+        "merge": "-33.0000",
+        "replace": "-30.0000"
+      }
     }
   ],
   "selections": [
@@ -144,6 +178,14 @@
       "keepKeys": [],
       "replaceKeys": ["pair-entered-ahead"],
       "balanceAfter": "2120.1234"
+    },
+    {
+      "name": "a transaction of another amount picked by hand counts at its own amount, which a merge leaves",
+      "importKeys": ["new-payment", "new-salary", "new-tomorrow"],
+      "mergeKeys": ["picked-other-amount", "picked-other-amount-ahead"],
+      "keepKeys": [],
+      "replaceKeys": [],
+      "balanceAfter": "2117.1234"
     },
     {
       "name": "nothing imported leaves the balance as it is",

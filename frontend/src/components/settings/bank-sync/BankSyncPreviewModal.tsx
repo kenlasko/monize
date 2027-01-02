@@ -10,9 +10,21 @@ import { Button } from '@/components/ui/Button';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Modal } from '@/components/ui/Modal';
 import { UnsavedChangesDialog } from '@/components/ui/UnsavedChangesDialog';
+import { useBankSyncHandPicks } from '@/hooks/useBankSyncHandPicks';
 import { useDuplicateChoices } from '@/hooks/useDuplicateChoices';
 import { useImportPreviewSelection } from '@/hooks/useImportPreviewSelection';
 import { bankSyncApi } from '@/lib/bank-sync';
+import {
+  HAND_PICK_CHANGED,
+  handPicksToSend,
+  matchableRow,
+  pickBalanceEffects,
+  pickedTransactionIds,
+  refusedPickKeys,
+  reviewRows,
+  rowsWithoutPick,
+  transactionsInUse,
+} from '@/lib/bank-sync-hand-picks';
 import { isUnknownSyncOutcome } from '@/lib/bank-sync-outcome';
 import {
   duplicatePairsOf,
@@ -21,12 +33,12 @@ import {
   keysWithSamePair,
   previewBalances,
   selectableKeys,
-  undecidedRows,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
 import { bankDuplicateLists } from '@/lib/import-duplicates';
-import { getErrorMessage } from '@/lib/errors';
-import type { BankSyncPreview, BankSyncResult } from '@/types/bank-sync';
+import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import type { BankSyncPreview, BankSyncPreviewRow, BankSyncResult } from '@/types/bank-sync';
+import { BankSyncFindMatchDialog } from './BankSyncFindMatchDialog';
 import { BankSyncPreviewList } from './BankSyncPreviewList';
 
 interface BankSyncPreviewModalProps {
@@ -73,6 +85,12 @@ type Loaded =
  * person picks what to do with it beside the transaction it looks like, and the
  * fingerprint the import sends pins that transaction.
  *
+ * **A row can be matched by hand** ("Find a Match", section 4a of that spec): to
+ * a transaction the matcher did not pair it with. The fingerprint does not cover
+ * such a pair, so the confirmation names the transaction and its version, and
+ * the server refuses the whole write when it changed since; the row then asks
+ * for a match again and is not imported in the meantime.
+ *
  * **A review lists only what needs a decision.** The account syncs already, so
  * its other new rows are imported by the confirmation as any sync would, and the
  * modal says how many. What became of the rest of the download is in "Downloaded
@@ -109,6 +127,10 @@ export function BankSyncPreviewModal({
   const { prune } = selection;
   const duplicates = useDuplicateChoices();
   const { prune: pruneDuplicates } = duplicates;
+  const handPicks = useBankSyncHandPicks();
+  const { settle: settlePicks } = handPicks;
+  /** The row "Find a Match" is open for. */
+  const [matching, setMatching] = useState<BankSyncPreviewRow | null>(null);
   const [removeKeys, setRemoveKeys] = useState<ReadonlySet<string>>(new Set());
   const [askingToClose, setAskingToClose] = useState(false);
   // The read the modal is waiting for; an answer to an older one is dropped.
@@ -135,6 +157,7 @@ export function BankSyncPreviewModal({
       const pairs = duplicatePairsOf(preview.rows);
       pruneDuplicates(keysWithSamePair(shownPairs.current, pairs));
       shownPairs.current = pairs;
+      settlePicks(preview.rows);
       setRemoveKeys(new Set());
       // A question asked over the old list must not confirm this one unseen.
       setAskingToClose(false);
@@ -143,7 +166,7 @@ export function BankSyncPreviewModal({
       if (request !== latestRequest.current) return;
       setLoaded({ state: 'failed', error });
     }
-  }, [bankAccountId, review, prune, pruneDuplicates]);
+  }, [bankAccountId, review, prune, pruneDuplicates, settlePicks]);
 
   const reload = useCallback(
     (refresh = false) => {
@@ -160,23 +183,33 @@ export function BankSyncPreviewModal({
     void fetchPreview();
   }, [bankAccountId, fetchPreview]);
 
+  const closeMatching = useCallback(() => setMatching(null), []);
+
   const ready = loaded.state === 'ready' ? loaded.preview : null;
-  const listed = ready ? (review ? undecidedRows(ready.rows) : ready.rows) : [];
-  const listedKeys = new Set(selectableKeys(listed));
+  const listed = ready ? (review ? reviewRows(ready.rows, handPicks.picks) : ready.rows) : [];
+  // A row matched by hand is spoken for by its match alone.
+  const { picks } = handPicks;
+  const unmatched = rowsWithoutPick(listed, picks);
+  const duplicateRows = duplicateRowsOf(unmatched, pickedTransactionIds(picks));
+  const listedKeys = new Set(selectableKeys(unmatched));
   // New rows a review does not list. They need no decision and every sync imports
   // them; left out of the selection, they would wait for one from now on.
-  const otherKeys = ready ? selectableKeys(ready.rows).filter((key) => !listedKeys.has(key)) : [];
+  const otherKeys = ready
+    ? selectableKeys(rowsWithoutPick(ready.rows, picks)).filter((key) => !listedKeys.has(key))
+    : [];
   const chosen = ready ? selection.selectionFor([...listedKeys]) : null;
-  const decided = ready ? bankDuplicateLists(duplicateRowsOf(listed), duplicates.choices) : null;
+  const decided = ready ? bankDuplicateLists(duplicateRows, duplicates.choices) : null;
   const newCount = listedKeys.size;
-  const duplicateCount = duplicateRowsOf(listed).length;
+  const duplicateCount = duplicateRows.length;
+  const sentPicks = handPicksToSend(picks);
+  const mergedPicks = sentPicks.filter(({ action }) => action === 'merge').length;
   // A replaced transaction's row is imported too.
   const importCount =
     otherKeys.length +
     (chosen?.importKeys.length ?? 0) +
     (decided?.importKeys.length ?? 0) +
     (decided?.replaceKeys.length ?? 0);
-  const linkCount = (decided?.mergeKeys.length ?? 0) + (decided?.keepKeys.length ?? 0);
+  const linkCount = (decided?.mergeKeys.length ?? 0) + (decided?.keepKeys.length ?? 0) + sentPicks.length;
   // What confirming now would send; the balance shown is worked out from the same lists.
   const body =
     chosen && decided
@@ -186,6 +219,7 @@ export function BankSyncPreviewModal({
           mergeKeys: decided.mergeKeys,
           keepKeys: decided.keepKeys,
           replaceKeys: decided.replaceKeys,
+          ...(sentPicks.length > 0 ? { handPicks: sentPicks } : {}),
         }
       : null;
 
@@ -210,6 +244,10 @@ export function BankSyncPreviewModal({
       } else if (isUnknownSyncOutcome(error)) {
         onOutcomeUnknown();
       } else {
+        // Nothing was written: the named rows are matched again, the rest stands.
+        if (isAxiosError(error) && getErrorCode(error) === HAND_PICK_CHANGED) {
+          handPicks.markStale(refusedPickKeys(error.response?.data?.errors));
+        }
         toast.error(getErrorMessage(error, t('importFailed')));
       }
     } finally {
@@ -244,7 +282,8 @@ export function BankSyncPreviewModal({
         (keys) => keys.length > 0,
       )
     : [...duplicates.choices.values()].some((choice) => choice !== 'later');
-  const hasUnsavedChoices = selection.choices.size > 0 || removeKeys.size > 0 || hasDuplicateDecision;
+  const hasUnsavedChoices =
+    selection.choices.size > 0 || removeKeys.size > 0 || hasDuplicateDecision || picks.size > 0;
   // The dialog stays while the import runs: a refused one leaves the choices here.
   const onBeforeClose = () => {
     if (importing) return false;
@@ -264,11 +303,12 @@ export function BankSyncPreviewModal({
         : ready === null || busy
           ? t('unsaved.notReady')
           : undefined;
+  const matchingRow = matching === null ? null : matchableRow(matching);
   const importLabel = importing
     ? t('importing')
     : importCount === 0 && linkCount > 0
       ? t('applyDecisions')
-      : (newCount > 0 || duplicateCount > 0) && importCount === 0
+      : (newCount > 0 || duplicateCount > 0 || picks.size > 0) && importCount === 0
         ? t('importNothing')
         : t('import', { count: importCount });
 
@@ -287,7 +327,7 @@ export function BankSyncPreviewModal({
         pushHistory
         footer={
           <>
-            {chosen && decided && (newCount > 0 || duplicateCount > 0) && (
+            {chosen && decided && (newCount > 0 || duplicateCount > 0 || picks.size > 0) && (
               <div
                 className="w-full space-y-0.5 text-sm text-gray-600 sm:mr-auto sm:w-auto dark:text-gray-300"
                 aria-live="polite"
@@ -310,6 +350,15 @@ export function BankSyncPreviewModal({
                       replace: decided.replaceKeys.length,
                       import: decided.importKeys.length,
                       except: decided.excludeKeys.length,
+                    })}
+                  </p>
+                )}
+                {picks.size > 0 && (
+                  <p>
+                    {t('match.summary', {
+                      merge: mergedPicks,
+                      keep: sentPicks.length - mergedPicks,
+                      again: picks.size - sentPicks.length,
                     })}
                   </p>
                 )}
@@ -386,11 +435,13 @@ export function BankSyncPreviewModal({
             <BankSyncPreviewList
               preview={ready}
               review={review}
-              balances={previewBalances(ready, body)}
+              balances={previewBalances(ready, body, pickBalanceEffects(picks))}
               filter={filter}
               onFilterChange={setFilter}
               selection={selection}
               duplicates={duplicates}
+              handPicks={handPicks}
+              onFindMatch={setMatching}
               removeKeys={removeKeys}
               onRemoveKeysChange={setRemoveKeys}
               onRemove={() => void handleRemove()}
@@ -400,7 +451,28 @@ export function BankSyncPreviewModal({
           </ImportPreviewRuleTestProvider>
         )}
       </Modal>
-      {/* Beside the dialog, not inside it: a click in it must not reach this one. */}
+      {/* Beside the dialog, not inside it: a click in either must not reach this one. */}
+      {ready && matching && matchingRow && (
+        <BankSyncFindMatchDialog
+          key={matchingRow.key}
+          bankAccountId={bankAccountId}
+          row={matchingRow}
+          payeeText={matching.payeeName ?? matching.payeeText ?? t('noPayee')}
+          currencyCode={ready.currencyCode}
+          excludeTransactionIds={transactionsInUse(matchingRow.key, picks, duplicateRows, duplicates.choices)}
+          onPick={(entry, action) => {
+            handPicks.setPick(matchingRow.key, {
+              entry,
+              action,
+              bankDate: matchingRow.date,
+              bankAmount: matchingRow.amount,
+              stale: false,
+            });
+            closeMatching();
+          }}
+          onClose={closeMatching}
+        />
+      )}
       <UnsavedChangesDialog
         isOpen={askingToClose}
         saveDisabledReason={saveDisabledReason}

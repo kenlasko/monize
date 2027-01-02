@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Keputusan tentang kemungkinan duplikat memerlukan pratinjau yang menampilkannya. Tidak ada yang diimpor; buat pratinjau lagi.",
     "selectionNotDuplicate": "Transaksi yang dipilih untuk digabungkan, disimpan, atau diganti tidak lagi merupakan kemungkinan duplikat. Tidak ada yang diimpor; buat pratinjau lagi.",
     "duplicateActionNotAllowed": "Transaksi yang sudah direkonsiliasi tidak dapat digabungkan atau diganti, dan transfer atau transaksi terbagi tidak dapat diganti. Tidak ada yang diimpor; simpan transaksi itu atau impor baris dari bank di sampingnya.",
-    "exceptionNotInList": "Daftar unduhan terakhir berubah sejak Anda membukanya. Tidak ada yang dihapus; periksa kembali daftarnya."
+    "exceptionNotInList": "Daftar unduhan terakhir berubah sejak Anda membukanya. Tidak ada yang dihapus; periksa kembali daftarnya.",
+    "transactionPickedTwice": "Salah satu transaksi Anda dicocokkan dengan dua transaksi bank. Tidak ada yang diimpor; cocokkan dengan salah satunya saja.",
+    "handPickChanged": "Transaksi yang Anda pilih telah diubah, dihapus, atau dicocokkan sejak Anda memilihnya. Tidak ada yang diimpor; cari kecocokannya lagi.",
+    "handPickNotMergeable": "Transaksi yang sudah direkonsiliasi atau dicatat di Pengeluaran bersama tidak dapat digabungkan. Tidak ada yang diimpor; simpan milik Anda saja."
   },
   "warranties": {
     "notFound": "Garansi dengan ID {{ id }} tidak ditemukan",

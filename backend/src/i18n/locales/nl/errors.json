@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Een beslissing over een mogelijk duplicaat heeft het voorbeeld nodig waarin het werd getoond. Er is niets geïmporteerd; bekijk het voorbeeld opnieuw.",
     "selectionNotDuplicate": "Een transactie die is gekozen om samen te voegen, te houden of te vervangen, is geen mogelijk duplicaat meer. Er is niets geïmporteerd; bekijk het voorbeeld opnieuw.",
     "duplicateActionNotAllowed": "Een afgestemde transactie kan niet worden samengevoegd of vervangen, en een overboeking of een gesplitste transactie kan niet worden vervangen. Er is niets geïmporteerd; houd je transactie of importeer de regel van de bank ernaast.",
-    "exceptionNotInList": "De lijst van de laatste download is gewijzigd sinds je hem opende. Er is niets verwijderd; bekijk de lijst opnieuw."
+    "exceptionNotInList": "De lijst van de laatste download is gewijzigd sinds je hem opende. Er is niets verwijderd; bekijk de lijst opnieuw.",
+    "transactionPickedTwice": "Een van je transacties is aan twee banktransacties gekoppeld. Er is niets geïmporteerd; koppel haar aan één ervan.",
+    "handPickChanged": "Een transactie die je hebt gekozen, is sindsdien gewijzigd, verwijderd of gekoppeld. Er is niets geïmporteerd; zoek er opnieuw een overeenkomst voor.",
+    "handPickNotMergeable": "Een transactie die is afgestemd of in Gedeelde uitgaven is geboekt, kan niet worden samengevoegd. Er is niets geïmporteerd; houd in plaats daarvan die van jou."
   },
   "warranties": {
     "notFound": "Garantie met ID {{ id }} niet gevonden",

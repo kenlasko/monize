@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Una decisione su un possibile duplicato richiede l'anteprima che lo ha mostrato. Non è stato importato nulla; genera di nuovo l'anteprima.",
     "selectionNotDuplicate": "Una transazione scelta per essere unita, mantenuta o sostituita non è più un possibile duplicato. Non è stato importato nulla; genera di nuovo l'anteprima.",
     "duplicateActionNotAllowed": "Una transazione riconciliata non può essere unita o sostituita, e un trasferimento o una transazione suddivisa non può essere sostituito. Non è stato importato nulla; mantienila o importa la riga della banca accanto a essa.",
-    "exceptionNotInList": "L'elenco dell'ultimo download è cambiato da quando lo hai aperto. Non è stato rimosso nulla; controlla di nuovo l'elenco."
+    "exceptionNotInList": "L'elenco dell'ultimo download è cambiato da quando lo hai aperto. Non è stato rimosso nulla; controlla di nuovo l'elenco.",
+    "transactionPickedTwice": "Una delle tue transazioni è abbinata a due transazioni della banca. Non è stato importato nulla; abbinala a una sola.",
+    "handPickChanged": "Una transazione che hai scelto è stata modificata, eliminata o abbinata nel frattempo. Non è stato importato nulla; trova di nuovo una corrispondenza.",
+    "handPickNotMergeable": "Una transazione riconciliata o registrata in Spese condivise non può essere unita. Non è stato importato nulla; mantieni la tua."
   },
   "warranties": {
     "notFound": "Garanzia con ID {{ id }} non trovata",

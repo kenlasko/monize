@@ -1365,7 +1365,10 @@
     "duplicateNeedsPreview": "Para decidir sobre uma possível transação duplicada, é necessária a prévia em que ela foi identificada. Nada foi importado; gere a prévia novamente.",
     "selectionNotDuplicate": "Uma transação selecionada para mesclar, manter ou substituir deixou de ser uma possível duplicata. Nada foi importado; gere a prévia novamente.",
     "duplicateActionNotAllowed": "Uma transação conciliada não pode ser mesclada nem substituída, e uma transferência ou uma transação dividida não pode ser substituída. Nada foi importado; mantenha a sua ou importe a linha do banco ao lado dela.",
-    "exceptionNotInList": "A lista do último download mudou desde que você a abriu. Nada foi removido; confira a lista novamente."
+    "exceptionNotInList": "A lista do último download mudou desde que você a abriu. Nada foi removido; confira a lista novamente.",
+    "transactionPickedTwice": "Uma das suas transações está associada a duas transações do banco. Nada foi importado; associe-a a apenas uma.",
+    "handPickChanged": "Uma transação que você escolheu foi alterada, excluída ou associada desde então. Nada foi importado; encontre uma correspondência de novo.",
+    "handPickNotMergeable": "Uma transação conciliada ou registrada em Despesas compartilhadas não pode ser mesclada. Nada foi importado; mantenha a sua."
   },
   "warranties": {
     "notFound": "Garantia com ID {{ id }} não encontrada",
