@@ -132,6 +132,7 @@ export const ACCOUNT_REFERENCES = {
   "delegate_account_favourites.account_id": { policy: "part" },
   "delegate_net_worth_exclusions.account_id": { policy: "part" },
   "bank_sync_imported_transactions.account_id": { policy: "part" },
+  "bank_sync_decision_log.account_id": { policy: "part" },
   "loan_scenarios.account_id": { policy: "part" },
   "loan_rate_changes.account_id": { policy: "part" },
   "loan_fees.account_id": { policy: "part" },

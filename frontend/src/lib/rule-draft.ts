@@ -167,7 +167,12 @@ function readAction(input: unknown, repairs: Repairs): EditorAction | null {
     case 'add_tags':
     case 'remove_tags':
       if (!isStringList(input.tagIds)) repairs.note();
-      return { ...blank, tagIds: isStringList(input.tagIds) ? input.tagIds : [] };
+      if (blank.type === 'add_tags' && input.applyToSplits !== undefined && typeof input.applyToSplits !== 'boolean') repairs.note();
+      return {
+        ...blank,
+        tagIds: isStringList(input.tagIds) ? input.tagIds : [],
+        ...(blank.type === 'add_tags' && input.applyToSplits === true ? { applyToSplits: true } : {}),
+      };
     case 'set_category':
     case 'set_payee': {
       const key = blank.type === 'set_category' ? 'categoryId' : 'payeeId';
@@ -385,7 +390,11 @@ export function actionToApi(action: EditorAction): RuleAction {
   switch (action.type) {
     case 'add_tags':
     case 'remove_tags':
-      return { type: action.type, tagIds: action.tagIds };
+      return {
+        type: action.type,
+        tagIds: action.tagIds,
+        ...(action.type === 'add_tags' && action.applyToSplits ? { applyToSplits: true } : {}),
+      };
     case 'set_category':
       return { type: 'set_category', categoryId: action.categoryId, onlyIfEmpty: action.onlyIfEmpty };
     case 'set_payee':

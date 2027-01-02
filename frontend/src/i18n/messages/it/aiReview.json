@@ -19,7 +19,8 @@
     "all": "Tutte",
     "email_receipt": "Ricevute via email",
     "transaction_review": "Regole",
-    "option": "{label} ({count})"
+    "option": "{label} ({count})",
+    "bank_sync_match": "Sincronizzazione bancaria"
   },
   "status": {
     "pending": "In attesa",
@@ -62,7 +63,10 @@
     "parserDraftReady": "Bozza di parser pronta. <link>Provala e approvala nelle impostazioni dei parser</link>.",
     "tradePending": "Un'operazione da un'email, non ancora letta",
     "tradeEmail": "Email di conferma di operazione",
-    "parserDraftIds": "ID delle bozze di profilo: {ids}"
+    "parserDraftIds": "ID delle bozze di profilo: {ids}",
+    "bankMatch": "Sincronizzazione bancaria: {decision}. Proposto da {assistant}.",
+    "bankMatchMonize": "Sincronizzazione bancaria: {decision}. Proposto dall'assistente IA di Monize.",
+    "bankMatchUnnamed": "Sincronizzazione bancaria: {decision}. Proposto da una connessione senza nome."
   },
   "actions": {
     "dismiss": "Ignora"

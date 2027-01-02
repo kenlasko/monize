@@ -5,7 +5,8 @@ import {
   Logger,
 } from "@nestjs/common";
 import { Writable } from "stream";
-import { DataSource } from "typeorm";
+import { BudgetPeriodRecalcService } from "../budgets/budget-period-recalc.service";
+import { DataSource, EntityManager } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   ATTACHMENT_STORAGE_PROVIDER,
@@ -81,6 +82,9 @@ import { tr } from "../i18n/translate";
  */
 const EXPORT_IDLE_TIMEOUT_MS = 60_000;
 
+/** How often an export settles the closed budget periods before it goes on. */
+const SETTLE_ATTEMPTS = 3;
+
 @Injectable()
 export class BackupExportService {
   private readonly logger = new Logger(BackupExportService.name);
@@ -91,6 +95,7 @@ export class BackupExportService {
     private readonly attachmentStorage: AttachmentStorageProvider,
     private readonly attachmentStores: AttachmentStorageRegistry,
     private readonly aiEncryption: EncryptionService,
+    private readonly budgetPeriodRecalc: BudgetPeriodRecalcService,
   ) {}
 
   /**
@@ -274,7 +279,7 @@ export class BackupExportService {
 
     let completed = false;
     try {
-      const report = await this.inExportSnapshot(userId, async (reader) => {
+      const report = await this.inSettledSnapshot(userId, async (reader) => {
         const audit = await this.auditAttachments(userId, reader);
         this.warnIfIncompleteExport(userId, audit.report);
         hooks.onReport?.(audit.report);
@@ -396,6 +401,31 @@ export class BackupExportService {
   }
 
   /**
+   * `fn` over a snapshot whose closed budget periods hold their ledger
+   * (INV-BUDGET-009). The marks of months still to recalculate are in no backup,
+   * so they are settled first, and again when a write lands between that and the
+   * snapshot. A recalculation that keeps failing does not stop a backup: the
+   * last attempt exports the recorded figures, the ones the budget page shows.
+   */
+  private async inSettledSnapshot<T>(
+    userId: string,
+    fn: (reader: ExportReader) => Promise<T>,
+  ): Promise<T> {
+    for (let attempt = 1; ; attempt += 1) {
+      await this.budgetPeriodRecalc.settle(userId);
+      const done = await this.inExportSnapshot(
+        userId,
+        async (reader, manager) =>
+          attempt < SETTLE_ATTEMPTS &&
+          (await this.budgetPeriodRecalc.hasPending(manager, userId))
+            ? null
+            : { value: await fn(reader) },
+      );
+      if (done) return done.value;
+    }
+  }
+
+  /**
    * Runs `fn` with a reader bound to one consistent database snapshot.
    *
    * Every table query used to open its own short transaction, so the export saw
@@ -419,7 +449,7 @@ export class BackupExportService {
    */
   private inExportSnapshot<T>(
     userId: string,
-    fn: (reader: ExportReader) => Promise<T>,
+    fn: (reader: ExportReader, manager: EntityManager) => Promise<T>,
   ): Promise<T> {
     return withScopedDb(
       this.dataSource,
@@ -435,7 +465,7 @@ export class BackupExportService {
           "SELECT set_config('idle_in_transaction_session_timeout', $1, true)",
           [String(EXPORT_IDLE_TIMEOUT_MS)],
         );
-        return fn(createExportReader(manager, userId));
+        return fn(createExportReader(manager, userId), manager);
       },
       "REPEATABLE READ",
     );
@@ -470,7 +500,7 @@ export class BackupExportService {
     exportedAt: string;
     tables: Record<string, Record<string, unknown>[]>;
   }> {
-    const tables = await this.inExportSnapshot(userId, (reader) =>
+    const tables = await this.inSettledSnapshot(userId, (reader) =>
       collectExportTables(reader, this.getTableQueries(), options.skipTables),
     );
     return {

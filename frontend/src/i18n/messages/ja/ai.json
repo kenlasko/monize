@@ -83,7 +83,8 @@
       "categorize_transaction": "取引の分類",
       "manage_payees": "支払先の管理",
       "manage_securities": "証券の管理",
-      "lookup_securities": "証券の検索"
+      "lookup_securities": "証券の検索",
+      "bank_sync_matches": "銀行同期の一致候補"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "タグを追加: {tags}",
     "bulkTagsRemoved": "タグを削除: {tags}",
-    "marksPaidDue": "{name}（期日 {date}）"
+    "marksPaidDue": "{name}（期日 {date}）",
+    "bankRow": {
+      "title": {
+        "merge": "銀行の取引とマージ",
+        "keep": "あなたの取引を残す",
+        "except": "銀行の取引を例外に追加"
+      },
+      "bank": "銀行の取引",
+      "entry": "あなたの取引",
+      "effect": "実行される内容",
+      "proposedBy": "提案者",
+      "monizeAssistant": "MonizeのAIアシスタント",
+      "unnamedConnection": "名前のない接続",
+      "done": {
+        "merge": "取引をマージしました",
+        "keep": "あなたの取引を残しました",
+        "except": "例外に追加しました"
+      },
+      "effects": {
+        "merge": "あなたの取引の支払先、カテゴリ、メモはそのまま残り、銀行の日付、参照番号、決済済みステータスが反映されます。",
+        "mergeKeepsDate": "あなたの取引の日付、支払先、カテゴリ、メモはそのまま残り、銀行の参照番号と決済済みステータスが反映されます。",
+        "keep": "あなたの取引はそのまま残り、銀行の取引はインポートされません。",
+        "except": "銀行の取引は、例外から外すまでインポートされません。"
+      },
+      "transfer": "振替",
+      "transferWith": "{account} との振替",
+      "split": "分割"
+    }
   },
   "table": {
     "downloadTitle": "テーブルを CSV でダウンロード",

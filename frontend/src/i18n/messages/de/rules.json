@@ -232,6 +232,7 @@
       "directionTo": "Ausgabe: Das Geld geht auf ein anderes Konto",
       "directionFrom": "Einnahme: Das Geld kommt von einem anderen Konto",
       "clearCategory": "Kategorie entfernen",
+      "applyToSplits": "Auch auf jede Teilbuchung anwenden",
       "clearPayee": "Zahlungsempfänger entfernen",
       "clearPayeeHelp": "Entfernt den Zahlungsempfänger auf beiden Seiten der Umbuchung und behält die Beschreibung bei.",
       "clearCategoryHelp": "Eine Überweisung hat keine Kategorie. Deaktivieren, um die vorhandene Kategorie der Transaktion zu behalten.",

@@ -1,3 +1,4 @@
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { DataSource, In } from "typeorm";
 import { FxAggregate } from "../common/fx-aggregate";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -216,6 +217,8 @@ describe("BudgetAlertService", () => {
   let emailService: Record<string, jest.Mock>;
   let configService: Record<string, jest.Mock>;
   let jobClaims: JobClaimMock;
+  let periodLineFind: jest.Mock;
+  let settle: jest.Mock;
 
   const mockQueryBuilder = {
     select: jest.fn().mockReturnThis(),
@@ -298,11 +301,14 @@ describe("BudgetAlertService", () => {
       }),
     };
 
+    periodLineFind = jest.fn().mockResolvedValue([]);
+    settle = jest.fn().mockResolvedValue(false);
+
     let scopedManager: Record<string, jest.Mock>;
     ({ manager: scopedManager, dataSource: scopedDataSource } =
       createScopedDbMocks([
         [Budget, budgetsRepository as never],
-        [BudgetPeriodCategory, { find: jest.fn().mockResolvedValue([]) }],
+        [BudgetPeriodCategory, { find: periodLineFind }],
         [Notification, alertsRepository as never],
         [Transaction, transactionsRepository as never],
         [TransactionSplit, splitsRepository as never],
@@ -357,6 +363,10 @@ describe("BudgetAlertService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BudgetAlertService,
+        {
+          provide: BudgetPeriodRecalcService,
+          useValue: { settle },
+        },
         // The real write door on the same mocked connection: these tests are
         // about the statement that lands and which alerts email, so a double
         // standing in for the writer would assert the call instead of the row.
@@ -1412,6 +1422,24 @@ describe("BudgetAlertService", () => {
 
       expect(result.alertsCreated).toBe(0);
       expect(result.emailsSent).toBe(0);
+    });
+
+    it("settles the owner's closed periods before reading the carry (INV-BUDGET-009)", async () => {
+      const order: string[] = [];
+      settle.mockImplementationOnce(async () => {
+        order.push("settle");
+        return true;
+      });
+      periodLineFind.mockImplementationOnce(async () => {
+        order.push("carry");
+        return [];
+      });
+      const budget = makeBudget({ categories: [makeCategory()] });
+
+      await service.processAlerts(budget);
+
+      expect(settle).toHaveBeenCalledWith(budget.userId);
+      expect(order).toEqual(["settle", "carry"]);
     });
 
     it("projects only future purchases after an already received refund", async () => {

@@ -120,6 +120,7 @@ import { tr } from "../i18n/translate";
 import { TransactionRulesApplierService } from "../transaction-rules/transaction-rules-applier.service";
 import { insertCategoryIfAbsent } from "./insert-category-if-absent";
 import { splitCategoryPath } from "./category-path.util";
+import { findPairCashHalf } from "./find-pair-cash-half";
 import { QifCategoryTaxTarget, writeQifCategoryTax } from "./qif-category-tax";
 import { storedLanguageTranslator } from "./stored-language-translator";
 import { assertAccountCurrencyKindIn } from "../accounts/account-currency-kind.util";
@@ -1029,11 +1030,9 @@ export class ImportService {
         where: { userId, name: block.accountName },
       });
 
-      // For investment accounts, also check the " - Cash" variant
+      // A pair is stored under its base name plus a suffix, in any language
       if (!existing && block.accountType === "INVESTMENT") {
-        existing = await manager.findOne(Account, {
-          where: { userId, name: `${block.accountName} - Cash` },
-        });
+        existing = await findPairCashHalf(manager, userId, block.accountName);
       }
 
       if (existing) {

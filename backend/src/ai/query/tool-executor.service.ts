@@ -69,6 +69,13 @@ import {
   ASSISTANT_CLAIM_KEY,
   AiReviewProposalInput,
 } from "../../ai-review/ai-review-work.types";
+import type { BankRowProposalInput } from "../../bank-sync/bank-row-decisions.types";
+import { BankRowProposalsService } from "../../bank-sync/bank-row-proposals.service";
+import {
+  bankRowsListMessage,
+  bankRowsProposedMessage,
+} from "../../bank-sync/bank-row-tool.guide";
+import { stripHtml } from "../../common/sanitization.util";
 import { AccountType } from "../../accounts/entities/account.entity";
 import { CategoriesService } from "../../categories/categories.service";
 import {
@@ -403,6 +410,9 @@ export class ToolExecutorService {
     // `manage_categories`. CategoriesModule is reached through a forwardRef.
     @Inject(forwardRef(() => CategoryToolPrepService))
     private readonly categoryPrep: CategoryToolPrepService,
+    // `bank_sync_matches` (issue #3486), reached through a forwardRef.
+    @Inject(forwardRef(() => BankRowProposalsService))
+    private readonly bankRows: BankRowProposalsService,
   ) {}
 
   /**
@@ -525,6 +535,9 @@ export class ToolExecutorService {
           break;
         case "ai_review_requests":
           result = await this.aiReviewRequests(userId, validatedInput);
+          break;
+        case "bank_sync_matches":
+          result = await this.bankSyncMatches(userId, validatedInput);
           break;
         case "email_receipt_parsers":
           result = await this.emailReceiptParsers(userId, validatedInput);
@@ -1948,6 +1961,47 @@ export class ToolExecutorService {
       return this.toolErrorFromException(
         err,
         "Could not work the AI review request.",
+      );
+    }
+  }
+
+  /**
+   * The waiting bank rows for the in-app assistant: the same door the MCP tool
+   * uses (`BankRowProposalsService`). A proposal waits in the AI review inbox,
+   * where a person approves it, so no card is shown here.
+   */
+  private async bankSyncMatches(
+    userId: string,
+    input: Record<string, unknown>,
+  ): Promise<ToolResult> {
+    const sources = [
+      { type: "bank_sync_matches", description: "Bank sync matches" },
+    ];
+    try {
+      if (input.operation === "list") {
+        const list = await this.bankRows.list(userId);
+        return {
+          data: { ...list, message: bankRowsListMessage(list.openPreviewFor) },
+          summary: `Found ${list.totalCount} bank transaction${list.totalCount === 1 ? "" : "s"} waiting for a decision.`,
+          sources,
+        };
+      }
+      const items = input.proposals as BankRowProposalInput[];
+      const results = await this.bankRows.propose(
+        userId,
+        { key: ASSISTANT_CLAIM_KEY, source: "monize", name: null },
+        items.map((item) => ({ ...item, reason: stripHtml(item.reason) })),
+      );
+      const proposed = results.filter((result) => result.proposed).length;
+      return {
+        data: { results, message: bankRowsProposedMessage(results) },
+        summary: `Stored ${proposed} of ${results.length} bank sync proposal${results.length === 1 ? "" : "s"} for the user's review.`,
+        sources,
+      };
+    } catch (err) {
+      return this.toolErrorFromException(
+        err,
+        "Could not read or propose bank sync matches.",
       );
     }
   }

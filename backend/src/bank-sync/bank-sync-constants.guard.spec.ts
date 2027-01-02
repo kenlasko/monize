@@ -14,6 +14,10 @@ import {
   BANK_SYNC_PSU_TYPES,
   SYNC_LEASE_TTL_MS,
 } from "./bank-sync.constants";
+import {
+  BANK_ROW_DECISIONS,
+  BANK_ROW_SOURCES,
+} from "./bank-row-decisions.types";
 
 /**
  * `bank-sync.constants.ts` documents each list as written once, and each is also
@@ -119,6 +123,32 @@ describe("bank-sync constants match the database CHECK constraints", () => {
       ).toEqual([...BANK_SYNC_LAST_SYNC_STATUSES].sort());
     });
   });
+});
+
+describe("the lists of the decision log", () => {
+  const LOG_MIGRATION_FILES = readdirSync(join(DATABASE, "migrations")).filter(
+    (name) => name.endsWith("_bank_sync_assistant_matches.sql"),
+  );
+  const LOG_MIGRATION = LOG_MIGRATION_FILES.map((name) =>
+    readFileSync(join(DATABASE, "migrations", name), "utf8"),
+  ).join("\n");
+
+  it("finds the migration it is checking", () => {
+    expect(LOG_MIGRATION_FILES).toHaveLength(1);
+  });
+
+  it.each([
+    ["schema.sql", SCHEMA],
+    ["the migration", LOG_MIGRATION],
+  ])(
+    "%s lists exactly BANK_ROW_DECISIONS and BANK_ROW_SOURCES",
+    (_label, sql) => {
+      const listed = (column: string) =>
+        checkList(sql, "bank_sync_decision_log", column).sort();
+      expect(listed("decision")).toEqual([...BANK_ROW_DECISIONS].sort());
+      expect(listed("assistant_source")).toEqual([...BANK_ROW_SOURCES].sort());
+    },
+  );
 });
 
 describe("the notify_success mode list", () => {

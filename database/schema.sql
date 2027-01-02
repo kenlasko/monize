@@ -1338,8 +1338,9 @@ CREATE TABLE ai_review_requests (
     email_receipt_id UUID REFERENCES email_receipts(id) ON DELETE SET NULL,
     email_receipt_ids UUID[],
     parser_domain VARCHAR(255),
+    bank_sync_waiting_row_id UUID, -- FK added after bank_sync_waiting_rows
     CONSTRAINT ck_ai_review_requests_kind
-      CHECK (kind IN ('transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade')),
+      CHECK (kind IN ('transaction_review', 'email_receipt', 'email_parser_draft', 'email_trade', 'bank_sync_match')),
     CONSTRAINT ck_ai_review_requests_email_receipt_ids
       CHECK (email_receipt_ids IS NULL OR cardinality(email_receipt_ids) <= 25),
     CONSTRAINT ck_ai_review_requests_transaction_required
@@ -1383,6 +1384,11 @@ CREATE UNIQUE INDEX uq_ai_review_requests_parser_draft_open
 CREATE UNIQUE INDEX uq_ai_review_requests_trade_open
     ON ai_review_requests(email_receipt_id)
     WHERE kind = 'email_trade' AND status IN ('pending', 'claimed', 'proposed');
+CREATE UNIQUE INDEX uq_ai_review_requests_bank_match_open
+    ON ai_review_requests(bank_sync_waiting_row_id)
+    WHERE kind = 'bank_sync_match' AND status IN ('pending', 'claimed', 'proposed');
+CREATE INDEX idx_ai_review_requests_bank_sync_waiting_row
+    ON ai_review_requests(bank_sync_waiting_row_id) WHERE bank_sync_waiting_row_id IS NOT NULL;
 
 -- Securities (stocks, bonds, mutual funds, ETFs)
 -- Defined before scheduled_transactions because that table (and others below)
@@ -3222,6 +3228,10 @@ CREATE TABLE budget_periods (
     status VARCHAR(20) DEFAULT 'OPEN',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- The budget's settings as the period was closed with them, which a later
+    -- recalculation reads (docs/specs/budget-closed-period-recalculation.md);
+    -- NULL while open and for a period closed before they were saved.
+    close_settings JSONB,
     UNIQUE(budget_id, period_start)
 );
 
@@ -3850,12 +3860,62 @@ CREATE TABLE bank_sync_waiting_rows (
     -- Set when a confirmed preview no longer listed the row: it no longer counts as
     -- waiting, and is still not imported unasked if the bank lists it again.
     unlisted_at TIMESTAMPTZ,
+    -- What the bank said about the row, which an AI assistant may propose about
+    -- (docs/specs/bank-sync-assistant-matches.md). NULL on a row stored before
+    -- the content was kept. The transaction a row looks like is never stored.
+    amount NUMERIC(24,8),
+    currency_code VARCHAR(3),
+    payee_text TEXT,
+    description TEXT,
+    reference_number VARCHAR(100),
     CONSTRAINT uq_bank_sync_waiting_rows_key
       UNIQUE (bank_account_id, external_key)
 );
 
 CREATE INDEX idx_bank_sync_waiting_rows_user
     ON bank_sync_waiting_rows(user_id);
+
+ALTER TABLE ai_review_requests
+    ADD CONSTRAINT ai_review_requests_bank_sync_waiting_row_id_fkey
+    FOREIGN KEY (bank_sync_waiting_row_id) REFERENCES bank_sync_waiting_rows(id) ON DELETE SET NULL;
+
+-- Every decision a person approved from an assistant's proposal, with the
+-- transaction's date, reference and status before and after, so it can be
+-- undone. It outlives the bank connection and the transaction.
+CREATE TABLE bank_sync_decision_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    external_key VARCHAR(255) NOT NULL,
+    ledger_row_id UUID NOT NULL,
+    bank_identification_hash VARCHAR(255),
+    decision VARCHAR(10) NOT NULL DEFAULT 'keep',
+    assistant_source VARCHAR(10) NOT NULL,
+    assistant_name VARCHAR(255),
+    transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+    bank_date DATE NOT NULL,
+    bank_amount NUMERIC(24,8) NOT NULL,
+    currency_code VARCHAR(3) NOT NULL,
+    bank_payee_text TEXT,
+    bank_description TEXT,
+    bank_reference VARCHAR(100),
+    before_date DATE NOT NULL,
+    before_reference VARCHAR(100),
+    before_status VARCHAR(20) NOT NULL,
+    after_date DATE NOT NULL,
+    after_reference VARCHAR(100),
+    after_status VARCHAR(20) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    undone_at TIMESTAMPTZ,
+    CONSTRAINT ck_bank_sync_decision_log_decision
+      CHECK (decision IN ('merge', 'keep', 'except')),
+    CONSTRAINT ck_bank_sync_decision_log_source
+      CHECK (assistant_source IN ('monize', 'mcp'))
+);
+CREATE INDEX idx_bank_sync_decision_log_user
+    ON bank_sync_decision_log(user_id, created_at DESC);
+CREATE INDEX idx_bank_sync_decision_log_transaction
+    ON bank_sync_decision_log(transaction_id) WHERE transaction_id IS NOT NULL;
 
 -- KMyMoney sync keys (20261211020105_kmy_sync_keys.sql,
 -- docs/specs/kmymoney-sync.md section 4.3): which Monize rows each KMyMoney id
@@ -6046,6 +6106,7 @@ DECLARE
         'bank_sync_accounts',
         'bank_sync_connections',
         'bank_sync_credentials',
+        'bank_sync_decision_log',
         'bank_sync_provider_requests',
         'bank_sync_simplefin_reads',
         'bank_sync_imported_transactions',
@@ -7040,6 +7101,8 @@ ALTER TABLE bank_sync_provider_requests ENABLE ROW LEVEL SECURITY;
 -- Stored SimpleFIN downloads are direct user-owned instance state.
 ALTER TABLE bank_sync_simplefin_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bank_sync_waiting_rows ENABLE ROW LEVEL SECURITY;
+-- The log of decisions an assistant proposed.
+ALTER TABLE bank_sync_decision_log ENABLE ROW LEVEL SECURITY;
 
 -- Shared expense journal and private financial projections.
 -- Shared expenses: independent group journal, authenticated memberships and
@@ -8581,3 +8644,311 @@ BEGIN
         RETURN NEXT;
     END LOOP;
 END $fn$;
+
+-- The months whose ledger changed since a person's closed budget periods were
+-- last recalculated (docs/specs/budget-closed-period-recalculation.md).
+-- Insert-only for the writers, and with no unique index on purpose: a writer
+-- never waits for another one, nor for the recalculation that deletes the rows.
+CREATE TABLE IF NOT EXISTS budget_ledger_changes (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    month DATE NOT NULL, -- the first day of the month
+    txid BIGINT NOT NULL DEFAULT txid_current(), -- the transaction that changed it, so it marks a month once
+    rates_seen BIGINT -- NULL: to recalculate. Else recalculated while an exchange rate was missing, with this many stored for the month; due again once that number changes
+);
+
+CREATE INDEX IF NOT EXISTS idx_budget_ledger_changes_user_month
+    ON budget_ledger_changes(user_id, month);
+
+ALTER TABLE budget_ledger_changes ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS budget_ledger_changes_isolation ON budget_ledger_changes;
+CREATE POLICY budget_ledger_changes_isolation ON budget_ledger_changes
+    USING (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()))
+    WITH CHECK (user_id = (SELECT app_current_user_id()) OR (SELECT app_bypass_rls()));
+
+-- Marks each (person, month) pair, both arrays read in step. Only for a person
+-- with a budget period over the month, and only once per transaction: a mark of
+-- ANOTHER transaction never stands in for this one's, because a recalculation
+-- may be deleting it while this change is still uncommitted.
+--
+-- SECURITY DEFINER with a pinned search_path: the row's owner is not always the
+-- caller (a cross-owner transfer), and neither the periods nor the insert may
+-- depend on the caller's RLS scope. The join on users keeps an account erasure's
+-- cascade from marking a person who is already gone.
+CREATE OR REPLACE FUNCTION mark_budget_ledger_changes(p_user_ids uuid[], p_months date[])
+RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+    -- migration-lint-disable-next-line insert-without-on-conflict: inside a function body, runs per ledger change and never at migration time
+    INSERT INTO budget_ledger_changes (user_id, month)
+    SELECT DISTINCT c.user_id, c.month
+      FROM unnest(p_user_ids, p_months) AS c(user_id, month)
+      JOIN users u ON u.id = c.user_id
+     WHERE EXISTS (
+               SELECT 1
+                 FROM budget_periods p
+                 JOIN budgets b ON b.id = p.budget_id
+                WHERE b.user_id = c.user_id
+                  AND p.period_start < (c.month + INTERVAL '1 month')
+                  AND p.period_end >= c.month)
+       AND NOT EXISTS (
+               SELECT 1
+                 FROM budget_ledger_changes q
+                WHERE q.user_id = c.user_id
+                  AND q.month = c.month
+                  AND q.txid = txid_current());
+$$;
+
+REVOKE ALL ON FUNCTION mark_budget_ledger_changes(uuid[], date[]) FROM PUBLIC;
+
+-- transactions. An update marks only when a column a budget actual reads
+-- changed. A transfer leg is read through its partner (account and amount), so
+-- a changed leg marks the partner's month as well: the row it links to, and the
+-- rows that link to it (a split parent's legs name it, and it names none).
+--
+-- EXECUTE, here and in the three below: a plain statement's plan is kept for the
+-- connection, and a join of the two row sets planned for a one-row update is a
+-- nested loop that takes minutes on a bulk one.
+CREATE OR REPLACE FUNCTION mark_budget_months_of_transactions() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_users uuid[];
+    v_months date[];
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+          FROM (SELECT DISTINCT n.user_id, date_trunc('month', n.transaction_date)::date AS month
+                  FROM new_rows n) x;
+    ELSIF TG_OP = 'DELETE' THEN
+        SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+          FROM (SELECT DISTINCT o.user_id, date_trunc('month', o.transaction_date)::date AS month
+                  FROM old_rows o) x;
+    ELSE
+        EXECUTE $changed$
+        WITH changed AS (
+            SELECT n.id, o.user_id AS old_user, n.user_id AS new_user,
+                   o.transaction_date AS old_date, n.transaction_date AS new_date,
+                   o.linked_transaction_id AS old_link, n.linked_transaction_id AS new_link
+              FROM old_rows o
+              JOIN new_rows n ON n.id = o.id
+             WHERE (o.user_id, o.account_id, o.transaction_date, o.category_id,
+                    o.amount, o.currency_code, o.exchange_rate,
+                    o.original_currency_code, o.original_amount, o.is_split,
+                    o.is_transfer, o.linked_transaction_id, o.amount_is_provisional,
+                    o.status = 'VOID')
+                   IS DISTINCT FROM
+                   (n.user_id, n.account_id, n.transaction_date, n.category_id,
+                    n.amount, n.currency_code, n.exchange_rate,
+                    n.original_currency_code, n.original_amount, n.is_split,
+                    n.is_transfer, n.linked_transaction_id, n.amount_is_provisional,
+                    n.status = 'VOID')
+        )
+        SELECT array_agg(x.user_id), array_agg(x.month)
+          FROM (SELECT c.old_user AS user_id, date_trunc('month', c.old_date)::date AS month FROM changed c
+                UNION
+                SELECT c.new_user, date_trunc('month', c.new_date)::date FROM changed c
+                UNION
+                SELECT l.user_id, date_trunc('month', l.transaction_date)::date
+                  FROM changed c JOIN transactions l ON l.id IN (c.old_link, c.new_link)
+                UNION
+                SELECT l.user_id, date_trunc('month', l.transaction_date)::date
+                  FROM changed c JOIN transactions l ON l.linked_transaction_id = c.id) x
+        $changed$ INTO v_users, v_months;
+    END IF;
+    IF v_users IS NOT NULL THEN
+        PERFORM mark_budget_ledger_changes(v_users, v_months);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- transaction_splits: a line's month is its parent's. A parent deleted with its
+-- lines is marked by its own trigger.
+CREATE OR REPLACE FUNCTION mark_budget_months_of_splits() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_parents uuid[];
+    v_users uuid[];
+    v_months date[];
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT array_agg(DISTINCT n.transaction_id) INTO v_parents FROM new_rows n;
+    ELSIF TG_OP = 'DELETE' THEN
+        SELECT array_agg(DISTINCT o.transaction_id) INTO v_parents FROM old_rows o;
+    ELSE
+        EXECUTE $changed$
+        SELECT array_agg(DISTINCT p.id)
+          FROM old_rows o
+          JOIN new_rows n ON n.id = o.id
+         CROSS JOIN LATERAL (VALUES (o.transaction_id), (n.transaction_id)) AS p(id)
+         WHERE (o.transaction_id, o.kind, o.category_id, o.transfer_account_id,
+                o.linked_transaction_id, o.amount)
+               IS DISTINCT FROM
+               (n.transaction_id, n.kind, n.category_id, n.transfer_account_id,
+                n.linked_transaction_id, n.amount)
+        $changed$ INTO v_parents;
+    END IF;
+    IF v_parents IS NULL THEN
+        RETURN NULL;
+    END IF;
+    SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+      FROM (SELECT DISTINCT t.user_id, date_trunc('month', t.transaction_date)::date AS month
+              FROM transactions t WHERE t.id = ANY(v_parents)) x;
+    IF v_users IS NOT NULL THEN
+        PERFORM mark_budget_ledger_changes(v_users, v_months);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- investment_transactions: a distribution's income and every charge line reach
+-- a budget through the row, and a row decides whether its cash leg is counted.
+CREATE OR REPLACE FUNCTION mark_budget_months_of_investments() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_users uuid[];
+    v_months date[];
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+          FROM (SELECT DISTINCT n.user_id, date_trunc('month', n.transaction_date)::date AS month
+                  FROM new_rows n) x;
+    ELSIF TG_OP = 'DELETE' THEN
+        SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+          FROM (SELECT DISTINCT o.user_id, date_trunc('month', o.transaction_date)::date AS month
+                  FROM old_rows o) x;
+    ELSE
+        EXECUTE $changed$
+        SELECT array_agg(x.user_id), array_agg(x.month)
+          FROM (SELECT DISTINCT d.user_id, date_trunc('month', d.day)::date AS month
+                  FROM old_rows o
+                  JOIN new_rows n ON n.id = o.id
+                 CROSS JOIN LATERAL (VALUES (o.user_id, o.transaction_date),
+                                            (n.user_id, n.transaction_date)) AS d(user_id, day)
+                 WHERE (o.user_id, o.account_id, o.transaction_id, o.transaction_split_id,
+                        o.linked_transaction_id, o.security_id, o.action, o.transaction_date,
+                        o.quantity, o.price, o.commission, o.total_amount, o.exchange_rate,
+                        o.income_category_id, o.status = 'VOID')
+                       IS DISTINCT FROM
+                       (n.user_id, n.account_id, n.transaction_id, n.transaction_split_id,
+                        n.linked_transaction_id, n.security_id, n.action, n.transaction_date,
+                        n.quantity, n.price, n.commission, n.total_amount, n.exchange_rate,
+                        n.income_category_id, n.status = 'VOID')) x
+        $changed$ INTO v_users, v_months;
+    END IF;
+    IF v_users IS NOT NULL THEN
+        PERFORM mark_budget_ledger_changes(v_users, v_months);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- investment_transaction_charges: a line's month is its row's.
+CREATE OR REPLACE FUNCTION mark_budget_months_of_charges() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
+DECLARE
+    v_parents uuid[];
+    v_users uuid[];
+    v_months date[];
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        SELECT array_agg(DISTINCT n.investment_transaction_id) INTO v_parents FROM new_rows n;
+    ELSIF TG_OP = 'DELETE' THEN
+        SELECT array_agg(DISTINCT o.investment_transaction_id) INTO v_parents FROM old_rows o;
+    ELSE
+        EXECUTE $changed$
+        SELECT array_agg(DISTINCT p.id)
+          FROM old_rows o
+          JOIN new_rows n ON n.id = o.id
+         CROSS JOIN LATERAL (VALUES (o.investment_transaction_id), (n.investment_transaction_id)) AS p(id)
+         WHERE (o.investment_transaction_id, o.category_id, o.amount)
+               IS DISTINCT FROM
+               (n.investment_transaction_id, n.category_id, n.amount)
+        $changed$ INTO v_parents;
+    END IF;
+    IF v_parents IS NULL THEN
+        RETURN NULL;
+    END IF;
+    -- Every status, includes VOID rows: a mark says "read this month again", not what counts in it.
+    SELECT array_agg(x.user_id), array_agg(x.month) INTO v_users, v_months
+      FROM (SELECT DISTINCT it.user_id, date_trunc('month', it.transaction_date)::date AS month
+              FROM investment_transactions it WHERE it.id = ANY(v_parents)) x;
+    IF v_users IS NOT NULL THEN
+        PERFORM mark_budget_ledger_changes(v_users, v_months);
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- One trigger per event: a trigger with a transition table takes only one.
+DROP TRIGGER IF EXISTS trg_transactions_budget_months_insert ON transactions;
+CREATE TRIGGER trg_transactions_budget_months_insert
+    AFTER INSERT ON transactions
+    REFERENCING NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_transactions();
+
+DROP TRIGGER IF EXISTS trg_transactions_budget_months_update ON transactions;
+CREATE TRIGGER trg_transactions_budget_months_update
+    AFTER UPDATE ON transactions
+    REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_transactions();
+
+DROP TRIGGER IF EXISTS trg_transactions_budget_months_delete ON transactions;
+CREATE TRIGGER trg_transactions_budget_months_delete
+    AFTER DELETE ON transactions
+    REFERENCING OLD TABLE AS old_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_transactions();
+
+DROP TRIGGER IF EXISTS trg_transaction_splits_budget_months_insert ON transaction_splits;
+CREATE TRIGGER trg_transaction_splits_budget_months_insert
+    AFTER INSERT ON transaction_splits
+    REFERENCING NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_splits();
+
+DROP TRIGGER IF EXISTS trg_transaction_splits_budget_months_update ON transaction_splits;
+CREATE TRIGGER trg_transaction_splits_budget_months_update
+    AFTER UPDATE ON transaction_splits
+    REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_splits();
+
+DROP TRIGGER IF EXISTS trg_transaction_splits_budget_months_delete ON transaction_splits;
+CREATE TRIGGER trg_transaction_splits_budget_months_delete
+    AFTER DELETE ON transaction_splits
+    REFERENCING OLD TABLE AS old_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_splits();
+
+DROP TRIGGER IF EXISTS trg_investment_transactions_budget_months_insert ON investment_transactions;
+CREATE TRIGGER trg_investment_transactions_budget_months_insert
+    AFTER INSERT ON investment_transactions
+    REFERENCING NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_investments();
+
+DROP TRIGGER IF EXISTS trg_investment_transactions_budget_months_update ON investment_transactions;
+CREATE TRIGGER trg_investment_transactions_budget_months_update
+    AFTER UPDATE ON investment_transactions
+    REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_investments();
+
+DROP TRIGGER IF EXISTS trg_investment_transactions_budget_months_delete ON investment_transactions;
+CREATE TRIGGER trg_investment_transactions_budget_months_delete
+    AFTER DELETE ON investment_transactions
+    REFERENCING OLD TABLE AS old_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_investments();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_budget_months_insert ON investment_transaction_charges;
+CREATE TRIGGER trg_investment_transaction_charges_budget_months_insert
+    AFTER INSERT ON investment_transaction_charges
+    REFERENCING NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_charges();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_budget_months_update ON investment_transaction_charges;
+CREATE TRIGGER trg_investment_transaction_charges_budget_months_update
+    AFTER UPDATE ON investment_transaction_charges
+    REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_charges();
+
+DROP TRIGGER IF EXISTS trg_investment_transaction_charges_budget_months_delete ON investment_transaction_charges;
+CREATE TRIGGER trg_investment_transaction_charges_budget_months_delete
+    AFTER DELETE ON investment_transaction_charges
+    REFERENCING OLD TABLE AS old_rows
+    FOR EACH STATEMENT EXECUTE FUNCTION mark_budget_months_of_charges();

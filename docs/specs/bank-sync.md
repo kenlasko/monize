@@ -98,7 +98,7 @@ in the file that creates it.
 | `bank_sync_connections` | `id`, `user_id`, `provider`, `institution_name`, `institution_country`, `psu_type`, `status`, `auth_state_hash`, `auth_started_at`, `external_session_id`, `valid_until`, `auto_sync`, `notify_success`, `tag_operation_type`, `last_error` | `status IN ('pending','active','expired','revoked','failed')`. Partial unique index on `auth_state_hash`. |
 | `bank_sync_accounts` | `id`, `user_id`, `connection_id`, `external_account_id`, `identification_hash`, `display_name`, `identifier_masked`, `account_identifier`, `cash_account_type`, `currency_code`, `account_id`, `sync_from_date`, `last_synced_at`, `last_success_at`, `last_sync_status`, `last_sync_error`, `last_imported_count`, `last_skipped_count`, `last_refused_count`, `bank_balance`, `bank_balance_currency`, `bank_balance_date` | `UNIQUE (connection_id, external_account_id)`; partial unique index on `account_id`; `CHECK (account_id IS NULL OR sync_from_date IS NOT NULL)`; `account_id` is `ON DELETE SET NULL`. |
 | `bank_sync_imported_transactions` | `id`, `user_id`, `account_id`, `external_key`, `transaction_id`, `booking_date`, `excluded_at`, `created_at` | `UNIQUE (account_id, external_key)`; `account_id` is `ON DELETE CASCADE`; `transaction_id` is `ON DELETE SET NULL`. |
-| `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `unlisted_at`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b); those with `unlisted_at` NULL are counted in `bank_sync_accounts.waiting_row_count`. |
+| `bank_sync_waiting_rows` | `id`, `user_id`, `bank_account_id`, `external_key`, `booking_date`, `amount`, `currency_code`, `payee_text`, `description`, `reference_number`, `unlisted_at`, `created_at` | `UNIQUE (bank_account_id, external_key)`; `bank_account_id` is `ON DELETE CASCADE`. The rows the person has not decided about (section 7b), with what the bank said about them (NULL on a row stored before the content was kept); those with `unlisted_at` NULL are counted in `bank_sync_accounts.waiting_row_count`. |
 
 A deleted Monize transaction keeps its ledger row (with `transaction_id`
 NULL). A deleted row therefore stays deleted: the next sync does not bring it
@@ -405,7 +405,11 @@ result is not known yet: the server may have committed.
 ## 7a. Preview before import
 
 `POST /bank-sync/accounts/:id/preview` runs steps 1 to 4 of section 7 and the
-read-only half of step 5, through the same functions, and writes nothing. It
+read-only half of step 5, through the same functions, and writes nothing to
+the register or the ledger. For a bank account that needs its preview it stores
+the possible duplicates it found as waiting rows
+([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md)
+section 2); a failure to store them is logged and does not fail the preview. It
 answers one row per provider row:
 
 | Field | Meaning |
@@ -571,7 +575,9 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
   looks like a duplicate is the same waiting row, offered as
   `possible_duplicate`.
 - **It stops waiting** when it is imported, merged, kept, replaced or added to
-  the exceptions. A new link or cut-off date forgets every waiting row with
+  the exceptions, in the preview or by approving an assistant's proposal
+  (INV-BANKSYNC-006). An undo of such an approval makes it wait again. A new link
+  or cut-off date, and unlinking, forgets every waiting row with
   `last_success_at`.
 - **A row the bank no longer lists** stops counting as waiting when the person
   confirms a preview that covered its booking date and did not list it
@@ -588,7 +594,7 @@ claims no key, so the preview still lists it as `new` or `possible_duplicate`.
   carries no selection cannot tell them from clear rows, so it leaves every new
   row dated up to the day of that earlier sync waiting, stores them, and imports
   the later ones (`unrecordedRowsThrough`). A failed sync in between does not move
-  that day.
+  that day. A preview opened first stores the same rows.
 
 **The window of a review.** A sync that decides nothing reads its own window
 (section 7) however long a row has waited: the row is known by its key, so it
@@ -716,6 +722,8 @@ fields.
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
 | `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
 | `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | the bank account; deletes only excepted ledger rows |
+| `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |
+| `POST /bank-sync/decisions/:id/undo` | | `{ entry, waitsAgain }`; 409 when the transaction was deleted, reconciled or changed since, or the decision is already undone |
 | `GET /bank-sync/schedule` | | `{ time, timezone }`: when the daily sync runs, on the user's clock (section 8) |
 | `PUT /bank-sync/schedule` | `{ time }` (`HH:MM`, 24-hour) | the same |
 | `POST /bank-sync/sync` | | "Sync all banks": one entry per linked account of every `active` connection, whichever the provider, as the row below answers for one. One SimpleFIN read serves every account whose window it covers. A connection that cannot be read fails its own accounts only |

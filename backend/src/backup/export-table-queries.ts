@@ -106,6 +106,7 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "shared_commands", // Deployment-local command receipts are not replayed.
   "users", // the account row itself; a restore targets an existing user
   "budget_wizard_drafts", // unfinished work (#3407); its ids have no foreign key
+  "budget_ledger_changes", // months waiting for a recalculation; the export settles them first
   "action_history", // undo/redo log, wiped on restore (not undoable to prior state)
   "ai_insights", // regenerable AI cache
   "dashboard_trivia", // rebuilt daily from the ledger
@@ -181,6 +182,9 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // Undecided rows of a bank account, which the backup leaves out too: a new
   // connection starts with its preview, where every row is decided afresh.
   "bank_sync_waiting_rows",
+  // The log of decisions whose undo releases keys of the ledger above
+  // (docs/specs/bank-sync-assistant-matches.md).
+  "bank_sync_decision_log",
   // Hashed under THIS instance's JWT_SECRET: elsewhere it matches no statement.
   "import_source_accounts",
   // Reclamation bookkeeping for objects in *this* instance's storage provider,

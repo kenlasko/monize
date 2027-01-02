@@ -1272,6 +1272,147 @@ describe("BankSyncService", () => {
       ]);
     });
 
+    describe("the possible duplicates it found (issue #3486)", () => {
+      const view = {
+        currencyCode: "PLN",
+        rows: [
+          {
+            outcome: "possible_duplicate",
+            externalKey: "ref:held",
+            transactionDate: "2026-09-10",
+            amount: "-12.3400",
+            payeeText: "Shop",
+            description: null,
+            referenceNumber: "R1",
+          },
+          {
+            outcome: "new",
+            externalKey: "ref:new",
+            transactionDate: "2026-09-11",
+            amount: "-5.0000",
+            payeeText: null,
+            description: null,
+            referenceNumber: null,
+          },
+        ],
+      } as never;
+      const stored = () => statements("INSERT INTO bank_sync_waiting_rows");
+      /** The database, with one of the rows waiting and one in the ledger. */
+      const holding = (waitingKey: string | null, claimedKey: string | null) =>
+        manager.query.mockImplementation(async (sql: unknown) => {
+          const text = String(sql);
+          if (text.includes("SELECT w.external_key"))
+            return waitingKey === null ? [] : [{ external_key: waitingKey }];
+          if (text.includes("SELECT external_key"))
+            return claimedKey === null ? [] : [{ external_key: claimedKey }];
+          return [];
+        });
+
+      beforeEach(() => {
+        previewer.build.mockResolvedValue(view);
+        holding(null, null);
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({ lastSuccessAt: null }),
+        );
+      });
+
+      it("are kept as waiting rows, and nothing else is", async () => {
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(1);
+        expect(stored()[0][1]).toEqual([
+          USER_ID,
+          BANK_ACCOUNT_ID,
+          "PLN",
+          ["ref:held"],
+          ["2026-09-10"],
+          [-12.34],
+          ["Shop"],
+          [null],
+          ["R1"],
+        ]);
+        expect(statements("SET waiting_row_count")).toHaveLength(1);
+      });
+
+      it("refresh a skipped row that waits already, and leave out one the ledger holds by now", async () => {
+        holding("ref:new", "ref:held");
+        await preview();
+        expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
+      });
+
+      it("refreshes a waiting row of an account that syncs, unless the bank moved it out of the dates read", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-25T12:00:00.000Z"),
+            waitingRowCount: 1,
+          }),
+        );
+        const waitingSince = (booking_date: string) =>
+          manager.query.mockImplementation(async (sql: unknown) => {
+            const text = String(sql);
+            if (text.includes("SELECT DISTINCT")) return [{ booking_date }];
+            return text.includes("SELECT w.external_key")
+              ? [{ external_key: "ref:new", listed: true, booking_date }]
+              : [];
+          });
+        // The review read back to the 8th; the row is on the 11th now, and a
+        // confirmation that read back to that day alone would show another plan.
+        waitingSince("2026-09-08");
+        await preview();
+        expect(stored()).toHaveLength(0);
+        waitingSince("2026-09-11");
+        await preview();
+        expect((stored()[0][1] as unknown[])[3]).toEqual(["ref:new"]);
+      });
+
+      it.each([
+        ["2026-09-10T12:00:00.000Z", ["ref:held"]],
+        ["2026-09-11T12:00:00.000Z", ["ref:held", "ref:new"]],
+      ])(
+        "are kept with the rows skipped beside them, for held rows counted but never stored (synced %s)",
+        async (lastSyncedAt, keys) => {
+          linkRepo.findOne.mockResolvedValue(
+            bankAccountRow({
+              lastSuccessAt: new Date("2026-09-05T12:00:00.000Z"),
+              lastSyncedAt: new Date(lastSyncedAt),
+              heldDuplicateCount: 1,
+              waitingRowCount: 0,
+            }),
+          );
+          await preview();
+          expect((stored()[0][1] as unknown[])[3]).toEqual(keys);
+        },
+      );
+
+      it("are not kept for an account the daily sync reads: looking changes nothing it imports", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            lastSuccessAt: new Date("2026-09-29T00:00:00.000Z"),
+            heldDuplicateCount: 0,
+            waitingRowCount: 0,
+            backfillThrough: null,
+          }),
+        );
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(0);
+      });
+
+      it("are not kept when the link changed while the preview was built", async () => {
+        previewer.build.mockImplementation(async () => {
+          linkRepo.findOne.mockResolvedValue(
+            bankAccountRow({ syncFromDate: "2026-09-01" }),
+          );
+          return view;
+        });
+        await expect(preview()).resolves.toBe(view);
+        expect(stored()).toHaveLength(0);
+      });
+
+      it("failing to be kept never fails the preview", async () => {
+        manager.query.mockRejectedValue(new Error("disk full"));
+        await expect(preview()).resolves.toBe(view);
+      });
+    });
+
     it("is a user-present read of the same window as a sync", async () => {
       const psu = { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" };
       await preview(psu);

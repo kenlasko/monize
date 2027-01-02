@@ -27,6 +27,7 @@ import {
   AccountType,
   AccountSubType,
 } from "../accounts/entities/account.entity";
+import { stripBrokerageSuffix } from "../accounts/account-name.util";
 import {
   MonthlyComparisonResponse,
   MonthlyComparisonIncomeExpenses,
@@ -561,7 +562,10 @@ export class MonthlyComparisonService {
 
       accountPerformance.push({
         accountId: account.id,
-        accountName: (account.name || "").replace(" - Brokerage", ""),
+        // A standalone account (no sub-type) carries no suffix of ours.
+        accountName: account.accountSubType
+          ? stripBrokerageSuffix(account.name || "", account.accountSubType)
+          : account.name || "",
         // Read once at `places` by the period result (reportPlaces above);
         // reading them at `places` again changes nothing then, and keeps the
         // report at its currency's places on a path where the period result

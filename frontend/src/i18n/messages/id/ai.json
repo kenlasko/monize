@@ -83,7 +83,8 @@
       "categorize_transaction": "Kategorikan Transaksi",
       "manage_payees": "Kelola Penerima",
       "manage_securities": "Kelola Sekuritas",
-      "lookup_securities": "Cari Sekuritas"
+      "lookup_securities": "Cari Sekuritas",
+      "bank_sync_matches": "Kecocokan sinkronisasi bank"
     }
   },
   "confirmAction": {
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "menambahkan tag: {tags}",
     "bulkTagsRemoved": "menghapus tag: {tags}",
-    "marksPaidDue": "{name} (jatuh tempo {date})"
+    "marksPaidDue": "{name} (jatuh tempo {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Gabungkan dengan transaksi bank",
+        "keep": "Simpan transaksi Anda",
+        "except": "Tambahkan transaksi bank ke pengecualian"
+      },
+      "bank": "Dari bank",
+      "entry": "Transaksi Anda",
+      "effect": "Yang terjadi",
+      "proposedBy": "Diusulkan oleh",
+      "monizeAssistant": "Asisten AI di Monize",
+      "unnamedConnection": "Koneksi tanpa nama",
+      "done": {
+        "merge": "Transaksi digabungkan",
+        "keep": "Transaksi Anda disimpan",
+        "except": "Ditambahkan ke pengecualian"
+      },
+      "effects": {
+        "merge": "Transaksi Anda mempertahankan penerima, kategori, dan memonya, serta mengambil tanggal, referensi, dan status Kliring dari bank.",
+        "mergeKeepsDate": "Transaksi Anda mempertahankan tanggal, penerima, kategori, dan memonya, serta mengambil referensi dan status Kliring dari bank.",
+        "keep": "Transaksi Anda tetap seperti apa adanya, dan transaksi bank tidak diimpor.",
+        "except": "Transaksi bank tidak pernah diimpor, sampai Anda menghapusnya dari pengecualian."
+      },
+      "transfer": "Transfer",
+      "transferWith": "Transfer dengan {account}",
+      "split": "Terbagi"
+    }
   },
   "table": {
     "downloadTitle": "Unduh tabel sebagai CSV",

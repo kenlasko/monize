@@ -35,6 +35,7 @@ import { BondValuationService } from "@/bonds/bond-valuation.service";
 import { FetchSyncService } from "@/common/jobs/fetch-sync.service";
 import { BondCatalogService } from "@/bonds/bond-catalog.service";
 import { bondInstrumentId, bondProgramId } from "@/bonds/bond-instrument-id";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -138,6 +139,7 @@ describe("Backup export/restore round-trip (integration)", () => {
         // everything else here: the point of an integration suite is that the
         // wiring is the thing under test.
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         BackupAttachmentTransferService,
         BackupRestoreDatabaseService,
@@ -4082,5 +4084,244 @@ describe("Backup export/restore round-trip (integration)", () => {
         await dataSource.query(`SELECT 1 FROM account_delegate_grants`),
       ).toHaveLength(0);
     });
+  });
+
+  describe("closed budget periods (INV-BUDGET-009)", () => {
+    /** A budget line as `close_settings` holds it. */
+    const settingsLine = (over: Record<string, unknown>) => ({
+      categoryId: null,
+      transferAccountId: null,
+      isTransfer: false,
+      isIncome: false,
+      isFloat: false,
+      includeSubcategories: false,
+      amount: 200,
+      rolloverType: "MONTHLY",
+      rolloverCap: null,
+      bucketId: null,
+      counted: true,
+      transferFunding: false,
+      ...over,
+    });
+
+    /**
+     * January 2026 closed and February open, over `seedUserData`'s January
+     * rows. What tells the sources apart: the groceries line recorded 90 where
+     * the ledger holds 110, was closed at 200 and is 500 today, and January
+     * alone excluded an account holding a further 1,000 of groceries.
+     */
+    const seedClosedJanuary = async (userId: string): Promise<void> => {
+      const ids = await seedUserData(userId);
+      const [budgetId, bucketId, groceriesId, savingsId, excludedId] =
+        Array.from({ length: 5 }, () => randomUUID());
+      const [januaryId, februaryId] = [randomUUID(), randomUUID()];
+      await dataSource.query(
+        `INSERT INTO accounts (id, user_id, account_type, name, currency_code,
+                               current_balance, opening_balance)
+         VALUES ($1, $2, 'CHEQUING', 'Left out', 'USD', -1000, 0)`,
+        [excludedId, userId],
+      );
+      await dataSource.query(
+        `INSERT INTO budgets (id, user_id, name, period_start, currency_code)
+         VALUES ($1, $2, 'Household', '2026-01-01', 'USD')`,
+        [budgetId, userId],
+      );
+      await dataSource.query(
+        `INSERT INTO budget_buckets (id, budget_id, name, target_type, target_value)
+         VALUES ($1, $2, 'Needs', 'AMOUNT', 300)`,
+        [bucketId, budgetId],
+      );
+      await dataSource.query(
+        `INSERT INTO budget_categories
+           (id, budget_id, category_id, transfer_account_id, is_transfer, amount,
+            rollover_type, bucket_id)
+         VALUES ($1, $3, $4, NULL, false, 500, 'MONTHLY', $6),
+                ($2, $3, NULL, $5, true, 100, 'NONE', NULL)`,
+        [
+          groceriesId,
+          savingsId,
+          budgetId,
+          ids.childCategoryId,
+          ids.savingsAccountId,
+          bucketId,
+        ],
+      );
+      const settings = {
+        incomeLinked: false,
+        excludedAccountIds: [excludedId],
+        transfersInAsIncome: false,
+        lines: [
+          settingsLine({
+            id: groceriesId,
+            categoryId: ids.childCategoryId,
+            bucketId,
+          }),
+          settingsLine({
+            id: savingsId,
+            transferAccountId: ids.savingsAccountId,
+            isTransfer: true,
+            amount: 100,
+            rolloverType: "NONE",
+          }),
+        ],
+        buckets: [{ id: bucketId, carryOver: false, carryCap: null }],
+      };
+      await dataSource.query(
+        `INSERT INTO budget_periods
+           (id, budget_id, period_start, period_end, actual_expenses,
+            total_budgeted, status, close_settings)
+         VALUES ($1, $3, '2026-01-01', '2026-01-31', 190, 300, 'CLOSED', $4),
+                ($2, $3, '2026-02-01', '2026-02-28', 0, 600, 'OPEN', NULL)`,
+        [januaryId, februaryId, budgetId, JSON.stringify(settings)],
+      );
+      await dataSource.query(
+        `INSERT INTO budget_period_categories
+           (budget_period_id, budget_category_id, category_id, budgeted_amount,
+            rollover_in, actual_amount, effective_budget, rollover_out)
+         VALUES ($1, $3, $5, 200, 0, 90, 200, 110),
+                ($1, $4, NULL, 100, 0, 100, 100, 0),
+                ($2, $3, $5, 500, 110, 0, 610, 0),
+                ($2, $4, NULL, 100, 0, 0, 100, 0)`,
+        [januaryId, februaryId, groceriesId, savingsId, ids.childCategoryId],
+      );
+      await spendOnGroceries(userId, "Left out", -1000);
+    };
+
+    const spendOnGroceries = (
+      userId: string,
+      account: string,
+      amount: number,
+    ): Promise<unknown> =>
+      dataSource.query(
+        `INSERT INTO transactions (user_id, account_id, category_id,
+                                   transaction_date, amount, currency_code)
+         SELECT $1, a.id, c.id, '2026-01-30', $3, 'USD'
+           FROM accounts a
+           JOIN categories c ON c.user_id = $1 AND c.name = 'Groceries'
+          WHERE a.user_id = $1 AND a.name = $2`,
+        [userId, account, amount],
+      );
+
+    const marksOf = async (userId: string): Promise<string[]> =>
+      (
+        await dataSource.query(
+          `SELECT TO_CHAR(month, 'YYYY-MM') AS month
+             FROM budget_ledger_changes WHERE user_id = $1 ORDER BY month`,
+          [userId],
+        )
+      ).map((row: { month: string }) => row.month);
+
+    /** Per period and line: [actual, carry in, effective, carry out]. */
+    const figuresOf = async (userId: string) =>
+      Object.fromEntries(
+        (
+          await dataSource.query(
+            `SELECT TO_CHAR(p.period_start, 'YYYY-MM') || ' ' ||
+                      COALESCE(c.name, a.name) AS line,
+                    pc.actual_amount, pc.rollover_in, pc.effective_budget,
+                    pc.rollover_out
+               FROM budget_period_categories pc
+               JOIN budget_periods p ON p.id = pc.budget_period_id
+               JOIN budgets b ON b.id = p.budget_id
+               JOIN budget_categories bc ON bc.id = pc.budget_category_id
+               LEFT JOIN categories c ON c.id = bc.category_id
+               LEFT JOIN accounts a ON a.id = bc.transfer_account_id
+              WHERE b.user_id = $1`,
+            [userId],
+          )
+        ).map(({ line, ...figures }: Record<string, string>) => [
+          line,
+          Object.values(figures).map(Number),
+        ]),
+      );
+
+    const RECORDED = {
+      "2026-01 Groceries": [90, 0, 200, 110],
+      "2026-01 Savings": [100, 0, 100, 0],
+      "2026-02 Groceries": [0, 110, 610, 0],
+      "2026-02 Savings": [0, 0, 100, 0],
+    };
+
+    it.each([
+      ["another account", false],
+      ["the same account", true],
+    ])(
+      "keeps a restored month's figures and recalculates it later, over %s",
+      async (_over, sameAccount) => {
+        const recalc = module.get(BudgetPeriodRecalcService);
+        const source = await createTestUserDirect(dataSource);
+        const target = sameAccount
+          ? source
+          : await createTestUserDirect(dataSource);
+        const settle = () =>
+          withUserContext(target.id, () => recalc.settle(target.id));
+        await seedClosedJanuary(source.id);
+        // The ledger triggers are installed here, so "no mark" below is the
+        // restore's doing. This one goes: the export would settle it.
+        expect(await marksOf(source.id)).toEqual(["2026-01"]);
+        await dataSource.query("DELETE FROM budget_ledger_changes");
+
+        const { buffer } = await withUserContext(source.id, () =>
+          service.exportToBuffer(source.id),
+        );
+        expect(await figuresOf(source.id)).toEqual(RECORDED);
+        if (sameAccount) {
+          // Waiting when the restore replaces the periods it was about.
+          await spendOnGroceries(source.id, "Checking", -5);
+          expect(await marksOf(source.id)).toEqual(["2026-01"]);
+        }
+        await withUserContext(target.id, () =>
+          service.restoreData(target.id, {
+            compressedData: buffer,
+            password: PASSWORD,
+          }),
+        );
+
+        expect(await marksOf(target.id)).toEqual([]);
+        expect(await settle()).toBe(false);
+        expect(await figuresOf(target.id)).toEqual(RECORDED);
+
+        // The saved settings name the restored rows, not the exported ones.
+        const [restored] = await dataSource.query(
+          `SELECT p.close_settings AS settings,
+                  g.id AS groceries_line, g.category_id, g.bucket_id,
+                  s.id AS savings_line, s.transfer_account_id,
+                  x.id AS excluded_id
+             FROM budget_periods p
+             JOIN budgets b ON b.id = p.budget_id
+             JOIN budget_categories g
+               ON g.budget_id = b.id AND NOT g.is_transfer
+             JOIN budget_categories s ON s.budget_id = b.id AND s.is_transfer
+             JOIN accounts x ON x.user_id = b.user_id AND x.name = 'Left out'
+            WHERE b.user_id = $1 AND p.status = 'CLOSED'`,
+          [target.id],
+        );
+        expect(restored.settings).toMatchObject({
+          excludedAccountIds: [restored.excluded_id],
+          lines: [
+            {
+              id: restored.groceries_line,
+              categoryId: restored.category_id,
+              bucketId: restored.bucket_id,
+            },
+            {
+              id: restored.savings_line,
+              transferAccountId: restored.transfer_account_id,
+            },
+          ],
+          buckets: [{ id: restored.bucket_id }],
+        });
+
+        await spendOnGroceries(target.id, "Checking", -30);
+        expect(await settle()).toBe(true);
+
+        // 110 + 30 against the 200 it was closed at, without the left-out 1,000.
+        expect(await figuresOf(target.id)).toEqual({
+          ...RECORDED,
+          "2026-01 Groceries": [140, 0, 200, 60],
+          "2026-02 Groceries": [0, 60, 560, 0],
+        });
+      },
+    );
   });
 });

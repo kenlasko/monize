@@ -24,7 +24,10 @@ be done in focused PRs.
 4. Mirror the same steps in `backend/src/i18n/locales/` so server-rendered
    strings (error messages, email templates) are translated too.
 
-5. Open a PR. No other code changes are needed.
+5. Add the language's `nameSuffix` words to the two lists below
+   ("Rewording the investment pair suffixes").
+
+6. Open a PR. No other code changes are needed.
 
 ## Regional variants (lean overrides)
 
@@ -63,6 +66,16 @@ base and inherits everything else per key at load time.
 4. Mirror the same approach under `backend/src/i18n/locales/` for any
    server-rendered strings that differ (often none). The `xx` pseudo-locale is
    generated from `en` only, so variants never affect it.
+
+## Rewording the investment pair suffixes
+
+`nameSuffix.cash` / `nameSuffix.brokerage` in `accounts.json` is stored
+inside account names ("TFSA - Cash"), so a name keeps the word of the language
+and release that wrote it. When you change one, or add a language, append the
+new word to `backend/src/accounts/pair-suffix-words.ts` and
+`frontend/src/lib/pair-suffix-words.ts`, and never remove the old one: accounts
+already stored under it would show the suffix and stop matching by name. A test
+in each layer names a catalog word that is missing.
 
 ## Testing locally
 

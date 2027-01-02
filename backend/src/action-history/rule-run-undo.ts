@@ -27,6 +27,12 @@ import { ActionHistory } from "./entities/action-history.entity";
 /** The entity type a manual rule run is recorded under. */
 export const RULE_RUN_ENTITY_TYPE = "transaction_rule_run";
 
+interface SplitTagDelta {
+  id: string;
+  tagIds: string[];
+  leg?: { id: string; tagIds: string[] };
+}
+
 interface RuleRunRowSnapshot {
   id: string;
   categoryId?: string | null;
@@ -34,6 +40,8 @@ interface RuleRunRowSnapshot {
   payeeName?: string | null;
   description?: string | null;
   tagIds?: string[];
+  splitTagRemoves?: SplitTagDelta[];
+  splitTagAdds?: SplitTagDelta[];
   isTransfer?: boolean;
   isSplit?: boolean;
   linkedTransactionId?: string | null;
@@ -165,7 +173,14 @@ export async function undoRuleRun(
     [...snapshots.map((row) => row.id), ...counterpartIdsOf("transfer")],
     partners,
   );
-  const splitLegIds = counterpartIdsOf("split");
+  const splitLegIds = [
+    ...counterpartIdsOf("split"),
+    ...snapshots.flatMap((row) =>
+      [...(row.splitTagAdds ?? []), ...(row.splitTagRemoves ?? [])].flatMap(
+        (line) => (line.leg ? [line.leg.id] : []),
+      ),
+    ),
+  ];
   // After the parents: a split parent is locked before any of its legs.
   const lockedSplitLegs =
     splitLegIds.length > 0
@@ -231,6 +246,44 @@ export async function undoRuleRun(
     const partner = (row as { categoryPartner?: unknown }).categoryPartner;
     if (isCategoryPartnerRecord(partner)) {
       await undoCategoryPartner(manager, action.userId, partner);
+    }
+    for (const line of row.splitTagAdds ?? []) {
+      if (line.leg && lockedSplitLegs.has(line.leg.id)) {
+        await manager.query(
+          `INSERT INTO transaction_tags (transaction_id, tag_id)
+           SELECT l.id, g.id FROM transaction_splits s
+           JOIN transactions l ON l.id=s.linked_transaction_id AND l.user_id=$1
+           JOIN tags g ON g.user_id=$1 AND g.id=ANY($5::uuid[])
+           WHERE s.transaction_id=$2 AND s.id=$3 AND l.id=$4 ON CONFLICT DO NOTHING`,
+          [action.userId, row.id, line.id, line.leg.id, line.leg.tagIds],
+        );
+      }
+      if (!line.tagIds.length) continue;
+      await manager.query(
+        `INSERT INTO transaction_split_tags (transaction_split_id, tag_id)
+         SELECT s.id, g.id FROM transaction_splits s
+         JOIN transactions t ON t.id = s.transaction_id AND t.user_id = $1
+         JOIN tags g ON g.user_id = $1 AND g.id = ANY($4::uuid[])
+         WHERE t.id = $2 AND s.id = $3 ON CONFLICT DO NOTHING`,
+        [action.userId, row.id, line.id, line.tagIds],
+      );
+    }
+    for (const line of row.splitTagRemoves ?? []) {
+      if (line.leg && lockedSplitLegs.has(line.leg.id)) {
+        await manager.query(
+          `DELETE FROM transaction_tags tt USING transaction_splits s, transactions l
+           WHERE tt.transaction_id=l.id AND l.user_id=$1 AND l.id=s.linked_transaction_id
+             AND s.transaction_id=$2 AND s.id=$3 AND l.id=$4 AND tt.tag_id=ANY($5::uuid[])`,
+          [action.userId, row.id, line.id, line.leg.id, line.leg.tagIds],
+        );
+      }
+      if (!line.tagIds.length) continue;
+      await manager.query(
+        `DELETE FROM transaction_split_tags st USING transaction_splits s, transactions t
+         WHERE st.transaction_split_id=s.id AND s.transaction_id=t.id AND t.user_id=$1
+           AND t.id=$2 AND s.id=$3 AND st.tag_id=ANY($4::uuid[])`,
+        [action.userId, row.id, line.id, line.tagIds],
+      );
     }
     if (Array.isArray(row.tagIds)) {
       tagOwners.push(row.id);

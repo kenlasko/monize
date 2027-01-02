@@ -12,7 +12,7 @@ For an ordinary expense line, actual spending equals the negative of the signed 
 | 100 | −100, +100 | 0 | 100 | −100 |
 | 100 | −100, +150 | −50 | 150 | −150 |
 
-Read signed actuals through the same rule in the live budget summary, the category and whole-budget trend, and the snapshot written on closing a period. The calculation is read-only until the existing close operation. Historical snapshots retain their recorded figures (INV-BUDGET-003). The existing account exclusions, split selection, dated FX conversion and missing-rate policy apply before each line is reported. A missing required rate still yields an unknown value on callers that request a complete line.
+Read signed actuals through the same rule in the live budget summary, the category and whole-budget trend, and the snapshot written on closing a period. The calculation is read-only until the existing close operation. Historical snapshots retain their recorded figures (INV-BUDGET-003) until a transaction of their month changes (INV-BUDGET-009). The existing account exclusions, split selection, dated FX conversion and missing-rate policy apply before each line is reported. A missing required rate still yields an unknown value on callers that request a complete line.
 
 An income-linked allocation uses its existing nonnegative funding base. A transfer line tracking money from a funding account retains its separate rules in [Budget transfer income](budget-transfer-income.md). These funding calculations serve a different purpose from measuring actual income in ordinary categories.
 

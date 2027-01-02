@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { BankSyncAllCard } from "@/components/settings/bank-sync/BankSyncAllCard";
 import { BankSyncConnectDialog } from "@/components/settings/bank-sync/BankSyncConnectDialog";
 import { BankSyncConnectionCard } from "@/components/settings/bank-sync/BankSyncConnectionCard";
+import { BankSyncDecisionLogCard } from "@/components/settings/bank-sync/BankSyncDecisionLogCard";
 import { BankSyncCredentialsCard } from "@/components/settings/bank-sync/BankSyncCredentialsCard";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -263,6 +264,14 @@ function BankSyncSettingsContent() {
                 />
               ))
           ))}
+
+        {connections.state === "ready" && (
+          <BankSyncDecisionLogCard
+            showEmpty={connections.data.connections.length > 0}
+            disabled={isDemoMode}
+            onChanged={reloadConnections}
+          />
+        )}
 
         {showConnect && provider === "enable_banking" && (
           <BankSyncConnectDialog

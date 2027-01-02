@@ -29,6 +29,7 @@ import { SystemAlertsModule } from "../system-alerts/system-alerts.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { BondsModule } from "../bonds/bonds.module";
 import { CurrenciesModule } from "../currencies/currencies.module";
+import { BudgetPeriodRecalcModule } from "../budgets/budget-period-recalc.module";
 import { NetWorthModule } from "../net-worth/net-worth.module";
 
 @Module({
@@ -54,6 +55,9 @@ import { NetWorthModule } from "../net-worth/net-worth.module";
     // The restore recomputes the restored accounts' snapshots once that
     // history has landed (NetWorthService).
     NetWorthModule,
+    // The export settles the closed budget periods before it reads them
+    // (BudgetPeriodRecalcService). A leaf module.
+    BudgetPeriodRecalcModule,
   ],
   controllers: [
     BackupController,

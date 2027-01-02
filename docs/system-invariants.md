@@ -71,6 +71,7 @@ implied.
 | INV-BANKSYNC-003 | A synced row is written in the Monize account's currency or not at all | enforced |
 | INV-BANKSYNC-004 | The daily sync and the sync-all routes never import a bank account whose first import, re-link, new cut-off or history batch is not confirmed | enforced |
 | INV-BANKSYNC-005 | A bank row the person left undecided is imported only by a decision that names it | enforced |
+| INV-BANKSYNC-006 | An assistant never decides a bank row: a proposal changes nothing until the user approves it | enforced |
 | INV-API-001 | An API create carrying an `externalId` produces at most one row per account and key | partial |
 | INV-BALANCE-001 | `current_balance` equals opening balance plus included ledger rows | enforced |
 | INV-HOLDING-001 | A holding equals a deterministic replay of the investment ledger | enforced |
@@ -317,12 +318,13 @@ implied.
 | INV-STATEMENT-001 | An account has at most one statement per statement date, and finishing a reconciliation records it in the same transaction as the status writes | enforced |
 | INV-BUDGET-001 | Every bucket figure is produced by one pure function | enforced |
 | INV-BUDGET-002 | A line's bucket belongs to the line's own budget, and an income line has none | enforced |
-| INV-BUDGET-003 | A closed period's bucket figures are frozen, and the next period's carry_in equals the closed period's carry_out | enforced |
+| INV-BUDGET-003 | A closed period's bucket figures are frozen until its month's transactions change, and the next period's carry_in equals the closed period's carry_out | enforced |
 | INV-BUDGET-004 | A row counts on at most one line of a budget: its own category's, else the nearest ancestor's that includes subcategories | enforced |
 | INV-BUDGET-005 | The float line counts exactly the spending no other line of its budget counts | enforced |
 | INV-BUDGET-006 | A budget has at most one float line, and it has no category, no transfer account and is not income | enforced |
 | INV-BUDGET-007 | A line's plan for a month is its month amount when one is stored, else its amount, on every surface that reads it | enforced |
 | INV-BUDGET-008 | A wizard draft creates at most one budget, and a refused request keeps the draft | enforced |
+| INV-BUDGET-009 | A change to a transaction marks its month in the same transaction, and the closed budget period of that month and every carry after it are recalculated before a budget is next read | enforced |
 | SE-001 | Accepted contributions and shares conserve both currency totals | enforced |
 | SE-002 | Joining preserves the existing participant's history | enforced |
 | SE-003 | Group membership grants no private finance access | enforced |
@@ -545,7 +547,10 @@ Status              enforced
 ```
 
 The specification is `docs/specs/import-duplicate-review.md`. Not covered: the
-Microsoft Money and multi-account QIF imports, and investment rows.
+Microsoft Money and multi-account QIF imports, and investment rows. A bank row
+can also be decided by approving an assistant's proposal (INV-BANKSYNC-006);
+the approval is the person's decision, and it can merge, keep or except but
+never import or delete.
 
 ### INV-IMPORT-005 -- a KMyMoney transaction is written at most once per sync file
 
@@ -929,8 +934,10 @@ Status              enforced
 Statement           A bank row a sync left undecided (left with "Skip now", or a
                     possible duplicate left for later) is written by no later
                     sync, attended or not, until the person names it in a
-                    selection. A row skipped before issue #3488 was not
-                    recorded, so this does not cover it.
+                    selection or approves a proposal about it
+                    (INV-BANKSYNC-006, which never imports). A row skipped
+                    before issue #3488 was not recorded, so this does not cover
+                    it.
 Source of truth     bank_sync_waiting_rows(bank_account_id, external_key)
 Enforcement         BankSyncWriterService.write reads the waiting keys
                     (loadWaitingRows, bank-sync-waiting-rows.ts) under the
@@ -959,6 +966,57 @@ Required tests      Integration: bank-sync-waiting-rows.integration.spec.ts
                     Unit: bank-sync-writer.service.spec.ts, views and cron.
 Status              enforced
 ```
+
+### INV-BANKSYNC-006 -- an assistant never decides a bank row
+
+```text
+Statement           An AI assistant can read the bank rows that wait for a
+                    decision and propose merge, keep or except. A proposal
+                    changes no transaction, ledger row or bank account. The
+                    decision is written only when the user approves a card
+                    built against the register as it is, and only when the
+                    waiting row, the entry it pairs with and that entry's date,
+                    amount, reference and status are the ones the card showed.
+                    Every approved decision is logged, and only the user can
+                    undo it.
+Source of truth     bank_sync_waiting_rows, ai_review_requests.proposal (kind
+                    bank_sync_match), bank_sync_decision_log
+Enforcement         bank_sync_matches (MCP and the built-in assistant) reaches
+                    only BankRowProposalsService, which writes
+                    ai_review_requests and holds no provider and no credential;
+                    its input has no field for an import, a deletion or an
+                    undo. BankRowDecisionsService.apply runs on the signed
+                    decide_bank_row card: it takes the bank account, the Monize
+                    account and the transaction locks, checks again that the
+                    pair the proposal named still fits (loadProposedPair; the
+                    matcher is not asked to choose again), compares the
+                    expectation (meetsExpectation) and refuses before its first
+                    write. The write, the ledger row, the log entry, the
+                    removal of the waiting row and the request's status are one
+                    withScopedDb transaction. uq_bank_sync_waiting_rows_key
+                    keeps one row per bank account and key, and
+                    uq_ai_review_requests_bank_match_open one open proposal per
+                    row. Undo is a REST route under AuthGuard with no tool; it
+                    deletes the ledger row the decision wrote by its id
+                    (ledger_row_id) and refuses when that row is gone.
+Concurrency scope   bank account
+Retry semantics     A second approval finds the row gone and writes nothing
+                    (409). A second undo is refused (409).
+Crash semantics     Before commit: nothing written. The recompute after the
+                    commit follows INV-CACHE-001.
+Failure response    409 (no longer waiting, changed, already proposed), 400
+                    (a decision the entry does not allow), 404
+Required tests      Unit: bank-row-proposals and bank-row-decisions specs, the
+                    tool specs of both surfaces. Integration on two
+                    connections: two approvals and two undos of one row write
+                    once; a changed entry refuses with nothing written; an undo
+                    never deletes a newer exception; another user decides
+                    nothing
+                    (bank-sync-assistant-matches.integration.spec.ts).
+Status              enforced
+```
+
+The specification is `docs/specs/bank-sync-assistant-matches.md`.
 
 ## API writes
 
@@ -14682,8 +14740,11 @@ Statement           When a budget period closes, one budget_period_buckets row
                     frozen at the close (bucket_name, target_type,
                     target_value, income_basis, allocated_amount,
                     actual_amount, carry_out), and the next period's carry_in
-                    for that bucket equals that carry_out. Nothing rewrites
-                    the frozen columns of a CLOSED period's rows; deleting a
+                    for that bucket equals that carry_out. Only the
+                    recalculation of INV-BUDGET-009 rewrites the frozen
+                    figures of a CLOSED period's rows, never the name or the
+                    target, and it moves the next period's carry_in with
+                    them; an edit to the budget never does, and deleting a
                     bucket only nulls bucket_id on them.
 Source of truth     budget_period_buckets, budget_periods.status
 Enforcement         BudgetPeriodService.closePeriod writes both inside its one
@@ -14700,8 +14761,11 @@ Enforcement         BudgetPeriodService.closePeriod writes both inside its one
                     are distinct. Each nonzero carry_out is handed to
                     createPeriodForBudget, which inserts the next period's
                     carry_in rows only in the branch that won the
-                    ON CONFLICT claim on budget_periods. Outside the close and
-                    that creation, only the whole-account paths (backup
+                    ON CONFLICT claim on budget_periods. Outside the close,
+                    that creation and BudgetPeriodRecalcService (which
+                    updates the moved columns by row id, closed row and next
+                    carry_in in one transaction), only the whole-account
+                    paths (backup
                     restore, account deletion) write the table, and they
                     replace or remove rows, never edit them.
                     BudgetBucketsService never writes budget_period_buckets,
@@ -14926,6 +14990,91 @@ Required tests      budget-generator.service.spec.ts (a refusal writes nothing);
                     once, a retry, a refused budget)
 Status              enforced
 ```
+
+### INV-BUDGET-009 -- a closed period follows its month's transactions
+
+```text
+Statement           When a transaction, split line, investment posting or
+                    charge line is added, changed in a column a budget actual
+                    reads, or deleted, its month (both months of a moved
+                    date, and the linked leg's) is marked in the same
+                    database transaction. Before a budget is next read, each
+                    marked CLOSED period holds the actuals its month has now,
+                    worked out with the settings it was closed with, and
+                    every later period's carry-in equals the carry-out before
+                    it, up to the open period. A figure no change reaches
+                    keeps what the close recorded.
+Source of truth     the ledger; budget_ledger_changes (the marks);
+                    budget_periods.close_settings (the settings)
+Enforcement         Marks: an AFTER ... FOR EACH STATEMENT trigger per event
+                    on transactions, transaction_splits,
+                    investment_transactions and
+                    investment_transaction_charges
+                    (trg_<table>_budget_months_<event>) inserts through
+                    mark_budget_ledger_changes, so no write path can omit it.
+                    Recalculation: BudgetPeriodRecalcService.settle deletes
+                    the marks and writes the figures in one withScopedDb
+                    transaction. It runs on the post-commit seam
+                    (NetWorthService.triggerDebouncedRecalc) and first in
+                    BudgetsService.findOne and findNewestActiveBudget, the
+                    budget alerts, the trivia budget question and the backup
+                    export, always as the budget's owner (withUserContext).
+                    The arithmetic is restateClosedPeriod, over the
+                    functions the close uses (readPeriodActuals,
+                    lineCarryOut, resolveBudgetLineBudgeted).
+                    closePeriod saves close_settings; parseCloseSettings
+                    reads anything but the whole shape as none, and such a
+                    period, like one closed before the column existed, uses
+                    the budget's settings of today.
+Concurrency scope   the person's budgets, FOR NO KEY UPDATE by id, then the
+                    marks, then the budgets' periods FOR NO KEY UPDATE oldest
+                    first, then the ledger read (READ COMMITTED). A write
+                    whose mark was deleted had committed, so the read sees
+                    it; one still uncommitted keeps its mark. A close that
+                    read the ledger before the write committed holds the
+                    period lock, which settle waits for. A mark has no unique
+                    index, so a writer never waits for another or for settle.
+Retry semantics     settle with no mark is one indexed read; running it twice
+                    writes the same figures
+Crash semantics     the marks' deletion and the figures commit together; a
+                    process that stops before settle leaves the marks for the
+                    next read
+Failure response    settle logs the error, rolls back and returns false; the
+                    reader gets the recorded figures and the next read tries
+                    again. Inside a caller's transaction it does nothing. A
+                    backup whose snapshot still holds a mark after three
+                    settles exports the recorded figures.
+Required tests      Present:
+                    backend/test/integration/budget-closed-period-recalc.integration.spec.ts
+                    on real PostgreSQL with RLS enforced: the issue's example
+                    (580 and a carry of 20), a delete, a moved date, an
+                    edited amount and category, a VOID, two closed periods, a
+                    cap, settings changed after the close, a period without
+                    saved settings, and an income-linked bucket budget equal
+                    to one whose closes had seen the change; the marks of
+                    every table and event, and what does not mark; a write
+                    uncommitted during a close, and a settle waiting for a
+                    close, each on two connections.
+                    backend/test/integration/backup-restore.integration.spec.ts
+                    (a restored closed month keeps its figures, its saved
+                    settings name the restored rows, and a later backdated
+                    transaction moves it and the next carry).
+                    budget-alert.service.spec.ts and
+                    trivia-daily.loader.spec.ts (settle before the carry is
+                    read).
+                    budget-period-restate.util.spec.ts,
+                    budget-close-settings.spec.ts and
+                    budget-period-recalc.service.spec.ts (the arithmetic, the
+                    stored shape, the lock order, the failure path).
+Status              enforced
+```
+
+An exchange rate stored later, a category moved under another parent and an
+edit to the budget are not changes to a transaction, so they mark nothing. A
+month recalculated while a rate was missing keeps its mark with the number of
+rates stored for it (`rates_seen`), and is due again once that number changes.
+`docs/specs/budget-closed-period-recalculation.md` has the decisions, and what
+a period without saved settings can and cannot tell apart.
 
 ## Shared expenses
 

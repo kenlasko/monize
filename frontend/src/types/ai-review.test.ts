@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { makeReviewItem, makeTradeItem, PROPOSED_ACTION, TRADE_ACTION } from '@/components/ai-review/ai-review-fixtures';
+import { makeBankMatchItem, makeReviewItem, makeTradeItem, PROPOSED_ACTION, TRADE_ACTION } from '@/components/ai-review/ai-review-fixtures';
 import { isApprovable, parseKindFilter, reviewItemLabel } from './ai-review';
 
 describe('parseKindFilter', () => {
   it.each([
     ['email_receipt', 'email_receipt'],
     ['transaction_review', 'transaction_review'],
+    ['bank_sync_match', 'bank_sync_match'],
     ['all', 'all'],
     [null, 'all'],
     ['', 'all'],
@@ -41,6 +42,10 @@ describe('reviewItemLabel', () => {
     expect(
       reviewItemLabel(makeReviewItem({ ...none, parserDraft: { domain: 'shop.example', emailCount: 2, parserId: null } })),
     ).toBe('shop.example');
+  });
+
+  it('names a bank sync proposal by the payee the bank sent', () => {
+    expect(reviewItemLabel(makeBankMatchItem())).toBe('ALLEGRO SP Z O O');
   });
 
   it('prefers the email subject, then the payee, then the rule', () => {

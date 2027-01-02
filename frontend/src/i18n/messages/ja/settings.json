@@ -2090,6 +2090,40 @@
       },
       "resume": "同期を再開",
       "lastKnownConnected": "前回の確認成功時にはSimpleFINに接続されていました。"
+    },
+    "decisions": {
+      "title": "アシスタントが提案した決定",
+      "description": "重複の可能性がある取引についてAIアシスタントが提案し、あなたが承認したものです (新しい順)。元に戻すと、あなたの取引の日付、参照番号、ステータスが以前の値に戻り、銀行の取引は再び判断待ちになります。",
+      "empty": "まだありません。AIアシスタントは、重複の可能性がある取引の扱いを提案できます。提案は、あなたが承認するまでAIレビュー受信箱で待機します。",
+      "openInbox": "AIレビュー受信箱を開く",
+      "loading": "決定を読み込んでいます...",
+      "loadFailed": "決定を読み込めませんでした",
+      "retry": "再試行",
+      "noPayee": "支払先なし",
+      "bankRow": "{account}、銀行の日付 {date}",
+      "by": "{time} に承認、提案者: {assistant}",
+      "byMonize": "{time} に承認、MonizeのAIアシスタントによる提案",
+      "byUnnamed": "{time} に承認、名前のない接続による提案",
+      "changed": {
+        "date": "日付: {before} → {after}",
+        "reference": "参照番号: {before} → {after}",
+        "status": "ステータス: {before} → {after}"
+      },
+      "noReference": "なし",
+      "undoneAt": "{time} に元に戻しました",
+      "transactionDeleted": "取引は削除されました",
+      "viewTransaction": "取引を表示",
+      "undo": "元に戻す",
+      "undoNamed": "{payee} に関する決定を元に戻す",
+      "undoDialog": {
+        "title": "この決定を元に戻しますか？",
+        "merge": "あなたの取引の日付、参照番号、ステータスが以前の値に戻り、銀行の取引は再び判断待ちになります。",
+        "other": "あなたの取引は変わりません。銀行の取引は再び判断待ちになります。",
+        "confirm": "決定を元に戻す"
+      },
+      "undone": "決定を元に戻しました。銀行の取引は再び判断待ちです。",
+      "undoneNotOffered": "決定を元に戻しました。銀行の取引は再び表示されません。開始日より前の日付か、銀行口座のリンクが解除されています。",
+      "undoFailed": "決定を元に戻せませんでした"
     }
   },
   "documents": {

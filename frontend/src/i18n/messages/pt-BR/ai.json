@@ -83,7 +83,8 @@
       "categorize_transaction": "Categorizar transação",
       "manage_payees": "Gerenciar contrapartes",
       "manage_securities": "Gerenciar ativos",
-      "lookup_securities": "Buscar ativos"
+      "lookup_securities": "Buscar ativos",
+      "bank_sync_matches": "Correspondências da sincronização bancária"
     }
   },
   "confirmAction": {
@@ -195,7 +196,7 @@
       "SELL_TO_CLOSE": "Venda para encerrar posição",
       "SELL_TO_OPEN": "Venda para abrir posição",
       "BUY_TO_CLOSE": "Compra para encerrar posição",
-      "EXPIRATION": "Vencimento",
+      "EXPIRATION": "Expiração",
       "EXERCISE": "Exercício (titular)",
       "ASSIGNMENT": "Exercício (lançador)",
       "CAPITAL_GAIN_MEDIUM": "Ganho de capital de médio prazo",
@@ -205,7 +206,7 @@
       "OPTION_GRANT": "Outorga",
       "OPTION_VEST": "Aquisição de direitos",
       "OPTION_EXERCISE": "Exercício (opção de funcionário)",
-      "OPTION_EXPIRE": "Vencimento (opção de funcionário)",
+      "OPTION_EXPIRE": "Expiração (opção de funcionário)",
       "ADJUST_COST_BASIS": "Ajustar custo de aquisição"
     },
     "createSecurityTitle": "Criar este ativo?",
@@ -486,7 +487,34 @@
     "splitLineTagChangeBoth": "{added}; {removed}",
     "bulkTagsAdded": "adiciona etiquetas: {tags}",
     "bulkTagsRemoved": "remove etiquetas: {tags}",
-    "marksPaidDue": "{name} (vence em {date})"
+    "marksPaidDue": "{name} (vence em {date})",
+    "bankRow": {
+      "title": {
+        "merge": "Mesclar com a transação do banco",
+        "keep": "Manter sua transação",
+        "except": "Adicionar a transação do banco às exceções"
+      },
+      "bank": "Do banco",
+      "entry": "Sua transação",
+      "effect": "O que acontece",
+      "proposedBy": "Proposto por",
+      "monizeAssistant": "O assistente de IA do Monize",
+      "unnamedConnection": "Uma conexão sem nome",
+      "done": {
+        "merge": "Transação mesclada",
+        "keep": "Sua transação foi mantida",
+        "except": "Adicionada às exceções"
+      },
+      "effects": {
+        "merge": "Sua transação mantém a contraparte, a categoria e a nota, e recebe a data, a referência e o status Conferida do banco.",
+        "mergeKeepsDate": "Sua transação mantém a data, a contraparte, a categoria e a nota, e recebe a referência e o status Conferida do banco.",
+        "keep": "Sua transação fica como está, e a transação do banco não é importada.",
+        "except": "A transação do banco nunca é importada, até você retirá-la das exceções."
+      },
+      "transfer": "Transferência",
+      "transferWith": "Transferência com {account}",
+      "split": "Dividida"
+    }
   },
   "table": {
     "downloadTitle": "Baixar tabela como CSV",

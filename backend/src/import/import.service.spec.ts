@@ -6318,6 +6318,46 @@ describe("ImportService", () => {
       expect(mockQueryRunner.manager.save).not.toHaveBeenCalled();
     });
 
+    // #3501: the pair's suffix is stored in the language that wrote it.
+    it("imports into an existing pair stored under another language's suffix", async () => {
+      mockedValidateQifContent.mockReturnValue({ valid: true });
+      mockedParseQifFull.mockReturnValue(
+        makeFullParseResult({
+          categoryDefs: [],
+          accountBlocks: [
+            {
+              ...makeFullParseResult().accountBlocks[0],
+              accountName: "TFSA",
+              accountType: "INVESTMENT",
+              transactions: [],
+            },
+          ],
+        }),
+      );
+      mockQueryRunner.manager.findOne.mockResolvedValue(null);
+      mockQueryRunner.manager.find.mockImplementation((entity: unknown) =>
+        Promise.resolve(
+          entity === Account
+            ? [
+                {
+                  id: "cash-pt",
+                  name: "TFSA - Dinheiro",
+                  accountSubType: AccountSubType.INVESTMENT_CASH,
+                },
+              ]
+            : [],
+        ),
+      );
+
+      const result = await service.importQifMultiAccountFile(userId, baseDto);
+
+      expect(result.accountsCreated).toBe(0);
+      expect(mockQueryRunner.manager.create).not.toHaveBeenCalledWith(
+        Account,
+        expect.anything(),
+      );
+    });
+
     it("creates investment account pair (cash + brokerage)", async () => {
       mockedValidateQifContent.mockReturnValue({ valid: true });
       mockedParseQifFull.mockReturnValue(

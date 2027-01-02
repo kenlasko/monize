@@ -2,6 +2,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { DataSource } from "typeorm";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { stripBrokerageSuffix } from "../../accounts/account-name.util";
+import { AccountSubType } from "../../accounts/entities/account.entity";
 import { BuiltInReportsService } from "../../built-in-reports/built-in-reports.service";
 import {
   yearAgoMonthRange,
@@ -66,8 +67,13 @@ export class TriviaCalendarLoader {
     userId: string,
   ): Promise<{ name: string; firstDate: string }[]> {
     return withScopedDb(this.dataSource, async (m) => {
-      const rows: { name: string; first_date: string }[] = await m.query(
+      const rows: {
+        name: string;
+        account_sub_type: AccountSubType | null;
+        first_date: string;
+      }[] = await m.query(
         `SELECT a.name,
+                a.account_sub_type,
                 TO_CHAR(MIN(t.transaction_date), 'YYYY-MM-DD') AS first_date
            FROM accounts a
            JOIN transactions t ON t.account_id = a.id AND t.user_id = a.user_id
@@ -75,12 +81,12 @@ export class TriviaCalendarLoader {
             AND a.is_closed IS NOT TRUE
             AND t.parent_transaction_id IS NULL
             AND t.status IS DISTINCT FROM 'VOID'
-          GROUP BY a.id, a.name
+          GROUP BY a.id, a.name, a.account_sub_type
           ORDER BY a.name`,
         [userId],
       );
       return rows.map((row) => ({
-        name: stripBrokerageSuffix(row.name),
+        name: stripBrokerageSuffix(row.name, row.account_sub_type),
         firstDate: row.first_date,
       }));
     });

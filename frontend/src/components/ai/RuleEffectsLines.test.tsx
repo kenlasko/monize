@@ -31,6 +31,12 @@ describe('RuleEffectsLines: the text actions', () => {
     expect(screen.getByText('Set the description to "POS 1 / REF 9"')).toBeInTheDocument();
   });
 
+  it('shows split propagation even when the parent needs no tags', () => {
+    const preview = effects({ plannedSplitTagIds: ['home'] });
+    render(<RuleEffectsLines effects={{ ...preview, labels: { ...labels, tags: { home: 'House' } } }} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent('Also apply to every split line · House');
+  });
+
   it('renders nothing when the rules do nothing to the text', () => {
     const { container } = render(<RuleEffectsLines effects={effects({})} />);
     expect(container).toBeEmptyDOMElement();

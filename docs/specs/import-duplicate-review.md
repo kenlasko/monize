@@ -161,7 +161,7 @@ allowed actions (400). Every check runs before the first write.
 
 **What a write does with a possible duplicate it has no decision for.** It is
 held: not written, and `bank_sync_accounts.held_duplicate_count` records how
-many were held by this write (0 when none). The row waits in
+many possible duplicates wait after this write (0 when none). The row waits in
 `bank_sync_waiting_rows` like a skipped one (`docs/specs/bank-sync.md` 7b, "Rows
 waiting for a decision"), so it is not imported as new when the transaction it
 looked like is edited or deleted before the person decides, and a review still
@@ -170,12 +170,16 @@ finds it after the daily sync's window has moved past it.
 **The account keeps syncing.** A held row is a row to review
 (`bankAccountRowsToReview`), not a reason to block the account
 (`bankAccountNeedsPreview`, INV-BANKSYNC-004): the daily sync, "Sync all" and
-"Sync now" import the other rows and leave this one. The count goes back to 0
-with the next write that holds nothing, which is also the case once the held row
-is older than the window that write read; the row still waits and is still
-counted in `waiting_row_count`. A review confirmed from a download older than the
-sync that held the row does not lower it: the row is missing from that data, not
-decided.
+"Sync now" import the other rows and leave this one. When a row waits that the
+write was not given, because it is older than the window read, was held after the
+download a review was confirmed from, or was released by an undo meanwhile, the
+count is taken from the waiting rows and the register as they are then
+(`countWaitingPairs`): such a row is missing from the data, not decided.
+
+**An AI assistant can propose what to do with a held row** without a download,
+from what the waiting row keeps
+([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md)). The
+proposals never include "Import anyway" or "Delete mine and import".
 
 **The result** of a sync adds `merged`, `kept`, `replaced`, `heldDuplicates` (the
 possible duplicates this write held) and `newlyHeldDuplicates` (those of them

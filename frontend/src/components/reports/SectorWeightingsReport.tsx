@@ -311,7 +311,7 @@ export function SectorWeightingsReport() {
       formatPercent(item.percentage, 1),
     ]) : [];
     const accountLabel = selectedAccountIds.length > 0
-      ? accounts.filter((a) => selectedAccountIds.includes(a.id)).map((a) => mainAccountName(a.name)).join(', ')
+      ? accounts.filter((a) => selectedAccountIds.includes(a.id)).map((a) => mainAccountName(a.name, a.accountSubType)).join(', ')
       : t('sectorWeightings.pdfAllAccounts');
     await exportToPdf({
       title: t('sectorWeightings.pdfTitle'),

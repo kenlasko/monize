@@ -10,6 +10,7 @@ import { RuleSwitchRow as SwitchRow } from '@/components/rules/RuleSwitchRow';
 import { RuleTemplateInput } from '@/components/rules/RuleTemplateInput';
 import type { RuleOptions } from '@/components/rules/use-rule-options';
 import { Combobox } from '@/components/ui/Combobox';
+import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { MultiSelect } from '@/components/ui/MultiSelect';
 import { Select } from '@/components/ui/Select';
 import type { RowAction } from '@/components/ui/row-actions/rowAction';
@@ -92,13 +93,25 @@ function ActionParameters({
     case 'add_tags':
     case 'remove_tags':
       return (
-        <MultiSelect
-          label={t('action.tags')}
-          options={options.tags}
-          value={[...action.tagIds]}
-          onChange={(tagIds) => onChange({ ...action, tagIds })}
-          placeholder={t('value.tags')}
-        />
+        <div>
+          <MultiSelect
+            label={t('action.tags')}
+            options={options.tags}
+            value={[...action.tagIds]}
+            onChange={(tagIds) => onChange({ ...action, tagIds })}
+            placeholder={t('value.tags')}
+          />
+          {action.type === 'add_tags' && (
+            <div className="flex items-center gap-2 pt-2">
+              <ToggleSwitch
+                checked={action.applyToSplits ?? false}
+                onChange={(applyToSplits) => onChange({ ...action, applyToSplits })}
+                label={t('action.applyToSplits')}
+              />
+              <span className="text-sm">{t('action.applyToSplits')}</span>
+            </div>
+          )}
+        </div>
       );
     case 'set_category':
       return (

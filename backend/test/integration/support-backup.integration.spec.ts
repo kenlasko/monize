@@ -7,6 +7,7 @@ import { BondPriceService } from "@/bonds/bond-price.service";
 import { NetWorthService } from "@/net-worth/net-worth.service";
 import { RateHistoryCatchUpService } from "@/currencies/rate-history-catch-up.service";
 import { BackupService } from "@/backup/backup.service";
+import { BudgetPeriodRecalcService } from "@/budgets/budget-period-recalc.service";
 import { BackupExportService } from "@/backup/backup-export.service";
 import { BackupRestoreService } from "@/backup/backup-restore.service";
 import { BackupAttachmentTransferService } from "@/backup/backup-attachment-transfer.service";
@@ -62,6 +63,7 @@ describe("Support backup (integration)", () => {
         // everything else here: the point of an integration suite is that the
         // wiring is the thing under test.
         BackupExportService,
+        BudgetPeriodRecalcService,
         BackupRestoreService,
         // The restore's bond price recompute is not under test here.
         {

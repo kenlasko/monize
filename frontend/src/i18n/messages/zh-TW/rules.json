@@ -232,6 +232,7 @@
       "directionTo": "支出:資金轉入另一個帳戶",
       "directionFrom": "收入:資金來自另一個帳戶",
       "clearCategory": "清除分類",
+      "applyToSplits": "同時套用至每個分割明細",
       "clearPayee": "清除收款人",
       "clearPayeeHelp": "清除轉帳雙方紀錄中的收款人，並保留說明。",
       "clearCategoryHelp": "轉帳沒有分類。關閉此項可保留交易已有的分類。",

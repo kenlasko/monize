@@ -8,8 +8,8 @@ import {
 } from "./tool-input-schemas";
 
 describe("FINANCIAL_TOOLS", () => {
-  it("defines exactly 30 tools", () => {
-    expect(FINANCIAL_TOOLS).toHaveLength(30);
+  it("defines exactly 31 tools", () => {
+    expect(FINANCIAL_TOOLS).toHaveLength(31);
   });
 
   it("has unique tool names", () => {
@@ -39,6 +39,7 @@ describe("FINANCIAL_TOOLS", () => {
     "list_transaction_rules",
     "manage_transaction_rules",
     "ai_review_requests",
+    "bank_sync_matches",
     "email_receipt_parsers",
     "fetch_bond_series",
     "list_warranties",

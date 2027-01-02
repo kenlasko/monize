@@ -36,6 +36,7 @@ instruments or accounts have equivalent legal or tax treatment in Brazil.
 | exchange (market) | bolsa | |
 | security | ativo | Título when specifically a debt security; segurança for information security. |
 | stock | ação | Company equity. |
+| bond | título de dívida | Título when debt is already explicit in the context. |
 | share / shares | ação / cota / unidade | Ações for company shares, cotas for funds including ETFs; unidades or quantidade for an instrument-neutral count; contracts or bonds where explicit. |
 | price per share | preço por ação / valor da cota | Ações: preço por ação. Funds: valor da cota; use preço de negociação da cota only for an explicit secondary-market price. Instrument-neutral: preço unitário. |
 | holding (portfolio position) | posição | Ativo for the instrument itself; distinguish from the portfolio. |
@@ -70,6 +71,8 @@ instruments or accounts have equivalent legal or tax treatment in Brazil.
 | contributions and withdrawals (investments) | aportes e resgates | |
 | split (stock) | desdobramento | Reverse split = grupamento. Transaction split = itens da transação; allocation split = distribuição or rateio. |
 | option / call / put | opção / opção de compra (call) / opção de venda (put) | Titular exercises; lançador is assigned. Premium = prêmio. |
+| maturity / maturity date (debt) | vencimento / data de vencimento | Do not confuse with option expiration or the redemption transaction. |
+| expiration / expire (option) | expiração / registrar expiração | The investment action EXPIRATION records a position closing without exercise or assignment; expiration date = data de expiração. B3 also uses vencimento for derivatives; Monize distinguishes these concepts for UI clarity. |
 | buy to open / sell to open | compra para abrir posição / venda para abrir posição | |
 | buy to close / sell to close | compra para encerrar posição / venda para encerrar posição | |
 | short covering | recompra de posição vendida | |
@@ -88,7 +91,9 @@ instruments or accounts have equivalent legal or tax treatment in Brazil.
 | scheduled salary (payroll rule) | salário agendado | The source field labels a scheduled positive deposit, despite the generic bill identifier. |
 | payroll deduction | desconto em folha | Dedução for an actual tax deduction. |
 | net monthly flow | fluxo líquido mensal | |
-| biweekly / accelerated biweekly | quinzenal / quinzenal acelerada | Every 14 days (26 payments per year); twice a month = duas vezes por mês (24 payments). |
+| biweekly / accelerated biweekly | a cada 2 semanas / a cada 2 semanas (acelerado) | Every 14 days (typically 26 payments per year); twice a month = duas vezes por mês (24 payments). Avoid quinzenal because of ambiguity. |
+| Quick Add | Lançamento rápido | Match the actual button label in tours, settings and help; use masculine agreement. |
+| Price history (tab) | Histórico de cotações | Match the tab label; generic price history can be histórico de preços. |
 | escrow | conta vinculada | Where funds are held subject to conditions. |
 | tax | imposto | Income tax = imposto de renda; do not substitute Brazilian tax categories for foreign ones. |
 | retirement account / plan | conta de aposentadoria / plano de aposentadoria | Generic IRA/pension income = receita de previdência privada e aposentadoria; retain a foreign identifier if the actual product is specifically identified. |
@@ -130,5 +135,6 @@ two, large counts and relevant fractional values.
 - Banco Central do Brasil. [Glossário simplificado de termos financeiros](https://www.bcb.gov.br/content/cidadaniafinanceira/documentos_cidadania/Informacoes_gerais/glossario_cidadania_financeira.pdf).
 - B3. [Glossário normativo](https://www.b3.com.br/data/files/ED/84/7E/51/F393F8100E866AE8AC094EA8/Glossario.pdf).
 - B3. [Glossário de tarifas](https://www.b3.com.br/pt_br/produtos-e-servicos/tarifas/glossario/).
+- B3. [Opções sobre ações](https://b3.com.br/pt_br/produtos-e-servicos/negociacao/renda-variavel/opcoes-sobre-acoes.htm).
 - B3. [ETF de renda variável](https://www.b3.com.br/pt_br/produtos-e-servicos/negociacao/renda-variavel/etf-de-renda-variavel.htm).
 - ANBIMA. [Glossário da autorregulação](https://www.anbima.com.br/data/files/45/03/DE/6E/DB5D69105E5DBC69EA2BA2A8/Glossario%20ANBIMA_v_13_05_2025%20-%20assinado.pdf).

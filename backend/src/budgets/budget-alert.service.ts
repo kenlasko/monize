@@ -6,6 +6,7 @@ import {
 } from "./budget-velocity";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
+import { BudgetPeriodRecalcService } from "./budget-period-recalc.service";
 import { DataSource, In } from "typeorm";
 import { withScopedDb } from "../common/db/scoped-db";
 import { ConfigService } from "@nestjs/config";
@@ -162,6 +163,9 @@ export class BudgetAlertService {
     private readonly dispatch: NotificationDispatchService,
     // The weekly digest's lease and delivery record, so N replicas send one.
     private readonly jobClaims: JobClaimService,
+    // The open period's carry is its closed predecessor's: settled before an
+    // alert or a digest compares against it (INV-BUDGET-009).
+    private readonly periodRecalc: BudgetPeriodRecalcService,
   ) {}
 
   @Cron("0 7 * * *")
@@ -324,6 +328,7 @@ export class BudgetAlertService {
     if (categories.length === 0) {
       return { alertsCreated: 0, emailsSent: 0 };
     }
+    await this.periodRecalc.settle(budget.userId);
 
     const todayStr = todayYMD();
     const {

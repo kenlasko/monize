@@ -37,4 +37,19 @@ describe('RowActionsOverflow', () => {
   it('stays inside the window beside a button near its left edge', () => {
     expect(openAt({ top: 100, right: 60 }).left).toBe('8px');
   });
+
+  it('stays open when the event of a scroll that came before the click arrives after it', () => {
+    openAt({ top: 100, right: 900 });
+    fireEvent.scroll(document);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('closes on a scroll that moves its button', () => {
+    openAt({ top: 100, right: 900 });
+    vi.spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(876, 79, 24, 24),
+    );
+    fireEvent.scroll(document);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
 });

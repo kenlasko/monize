@@ -213,13 +213,13 @@
         },
         "openQuickAdd": {
           "title": "Registre uma transação em uma linha",
-          "body": "Clique em **Adição rápida** para abri-la. Em uma tela estreita, toque em **+**."
+          "body": "Clique em **Lançamento rápido** para abri-lo. Em uma tela estreita, toque em **+**."
         },
         "quickAddLine": {
           "title": "Digite do jeito que você falaria",
           "body": "Digite uma linha como **12.50 coffee yesterday**. O Lançamento rápido lê o valor, a contraparte e a data, deduz a conta e a categoria pelo seu histórico e mostra o que encontrou como marcadores abaixo da linha.",
           "links": {
-            "tour": "Fazer o tour Adição rápida"
+            "tour": "Fazer o tour de Lançamento rápido"
           }
         },
         "closeQuickAdd": {
@@ -380,7 +380,7 @@
           },
           "finish": {
             "title": "É esse o tour",
-            "body": "Todos os links que apontavam para as antigas janelas agora levam a esta página: os widgets de preços do painel abrem diretamente a aba Histórico de preços. Como é uma página independente, você pode adicioná-la aos favoritos e voltar quando quiser."
+            "body": "Todos os links que apontavam para as antigas janelas agora levam a esta página: os widgets de preços do painel abrem diretamente a aba Histórico de cotações. Como é uma página independente, você pode adicioná-la aos favoritos e voltar quando quiser."
           }
         }
       },
@@ -1014,11 +1014,11 @@
       "steps": {
         "welcome": {
           "title": "Registre uma transação em uma linha",
-          "body": "A adição rápida transforma uma linha como **84.37 Loblaws mercado** em uma transação. Digite o que você gastou, recebeu ou transferiu, confira o que foi lido e salve."
+          "body": "O lançamento rápido transforma uma linha como **84.37 Loblaws mercado** em uma transação. Digite o que você gastou, recebeu ou transferiu, confira o que foi lido e salve."
         },
         "open": {
-          "title": "Abra a adição rápida",
-          "body": "Selecione **Adição rápida**. Em um celular ou tablet, toque no botão **+**."
+          "title": "Abra o lançamento rápido",
+          "body": "Selecione **Lançamento rápido**. Em um celular ou tablet, toque no botão **+**."
         },
         "type": {
           "title": "Digite uma linha",
@@ -1034,11 +1034,11 @@
         },
         "plusButton": {
           "title": "Escolha o que o botão + abre",
-          "body": "Em um celular ou tablet, o botão **+** da página Transações abre a adição rápida ou o formulário de nova transação. Escolha qual aqui. A adição rápida é o padrão, e sua escolha é salva assim que você seleciona."
+          "body": "Em um celular ou tablet, o botão **+** da página Transações abre o lançamento rápido ou o formulário de nova transação. Escolha qual aqui. O lançamento rápido é o padrão, e sua escolha é salva assim que você seleciona."
         },
         "done": {
-          "title": "Adição rápida de qualquer lugar",
-          "body": "Você também pode digitar uma linha com um valor na paleta de comandos e escolher **Adição rápida**. O Monize abre a página Transações com os dados da linha preenchidos pela adição rápida."
+          "title": "Lançamento rápido de qualquer lugar",
+          "body": "Você também pode digitar uma linha com um valor na paleta de comandos e escolher **Lançamento rápido**. O Monize abre a página Transações com os dados da linha preenchidos pelo lançamento rápido."
         }
       }
     }

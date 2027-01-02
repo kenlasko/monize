@@ -1139,7 +1139,7 @@ describe("MonthlyComparisonService", () => {
         // 4400% "annualized return". The purchases are capital, not earnings,
         // so the figure is the period service's time-weighted return.
         mockAccountsRepo.find.mockResolvedValue([
-          brokerage("acc-1", "My RRSP - Brokerage"),
+          brokerage("acc-1", "My RRSP - Corretagem"),
         ]);
         mockDataSource.query.mockResolvedValue([
           {
@@ -1147,7 +1147,7 @@ describe("MonthlyComparisonService", () => {
             month: "2025-01-01",
             balance: 0,
             market_value: 500,
-            name: "My RRSP - Brokerage",
+            name: "My RRSP - Corretagem",
             account_sub_type: "INVESTMENT_BROKERAGE",
           },
           {
@@ -1155,7 +1155,7 @@ describe("MonthlyComparisonService", () => {
             month: "2026-01-01",
             balance: 0,
             market_value: 22500,
-            name: "My RRSP - Brokerage",
+            name: "My RRSP - Corretagem",
             account_sub_type: "INVESTMENT_BROKERAGE",
           },
         ]);
@@ -1204,6 +1204,24 @@ describe("MonthlyComparisonService", () => {
         expect(
           sqls.some((sql) => sql.includes("monthly_account_balances")),
         ).toBe(false);
+      });
+
+      it("keeps the whole name of a standalone account, which has no suffix", async () => {
+        mockAccountsRepo.find.mockResolvedValue([
+          { ...brokerage("acc-1", "RRSP - Brokerage"), accountSubType: null },
+        ]);
+        mockPeriodResultService.getPeriodResult.mockResolvedValue(
+          periodResult({ investedValueStart: 500, investedValueEnd: 600 }),
+        );
+
+        const result = await service.getMonthlyComparison(
+          mockUserId,
+          "2026-01",
+        );
+
+        expect(result.investments.accountPerformance[0].accountName).toBe(
+          "RRSP - Brokerage",
+        );
       });
 
       it("never measures past today when the report month is still running", async () => {

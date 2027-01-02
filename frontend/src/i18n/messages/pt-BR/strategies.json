@@ -359,7 +359,7 @@
       "STALE_PRICES": "Algumas cotações usadas neste relatório estão desatualizadas, portanto o sinal pode mudar após a atualização. As mais antigas ou ausentes são de:",
       "CALCULATION_FAILED": "Não foi possível calcular o sinal com os dados disponíveis.",
       "SHORT_HISTORY": "Histórico de cotações insuficiente para avaliar o período atual. Estas funções precisam de cotações desde {from}:",
-      "shortHistoryFix": "Abra cada um destes instrumentos e use “Adicionar mais um ano de histórico de preços” e depois reabra este relatório."
+      "shortHistoryFix": "Abra cada um destes instrumentos e use “Adicionar mais um ano de histórico” e depois reabra este relatório."
     },
     "footer": {
       "pastResults": "Resultados passados não garantem retornos futuros.",

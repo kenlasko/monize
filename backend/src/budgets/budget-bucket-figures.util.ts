@@ -184,6 +184,22 @@ function spentOf(
   return total.knownSubtotalAt(decimals);
 }
 
+/** The income a PERCENT target shares: unknown unless it is above zero. */
+function knownIncome(value: number | null, decimals: number): number | null {
+  return value !== null && value > 0 ? roundMoney(value, decimals) : null;
+}
+
+/** A PERCENT target's allocation; `null` when the income is unknown. */
+function percentAllocation(
+  income: number | null,
+  targetValue: number,
+  decimals: number,
+): number | null {
+  return income === null
+    ? null
+    : roundMoney((income * targetValue) / 100, decimals);
+}
+
 function resolveIncome(
   input: BudgetBucketFiguresInput,
 ): Pick<BudgetBucketFigures, "income" | "incomeSource"> {
@@ -191,10 +207,10 @@ function resolveIncome(
   const pick = (
     value: number | null,
     source: BudgetBucketIncomeSource,
-  ): Pick<BudgetBucketFigures, "income" | "incomeSource"> =>
-    value !== null && value > 0
-      ? { income: roundMoney(value, decimals), incomeSource: source }
-      : { income: null, incomeSource: "NONE" };
+  ): Pick<BudgetBucketFigures, "income" | "incomeSource"> => {
+    const income = knownIncome(value, decimals);
+    return { income, incomeSource: income === null ? "NONE" : source };
+  };
 
   if (input.incomeLinked) return pick(input.actualIncome, "ACTUAL");
   if (input.baseIncome !== null && input.baseIncome > 0) {
@@ -204,7 +220,7 @@ function resolveIncome(
 }
 
 function carryOutOf(
-  bucket: BudgetBucketFigureBucket,
+  bucket: Pick<BudgetBucketFigureBucket, "carryOver" | "carryCap">,
   allocated: number | null,
   available: number | null,
   decimals: number,
@@ -240,9 +256,7 @@ export function computeBudgetBucketFigures(
               : bucket.targetValue,
             decimals,
           )
-        : income === null
-          ? null
-          : roundMoney((income * bucket.targetValue) / 100, decimals);
+        : percentAllocation(income, bucket.targetValue, decimals);
     const carriedIn = bucket.carryOver
       ? roundMoney(input.carriedIn.get(bucket.id) ?? 0, decimals)
       : 0;
@@ -304,5 +318,53 @@ export function computeBudgetBucketFigures(
       spent: spentOf(loose, decimals),
       lineCount: loose.length,
     },
+  };
+}
+
+/** A closed period's bucket row as recorded, with the figures that moved. */
+export interface RestatedBucketInput {
+  targetType: BudgetBucketFigureBucket["targetType"];
+  targetValue: number;
+  /** As recorded. */
+  incomeBasis: number | null;
+  /** As recorded: an AMOUNT target's never moves, a PERCENT's with income. */
+  allocated: number | null;
+  carriedIn: number;
+  spent: number;
+  carryOver: boolean;
+  carryCap: number | null;
+  /** The period's new income, when the targets share what was received. */
+  actualIncome?: number;
+  decimals: number;
+}
+
+/**
+ * A closed period's bucket worked out again from its recorded target
+ * (docs/specs/budget-closed-period-recalculation.md section 4), by the rules
+ * `computeBudgetBucketFigures` froze it with.
+ */
+export function restateBudgetBucketFigure(input: RestatedBucketInput): {
+  incomeBasis: number | null;
+  allocated: number | null;
+  carryOut: number;
+} {
+  const { decimals } = input;
+  const incomeBasis =
+    input.actualIncome === undefined
+      ? input.incomeBasis
+      : knownIncome(input.actualIncome, decimals);
+  const allocated =
+    input.actualIncome !== undefined &&
+    input.targetType === BudgetBucketTargetType.PERCENT
+      ? percentAllocation(incomeBasis, input.targetValue, decimals)
+      : input.allocated;
+  const available =
+    allocated === null
+      ? null
+      : sumMoney([allocated, input.carriedIn, -input.spent], decimals);
+  return {
+    incomeBasis,
+    allocated,
+    carryOut: carryOutOf(input, allocated, available, decimals),
   };
 }

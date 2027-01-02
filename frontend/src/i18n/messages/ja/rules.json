@@ -232,6 +232,7 @@
       "directionTo": "支出: お金が別の口座へ移ります",
       "directionFrom": "収入: お金が別の口座から入ります",
       "clearCategory": "カテゴリを消去",
+      "applyToSplits": "すべての分割明細にも適用",
       "clearPayee": "支払先をクリア",
       "clearPayeeHelp": "振替元と振替先の両方から支払先を削除し、説明は残します。",
       "clearCategoryHelp": "振替にはカテゴリがありません。取引がすでに持っているカテゴリを残す場合はオフにします。",

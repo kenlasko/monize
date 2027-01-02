@@ -95,6 +95,18 @@ export interface ListAiReviewRequestsOptions {
   readonly unexpiredOnly?: boolean;
 }
 
+/** An assistant's proposal about one waiting bank row (`bank_sync_match`), stored whole. */
+export interface AiReviewEnqueueBankMatchInput {
+  readonly waitingRowId: string;
+  /** The transaction the bank row looks like. */
+  readonly transactionId: string;
+  /** The assistant's reason; the inbox shows it. */
+  readonly instruction: string;
+  /** The caller's key, as a claim stores it. */
+  readonly claimedBy: string;
+  readonly proposal: Record<string, unknown>;
+}
+
 /** What an agent that gives up on a claimed request tells the queue. */
 export interface ReleaseAiReviewRequestInput {
   /** True: the request cannot be done and becomes `rejected`. False: it returns to `pending`. */
@@ -127,6 +139,7 @@ interface RequestRow {
   email_receipt_id: string | null;
   email_receipt_ids: string[] | null;
   parser_domain: string | null;
+  bank_sync_waiting_row_id: string | null;
 }
 
 /**
@@ -167,6 +180,7 @@ function toRequest(row: RequestRow): AiReviewRequest {
     emailReceiptId: row.email_receipt_id ?? null,
     emailReceiptIds: row.email_receipt_ids ?? null,
     parserDomain: row.parser_domain ?? null,
+    bankSyncWaitingRowId: row.bank_sync_waiting_row_id ?? null,
   });
 }
 
@@ -304,6 +318,7 @@ export class AiReviewRequestsService {
                    WHERE open_request.user_id = $1::uuid
                      AND open_request.transaction_id = $2::uuid
                      AND open_request.rule_id IS NULL
+                     AND open_request.kind <> 'bank_sync_match'
                      AND open_request.status IN ('pending', 'claimed', 'proposed')
                      AND open_request.expires_at > CURRENT_TIMESTAMP)
          ON CONFLICT (transaction_id, rule_id)
@@ -356,6 +371,53 @@ export class AiReviewRequestsService {
           input.instruction.trim().slice(0, MAX_AI_REVIEW_INSTRUCTION_LENGTH),
           input.claimedBy,
           input.emailReceiptId,
+        ],
+      ),
+    );
+    return row ? toRequest(row) : null;
+  }
+
+  /**
+   * Store an assistant's proposal about a waiting bank row, born `proposed`, in
+   * the caller's transaction (docs/specs/bank-sync-assistant-matches.md section
+   * 4). At most one is open per row, held by the partial unique index
+   * `uq_ai_review_requests_bank_match_open`; one whose life ran out but the
+   * hourly sweep has not marked is `expired` first, so it cannot hold the slot.
+   * Returns null when one is still open.
+   */
+  async enqueueBankMatch(
+    m: EntityManager,
+    userId: string,
+    input: AiReviewEnqueueBankMatchInput,
+  ): Promise<AiReviewRequest | null> {
+    await m.query(
+      `UPDATE ai_review_requests
+          SET status = 'expired'
+        WHERE user_id = $1
+          AND kind = 'bank_sync_match'
+          AND bank_sync_waiting_row_id = $2
+          AND status IN ('pending', 'claimed', 'proposed')
+          AND expires_at <= CURRENT_TIMESTAMP`,
+      [userId, input.waitingRowId],
+    );
+    const [row] = returnedRows<RequestRow>(
+      await m.query(
+        `INSERT INTO ai_review_requests
+           (user_id, transaction_id, rule_id, kind, instruction, status,
+            claimed_by, claimed_at, proposal, bank_sync_waiting_row_id)
+         VALUES ($1::uuid, $2::uuid, NULL, 'bank_sync_match', $3::text,
+                 'proposed', $4::text, CURRENT_TIMESTAMP, $5::jsonb, $6::uuid)
+         ON CONFLICT (bank_sync_waiting_row_id)
+           WHERE kind = 'bank_sync_match' AND status IN ('pending', 'claimed', 'proposed')
+         DO NOTHING
+         RETURNING *`,
+        [
+          userId,
+          input.transactionId,
+          input.instruction.trim().slice(0, MAX_AI_REVIEW_INSTRUCTION_LENGTH),
+          input.claimedBy,
+          JSON.stringify(input.proposal),
+          input.waitingRowId,
         ],
       ),
     );
@@ -920,6 +982,50 @@ export class AiReviewRequestsService {
       );
     }
     return { emailReceiptId: applied[0].email_receipt_id };
+  }
+
+  /**
+   * Mark a proposed `bank_sync_match` request `applied` inside the transaction
+   * that writes the decision, so the two commit or roll back together. Bound to
+   * the user, the kind, the waiting row and the transaction, and to `proposed`
+   * and unexpired: a request that was dismissed or expired since the card was
+   * built matches nothing and the write is refused (409) before it happens. It
+   * lets go of the waiting row, which the decision deletes. Returns the proposal.
+   */
+  async markBankMatchApplied(
+    m: EntityManager,
+    userId: string,
+    id: string,
+    waitingRowId: string,
+    transactionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    const applied = returnedRows<{
+      proposal: Record<string, unknown> | null;
+    }>(
+      await m.query(
+        `UPDATE ai_review_requests
+            SET status = 'applied',
+                bank_sync_waiting_row_id = NULL
+          WHERE id = $1
+            AND user_id = $2
+            AND kind = 'bank_sync_match'
+            AND bank_sync_waiting_row_id = $3
+            AND transaction_id = $4
+            AND status = 'proposed'
+            AND expires_at > CURRENT_TIMESTAMP
+         RETURNING proposal`,
+        [id, userId, waitingRowId, transactionId],
+      ),
+    );
+    if (applied.length === 0) {
+      throw new ConflictException(
+        tr(
+          "errors.aiReview.notProposed",
+          "This AI review request is no longer waiting for approval, so its proposal was not applied.",
+        ),
+      );
+    }
+    return applied[0].proposal;
   }
 
   /**

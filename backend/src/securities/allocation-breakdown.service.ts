@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { stripBrokerageSuffix } from "../accounts/account-name.util";
+import { Account } from "../accounts/entities/account.entity";
 import { FxAggregate, shareOf } from "../common/fx-aggregate";
 import { roundToDecimals } from "../common/round.util";
 import {
@@ -155,7 +156,7 @@ export class AllocationBreakdownService {
 /** By security: the account that holds it, or the cash account itself. */
 function accountRow(
   { source, value, fullValue, weight }: LookThroughContribution,
-  accounts: ReadonlyMap<string, { name: string }>,
+  accounts: ReadonlyMap<string, Pick<Account, "name" | "accountSubType">>,
 ): ItemParts {
   const id =
     source.kind === "cashAccount"
@@ -168,7 +169,10 @@ function accountRow(
     name:
       source.kind === "cashAccount"
         ? source.account.name
-        : stripBrokerageSuffix(accounts.get(id)?.name ?? ""),
+        : stripBrokerageSuffix(
+            accounts.get(id)?.name ?? "",
+            accounts.get(id)?.accountSubType,
+          ),
     value,
     fullValue,
     weight,

@@ -63,6 +63,7 @@ export const DEMO_CLEAR_TABLES: readonly (readonly [string, string])[] = [
   ["transaction_rules", "user_id"],
   ["budgets", "user_id"],
   ["budget_wizard_drafts", "user_id"],
+  ["budget_ledger_changes", "user_id"],
   ["tags", "user_id"],
   // A plan references accounts, categories, payees and tax forms only through
   // its accounts and kinds, which cascade from it or clear; it has no parent
@@ -125,6 +126,7 @@ export const DEMO_CLEAR_EXCLUDED: Readonly<Record<string, string>> = {
   attachment_blob_tombstones: "cascades with the transactions' attachments",
   bank_sync_accounts: "cascades from bank_sync_connections",
   bank_sync_credentials: "cascades from bank_sync_connections",
+  bank_sync_decision_log: "cascades from accounts",
   bank_sync_imported_transactions: "cascades from bank_sync_connections",
   bank_sync_provider_requests: "cascades from bank_sync_connections",
   bank_sync_simplefin_reads: "cascades from bank_sync_credentials",

@@ -16,6 +16,7 @@ import {
   taxFormCommitRow,
   taxFormPreviewRow,
 } from "../../tax-forms/tax-form-tool.types";
+import type { BankRowCard } from "../../bank-sync/bank-row-decisions.types";
 import type { CategoryTaxLinesPreview } from "../../tax-forms/category-tax-line-tool-prep.service";
 import {
   CategoryPreview,
@@ -49,6 +50,7 @@ import {
   CreateTagDescriptor,
   UpdateTagDescriptor,
   UpdateCategoryTaxLinesDescriptor,
+  DecideBankRowDescriptor,
   DeleteTagDescriptor,
   TaxFormDescriptor,
   CategoryDescriptor,
@@ -679,6 +681,40 @@ export class AiActionBuilderService {
         categoryTaxLineOp: preview.op,
         ...preview.display,
       },
+    };
+  }
+
+  /** The card of an assistant's proposal about a waiting bank row. */
+  buildDecideBankRow(
+    userId: string,
+    input: Pick<
+      DecideBankRowDescriptor,
+      | "aiReviewRequestId"
+      | "waitingRowId"
+      | "transactionId"
+      | "decision"
+      | "expected"
+    > & { accountName: string; card: BankRowCard },
+  ): PendingAiAction {
+    const { actionId, expiresAt } = this.newEnvelope();
+    const descriptor: DecideBankRowDescriptor = {
+      type: "decide_bank_row",
+      userId,
+      actionId,
+      expiresAt,
+      aiReviewRequestId: input.aiReviewRequestId,
+      waitingRowId: input.waitingRowId,
+      transactionId: input.transactionId,
+      decision: input.decision,
+      expected: input.expected,
+    };
+    return {
+      actionId,
+      type: descriptor.type,
+      expiresAt,
+      descriptor,
+      signature: this.signingService.sign(descriptor),
+      preview: { accountName: input.accountName, bankRow: input.card },
     };
   }
 

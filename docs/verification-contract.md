@@ -88,6 +88,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BANKSYNC-003 account currency or nothing | **required** | -- | required | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-004 no daily or sync-all import of a blocked account | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BANKSYNC-005 an undecided row is not imported | required | -- | **required** | -- | -- | -- | -- | -- |
+| INV-BANKSYNC-006 an assistant never decides a bank row | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-API-001 an externalId makes at most one row | required | -- | required | **required** | -- | -- | -- | -- |
 | INV-BALANCE-001 balance equals ledger | supporting | -- | required | **required** | optional | required | -- | required |
 | INV-HOLDING-001 holding replay | supporting | -- | required | **required** | optional | required | -- | optional |
@@ -310,6 +311,7 @@ INV-LOAN-002's entry names the missing source scan while its row said `--`.
 | INV-BUDGET-006 one float line, shaped as a float | required | -- | **required** | -- | -- | -- | -- | -- |
 | INV-BUDGET-007 a line plans its month amount in that month | required | **required** | **required** | **required** | -- | -- | -- | -- |
 | INV-BUDGET-008 one wizard draft creates one budget | **required** | -- | **required** | **required** | -- | -- | -- | supporting |
+| INV-BUDGET-009 a closed period follows its month's transactions | **required** | -- | **required** | **required** | -- | -- | -- | -- |
 | INV-PAYROLL-001 a deduction rule never writes the ledger | -- | **required** | -- | -- | -- | -- | -- | -- |
 | INV-PAYROLL-002 a post caps a ruled line and re-sums | **required** | -- | required | required | -- | -- | -- | -- |
 | INV-PAYROLL-003 posting and projection cap alike | **required** | -- | required (not yet met) | -- | -- | -- | -- | optional |

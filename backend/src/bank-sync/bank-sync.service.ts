@@ -58,7 +58,10 @@ import {
 } from "./bank-sync-views";
 import {
   clearWaitingRows,
+  storePreviewedRows,
+  unrecordedRowsThrough,
   waitingBookingDates,
+  type PreviewedRow,
 } from "./bank-sync-waiting-rows";
 import {
   BankSyncPlanChangedException,
@@ -161,6 +164,8 @@ interface PlannedRead {
   download: { fetchedAt: string; reused: boolean } | null;
   /** The dates the plan answers for: what was asked of the bank. */
   window: DateWindow;
+  /** The dates a review would ask for if rows with these booking dates waited. */
+  windowFor: (waitingDates: readonly string[]) => DateWindow;
   historyBatch: boolean;
 }
 
@@ -247,6 +252,8 @@ export class BankSyncService {
       if (!row) throw this.bankAccountNotFound(bankAccountId);
 
       if (dto.accountId === null) {
+        await clearWaitingRows(m, userId, [row.id]);
+        row.waitingRowCount = 0;
         row.accountId = null;
         return toBankSyncAccountView(await repo.save(row));
       }
@@ -325,7 +332,7 @@ export class BankSyncService {
         row.lastRefusedCount = 0;
         row.heldDuplicateCount = 0;
         row.waitingRowCount = 0;
-        await clearWaitingRows(m, userId, row.id);
+        await clearWaitingRows(m, userId, [row.id]);
       }
       row.accountId = account.id;
       row.syncFromDate = cutoff;
@@ -428,9 +435,11 @@ export class BankSyncService {
    * What a sync of this bank account would do now, and nothing else (spec
    * section 7a): steps 1 to 4 of a sync, then the read-only half of step 5 in
    * `BankSyncPreviewService`. It takes the same lease as a sync, so a preview
-   * during a sync is a 409, and it is a user-present read (`psu`). Nothing it
-   * reads or lists is written, and a failure is not recorded on the bank
-   * account: a preview that wrote a "last sync failed" would not be one.
+   * during a sync is a 409, and it is a user-present read (`psu`). Nothing is
+   * imported or changed by it; the possible duplicates it found are kept as
+   * waiting rows (docs/specs/bank-sync-assistant-matches.md section 2), and a
+   * failure is not recorded on the bank account: a preview that wrote a "last
+   * sync failed" would not be one.
    */
   async previewAccount(
     userId: string,
@@ -451,7 +460,7 @@ export class BankSyncService {
             : await this.withStoredReads("preview", () =>
                 this.fetchAndPlan(ctx, credentials, psu, true),
               );
-          return this.previewer.build({
+          const view = await this.previewer.build({
             userId,
             bankAccountId,
             accountId: ctx.account.id,
@@ -463,10 +472,86 @@ export class BankSyncService {
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
+          await this.keepPreviewedRows(ctx, view, fetched.windowFor);
+          return view;
         },
       );
     } catch (error) {
       throw toBankSyncException(error);
+    }
+  }
+
+  /**
+   * Keep what a preview found about rows that wait, and the possible duplicates
+   * no sync stores yet, so an assistant can be asked about them without another
+   * download. In a transaction of its own, after the preview was built, under the
+   * bank account's row lock and only while the link is the one the preview read
+   * for. The preview is already the answer, so a failure here is logged and never
+   * fails it.
+   *
+   * Looking must not change what a sync imports, so a row that did not wait yet is
+   * stored in two cases only. A blocked account (`bankAccountNeedsPreview`) has no
+   * sync to hold its possible duplicates. One that still counts the held rows of an
+   * older release (`unrecordedRowsThrough`) gets every row the next write would
+   * hold, not only the pairs: storing the pairs alone would end that state, and the
+   * rows skipped beside them would be imported.
+   */
+  private async keepPreviewedRows(
+    ctx: SyncContext,
+    view: BankSyncPreviewView,
+    windowFor: PlannedRead["windowFor"],
+  ): Promise<void> {
+    const { link, account } = ctx;
+    try {
+      await withScopedDb(this.dataSource, async (m) => {
+        const current = await m.getRepository(BankSyncAccount).findOne({
+          where: { id: link.id, userId: link.userId },
+          lock: { mode: "pessimistic_write" },
+        });
+        if (
+          current?.accountId !== account.id ||
+          current.syncFromDate !== link.syncFromDate
+        ) {
+          return;
+        }
+        const through = unrecordedRowsThrough(current);
+        const holds = (row: PreviewedRow) =>
+          through !== null
+            ? row.possibleDuplicate || row.transactionDate <= through
+            : row.possibleDuplicate && bankAccountNeedsPreview(current);
+        await storePreviewedRows(
+          m,
+          {
+            userId: link.userId,
+            bankAccountId: link.id,
+            accountId: account.id,
+            currencyCode: view.currencyCode,
+          },
+          view.rows.flatMap((row) =>
+            row.externalKey !== null &&
+            row.transactionDate !== null &&
+            row.amount !== null &&
+            (row.outcome === "possible_duplicate" || row.outcome === "new")
+              ? [
+                  {
+                    externalKey: row.externalKey,
+                    transactionDate: row.transactionDate,
+                    amount: Number(row.amount),
+                    payeeText: row.payeeText,
+                    description: row.description,
+                    referenceNumber: row.referenceNumber,
+                    possibleDuplicate: row.outcome === "possible_duplicate",
+                  },
+                ]
+              : [],
+          ),
+          { holds, windowFor },
+        );
+      });
+    } catch (error) {
+      this.logger.warn(
+        `Could not store the waiting rows of bank account ${link.id}: ${describeSyncFailure(error)}`,
+      );
     }
   }
 
@@ -731,14 +816,17 @@ export class BankSyncService {
   ): Promise<PlannedRead> {
     const { link, connection, account } = ctx;
     const today = todayYMD();
-    const wanted = bankReadFor({
-      provider: connection.provider,
-      link,
-      blocked: bankAccountNeedsPreview(link),
-      hasRowsToReview: bankAccountRowsToReview(link) > 0,
-      waitingDates: deciding ? ctx.waitingDates : [],
-      today,
-    });
+    const readFor = (waitingDates: readonly string[]) =>
+      bankReadFor({
+        provider: connection.provider,
+        link,
+        blocked: bankAccountNeedsPreview(link),
+        hasRowsToReview:
+          waitingDates.length > 0 || bankAccountRowsToReview(link) > 0,
+        waitingDates,
+        today,
+      });
+    const wanted = readFor(deciding ? ctx.waitingDates : []);
     // What is asked for, not the narrower range a bank may serve instead: every
     // waiting row older than that range is one the bank refuses to list.
     const [window] = wanted.windows;
@@ -785,6 +873,7 @@ export class BankSyncService {
       balance,
       download: read.download ?? null,
       window,
+      windowFor: (waitingDates) => readFor(waitingDates).windows[0],
       historyBatch: wanted.historyBatch,
     };
   }
