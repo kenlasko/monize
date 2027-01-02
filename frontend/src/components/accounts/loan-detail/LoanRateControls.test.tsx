@@ -83,4 +83,26 @@ describe('LoanRateControls + useLoanRateEditing', () => {
       expect(loanRateChangesApi.applyScheduledPayment).toHaveBeenCalledWith('loan-1'),
     );
   });
+
+  it('records a rate with more than two decimals as typed', async () => {
+    (loanRateChangesApi.create as ReturnType<typeof vi.fn>).mockResolvedValue({ id: 'rc-1' });
+    render(<Harness onChanged={vi.fn()} />);
+
+    fireEvent.click(screen.getByText('Add rate change'));
+    fireEvent.change(screen.getByLabelText('Effective date'), {
+      target: { value: '2024-06-01' },
+    });
+    const rate = screen.getByLabelText('New annual rate (%)') as HTMLInputElement;
+    fireEvent.change(rate, { target: { value: '3.127' } });
+    fireEvent.blur(rate);
+    expect(rate.value).toBe('3.127');
+    fireEvent.click(screen.getByText('Save'));
+
+    await waitFor(() =>
+      expect(loanRateChangesApi.create).toHaveBeenCalledWith(
+        'loan-1',
+        expect.objectContaining({ annualRate: 3.127 }),
+      ),
+    );
+  });
 });

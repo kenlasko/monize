@@ -601,6 +601,7 @@
     "unknownCurrency": "{count, plural, one {# Konto verweist} other {# Konten verweisen}} auf eine Währung, die die Datei nicht definiert, und verwenden die Basiswährung.",
     "categoryFlattened": "{count, plural, one {# Kategorie war} other {# Kategorien waren}} tiefer als zwei Ebenen und wurden in die übergeordnete Kategorie zusammengeführt.",
     "categoryTypeInferred": "Bei {count, plural, one {# Kategorie} other {# Kategorien}} fehlte das Einnahmen-Kennzeichen von Money; Einnahme oder Ausgabe wurde aus dem Kategoriebaum abgeleitet.",
+    "investmentOpeningValueNotImported": "{count, plural, one {# Anlagekonto hat} other {# Anlagekonten haben}} in Money einen Anfangswert, aber kein Geldkonto. Money 99 speichert dort den geschätzten Wert der Anteile, daher wurde er nicht als Guthaben importiert. Falls es doch Guthaben war, legen Sie den Anfangssaldo auf der Geldseite des Kontos fest.",
     "categoryTypeOverridden": "Bei {count, plural, one {# Kategorie} other {# Kategorien}} widersprach das Einnahmen-Kennzeichen von Money dem Kategoriebaum; Monize ist dem Kategoriebaum gefolgt.",
     "degeneratePayeeSkipped": "{count, plural, one {# Platzhalter-Zahlungsempfänger} other {# Platzhalter-Zahlungsempfänger}}, die Money intern führt, wurden übersprungen.",
     "unknownClassificationItem": "{count, plural, one {# Buchung nannte ein Klassifizierungselement} other {# Buchungen nannten Klassifizierungselemente}}, das die Datei nicht definiert, und wurde ohne dieses Tag importiert.",

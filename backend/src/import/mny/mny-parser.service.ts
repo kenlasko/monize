@@ -533,6 +533,7 @@ export class MnyParserService {
       tables.reference,
       options,
       input.userDefaultCurrency,
+      tables.transactions.format,
     );
     const currencyByHandle = currencyCodesByHandle(tables.reference);
     const securities = mapSecurities({

@@ -321,6 +321,13 @@ export function roundMoney(value: number, decimals: number = FIAT_MONEY_DECIMALS
 export const FX_RATE_DISPLAY_DECIMALS = 6;
 
 /**
+ * Storage precision for an annual interest rate in percent: `NUMERIC(8,4)`
+ * (`accounts.interest_rate`, `loan_rate_changes.annual_rate`), which is also
+ * what the DTOs accept. A rate indexed to Euribor is quoted to three.
+ */
+export const INTEREST_RATE_DECIMALS = 4;
+
+/**
  * Storage precision for an exchange rate: `NUMERIC(20,10)`.
  *
  * Deliberately not the money precision. `roundMoney(1 / 1.3652)` stored 0.7325,

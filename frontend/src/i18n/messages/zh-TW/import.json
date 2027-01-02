@@ -601,6 +601,7 @@
     "unknownCurrency": "{count, plural, other {# 個帳戶}}參照了檔案中未定義的貨幣，將使用基準貨幣。",
     "categoryFlattened": "{count, plural, other {# 個類別}}層級超過兩層，已併入其上層類別。",
     "categoryTypeInferred": "{count, plural, other {# 個類別}}缺少 Money 的收入標記，收入或支出依類別樹推斷。",
+    "investmentOpeningValueNotImported": "{count, plural, other {# 個投資帳戶}}在 Money 中有期初價值，但沒有現金帳戶。Money 99 在此記錄的是股票的估計價值，因此未作為現金匯入。如果確實是現金，請在帳戶的現金部分設定期初餘額。",
     "categoryTypeOverridden": "{count, plural, other {# 個類別}}的 Money 收入標記與類別樹不一致，Monize 以類別樹為準。",
     "degeneratePayeeSkipped": "已略過 Money 內部保留的 {count, plural, other {# 個佔位收款人}}。",
     "unknownClassificationItem": "{count, plural, one {# 筆交易} other {# 筆交易}}引用了檔案中未定義的分類項目，已在沒有該標籤的情況下匯入。",

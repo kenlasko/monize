@@ -20,6 +20,12 @@ export const MNY_WARNING_CODES = [
   "duplicateAccountName",
   /** An account or security referenced a currency handle the file lacks. */
   "unknownCurrency",
+  /**
+   * A Money 97-99 investment account with no cash companion records an opening
+   * value (`ACCT.amtOpen`). It is the shares' estimated value, not cash, so the
+   * cash side opens at zero; the detail is the amount left out.
+   */
+  "investmentOpeningValueNotImported",
   /** Money's category tree ran deeper than Monize's two levels. */
   "categoryFlattened",
   /** `CAT.lType` was outside the confirmed set; income/expense came from the tree. */

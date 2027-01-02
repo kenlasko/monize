@@ -601,6 +601,7 @@
     "unknownCurrency": "{count, plural, one {# compte référence} other {# comptes référencent}} une devise que le fichier ne définit pas et utilisent la devise de base.",
     "categoryFlattened": "{count, plural, one {# catégorie dépassait} other {# catégories dépassaient}} deux niveaux et ont été regroupées dans leur catégorie parente.",
     "categoryTypeInferred": "L'indicateur de revenu de Money manquait pour {count, plural, one {# catégorie} other {# catégories}} ; revenu ou dépense a été déduit de l'arborescence.",
+    "investmentOpeningValueNotImported": "{count, plural, one {# compte de placement a} other {# comptes de placement ont}} une valeur d'ouverture dans Money, mais aucun compte d'espèces. Money 99 y enregistre la valeur estimée des titres ; elle n'a donc pas été importée comme espèces. S'il s'agissait d'espèces, définissez le solde d'ouverture du côté espèces du compte.",
     "categoryTypeOverridden": "L'indicateur de revenu de Money contredisait l'arborescence pour {count, plural, one {# catégorie} other {# catégories}} ; Monize a suivi l'arborescence.",
     "degeneratePayeeSkipped": "{count, plural, one {# bénéficiaire fictif} other {# bénéficiaires fictifs}} que Money conserve en interne ont été ignorés.",
     "unknownClassificationItem": "{count, plural, one {# transaction désignait un élément de classification} other {# transactions désignaient des éléments de classification}} que le fichier ne définit pas et ont été importées sans ce tag.",

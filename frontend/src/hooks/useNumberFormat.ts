@@ -58,7 +58,7 @@ const PRECISE_MAX_FRACTION_DIGITS = 6;
 export interface NumberFormatters {
   formatCurrency: (value: number, currencyCode?: string) => string;
   formatNumber: (value: number, decimals?: number) => string;
-  formatPercent: (value: number, decimals?: number) => string;
+  formatPercent: (value: number, decimals?: number, maxDecimals?: number) => string;
 }
 
 /**
@@ -441,12 +441,12 @@ export function useNumberFormat() {
   );
 
   const formatPercent = useCallback(
-    (value: number, decimals: number = 2): string => {
+    (value: number, decimals: number = 2, maxDecimals: number = decimals): string => {
       const locale = getEffectiveLocale(numberFormat, language);
       return getNumberFormat(locale, {
         style: 'percent',
         minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
+        maximumFractionDigits: maxDecimals,
       }).format(value / 100); // Intl.NumberFormat expects decimal (0.5 = 50%)
     },
     [numberFormat, language]

@@ -601,6 +601,7 @@
     "unknownCurrency": "{count, plural, one {# conta refere} other {# contas referem}} uma moeda que o ficheiro não define e usam a moeda base.",
     "categoryFlattened": "{count, plural, one {# categoria ia} other {# categorias iam}} além de dois níveis e foram agrupadas na categoria principal.",
     "categoryTypeInferred": "O indicador de receita do Money faltava em {count, plural, one {# categoria} other {# categorias}}; receita ou despesa foi deduzida da árvore de categorias.",
+    "investmentOpeningValueNotImported": "{count, plural, one {# conta de investimento tem} other {# contas de investimento têm}} um valor inicial no Money, mas nenhuma conta de numerário. O Money 99 regista aí o valor estimado das ações, pelo que não foi importado como numerário. Se era numerário, defina o saldo inicial na parte de numerário da conta.",
     "categoryTypeOverridden": "O indicador de receita do Money contradizia a árvore de categorias em {count, plural, one {# categoria} other {# categorias}}; o Monize seguiu a árvore.",
     "degeneratePayeeSkipped": "{count, plural, one {# beneficiário fictício} other {# beneficiários fictícios}} que o Money mantém internamente foram ignorados.",
     "unknownClassificationItem": "{count, plural, one {# transação indicava um item de classificação} other {# transações indicavam itens de classificação}} que o ficheiro não define e foram importadas sem essa etiqueta.",

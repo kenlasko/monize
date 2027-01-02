@@ -9,6 +9,7 @@ import { DateInput } from '@/components/ui/DateInput';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useDateFormat } from '@/hooks/useDateFormat';
+import { INTEREST_RATE_DECIMALS } from '@/lib/format';
 import { LoanRateEditing } from './useLoanRateEditing';
 
 interface LoanRateControlsProps {
@@ -54,7 +55,8 @@ export function LoanRateControls({ editing }: LoanRateControlsProps) {
               }
             />
             <NumericInput
-              decimalPlaces={2}
+              decimalPlaces={INTEREST_RATE_DECIMALS}
+              trimZeros
               min={0}
               max={100}
               suffix="%"

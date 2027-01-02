@@ -108,6 +108,10 @@ The second test file's author imported their own Money 99 file and rebuilt each 
 
 - **The real is stored as `BRC`.** A Brazilian Portuguese Money 99 file's `CRNC` row for it has `szIsoCode` `BRC` and `szName` `Real brasileiro`; the ISO 4217 code is `BRL`. `currencyCodesByHandle` reads it as `BRL`, only when the row's name contains the word "real", because ISO once gave `BRC` to the cruzado.
 
+## An investment account's opening value (issue #3518)
+
+- **`ACCT.amtOpen` is not cash on an investment account with no companion.** In the one real file that has such an account with a value, it is the first share lot's quantity times a round price, the same shares are an `act` 15 row, and the account has no cash row. The cash side opens at zero, `moneyRegisterBalances` reads it the same way, and `investmentOpeningValueNotImported` names the amount. Measured on one account; an account with a companion, and every Money 2000+ file, is unchanged.
+
 ## Interest and sales by amount (issue #3516)
 
 - **A CD's later rows carry no units either.** In a Brazilian Money 99 file, six securities with `SEC.sct` 2 have 80 rows (`act` 0, 1 and 3) and no `TRN_INV` row for any of them, and for each one purchases plus `act` 3 minus sales is exactly 0. So an `act` 3 (reinvested interest, its Money 2000 meaning) and an `act` 1 take units of 1 as the purchase does, and the position closes.
