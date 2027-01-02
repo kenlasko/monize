@@ -941,6 +941,7 @@ currency.
 | The list goes with an unlink, a link to another account and a disconnect; only a newer download replaces it | integration and unit, same files |
 | An exception taken back on an account that syncs waits, and the next sync does not import it; one the list no longer holds is refused (INV-BANKSYNC-005) | integration and unit, same files |
 | A review lists only undecided rows, and its confirmation imports the clear ones | integration, same file; unit, `bank-sync-preview.service.spec.ts` and `BankSyncPreviewModal.test.tsx` |
+| In the app, against a stub bank: the clear row is imported and the held one reviewed with no new request; a skipped row stays out of the next sync; closing with unsaved choices asks; a notification's target opens the review | end to end, `e2e/tests/bank-sync.spec.ts` |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |
 | Cron: once per user per day, failure of one user isolated | unit with the real `withScopedDb` over a mock `DataSource` (`rls-context-smoke` pattern) |

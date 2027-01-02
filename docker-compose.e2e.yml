@@ -59,6 +59,10 @@ x-backend-env: &backend-env
   # `backup-data` volume below, and a single-host compose volume is shared by
   # definition -- which is the case the refusal's own message names.
   BACKUP_SHARED_VOLUME: "true"
+  # The stub bank's throwaway certificate, so the SimpleFIN client trusts it as
+  # bridge.simplefin.org (e2e/stubs/simplefin-bridge.cjs). Added to the system
+  # roots, not in place of them.
+  NODE_EXTRA_CA_CERTS: /stub-certs/ca.pem
 
 # Everything the two backend replicas share but their ports. `image` is pinned
 # so the second service reuses the first's build rather than producing a second
@@ -72,12 +76,18 @@ x-backend: &backend
   depends_on:
     postgres:
       condition: service_healthy
+    # It writes the certificate NODE_EXTRA_CA_CERTS names, which Node reads
+    # once at start-up.
+    simplefin-stub:
+      condition: service_healthy
   networks:
     - e2e-network
+    - bank-network
   volumes:
     # Automatic backups. One volume for both replicas: this is what makes
     # BACKUP_SHARED_VOLUME=true above a fact rather than a claim.
     - backup-data:/data/backups
+    - stub-certs:/stub-certs:ro
   # The image already contains the compiled backend.
   # Both replicas run db-init and db-migrate. That is deliberate: they take the
   # lifecycle advisory lock and re-read their state after acquiring it
@@ -94,6 +104,32 @@ x-backend: &backend
     start_period: 120s
 
 services:
+  # A made-up SimpleFIN Bridge, so the bank sync specs never reach a real bank.
+  # The backend image runs it: it has Node and nothing else is needed.
+  simplefin-stub:
+    image: monize-e2e-backend:local
+    # Built by `backend`; never pulled.
+    pull_policy: never
+    user: "0:0"
+    command: ["node", "/stub/simplefin-bridge.cjs"]
+    volumes:
+      - ./e2e/stubs:/stub:ro
+      - stub-certs:/certs
+    networks:
+      e2e-network: {}
+      bank-network:
+        aliases:
+          - bridge.simplefin.org
+    # Where a spec says what the bank holds.
+    ports:
+      - "3003:8080"
+    healthcheck:
+      test:
+        ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   postgres:
     image: mirror.gcr.io/library/postgres:18-alpine@sha256:b6972e1115a4ff8eba5d7f7d19184926d1e16d7d1136ae1e1a7ebf286da0f015
     environment:
@@ -214,7 +250,16 @@ services:
 
 volumes:
   backup-data:
+  stub-certs:
 
 networks:
   e2e-network:
     driver: bridge
+  # Backend and stub bank only, with no way out. The subnet is public address
+  # space on purpose: the SimpleFIN client refuses private and reserved answers
+  # (simplefin.lookup.ts), and `internal` keeps these addresses on this host.
+  bank-network:
+    internal: true
+    ipam:
+      config:
+        - subnet: 11.97.0.0/24
