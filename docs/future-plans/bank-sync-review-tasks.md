@@ -27,7 +27,7 @@
 | 4/10 | #3491 | Reopening a review reuses the stored download | 1 | [x] |
 | 5/10 | #3492 | The account shows that rows need a decision | 1, 2 | [x] |
 | 6/10 | #3493 | Review, apart from a read-only Downloaded transactions list | 4, 5 | [x] |
-| 7/10 | #3494 | A notification opens the account it is about | 5, 6 | [ ] |
+| 7/10 | #3494 | A notification opens the account it is about | 5, 6 | [x] |
 | 8/10 | #3495 | Unsaved choices, a live balance and Merge all | 6 | [x] |
 | 9/10 | #3496 | Find a match in the register by hand | 6 | [ ] |
 | 10/10 | #3497 | User documentation and end-to-end tests | all | [ ] |
@@ -92,6 +92,10 @@ sync run. Re-linking leaves no waiting row.
   ids and open `/settings/bank-sync?review=<id>`; several accounts show a short
   list. `notification-target.contract.test.ts` reads the targets from the
   backend source.
+- Settled: one account is named by its id; several by their connection
+  (`reviewConnection`, `failedConnection`), since their ids would not all fit the
+  target. The parameters and what the page does with each are in
+  `docs/specs/bank-sync-notifications.md` section 5.
 - A daily sync can also make a skipped row wait again (it was unlisted and the
   bank lists it again). The write's result counts only possible duplicates
   (`newlyHeldDuplicates`), so nothing is sent for it yet.

@@ -206,8 +206,9 @@ that were not waiting already).
 
 **Notification.** A daily sync that newly held possible duplicates in a
 connection writes `BANK_SYNC_DUPLICATES_HELD` (category `BANK_SYNC`, severity
-warning, `data = { connectionId, institutionName, held, accounts }` counting only
-those, target `/settings/bank-sync`, dedupe key
+warning, `data = { connectionId, institutionName, held, accounts, bankAccountIds }`
+counting only those, target the review of the account or the list of them
+([`bank-sync-notifications.md`](./bank-sync-notifications.md) section 5), dedupe key
 `bsc:dup:<connection id>:<UTC date>`), apart from the success notice and whatever
 its mode. The sync reads a held row again every day for about a week, so a row
 that waited already is not counted: the same rows are announced once, and the

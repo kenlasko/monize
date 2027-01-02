@@ -18,6 +18,7 @@ import {
   PREVIEW_FILTERS,
   REVIEW_FILTERS,
   duplicateRowsOf,
+  duplicatesFirst,
   exceptionKeys,
   filterPreviewRows,
   previewAmount,
@@ -118,7 +119,7 @@ export function BankSyncPreviewList({
   // selects a presentation, not a different answer.
   const isPhone = useIsMobile();
 
-  const rows = review ? undecidedRows(preview.rows) : preview.rows;
+  const rows = review ? duplicatesFirst(undecidedRows(preview.rows)) : preview.rows;
   const counts = previewFilterCounts(rows);
   const segments = (review ? REVIEW_FILTERS : PREVIEW_FILTERS).map((key) => ({
     key,

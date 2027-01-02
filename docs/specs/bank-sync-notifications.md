@@ -132,7 +132,9 @@ Written by the daily cron after each user's run, once per connection:
   one or more accounts of the connection newly held possible duplicates back for
   a decision, whatever the success mode. A row that waited already is not
   counted, so the same rows are not announced again by each day's sync. `data` =
-  `{ connectionId, institutionName, held, accounts }`, target `/settings/bank-sync`. Dedupe key
+  `{ connectionId, institutionName, held, accounts, bankAccountIds }`
+  (`bankAccountIds` are the accounts that newly held one, `accounts` their
+  number), target as below. Dedupe key
   `bsc:dup:<connection id>:<run>`
   ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4).
 - An account that is blocked (`docs/specs/bank-sync.md` section 7a) is
@@ -153,6 +155,46 @@ never used: the page would restore the reader's saved filters, which can
 hide the imported rows. Known limit: the page reads `accountIds` and
 `accountStatus` only when it loads, so a click on a several-account notice
 while the Transactions page is already open leaves its filters as they were.
+**Where a held-duplicates and a failed-sync notice lead (issue #3494).** Both
+open the Bank Sync page on the accounts they are about:
+
+| Notice | Accounts | `target` | What the page does |
+|---|---|---|---|
+| `BANK_SYNC_DUPLICATES_HELD` | one | `/settings/bank-sync?review=<bank account id>` | brings the account into view and opens its review, possible duplicates first |
+| `BANK_SYNC_DUPLICATES_HELD` | several | `/settings/bank-sync?reviewConnection=<connection id>` | lists the connection's accounts that have rows to review |
+| `BANK_SYNC_FAILED` | one | `/settings/bank-sync?account=<bank account id>` | brings the account into view; no review, no sync |
+| `BANK_SYNC_FAILED` | several | `/settings/bank-sync?failedConnection=<connection id>` | lists the connection's accounts whose last sync failed, each to be brought into view |
+
+Several accounts are named by their connection because their ids would not all
+fit the 255-character `target` column, which is dropped whole when too long.
+The failed notice already carries each account's id in `data.failures`. The
+parameter names are `BANK_SYNC_LINK_PARAMS` on both sides
+(`bank-sync-notifications.contract.test.ts` compares them).
+
+The page (`frontend/src/lib/bank-sync-link.ts`,
+`useBankSyncLink`):
+
+- reads its connections again when a link arrives, and looks the id up among
+  the reader's own. Nothing is requested with the id;
+- selects the provider of the account or connection it names;
+- takes the query out of the address (`history.replaceState`) before anything
+  opens, so closing the review, a reload and the Back button do not open it
+  again;
+- opens the review as the account's own "Review" button does: on SimpleFIN from
+  the stored download where one can answer, on Enable Banking by reading the
+  bank;
+- builds a list from what the connection holds now, so a reviewed account leaves
+  it;
+- opens as usual with a short message for an unknown id, another person's, an
+  unlinked account, an account or connection with nothing left to review (a
+  blocked account's first import counts as nothing to review), and a connection
+  with no failed account left. On a connection that is not active the account is
+  shown and the message says its rows cannot be reviewed now;
+- opens as usual, without a message, for a row written before the link existed
+  (`target = /settings/bank-sync`).
+
+The email's link and the push notification carry the same `target`.
+
 Every other row: `target = /settings/bank-sync`, where its repair is.
 `data` holds facts (dates, counts, codes), never "in 3 days" text, so the
 client renders it in the reader's language and on the reader's clock.
@@ -186,6 +228,8 @@ client renders it in the reader's language and on the reader's clock.
 | Expired marks the connection and notifies once | integration |
 | Success mode truth table (section 3) | unit |
 | Manual sync writes no notification | unit |
+| One affected account links to it, several to their connection, and the target fits with any number | unit, `bank-sync-notifications.spec.ts` |
+| A link selects the provider, opens the review (held) or only shows the account (failed), and a reload or Back does not repeat it | `frontend/src/lib/bank-sync-link.test.ts` and `frontend/src/app/settings/bank-sync/page.link.test.tsx` |
 | Per-category defaults: bank sync rows as in section 2, every other category unchanged | unit |
 | Copy: every type in every locale, email values escaped | the existing copy and parity specs |
 | Cron seeds identity | `rls-context-smoke` pattern |
