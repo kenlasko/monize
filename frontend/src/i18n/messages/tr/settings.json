@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Hiçbir banka hesabı bağlanmadı: hiçbirinin hesap numarası hesaplarınızdan biriyle eşleşmiyor.",
       "matchFailed": "Banka hesapları eşleştirilemedi",
-      "syncAllNeedsPreview": "Tümünü senkronize et, yeni bağlanan her hesabın ilk içe aktarması onaylanana kadar bekler. Önizlemeyi açmak için o hesapta Şimdi senkronize et düğmesini kullanın.",
+      "syncAllNeedsPreview": "Tümünü senkronize et, kalan geçmiş dahil her hesabın ilk içe aktarması onaylanana kadar bekler. Önizlemeyi açmak için o hesapta Şimdi senkronize et düğmesini kullanın.",
       "notifySuccess": "Günlük senkronizasyondan sonra bildir",
       "notifySuccessOptions": {
         "always": "Her senkronizasyondan sonra",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Hesap oluşturuldu ancak bağlanamadı",
       "preview": "Önizleme",
       "firstSyncPreview": "İlk içe aktarma, işlemlerin önizlemesiyle onaylanır.",
-      "heldDuplicates": "{count, plural, one {# olası mükerrer önizlemede kararınızı bekliyor.} other {# olası mükerrer önizlemede kararınızı bekliyor.}}"
+      "needsReview": "İnceleme bekliyor: {count, number}",
+      "review": "İncele"
     },
     "link": {
       "title": "{account} hesabına bağla",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "{accounts} için önizlemeyi açın ve ilk içe aktarmayı onaylayın",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# olası mükerrer önizlemede kararınızı bekliyor} other {# olası mükerrer önizlemede kararınızı bekliyor}}",
+      "heldDuplicates": "{count, plural, one {# olası mükerrer inceleme bekliyor} other {# olası mükerrer inceleme bekliyor}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "SimpleFIN'den {time} tarihinde indirildi.",
         "reused": "{time} tarihinde SimpleFIN'den indirilenler gösteriliyor; hiçbir şey yeniden indirilmedi. Bankanın o zamandan beri kaydettiği işlemler listelenmez. Yeniden indirmek, SimpleFIN'in günlük isteklerinden birini kullanır.",
+        "coversFrom": "Bu indirme {date} tarihinde başlıyor. Kararınızı bekleyen ve içinde bulunmayan işlemler son kaydedildikleri haliyle gösterilir ve o tarihten önceki başka hiçbir işlem listelenmez. Bunları bankadan okumak için yeniden indirin.",
         "again": "Yeniden indir"
       },
       "historyBatch": "Geçmiş grubu: {from} – {to}.",

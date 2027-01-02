@@ -49,8 +49,9 @@ imported only by a decision that names it. The writer checks it, so 2/10 could
 relax who may sync an account without touching the rule.
 
 `held_duplicate_count` stays for now: accounts that held duplicates before #3488
-have a count and no waiting rows until their next write, and the account page shows
-it. 5/10 stops showing it. Dropping the column is a contract step for a later release.
+have a count and no waiting rows until their next write, and `waitingRowCount`
+in the account view includes it. Since 5/10 the account page shows that count and
+no longer a separate held-duplicates note. Dropping the column is a contract step for a later release.
 
 ## 3. Decisions
 
@@ -83,7 +84,8 @@ Made in #3489 (the full text is in `docs/specs/bank-sync.md` sections 7, 7a, 7b)
    sync does not repeat it for the same rows.
 9. A stored SimpleFIN download does not answer a preview for days a newer one that
    runs up to the present covers, because the daily sync's is now shorter than the
-   review's. 4/10 keeps this when it stores downloads for longer.
+   review's. Since #3491 this holds only for an account with nothing to review
+   (decision 13).
 
 Made in #3490 (the full text is in `docs/specs/import-duplicate-review.md`
 section 2):
@@ -98,6 +100,20 @@ section 2):
     matching scheduled occurrence dated nearer than it: the row is listed only
     as a scheduled match (`docs/specs/import-scheduled-match.md` section 3).
 
+Made in #3491 (the full text is in `docs/specs/simplefin-bank-sync.md`, "Stored
+downloads"):
+
+13. A review is answered by the newest stored download that holds the days no sync
+    has read, and takes an older waiting row from its stored content (#3486)
+    instead of a second, longer copy of the bank's data.
+14. Such a download is kept while rows wait, at most 30 days. Past 24 hours it
+    answers only accounts whose own rows wait.
+15. Confirming sets `last_success_at` to when the data was downloaded, so the next
+    sync reads the days since.
+16. The confirmation names the download its preview showed (`downloadedAt`).
+17. The preview "Sync now" opens (a first import, the next history batch) may
+    show a stored download too. Only a sync that imports directly is always fresh.
+
 ## 4. What the later tasks must keep
 
 - **The window, absent rows and the schedule (settled by 2/10).** Decisions 5 to
@@ -109,8 +125,10 @@ section 2):
 - **One matcher (settled by 3/10).** `matchPossibleDuplicates` serves bank sync
   and file imports, and `duplicateWindowDays` is the only answer to how far apart
   a pair may be.
-- **Stored downloads (4/10, 6/10).** Only SimpleFIN has them. The tasks say what
-  a review and the Downloaded transactions list do for Enable Banking.
+- **Stored downloads (settled by 4/10 for the review; 6/10).** Only SimpleFIN has
+  them, and a review on Enable Banking reads the bank each time it opens. The
+  newest download can be a daily sync's few days, so a list of "everything in the
+  last download" is that, not the review's range.
 
 ## 5. Out of scope
 

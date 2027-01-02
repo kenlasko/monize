@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Không có tài khoản ngân hàng nào được liên kết: không tài khoản nào có số khớp với tài khoản của bạn.",
       "matchFailed": "Không thể ghép các tài khoản ngân hàng",
-      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản mới liên kết được xác nhận. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
+      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản được xác nhận, bao gồm cả lịch sử còn lại. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
       "notifySuccess": "Thông báo sau lần đồng bộ hằng ngày",
       "notifySuccessOptions": {
         "always": "Sau mỗi lần đồng bộ",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Đã tạo tài khoản nhưng không thể liên kết",
       "preview": "Xem trước",
       "firstSyncPreview": "Lần nhập đầu tiên được xác nhận từ bản xem trước các giao dịch.",
-      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp đang chờ bạn quyết định trong phần xem trước.}}"
+      "needsReview": "Cần xem xét: {count, number}",
+      "review": "Xem xét"
     },
     "link": {
       "title": "Liên kết với {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Mở bản xem trước của {accounts} và xác nhận lần nhập đầu tiên",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp đang chờ bạn quyết định trong phần xem trước}}",
+      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp cần xem xét}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "Đã tải xuống từ SimpleFIN lúc {time}.",
         "reused": "Đang hiển thị dữ liệu đã tải xuống từ SimpleFIN lúc {time}; không tải xuống lại. Các giao dịch ngân hàng ghi nhận sau thời điểm đó không được liệt kê. Tải xuống lại sẽ dùng một trong các yêu cầu hằng ngày của SimpleFIN.",
+        "coversFrom": "Bản tải xuống này bắt đầu từ {date}. Các giao dịch đang chờ bạn quyết định mà không có trong đó được hiển thị như lần lưu gần nhất, và không có giao dịch nào khác trước ngày đó được liệt kê. Tải xuống lại để đọc chúng từ ngân hàng.",
         "again": "Tải xuống lại"
       },
       "historyBatch": "Lô lịch sử: từ {from} đến {to}.",

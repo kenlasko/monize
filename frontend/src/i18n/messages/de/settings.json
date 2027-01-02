@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Es wurde kein Bankkonto verknüpft: Keines hat eine Kontonummer, die zu einem deiner Konten passt.",
       "matchFailed": "Die Bankkonten konnten nicht abgeglichen werden",
-      "syncAllNeedsPreview": "„Alle synchronisieren“ ist erst möglich, wenn der erste Import jedes neu verknüpften Kontos bestätigt wurde. Verwende „Jetzt synchronisieren“ bei diesem Konto, um die Vorschau zu öffnen.",
+      "syncAllNeedsPreview": "„Alle synchronisieren“ ist erst möglich, wenn der erste Import jedes Kontos bestätigt wurde, einschließlich des noch ausstehenden Verlaufs. Verwende „Jetzt synchronisieren“ bei diesem Konto, um die Vorschau zu öffnen.",
       "notifySuccess": "Nach der täglichen Synchronisierung benachrichtigen",
       "notifySuccessOptions": {
         "always": "Nach jeder Synchronisierung",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Das Konto wurde erstellt, konnte aber nicht verknüpft werden",
       "preview": "Vorschau",
       "firstSyncPreview": "Der erste Import wird anhand einer Vorschau der Buchungen bestätigt.",
-      "heldDuplicates": "{count, plural, one {# mögliches Duplikat wartet in der Vorschau auf Ihre Entscheidung.} other {# mögliche Duplikate warten in der Vorschau auf Ihre Entscheidung.}}"
+      "needsReview": "Zu prüfen: {count, number}",
+      "review": "Prüfen"
     },
     "link": {
       "title": "Mit {account} verknüpfen",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Öffne die Vorschau für {accounts} und bestätige den ersten Import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# mögliches Duplikat wartet in der Vorschau auf Ihre Entscheidung} other {# mögliche Duplikate warten in der Vorschau auf Ihre Entscheidung}}",
+      "heldDuplicates": "{count, plural, one {# mögliches Duplikat ist zu prüfen} other {# mögliche Duplikate sind zu prüfen}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "Von SimpleFIN heruntergeladen am {time}.",
         "reused": "Angezeigt wird, was am {time} von SimpleFIN heruntergeladen wurde; es wurde nichts erneut heruntergeladen. Buchungen, die die Bank seitdem verbucht hat, sind nicht aufgeführt. Ein erneuter Download verbraucht eine der täglichen SimpleFIN-Anfragen.",
+        "coversFrom": "Dieser Download beginnt am {date}. Buchungen, die auf Ihre Entscheidung warten und nicht darin enthalten sind, werden so angezeigt, wie sie zuletzt gespeichert wurden; andere Buchungen vor diesem Datum sind nicht aufgeführt. Laden Sie erneut herunter, um sie von der Bank zu lesen.",
         "again": "Erneut herunterladen"
       },
       "historyBatch": "Verlaufsabschnitt: {from} bis {to}.",

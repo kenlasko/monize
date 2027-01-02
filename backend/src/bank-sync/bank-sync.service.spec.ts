@@ -1349,7 +1349,6 @@ describe("BankSyncService", () => {
         const waitingSince = (booking_date: string) =>
           manager.query.mockImplementation(async (sql: unknown) => {
             const text = String(sql);
-            if (text.includes("SELECT DISTINCT")) return [{ booking_date }];
             return text.includes("SELECT w.external_key")
               ? [{ external_key: "ref:new", listed: true, booking_date }]
               : [];
@@ -1508,8 +1507,11 @@ describe("BankSyncService", () => {
       );
       // Rows that wait were booked 110 and 20 days ago.
       manager.query.mockImplementation(async (sql: string) =>
-        String(sql).includes("SELECT DISTINCT TO_CHAR(w.booking_date")
-          ? [{ booking_date: "2026-06-12" }, { booking_date: "2026-09-10" }]
+        String(sql).includes("SELECT w.external_key")
+          ? [
+              { external_key: "k110", booking_date: "2026-06-12" },
+              { external_key: "k20", booking_date: "2026-09-10" },
+            ]
           : [],
       );
     });
@@ -1588,7 +1590,7 @@ describe("BankSyncService", () => {
     it("lets a preview reuse one, and hands the previewer when the data was downloaded", async () => {
       await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
       expect(readReuse).toEqual([true]);
-      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("preview");
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toEqual({});
       expect(previewer.build.mock.calls[0][0].download).toBeNull();
     });
 
@@ -1601,7 +1603,10 @@ describe("BankSyncService", () => {
     it("lets the confirmation of a preview's plan read what the preview read", async () => {
       await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, "a".repeat(64));
       expect(readReuse).toEqual([true]);
-      expect(simplefin.withStoredReads.mock.calls[0][1]).toBe("confirmation");
+      expect(simplefin.withStoredReads.mock.calls[0][1]).toEqual({
+        confirmation: true,
+        shown: undefined,
+      });
     });
 
     it("always downloads for a manual or scheduled sync", async () => {
@@ -1609,6 +1614,173 @@ describe("BankSyncService", () => {
       await service.syncAccountEntry(USER_ID, BANK_ACCOUNT_ID, null);
       expect(readReuse).toEqual([false, false]);
       expect(simplefin.withStoredReads).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a review answered by the stored SimpleFIN download (issue #3491)", () => {
+    const FINGERPRINT = "a".repeat(64);
+    const FETCHED = "2026-09-28T12:00:00.000Z";
+    const key = (digit: string) => `simplefin:v1:${digit.repeat(64)}`;
+    /** What the bank listed, and the download it was read from. */
+    let download: { fetchedAt: string; reused: boolean };
+    const readAccount = jest.fn();
+    const liveReader = registry.getReadProvider("enable_banking");
+    /** A row that waits; the database has its content unless `over` removes it. */
+    const waitingRow = (
+      digit: string,
+      booking_date: string,
+      over: Record<string, unknown> = {},
+    ) => ({
+      external_key: key(digit),
+      booking_date,
+      created_at: new Date("2026-09-28T12:00:01.000Z"),
+      amount: "-12.50000000",
+      currency_code: "PLN",
+      payee_text: "Cafe Example",
+      description: null,
+      reference_number: null,
+      ...over,
+    });
+    const holdsRows = (...rows: ReturnType<typeof waitingRow>[]) =>
+      manager.query.mockImplementation(async (sql: unknown) =>
+        String(sql).includes("SELECT w.external_key") ? rows : [],
+      );
+    const useOf = (call = 0) => simplefin.withStoredReads.mock.calls[call][1];
+    const plannedKeys = () =>
+      previewer.build.mock.calls[0][0].explained.plan.planned.map(
+        (row) => row.externalKey,
+      );
+
+    beforeEach(() => {
+      previewer.build.mockResolvedValue({
+        planFingerprint: "f",
+        rows: [],
+      } as never);
+      connectionRepo.findOne.mockResolvedValue(
+        connectionRow({ provider: "simplefin" }),
+      );
+      linkRepo.findOne.mockResolvedValue(
+        bankAccountRow({
+          syncFromDate: "2026-01-01",
+          lastSuccessAt: new Date(FETCHED),
+          waitingRowCount: 1,
+        }),
+      );
+      holdsRows(waitingRow("b", "2026-08-20"));
+      download = { fetchedAt: FETCHED, reused: true };
+      readAccount.mockReset().mockImplementation(async () => ({
+        currencyCode: "PLN",
+        transactions: [],
+        balance: null,
+        pending: 0,
+        download,
+        ...(download.reused
+          ? { storedDays: { dateFrom: "2026-09-20", dateTo: "2026-09-28" } }
+          : {}),
+      }));
+      registry.getReadProvider.mockReturnValue({ readAccount });
+    });
+    afterEach(() => registry.getReadProvider.mockReturnValue(liveReader));
+
+    it("asks for a download of the days no sync has read, and takes the older row from what was stored about it", async () => {
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(useOf()).toEqual({
+        review: { dateFrom: "2026-09-21", dateTo: "2026-09-30" },
+      });
+      expect(plannedKeys()).toEqual([key("b")]);
+      expect(readAccount).toHaveBeenCalledTimes(1);
+    });
+
+    it("names the first day the download holds only when the review begins before it", async () => {
+      const shown = () => previewer.build.mock.lastCall![0].download;
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(shown()).toEqual({ ...download, coversFrom: "2026-09-20" });
+
+      // The waiting row is dated in the sync's own days, which it holds whole.
+      holdsRows(waitingRow("b", "2026-09-27"));
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(shown()).toEqual(download);
+
+      holdsRows(waitingRow("b", "2026-08-20"));
+      download = { fetchedAt: FETCHED, reused: false };
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null, true);
+      expect(shown()).toEqual(download);
+    });
+
+    it("confirms the same plan, from the download the preview names", async () => {
+      await service.syncAccount(
+        USER_ID,
+        BANK_ACCOUNT_ID,
+        null,
+        FINGERPRINT,
+        undefined,
+        FETCHED,
+      );
+      expect(useOf()).toEqual({
+        confirmation: true,
+        shown: FETCHED,
+        review: { dateFrom: "2026-09-21", dateTo: "2026-09-30" },
+      });
+      const written = writer.write.mock.calls[0][0];
+      expect(written.plan.planned.map((row) => row.externalKey)).toEqual([
+        key("b"),
+      ]);
+      expect(written.fetchedAt).toBe(FETCHED);
+    });
+
+    it("downloads when a sync held a row since and its own download is not there, and still confirms what was shown", async () => {
+      holdsRows(
+        waitingRow("c", "2026-09-27", {
+          created_at: new Date("2026-09-29T12:00:00.000Z"),
+        }),
+      );
+      readAccount.mockImplementationOnce(async () => ({
+        currencyCode: "PLN",
+        transactions: [],
+        balance: null,
+        pending: 0,
+        download,
+        storedDays: { dateFrom: "2026-09-20", dateTo: "2026-09-28" },
+      }));
+      await service.syncAccount(USER_ID, BANK_ACCOUNT_ID, null, FINGERPRINT);
+      expect(readAccount).toHaveBeenCalledTimes(1);
+
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      // The stored one, then a new one outside `withStoredReads`.
+      expect(readAccount).toHaveBeenCalledTimes(3);
+      expect(simplefin.withStoredReads).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ["no row waits", { waitingRowCount: 0 }, {}],
+      ["the content of a row was never stored", {}, { amount: null }],
+      ["a row is in another currency", {}, { currency_code: "EUR" }],
+      [
+        "an older release held rows it did not store",
+        { heldDuplicateCount: 2, lastSyncedAt: new Date(FETCHED) },
+        {},
+      ],
+    ])(
+      "asks for a download of every day of the review when %s",
+      async (_why, link, row) => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({
+            syncFromDate: "2026-01-01",
+            lastSuccessAt: new Date(FETCHED),
+            waitingRowCount: 1,
+            ...link,
+          }),
+        );
+        holdsRows(waitingRow("b", "2026-08-20", row));
+        await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+        expect(useOf()).toEqual({});
+      },
+    );
+
+    it("never for Enable Banking, which stores no download", async () => {
+      connectionRepo.findOne.mockResolvedValue(connectionRow());
+      await service.previewAccount(USER_ID, BANK_ACCOUNT_ID, null);
+      expect(useOf()).toEqual({});
     });
   });
 
@@ -2225,6 +2397,7 @@ describe("BankSyncService", () => {
           USER_ID,
           ID_B,
           null,
+          undefined,
           undefined,
           undefined,
         );

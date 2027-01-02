@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nenhuma conta bancária foi vinculada: nenhuma tem um número de conta que corresponda a uma das suas contas.",
       "matchFailed": "Não foi possível vincular as contas bancárias por número",
-      "syncAllNeedsPreview": "Sincronizar tudo só estará disponível após a confirmação da primeira importação de cada conta recém-vinculada. Use Sincronizar agora nessa conta para conferir a prévia.",
+      "syncAllNeedsPreview": "Sincronizar tudo só estará disponível após a confirmação da primeira importação de cada conta, incluindo o histórico restante. Use Sincronizar agora nessa conta para conferir a prévia.",
       "notifySuccess": "Notificar após a sincronização diária",
       "notifySuccessOptions": {
         "always": "Após cada sincronização",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "A conta foi criada, mas não foi possível vinculá-la",
       "preview": "Pré-visualização",
       "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações.",
-      "heldDuplicates": "{count, plural, one {# possível duplicata aguarda sua decisão na pré-visualização.} many {# possíveis duplicatas aguardam sua decisão na pré-visualização.} other {# possíveis duplicatas aguardam sua decisão na pré-visualização.} =0 {# possíveis duplicatas aguardam sua decisão na pré-visualização.}}"
+      "needsReview": "Para revisar: {count, number}",
+      "review": "Revisar"
     },
     "link": {
       "title": "Vincular a {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Abra a pré-visualização de {accounts} e confirme a primeira importação",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# possível duplicata aguarda sua decisão na pré-visualização} many {# possíveis duplicatas aguardam sua decisão na pré-visualização} other {# possíveis duplicatas aguardam sua decisão na pré-visualização} =0 {# possíveis duplicatas aguardam sua decisão na pré-visualização}}",
+      "heldDuplicates": "{count, plural, one {# possível duplicata para revisar} many {# possíveis duplicatas para revisar} other {# possíveis duplicatas para revisar} =0 {# possíveis duplicatas para revisar}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "Baixado do SimpleFIN em {time}.",
         "reused": "Mostrando o que foi baixado do SimpleFIN em {time}; nada foi baixado novamente. As transações que o banco lançou desde então não aparecem. Baixar novamente usa uma das solicitações diárias do SimpleFIN.",
+        "coversFrom": "Este download começa em {date}. As transações que aguardam sua decisão e que ele não contém aparecem como foram salvas pela última vez, e nenhuma outra transação anterior a essa data aparece. Baixe novamente para lê-las do banco.",
         "again": "Baixar novamente"
       },
       "historyBatch": "Lote do histórico: de {from} a {to}.",

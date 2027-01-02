@@ -393,6 +393,7 @@ describe("BankSyncController", () => {
         { ipAddress: "203.0.113.4", userAgent: "Mozilla/5.0" },
         undefined,
         undefined,
+        undefined,
       );
       await controller.syncConnection(req(), CONNECTION_ID, "Mozilla/5.0");
       expect(bankSync.syncConnection).toHaveBeenCalledWith(
@@ -410,18 +411,26 @@ describe("BankSyncController", () => {
         null,
         undefined,
         undefined,
+        undefined,
       );
     });
 
     it("passes the person's selection from the preview on, and none when neither list is sent", async () => {
       const planFingerprint = "ab".repeat(32);
+      const downloadedAt = "2026-12-18T10:00:00.000Z";
       await controller.syncAccount(
         req(),
         BANK_ACCOUNT_ID,
-        { planFingerprint, importKeys: ["a", "b"], excludeKeys: ["c"] },
+        {
+          planFingerprint,
+          downloadedAt,
+          importKeys: ["a", "b"],
+          excludeKeys: ["c"],
+        },
         "UA",
       );
       expect(bankSync.syncAccount.mock.calls[0][3]).toBe(planFingerprint);
+      expect(bankSync.syncAccount.mock.calls[0][5]).toBe(downloadedAt);
       expect(bankSync.syncAccount.mock.calls[0][4]).toEqual({
         importKeys: ["a", "b"],
         excludeKeys: ["c"],
@@ -485,13 +494,15 @@ describe("BankSyncController", () => {
 
     it("passes the preview's fingerprint to the sync, and a body-less sync passes none", async () => {
       const planFingerprint = "ab".repeat(32);
+      const downloadedAt = "2026-12-18T10:00:00.000Z";
       await controller.syncAccount(
         req(),
         BANK_ACCOUNT_ID,
-        { planFingerprint },
+        { planFingerprint, downloadedAt },
         "UA",
       );
       expect(bankSync.syncAccount.mock.calls[0][3]).toBe(planFingerprint);
+      expect(bankSync.syncAccount.mock.calls[0][5]).toBe(downloadedAt);
 
       await controller.syncAccount(req(), BANK_ACCOUNT_ID, undefined, "UA");
       await controller.syncAccount(
@@ -754,6 +765,10 @@ describe("BankSyncController", () => {
       expect(await errorsOf({})).toEqual([]);
       expect(await errorsOf({ planFingerprint: null })).toEqual([]);
       expect(await errorsOf({ planFingerprint: "" })).toEqual([]);
+      for (const downloadedAt of [null, "", "2026-12-18T10:00:00.000Z"])
+        expect(await errorsOf({ downloadedAt })).toEqual([]);
+      for (const downloadedAt of ["yesterday", 5, "2026-02-30T10:00:00.000Z"])
+        expect(await errorsOf({ downloadedAt })).not.toEqual([]);
       expect(await errorsOf({ planFingerprint: "0f".repeat(32) })).toEqual([]);
     });
 

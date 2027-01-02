@@ -330,6 +330,7 @@ export class BankSyncController {
       psuContextOf(req, userAgent),
       dto?.planFingerprint || undefined,
       selectionOf(dto),
+      dto?.downloadedAt || undefined,
     );
   }
 

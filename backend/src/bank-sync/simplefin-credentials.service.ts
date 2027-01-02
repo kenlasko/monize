@@ -104,6 +104,13 @@ export class SimplefinCredentialsService {
       if (row) {
         row.accessUrlEnc = ciphertext;
         await repo.save(row);
+        // What the replaced access URL downloaded goes with it, also what was
+        // kept for rows still to review. A download in flight is refused by the
+        // store, which compares the access URL under this row's lock.
+        await m.query(
+          "DELETE FROM bank_sync_simplefin_reads WHERE credential_id = $1 AND user_id = $2",
+          [row.id, userId],
+        );
       } else {
         await repo.save(
           repo.create({

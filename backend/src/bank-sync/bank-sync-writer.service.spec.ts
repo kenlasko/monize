@@ -619,6 +619,7 @@ describe("BankSyncWriterService", () => {
         true,
         0,
         0,
+        null,
       ]);
     });
 
@@ -1649,6 +1650,17 @@ describe("BankSyncWriterService", () => {
       expect(
         String(statements("last_sync_status = 'succeeded'")[0][0]),
       ).toContain("last_success_at = CASE WHEN $6::boolean");
+    });
+
+    it("starts the next window from when the data was downloaded, for a review confirmed from a stored download", async () => {
+      ledgerHolding();
+      const fetchedAt = "2026-09-08T05:17:00.000Z";
+      await service.write(input(rows(), { fetchedAt }));
+      expect(outcomeParams()[10]).toBe(fetchedAt);
+      // Never back: a daily sync can have read the bank since.
+      expect(
+        String(statements("last_sync_status = 'succeeded'")[0][0]),
+      ).toContain("GREATEST(last_success_at,");
     });
 
     it("moves it as well when a new row was skipped for now: the row waits by its key, not by staying in the window", async () => {

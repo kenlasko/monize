@@ -283,11 +283,11 @@ describe('bankSyncApi', () => {
       );
     });
 
-    it('writes nothing, so it drops no cache when it succeeds', async () => {
+    it('re-reads bank-sync, and only that, when it succeeded: the server may have stored rows that wait', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
       seedCaches();
       await bankSyncApi.previewAccount('ba-1');
-      expect(getCached('bank-sync:connections')).toBeDefined();
+      expect(getCached('bank-sync:connections')).toBeUndefined();
       expect(getCached('accounts:all:false')).toBeDefined();
       expect(getCached('investments:summary')).toBeDefined();
     });
@@ -363,6 +363,15 @@ describe('bankSyncApi', () => {
         { planFingerprint: 'f'.repeat(64) },
         { timeout: 120_000 },
       );
+    });
+
+    it('names the download that preview showed', async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: result(2) });
+      await bankSyncApi.syncAccount('ba-1', 'f'.repeat(64), undefined, '2026-12-18T10:00:00.000Z');
+      expect(vi.mocked(apiClient.post).mock.calls[0][1]).toEqual({
+        planFingerprint: 'f'.repeat(64),
+        downloadedAt: '2026-12-18T10:00:00.000Z',
+      });
     });
 
     it('sends no body without one', async () => {

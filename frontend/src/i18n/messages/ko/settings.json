@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "연결된 은행 계정이 없습니다: 계정 번호가 내 계정과 일치하는 것이 없습니다.",
       "matchFailed": "은행 계정을 매칭하지 못했습니다",
-      "syncAllNeedsPreview": "새로 연결한 각 계정의 첫 번째 가져오기를 확인하기 전에는 '모두 동기화'를 사용할 수 없습니다. 해당 계정의 '지금 동기화'로 미리보기를 여세요.",
+      "syncAllNeedsPreview": "남은 내역을 포함하여 각 계정의 첫 번째 가져오기를 확인하기 전에는 '모두 동기화'를 사용할 수 없습니다. 해당 계정의 '지금 동기화'로 미리보기를 여세요.",
       "notifySuccess": "일일 동기화 후 알림",
       "notifySuccessOptions": {
         "always": "동기화할 때마다",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "계정은 만들었지만 연결하지 못했습니다",
       "preview": "미리보기",
       "firstSyncPreview": "첫 번째 가져오기는 거래 미리보기로 확인합니다.",
-      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건이 미리보기에서 결정을 기다리고 있습니다.}}"
+      "needsReview": "검토 필요: {count, number}",
+      "review": "검토"
     },
     "link": {
       "title": "{account}에 연결",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "{accounts}의 미리보기를 열어 첫 번째 가져오기를 확인하세요",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건이 미리보기에서 결정을 기다리고 있습니다}}",
+      "heldDuplicates": "{count, plural, other {중복 가능 거래 #건을 검토해야 합니다}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "{time}에 SimpleFIN에서 다운로드했습니다.",
         "reused": "{time}에 SimpleFIN에서 다운로드한 내용을 표시합니다. 다시 다운로드하지 않았습니다. 그 이후 은행이 기록한 거래는 표시되지 않습니다. 다시 다운로드하면 SimpleFIN의 일일 요청 중 하나를 사용합니다.",
+        "coversFrom": "이 다운로드는 {date}부터 시작합니다. 결정을 기다리는 거래 중 여기에 없는 것은 마지막으로 저장된 내용으로 표시되며, 그 날짜 이전의 다른 거래는 표시되지 않습니다. 은행에서 읽으려면 다시 다운로드하세요.",
         "again": "다시 다운로드"
       },
       "historyBatch": "거래 내역 묶음: {from}~{to}.",

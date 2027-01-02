@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nessun conto bancario è stato collegato: nessuno ha un numero di conto che corrisponda a uno dei tuoi conti.",
       "matchFailed": "Non è stato possibile abbinare i conti bancari",
-      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto appena collegato sia confermata. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
+      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto sia confermata, compreso lo storico rimanente. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
       "notifySuccess": "Notifica dopo la sincronizzazione giornaliera",
       "notifySuccessOptions": {
         "always": "Dopo ogni sincronizzazione",
@@ -1887,7 +1887,8 @@
       "createdLinkFailed": "Il conto è stato creato ma non è stato possibile collegarlo",
       "preview": "Anteprima",
       "firstSyncPreview": "La prima importazione viene confermata da un'anteprima delle transazioni.",
-      "heldDuplicates": "{count, plural, one {# possibile duplicato attende la tua decisione nell'anteprima.} many {# di possibili duplicati attendono la tua decisione nell'anteprima.} other {# possibili duplicati attendono la tua decisione nell'anteprima.}}"
+      "needsReview": "Da rivedere: {count, number}",
+      "review": "Rivedi"
     },
     "link": {
       "title": "Collega a {account}",
@@ -1926,7 +1927,7 @@
       },
       "needsPreview": "Apri l'anteprima di {accounts} e conferma la prima importazione",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# possibile duplicato attende la tua decisione nell'anteprima} many {# di possibili duplicati attendono la tua decisione nell'anteprima} other {# possibili duplicati attendono la tua decisione nell'anteprima}}",
+      "heldDuplicates": "{count, plural, one {# possibile duplicato da rivedere} many {# di possibili duplicati da rivedere} other {# possibili duplicati da rivedere}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
@@ -2041,6 +2042,7 @@
       "download": {
         "fresh": "Scaricato da SimpleFIN il {time}.",
         "reused": "Viene mostrato ciò che è stato scaricato da SimpleFIN il {time}; non è stato scaricato nulla di nuovo. Le transazioni registrate dalla banca da allora non sono elencate. Scaricare di nuovo usa una delle richieste giornaliere di SimpleFIN.",
+        "coversFrom": "Questo download inizia il {date}. Le transazioni che attendono la tua decisione e che non contiene sono mostrate come sono state salvate l'ultima volta, e nessun'altra transazione precedente a quella data è elencata. Scarica di nuovo per leggerle dalla banca.",
         "again": "Scarica di nuovo"
       },
       "historyBatch": "Lotto dello storico: dal {from} al {to}.",
