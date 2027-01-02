@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Import de votre fichier QIF",
-    "failed": "Une erreur est survenue pendant l'import. Rien n'a été enregistré, vous pouvez donc importer à nouveau le fichier.",
+    "failed": "Une erreur est survenue pendant l'import. Rien n'a été enregistré. Vous pouvez réessayer ; si l'échec se répète, la raison figure dans le journal du serveur.",
     "refused": "{reason} Rien n'a été enregistré.",
     "failedAfterCommit": "L'importation a enregistré vos données, mais une étape ultérieure a échoué. Les transactions se trouvent dans vos comptes : importer à nouveau le même fichier les ajouterait une deuxième fois. Vérifiez vos comptes avant d'importer quoi que ce soit d'autre.",
     "backToReview": "Retour à la vérification",

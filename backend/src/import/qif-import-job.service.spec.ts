@@ -3,6 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from "@nestjs/common";
+import { QueryFailedError } from "typeorm";
 import { requestContextStorage } from "../common/request-context";
 import { ImportService, type QifMultiAccountRun } from "./import.service";
 import {
@@ -286,6 +287,24 @@ describe("QifImportJobService", () => {
       const body = await startedBody();
 
       await expect(body(context)).rejects.toBe(cause);
+    });
+
+    it("says which value the database could not hold", async () => {
+      failingWith(
+        new QueryFailedError(
+          "INSERT INTO tags",
+          [],
+          Object.assign(
+            new Error("value too long for type character varying(100)"),
+            { code: "22001" },
+          ),
+        ),
+      );
+      const body = await startedBody();
+
+      await expect(body(context)).rejects.toEqual(
+        new QifImportRefusedError("Import failed after 7 transactions: x."),
+      );
     });
 
     it("keeps a result jsonb can store", async () => {

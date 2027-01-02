@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Importowanie pliku QIF",
-    "failed": "Coś poszło nie tak podczas importu. Nic nie zostało zapisane, więc możesz ponownie zaimportować plik.",
+    "failed": "Coś poszło nie tak podczas importu. Nic nie zostało zapisane. Możesz spróbować ponownie; jeśli import zakończy się tak samo, przyczyna jest w dzienniku serwera.",
     "refused": "{reason} Nic nie zostało zapisane.",
     "failedAfterCommit": "Import zapisał Twoje dane, ale późniejszy krok się nie powiódł. Transakcje są na Twoich kontach, więc ponowny import tego samego pliku dodałby je drugi raz. Sprawdź swoje konta, zanim zaimportujesz cokolwiek innego.",
     "backToReview": "Wróć do przeglądu",

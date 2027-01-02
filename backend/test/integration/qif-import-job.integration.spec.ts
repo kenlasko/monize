@@ -179,6 +179,20 @@ describe("full-file QIF import job (integration)", () => {
     await expect(start()).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it("says which value the database could not hold", async () => {
+    const content = `!Type:Tag\nN${"x".repeat(101)}\n^\n${FILE}`;
+
+    const job = await ended((await start({ content })).id);
+
+    expect(job).toMatchObject({
+      status: "failed",
+      dataCommitted: false,
+      errorKey: "qifImportRefused",
+      errorMessage: expect.stringContaining("value too long"),
+    });
+    expect(await rowCount()).toBe(0);
+  });
+
   it("rolls the whole file back when its attempt was given up on", async () => {
     const mark = jobs.markDataCommitted.bind(jobs);
     const spy = jest

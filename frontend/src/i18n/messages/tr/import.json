@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "QIF dosyanız içe aktarılıyor",
-    "failed": "İçe aktarma sırasında bir şeyler ters gitti. Hiçbir şey kaydedilmedi, bu yüzden dosyayı yeniden içe aktarabilirsiniz.",
+    "failed": "İçe aktarma sırasında bir şeyler ters gitti. Hiçbir şey kaydedilmedi. Yeniden deneyebilirsiniz; aynı şekilde başarısız olursa nedeni sunucu günlüğündedir.",
     "refused": "{reason} Hiçbir şey kaydedilmedi.",
     "failedAfterCommit": "İçe aktarma verilerinizi kaydetti, ancak sonraki bir adım başarısız oldu. İşlemler hesaplarınızda olduğundan aynı dosyayı yeniden içe aktarmak onları ikinci kez ekler. Başka bir şey içe aktarmadan önce hesaplarınızı kontrol edin.",
     "backToReview": "İncelemeye dön",

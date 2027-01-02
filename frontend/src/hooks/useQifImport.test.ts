@@ -164,6 +164,16 @@ describe('useQifImport', () => {
     expect(onRunning).not.toHaveBeenCalled();
   });
 
+  it('asks again after a reload until the server answers', async () => {
+    remember();
+    api.getJob.mockRejectedValueOnce(refusal(502));
+    await mount();
+    expect(onRunning).not.toHaveBeenCalled();
+
+    await poll();
+    expect(onRunning).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves a remembered Money import alone', async () => {
     rememberRunningImport({ format: 'mny', jobId: JOB_ID, fileName: 'm.mny', baseCurrency: 'CAD' });
     const hook = await mount();

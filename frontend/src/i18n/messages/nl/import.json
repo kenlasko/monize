@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Uw QIF-bestand wordt geïmporteerd",
-    "failed": "Er is iets misgegaan tijdens de import. Er is niets opgeslagen, dus u kunt het bestand opnieuw importeren.",
+    "failed": "Er is iets misgegaan tijdens de import. Er is niets opgeslagen. U kunt het opnieuw proberen; als het op dezelfde manier mislukt, staat de reden in het serverlogboek.",
     "refused": "{reason} Er is niets opgeslagen.",
     "failedAfterCommit": "De import heeft uw gegevens opgeslagen, maar een stap daarna is mislukt. De transacties staan in uw rekeningen, dus hetzelfde bestand opnieuw importeren zou ze een tweede keer toevoegen. Controleer uw rekeningen voordat u iets anders importeert.",
     "backToReview": "Terug naar controle",

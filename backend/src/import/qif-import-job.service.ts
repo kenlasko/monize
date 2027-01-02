@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { QueryFailedError } from "typeorm";
 import { tr } from "../i18n/translate";
 import { ImportQifMultiAccountDto, QifImportJobDto } from "./dto/import.dto";
 import type { ImportResultDto } from "./dto/import.dto";
@@ -216,9 +217,22 @@ function importFailure(error: unknown): unknown {
     error instanceof BadRequestException && error.cause !== undefined
       ? error.cause
       : error;
-  return cause instanceof HttpException && cause.getStatus() < 500
-    ? new QifImportRefusedError(cause.message, cause)
-    : cause;
+  if (cause instanceof HttpException && cause.getStatus() < 500)
+    return new QifImportRefusedError(cause.message, cause);
+  // A value PostgreSQL cannot hold, such as a tag longer than its column: the
+  // same file fails the same way every time, so the wrapped sentence, which
+  // ends in the database's own words for it, is worth showing.
+  if (error instanceof Error && isDataException(cause))
+    return new QifImportRefusedError(`${error.message}.`, cause);
+  return cause;
+}
+
+/** SQLSTATE class 22: the value is at fault, not the server or the query. */
+function isDataException(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    String((error.driverError as { code?: unknown }).code).startsWith("22")
+  );
 }
 
 /**

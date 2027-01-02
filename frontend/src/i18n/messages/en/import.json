@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Importing your QIF file",
-    "failed": "Something went wrong while importing. Nothing was saved, so you can import the file again.",
+    "failed": "Something went wrong while importing. Nothing was saved. You can try again; if it fails the same way, the reason is in the server log.",
     "refused": "{reason} Nothing was saved.",
     "failedAfterCommit": "The import saved your data, but a step after that failed. The transactions are in your accounts, so importing the same file again would add them a second time. Check your accounts before importing anything else.",
     "backToReview": "Back to review",

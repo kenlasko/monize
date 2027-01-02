@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Importando su archivo QIF",
-    "failed": "Algo salió mal durante la importación. No se guardó nada, así que puede volver a importar el archivo.",
+    "failed": "Algo salió mal durante la importación. No se guardó nada. Puede volver a intentarlo; si falla de la misma manera, el motivo está en el registro del servidor.",
     "refused": "{reason} No se guardó nada.",
     "failedAfterCommit": "La importación guardó sus datos, pero un paso posterior falló. Las transacciones están en sus cuentas, por lo que volver a importar el mismo archivo las añadiría por segunda vez. Revise sus cuentas antes de importar cualquier otra cosa.",
     "backToReview": "Volver a la revisión",

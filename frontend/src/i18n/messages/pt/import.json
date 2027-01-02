@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "A importar o seu ficheiro QIF",
-    "failed": "Algo falhou durante a importação. Nada foi guardado, pelo que pode importar o ficheiro novamente.",
+    "failed": "Algo falhou durante a importação. Nada foi guardado. Pode tentar novamente; se falhar da mesma forma, o motivo está no registo do servidor.",
     "refused": "{reason} Nada foi guardado.",
     "failedAfterCommit": "A importação guardou os seus dados, mas um passo posterior falhou. As transações estão nas suas contas, pelo que importar novamente o mesmo ficheiro iria adicioná-las uma segunda vez. Verifique as suas contas antes de importar outra coisa.",
     "backToReview": "Voltar à revisão",

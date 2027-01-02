@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Mengimpor berkas QIF Anda",
-    "failed": "Terjadi kesalahan saat mengimpor. Tidak ada yang disimpan, jadi Anda dapat mengimpor berkas ini lagi.",
+    "failed": "Terjadi kesalahan saat mengimpor. Tidak ada yang disimpan. Anda dapat mencoba lagi; jika gagal dengan cara yang sama, alasannya ada di log server.",
     "refused": "{reason} Tidak ada yang disimpan.",
     "failedAfterCommit": "Impor telah menyimpan data Anda, tetapi langkah setelahnya gagal. Transaksinya sudah ada di akun Anda, jadi mengimpor berkas yang sama lagi akan menambahkannya untuk kedua kalinya. Periksa akun Anda sebelum mengimpor hal lain.",
     "backToReview": "Kembali ke peninjauan",

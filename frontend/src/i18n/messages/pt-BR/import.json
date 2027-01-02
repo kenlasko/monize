@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Importando seu arquivo QIF",
-    "failed": "Algo deu errado durante a importação. Nada foi salvo, então você pode importar o arquivo novamente.",
+    "failed": "Algo deu errado durante a importação. Nada foi salvo. Você pode tentar novamente; se falhar da mesma forma, o motivo está no log do servidor.",
     "refused": "{reason} Nada foi salvo.",
     "failedAfterCommit": "A importação salvou seus dados, mas uma etapa posterior falhou. As transações estão nas suas contas, então importar o mesmo arquivo de novo as adicionaria uma segunda vez. Verifique suas contas antes de importar qualquer outra coisa.",
     "backToReview": "Voltar à revisão",

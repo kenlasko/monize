@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "QIF-Datei wird importiert",
-    "failed": "Beim Import ist etwas schiefgegangen. Es wurde nichts gespeichert, Sie können die Datei also erneut importieren.",
+    "failed": "Beim Import ist etwas schiefgegangen. Es wurde nichts gespeichert. Sie können es erneut versuchen. Wenn er auf dieselbe Weise fehlschlägt, steht der Grund im Serverprotokoll.",
     "refused": "{reason} Es wurde nichts gespeichert.",
     "failedAfterCommit": "Der Import hat Ihre Daten gespeichert, aber ein Schritt danach ist fehlgeschlagen. Die Buchungen befinden sich in Ihren Konten. Ein erneuter Import derselben Datei würde sie ein zweites Mal hinzufügen. Prüfen Sie Ihre Konten, bevor Sie etwas anderes importieren.",
     "backToReview": "Zurück zur Überprüfung",

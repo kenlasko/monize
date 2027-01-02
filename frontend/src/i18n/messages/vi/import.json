@@ -412,7 +412,7 @@
   },
   "qifImporting": {
     "heading": "Đang nhập tệp QIF của bạn",
-    "failed": "Đã xảy ra lỗi khi nhập. Không có gì được lưu, nên bạn có thể nhập lại tệp.",
+    "failed": "Đã xảy ra lỗi khi nhập. Không có gì được lưu. Bạn có thể thử lại; nếu vẫn thất bại như vậy, lý do nằm trong nhật ký máy chủ.",
     "refused": "{reason} Không có gì được lưu.",
     "failedAfterCommit": "Quá trình nhập đã lưu dữ liệu của bạn, nhưng một bước sau đó đã thất bại. Các giao dịch đã nằm trong tài khoản của bạn, nên nhập lại cùng tệp sẽ thêm chúng lần thứ hai. Hãy kiểm tra các tài khoản trước khi nhập thứ khác.",
     "backToReview": "Quay lại phần xem lại",

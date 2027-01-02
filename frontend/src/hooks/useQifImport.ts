@@ -125,7 +125,7 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
         });
     };
     if (!onScreen()) {
-      askLater();
+      if (!hasEnded(first)) askLater();
       return;
     }
     callbacks.current.onRunning();
@@ -138,19 +138,22 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
     const saved = readRunningImport();
     if (saved?.format === 'qif') {
       const asked = generation.current;
-      importApi
-        .getQifImportJob(saved.jobId)
-        .then((latest) => {
-          if (generation.current !== asked) return;
-          setFileName(saved.fileName);
-          follow(latest, asked);
-        })
-        .catch((error) => {
-          // Anything but "no such job" keeps the entry for the next load.
-          if (generation.current === asked && isJobGone(error)) {
-            forgetRunningImport();
-          }
-        });
+      const resume = () => {
+        if (generation.current !== asked) return;
+        importApi
+          .getQifImportJob(saved.jobId)
+          .then((latest) => {
+            if (generation.current === asked) setFileName(saved.fileName);
+            follow(latest, asked);
+          })
+          .catch((error) => {
+            if (generation.current !== asked) return;
+            // The server may still be coming back from what reloaded the page.
+            if (isJobGone(error)) forgetRunningImport();
+            else setTimeout(resume, MNY_POLL_INTERVAL_MS);
+          });
+      };
+      resume();
     }
     return abandon;
   }, [abandon, follow]);
