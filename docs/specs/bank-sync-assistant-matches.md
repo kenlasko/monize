@@ -45,9 +45,11 @@ decision that names it, while the account keeps syncing its other rows. This
 work adds **what the bank said about the row** (the amount and currency, the
 payee text, the description and the reference) beside its key and booking date.
 
-**Why the content is stored.** The stored SimpleFIN download lives 24 hours and
-Enable Banking stores none, and the daily sync reads only its own short window,
-so a row that left it would be downloaded again only by a preview.
+**Why the content is stored.** The stored SimpleFIN download is kept for a limited
+time and Enable Banking stores none, and the daily sync reads only its own short
+window, so a row that left it would be downloaded again only by a preview. A
+SimpleFIN review shows such a row from here
+([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads").
 
 **Who writes it.** Only `backend/src/bank-sync/bank-sync-waiting-rows.ts`, always
 under the bank account's row lock:
