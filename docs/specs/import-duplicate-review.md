@@ -144,7 +144,26 @@ with `outcome: "possible_duplicate"`, `existingTransaction` (section 3's
 fields) and `duplicateActions` (the actions section 3 allows for it). It is
 resolved like a `new` row (payee, category, rules), since "Import anyway"
 writes it so. The summary counts it in `possibleDuplicate`, not in `new`, and
-`balanceAfter` leaves it out: by default nothing is written for it.
+`balanceAfter` leaves it out: by default nothing is written for it. Its
+`balanceEffects` say what each decision would move the balance by
+([`bank-sync.md`](./bank-sync.md) 7a).
+
+**Merge all exact matches.** The bank sync preview can set Merge on every
+possible duplicate nobody has decided about that allows it
+(`mergeableUndecided`); a pair is exact in its amount, never necessarily in its
+date. It writes nothing: the choices show in the list, can be changed, and are
+sent only when the person confirms. A decision already made, "Decide later"
+included, is left as it is, and it says how many were set and how many were not
+because their transaction is Reconciled. Each row shows the bank's date and, in
+its panel, the date of the transaction already in the account, without anything
+being opened.
+
+**A decision belongs to its pair.** When the preview is read again (after a 409,
+"Download again" or a removed exception), a decision about a possible duplicate
+is kept only while its row pairs with the same transaction
+(`keysWithSamePair`). A row that now looks like another one is undecided again,
+so no merge or delete is sent for a transaction the person was never shown
+(INV-IMPORT-004).
 
 **Fingerprint.** `planFingerprint` covers, in addition, the pairs as
 `[key, existing transaction id]` sorted by key, so a pair that changed between
@@ -271,6 +290,8 @@ claimed at most once, and a rejected selection writes nothing.
 | Two incoming rows and one existing row: the closer date pairs, the other is new; ties by position | unit |
 | Bank sync preview: a possible duplicate row carries the existing row and its allowed actions, and is left out of `new` and `balanceAfter` | unit, `bank-sync-preview.service.spec.ts` |
 | Fingerprint: unchanged with no pair; changes when a pair's existing id changes | unit, `bank-sync-plan-fingerprint.spec.ts` |
+| Merge all sets only undecided pairs that allow a merge, and writes nothing | unit, `import-duplicates.test.ts`, `BankSyncPreviewModal.test.tsx` |
+| The preview's balance is the account's after the sync, for each choice, and both layers add the same cases | unit, `bank-sync-balance-effects.spec.ts`, `bank-sync-preview.test.ts`; integration, `bank-sync.integration.spec.ts` |
 | Write without a selection holds the pair, imports the rest, records `held_duplicate_count` and the waiting row, moves `last_success_at` | unit, `bank-sync-writer.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
 | Write with merge, keep, replace, import anyway: ledger, existing row and new row as section 3 says | unit |
 | merge/keep/replace without a fingerprint, or naming a row that is not a pair, or merge on a Reconciled row: 400 before any write | unit |

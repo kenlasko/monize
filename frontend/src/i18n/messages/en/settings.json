@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "History batch: {from} to {to}.",
       "historyBatchRemaining": "History batch: {from} to {to}. More history remains; preview the next batch after importing this one.",
+      "unsaved": {
+        "removalPending": "Exceptions ticked for removal are not removed by saving. Cancel and use Remove from exceptions, or discard.",
+        "readFailed": "The preview could not be read again, so nothing can be saved. Cancel and try again, or discard.",
+        "notReady": "The preview is still being read or changed, so nothing can be saved yet."
+      },
       "applyDecisions": "Apply decisions",
       "duplicates": {
+        "mergeAll": "Merge all exact matches",
+        "mergeAllDone": "{set, plural, =0 {Merge was set on no possible duplicate.} one {Merge was set on # possible duplicate. Nothing is written until you confirm.} other {Merge was set on # possible duplicates. Nothing is written until you confirm.}}{blocked, plural, =0 {} one { # cannot be merged: its transaction is reconciled.} other { # cannot be merged: their transactions are reconciled.}}",
         "intro": "These transactions look like ones already in the account. Nothing is written for them until you decide what to do with each one.",
         "summary": "Possible duplicates: {later} left for later, {merge} merged, {keep} kept, {replace} replaced, {import} imported, {except} added to exceptions"
       },

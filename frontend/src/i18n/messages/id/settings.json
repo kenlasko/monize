@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Kelompok riwayat: {from} hingga {to}.",
       "historyBatchRemaining": "Kelompok riwayat: {from} hingga {to}. Masih ada riwayat lainnya. Setelah impor ini, buka pratinjau kelompok berikutnya.",
+      "unsaved": {
+        "removalPending": "Menyimpan tidak menghapus pengecualian yang dicentang untuk dihapus. Batalkan lalu gunakan \"Hapus dari pengecualian\", atau buang perubahan.",
+        "notReady": "Pratinjau masih dibaca atau diubah, jadi belum ada yang dapat disimpan.",
+        "readFailed": "Pratinjau tidak dapat dibaca ulang, jadi tidak ada yang dapat disimpan. Batalkan lalu coba lagi, atau buang perubahan."
+      },
       "applyDecisions": "Terapkan keputusan",
       "duplicates": {
+        "mergeAll": "Gabungkan semua yang sama persis",
+        "mergeAllDone": "{set, plural, =0 {Gabungkan tidak dipilih untuk kemungkinan duplikat mana pun.} other {Gabungkan dipilih untuk # kemungkinan duplikat. Tidak ada yang disimpan sampai Anda mengonfirmasi.}}{blocked, plural, =0 {} other { # tidak dapat digabungkan: transaksinya sudah direkonsiliasi.}}",
         "intro": "Transaksi ini mirip dengan transaksi yang sudah ada di akun. Tidak ada yang disimpan untuk transaksi ini sampai Anda memutuskan apa yang dilakukan dengan masing-masing.",
         "summary": "Kemungkinan duplikat: {later} ditunda, {merge} digabungkan, {keep} dipertahankan, {replace} diganti, {import} diimpor, {except} ditambahkan ke pengecualian"
       },

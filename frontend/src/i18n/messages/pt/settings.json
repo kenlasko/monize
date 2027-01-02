@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Lote do histórico: de {from} a {to}.",
       "historyBatchRemaining": "Lote do histórico: de {from} a {to}. Há mais histórico. Após esta importação, abra a pré-visualização do lote seguinte.",
+      "unsaved": {
+        "removalPending": "Guardar não remove as exceções marcadas para remover. Cancele e use «Remover das exceções», ou descarte as alterações.",
+        "notReady": "A pré-visualização ainda está a ser lida ou alterada, por isso ainda não é possível guardar nada.",
+        "readFailed": "Não foi possível ler de novo a pré-visualização, por isso não é possível guardar nada. Cancele e tente novamente, ou descarte as alterações."
+      },
       "applyDecisions": "Aplicar decisões",
       "duplicates": {
+        "mergeAll": "Unir todas as correspondências exatas",
+        "mergeAllDone": "{set, plural, =0 {Unir não foi escolhido em nenhum possível duplicado.} one {Unir foi escolhido em # possível duplicado. Nada é gravado até confirmar.} many {Unir foi escolhido em # possíveis duplicados. Nada é gravado até confirmar.} other {Unir foi escolhido em # possíveis duplicados. Nada é gravado até confirmar.}}{blocked, plural, =0 {} one { # não pode ser unido: a transação está reconciliada.} many { # não podem ser unidos: as transações estão reconciliadas.} other { # não podem ser unidos: as transações estão reconciliadas.}}",
         "intro": "Estas transações parecem outras que já estão na conta. Nada é gravado para elas até decidir o que fazer com cada uma.",
         "summary": "Possíveis duplicados: {later} para mais tarde, {merge} unidos, {keep} mantidos, {replace} substituídos, {import} importados, {except} adicionados às exceções"
       },

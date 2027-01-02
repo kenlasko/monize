@@ -2001,6 +2001,7 @@ describe('BankSyncConnectionCard', () => {
         payee: null,
         rules: [],
         operationTag: null,
+        balanceEffects: { import: '-5.0000' },
       });
       mockPreviewAccount.mockResolvedValue(
         preview({

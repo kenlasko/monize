@@ -7,6 +7,7 @@ import { AccountsService } from "@/accounts/accounts.service";
 import { withScopedDb } from "@/common/db/scoped-db";
 import { withUserContext } from "@/common/db/with-context";
 import { addDaysYMD, todayYMD } from "@/common/date-utils";
+import { sumMoney } from "@/common/round.util";
 import { JobClaimService } from "@/common/jobs/job-claim.service";
 import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
@@ -3412,6 +3413,84 @@ describe("Bank sync (integration)", () => {
         },
       ]);
     });
+
+    // The dialog adds the preview's per-row effects for what is chosen; this
+    // holds that sum to the balance the write leaves (issue #3495).
+    it.each([
+      ["nothing decided", {}],
+      ["a row skipped and the pair left for later", { skip: true }],
+      ["merged", { decide: "merge" as const }],
+      ["kept", { decide: "keep" as const }],
+      ["imported anyway", { decide: "import" as const }],
+      ["replaced", { decide: "replace" as const }],
+    ])(
+      "answers each row's effect so that their sum is the balance after the sync: %s",
+      async (_name, choice: { skip?: boolean; decide?: string }) => {
+        const tomorrow = row({
+          entryReference: "ahead",
+          amount: "75.00",
+          bookingDate: addDaysYMD(today, 1),
+        });
+        // Entered by hand three days ahead of today, and the bank has booked it.
+        const early = row({
+          entryReference: "early",
+          amount: "30.00",
+          bookingDate: daysAgo(0),
+        });
+        await query(
+          `INSERT INTO transactions
+             (user_id, account_id, transaction_date, amount, currency_code, status)
+           VALUES ($1, $2, $3, -30, 'PLN', 'UNRECONCILED')`,
+          [aliceId, accountId, addDaysYMD(today, 3)],
+        );
+        bankReturns([...BANK_ROWS, tomorrow, early]);
+        const view = await preview();
+        expect(view.summary).toMatchObject({ new: 4, possibleDuplicate: 2 });
+
+        const news = view.rows.filter((r) => r.outcome === "new");
+        const pairs = view.rows.filter(
+          (r) => r.outcome === "possible_duplicate",
+        );
+        const importKeys = news
+          .map((r) => r.externalKey as string)
+          .filter((key) => !(choice.skip && key === KEY.r2));
+        const decided = choice.decide
+          ? pairs.map((r) => r.externalKey as string)
+          : [];
+        const effects = [
+          ...news
+            .filter((r) => importKeys.includes(r.externalKey as string))
+            .map((r) => r.balanceEffects?.import),
+          ...(choice.decide === "merge"
+            ? pairs.map((r) => r.balanceEffects?.merge)
+            : choice.decide === "replace"
+              ? pairs.map((r) => r.balanceEffects?.replace)
+              : choice.decide === "import"
+                ? pairs.map((r) => r.balanceEffects?.import)
+                : []),
+        ];
+        expect(effects).not.toContain(undefined);
+        const figure = sumMoney(
+          [view.monizeBalance, ...effects].map(Number),
+          4,
+        );
+        if (!choice.skip && !choice.decide) {
+          expect(figure).toBe(Number(view.balanceAfter));
+        }
+
+        await syncWith(view.planFingerprint, {
+          importKeys:
+            choice.decide === "import"
+              ? [...importKeys, ...decided]
+              : importKeys,
+          mergeKeys: choice.decide === "merge" ? decided : [],
+          keepKeys: choice.decide === "keep" ? decided : [],
+          replaceKeys: choice.decide === "replace" ? decided : [],
+        });
+
+        expect(await storedBalance()).toBe(figure);
+      },
+    );
 
     it("refuses a merge once the pair is not the one the preview showed, and writes nothing", async () => {
       const view = await preview();

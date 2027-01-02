@@ -425,9 +425,9 @@ answers one row per provider row:
 | `payeeName`, `categoryName`, `tagNames` | what the payee lookup and the `import` rules would give (`previewForRow`), with the default category of a payee the rules chose, as the write gives it |
 
 and a summary: the counts per outcome, the Monize account's current balance,
-the balance after the import (current balance plus the sum of the `new` rows,
-in scaled integers), and the bank's reported balance with the difference when
-both are known and in the same currency. The answer also carries
+the balance after an import with nothing changed (current balance plus what each
+`new` row adds, in scaled integers), and the bank's reported balance with the
+difference when both are known and in the same currency. The answer also carries
 `planFingerprint`: the SHA-256 of the `new` rows' keys and amounts, in key
 order.
 
@@ -435,6 +435,30 @@ order.
 With it, the write transaction recomputes the plan under the row lock and
 refuses with 409 when the fingerprint differs ("the bank's data changed since
 the preview; preview again"), so what is written is exactly what was shown.
+
+**The balance follows the choices.** Each `new` and `possible_duplicate` row
+carries `balanceEffects`, what each decision about it moves the account's
+balance by (`bankRowBalanceEffects`, on the delete path's rule,
+`deletionBalanceEffect`). The dialog adds the effects of the keys it would send
+(`previewBalances`) and works nothing else out, and the difference moves with
+the sum; it stays hidden when the bank's balance is unknown or in another
+currency.
+
+| Choice | Effect on the balance |
+|---|---|
+| Import, or import anyway | the row's amount |
+| Skip, leave for later, exception, keep mine | none |
+| Merge | none |
+| Delete mine and import | the row's amount less the deleted transaction's |
+
+A row or a transaction dated after today counts for nothing, as in
+`recalculateCurrentBalance`, which sums the ledger up to today. So an imported
+row dated tomorrow (a bank ahead of the person's day) moves nothing yet, and a
+merge that moves a transaction entered ahead onto the bank's date adds its
+amount. A rule changes no amount of the row it matches (INV-RULE-001), and a
+transfer it makes posts its other leg in another account, whose balance the
+preview does not show. Both layers are held to the same cases,
+`backend/src/bank-sync/bank-sync-balance-cases.json`.
 
 **When the preview is shown.** Two questions, each with one definition in
 `backend/src/bank-sync/bank-sync-views.ts`:
@@ -577,6 +601,17 @@ SimpleFIN. The
 fingerprint stays the whole plan's, so the write still refuses a changed
 bank answer; the write also refuses (400) a key that is not a `new` row of
 that plan. Exceptions and imports are written in the same transaction.
+
+**Closing with unsaved choices.** The choices live in the dialog only. Once
+one differs from what the preview opened with (a row unchecked, a possible
+duplicate decided, an exception ticked for removal), every way of closing
+(the Close button, Escape, the backdrop, Back) asks first with the
+unsaved-changes dialog. Saving there is the dialog's own confirmation, and is
+not offered while an exception is ticked for removal, which an import does not
+do. A preview read again while the question is open takes the question down, so
+Save never confirms rows the person has not seen. With nothing changed the
+dialog closes at once, and nothing asks after an import. While an import runs
+the dialog does not close at all, so a refused one keeps the choices.
 
 **Payee mapping.** Each row reports how its payee resolves: `name` (an
 existing payee of that exact name), `alias` (with the matched pattern and

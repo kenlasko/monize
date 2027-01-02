@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Lô lịch sử: từ {from} đến {to}.",
       "historyBatchRemaining": "Lô lịch sử: từ {from} đến {to}. Vẫn còn lịch sử. Sau khi nhập lô này, hãy mở bản xem trước của lô tiếp theo.",
+      "unsaved": {
+        "removalPending": "Lưu không bỏ các ngoại lệ đã đánh dấu để bỏ. Hãy hủy rồi dùng \"Bỏ khỏi ngoại lệ\", hoặc hủy bỏ thay đổi.",
+        "notReady": "Bản xem trước vẫn đang được đọc hoặc thay đổi, nên chưa thể lưu gì.",
+        "readFailed": "Không thể đọc lại bản xem trước, nên không thể lưu gì. Hãy hủy rồi thử lại, hoặc hủy bỏ thay đổi."
+      },
       "applyDecisions": "Áp dụng quyết định",
       "duplicates": {
+        "mergeAll": "Gộp tất cả giao dịch khớp chính xác",
+        "mergeAllDone": "{set, plural, =0 {Không chọn Gộp cho giao dịch có thể trùng lặp nào.} other {Đã chọn Gộp cho # giao dịch có thể trùng lặp. Không có gì được ghi cho đến khi bạn xác nhận.}}{blocked, plural, =0 {} other { # giao dịch không thể gộp: giao dịch tương ứng đã điều hoà.}}",
         "intro": "Các giao dịch này trông giống những giao dịch đã có trong tài khoản. Không có gì được ghi cho chúng cho đến khi bạn quyết định làm gì với từng giao dịch.",
         "summary": "Có thể trùng lặp: {later} để sau, {merge} đã gộp, {keep} đã giữ, {replace} đã thay thế, {import} đã nhập, {except} đã thêm vào ngoại lệ"
       },

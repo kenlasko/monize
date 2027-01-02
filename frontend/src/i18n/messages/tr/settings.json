@@ -2047,8 +2047,15 @@
       },
       "historyBatch": "Geçmiş grubu: {from} – {to}.",
       "historyBatchRemaining": "Geçmiş grubu: {from} – {to}. Daha fazla geçmiş var. Bu grubu içe aktardıktan sonra sonraki grubun önizlemesini açın.",
+      "unsaved": {
+        "removalPending": "Kaydetmek, kaldırılmak üzere işaretlenen istisnaları kaldırmaz. İptal edip \"İstisnalardan kaldır\" seçeneğini kullanın veya değişikliklerden vazgeçin.",
+        "notReady": "Önizleme hâlâ okunuyor veya değiştiriliyor, bu yüzden henüz hiçbir şey kaydedilemez.",
+        "readFailed": "Önizleme yeniden okunamadı, bu yüzden hiçbir şey kaydedilemez. İptal edip tekrar deneyin veya değişikliklerden vazgeçin."
+      },
       "applyDecisions": "Kararları uygula",
       "duplicates": {
+        "mergeAll": "Tüm tam eşleşmeleri birleştir",
+        "mergeAllDone": "{set, plural, =0 {Hiçbir olası mükerrer için Birleştir seçilmedi.} one {# olası mükerrer için Birleştir seçildi. Siz onaylayana kadar hiçbir şey yazılmaz.} other {# olası mükerrer için Birleştir seçildi. Siz onaylayana kadar hiçbir şey yazılmaz.}}{blocked, plural, =0 {} one { # tanesi birleştirilemez: işleminin mutabakatı sağlanmış.} other { # tanesi birleştirilemez: işlemlerinin mutabakatı sağlanmış.}}",
         "intro": "Bu işlemler hesapta zaten bulunanlara benziyor. Her biri için ne yapılacağına karar verene kadar onlar için hiçbir şey yazılmaz.",
         "summary": "Olası mükerrerler: {later} sonraya bırakıldı, {merge} birleştirildi, {keep} korundu, {replace} değiştirildi, {import} içe aktarıldı, {except} istisnalara eklendi"
       },
