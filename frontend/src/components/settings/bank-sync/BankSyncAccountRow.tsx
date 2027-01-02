@@ -105,7 +105,8 @@ export function BankSyncAccountRow({
   const accountModal = useFormModal<Account>();
   const [dialog, setDialog] = useState<LinkDialogState | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
-  // "Sync now" opens the preview on a fresh download; "Preview" may reuse one.
+  // "Sync now" opens the preview of a first import on a fresh download. "Preview",
+  // and going back to rows that wait for a decision, may reuse a stored one.
   const [previewFresh, setPreviewFresh] = useState(false);
   const openPreview = (fresh: boolean) => {
     setPreviewFresh(fresh);
@@ -216,7 +217,7 @@ export function BankSyncAccountRow({
 
   const handleSync = async () => {
     if (bankAccount.needsPreview) {
-      openPreview(true);
+      openPreview(!bankAccount.needsReview);
       return;
     }
     setSyncing(true);

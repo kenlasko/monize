@@ -786,9 +786,20 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:r1', 'ref:r2'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
       await waitFor(() => expect(onImported).toHaveBeenCalledWith(result()));
       expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('names the download it showed, so the import reads that one', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true } }),
+      );
+      await loaded();
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
+      });
+      expect(mockSyncAccount.mock.calls[0][3]).toBe('2026-09-29T06:00:00.000Z');
     });
 
     it('is busy while the import runs, and cannot be fired twice', async () => {
@@ -837,7 +848,7 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenLastCalledWith('ba-1', 'cd'.repeat(32), {
         importKeys: ['ref:fresh'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('shows the server\'s message for any other refusal and keeps the preview', async () => {
@@ -961,7 +972,7 @@ describe('BankSyncPreviewModal', () => {
 
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:b'],
-        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('the header box selects none, then all, of the new rows in the list', async () => {
@@ -1004,7 +1015,7 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
       });
 
-      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('has no header box on a tab with nothing to choose', async () => {
@@ -1776,7 +1787,7 @@ describe('BankSyncPreviewModal', () => {
         mergeKeys: ['ref:p'],
         keepKeys: [],
         replaceKeys: [],
-      });
+      }, undefined);
     });
 
     it('counts an import anyway and a replace as imports, and leaves an undecided one out of every list', async () => {

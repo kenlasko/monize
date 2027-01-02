@@ -30,8 +30,9 @@ interface BankSyncPreviewModalProps {
   /** The Monize account the rows would go into, by name. */
   accountName: string;
   /**
-   * Download from the bank rather than reuse the last day's SimpleFIN
-   * download: a manual "Sync now" is always fresh. Its retries are too.
+   * Download from the bank rather than reuse a stored SimpleFIN download: a
+   * manual "Sync now" is fresh, unless rows wait for a decision. Its retries are
+   * too.
    */
   refresh?: boolean;
   onClose: () => void;
@@ -149,13 +150,18 @@ export function BankSyncPreviewModal({
     if (!ready || !chosen || !decided) return;
     setImporting(true);
     try {
-      const result = await bankSyncApi.syncAccount(bankAccountId, ready.planFingerprint, {
-        importKeys: [...chosen.importKeys, ...decided.importKeys],
-        excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
-        mergeKeys: decided.mergeKeys,
-        keepKeys: decided.keepKeys,
-        replaceKeys: decided.replaceKeys,
-      });
+      const result = await bankSyncApi.syncAccount(
+        bankAccountId,
+        ready.planFingerprint,
+        {
+          importKeys: [...chosen.importKeys, ...decided.importKeys],
+          excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
+          mergeKeys: decided.mergeKeys,
+          keepKeys: decided.keepKeys,
+          replaceKeys: decided.replaceKeys,
+        },
+        ready.download?.fetchedAt,
+      );
       onImported(result);
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 409) {

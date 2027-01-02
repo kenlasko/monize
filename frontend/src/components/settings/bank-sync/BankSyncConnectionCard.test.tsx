@@ -1859,6 +1859,15 @@ describe('BankSyncConnectionCard', () => {
       await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
     });
 
+    it('goes back to the rows that wait of a first import on the stored download', async () => {
+      mockPreviewAccount.mockResolvedValue(preview());
+      renderCard(linked({ needsPreview: true, needsReview: true, waitingRowCount: 1 }));
+
+      await click('Sync now');
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+      expect(mockSyncAccount).not.toHaveBeenCalled();
+    });
+
     it('names the first import, not the rows that wait, while both hold: confirming it comes first', () => {
       renderCard(
         linked({ needsPreview: true, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
@@ -1921,7 +1930,7 @@ describe('BankSyncConnectionCard', () => {
       await waitFor(() =>
         expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', 'f'.repeat(64), {
           importKeys: ['ref:a', 'ref:b'],
-          excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }),
+          excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined),
       );
       await waitFor(() => expect(onChanged).toHaveBeenCalled());
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('2 transactions imported'));

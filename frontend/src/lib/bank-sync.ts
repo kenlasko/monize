@@ -252,14 +252,18 @@ export const bankSyncApi = {
    * the preview) it imports only `importKeys` and adds `excludeKeys` to the
    * exceptions; it answers 400 for a key that is not a new row. A selection
    * with no `importKeys` is still a selection: it imports nothing.
+   * `downloadedAt` is the preview's `download.fetchedAt`: the server then reads
+   * the stored download that preview showed.
    */
   syncAccount: async (
     id: string,
     planFingerprint?: string,
     selection?: BankSyncSelection,
+    downloadedAt?: string,
   ): Promise<BankSyncResult> => {
     const body = {
       ...(planFingerprint ? { planFingerprint } : {}),
+      ...(downloadedAt ? { downloadedAt } : {}),
       ...(selection
         ? {
             importKeys: selection.importKeys,
