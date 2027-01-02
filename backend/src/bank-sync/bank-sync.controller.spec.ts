@@ -874,6 +874,7 @@ describe("BankSyncController", () => {
     it("takes pairs picked by hand, each whole and with an action a pick has", async () => {
       const pair = {
         key: "ref:1",
+        bankDate: "2026-09-10",
         transactionId: BANK_ACCOUNT_ID,
         version: "0f".repeat(32),
         action: "merge",
@@ -883,6 +884,7 @@ describe("BankSyncController", () => {
       for (const bad of [
         { key: "" },
         { key: "x".repeat(256) },
+        { bankDate: "2026-02-30" },
         { transactionId: "tx-1" },
         { version: "0f" },
         { action: "replace" },

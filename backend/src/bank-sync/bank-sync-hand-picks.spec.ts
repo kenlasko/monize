@@ -95,6 +95,7 @@ describe("checkHandPicks", () => {
       checkHandPicks(m as unknown as EntityManager, USER_ID, ACCOUNT_ID, [
         {
           key: "ref:1",
+          bankDate: "2026-09-10",
           transactionId: "tx-1",
           version: "00",
           action: "keep",

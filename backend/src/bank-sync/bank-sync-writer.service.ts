@@ -108,6 +108,15 @@ export interface NormalizedBankBalance {
  */
 export class BankSyncPlanChangedException extends ConflictException {}
 
+function planChanged(): BankSyncPlanChangedException {
+  return new BankSyncPlanChangedException(
+    tr(
+      "errors.bankSync.planChanged",
+      "The bank's data changed since the preview. Nothing was imported; preview again.",
+    ),
+  );
+}
+
 export interface BankSyncWriteInput {
   userId: string;
   bankAccountId: string;
@@ -436,12 +445,7 @@ export class BankSyncWriterService {
       //     A confirmed preview or a selection: what is about to be written is
       //     what was shown.
       if (plan.review && (link.backfillThrough ?? null) !== plan.review.cursor)
-        throw new BankSyncPlanChangedException(
-          tr(
-            "errors.bankSync.planChanged",
-            "The bank's data changed since the preview. Nothing was imported; preview again.",
-          ),
-        );
+        throw planChanged();
       const { selection } = input;
       if (selection !== undefined) assertDisjointSelection(selection);
       if (
@@ -488,12 +492,7 @@ export class BankSyncWriterService {
         planFingerprint(newRows, plan.review, duplicates) !==
           input.expectedFingerprint
       ) {
-        throw new BankSyncPlanChangedException(
-          tr(
-            "errors.bankSync.planChanged",
-            "The bank's data changed since the preview. Nothing was imported; preview again.",
-          ),
-        );
+        throw planChanged();
       }
       const importKeys =
         selection === undefined ? null : new Set(selection.importKeys);
@@ -512,6 +511,16 @@ export class BankSyncWriterService {
               "A selected transaction is not a new row of the bank's data. Nothing was imported; preview again.",
             ),
           );
+        }
+        // The fingerprint covers a row's key and amount. A key can hold no date,
+        // and the date is what the person was shown a merge would give.
+        const plannedDates = new Map(
+          newRows.map((row) => [row.externalKey, row.transactionDate]),
+        );
+        if (
+          handPicks.some((pick) => plannedDates.get(pick.key) !== pick.bankDate)
+        ) {
+          throw planChanged();
         }
         this.assertDuplicateDecisions(
           decisionByKey,

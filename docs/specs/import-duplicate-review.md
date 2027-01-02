@@ -272,19 +272,22 @@ left alone it **waits** (INV-BANKSYNC-005). It is never imported as new because
 its transaction went to another row. The rows are not paired again around a
 pick: a third row the preview showed as `new` is written as it was confirmed.
 
-**What is sent.** The sync body gains `handPicks: [{ key, transactionId, version,
-action }]`. The fingerprint covers the matcher's pairs and not these, so each
+**What is sent.** The sync body gains `handPicks: [{ key, bankDate, transactionId,
+version, action }]`. The fingerprint covers the matcher's pairs and not these, so each
 one carries `version`, a hash of the transaction's last change and of the facts
-a merge depends on (`transactionVersion`). `handPicks` needs `planFingerprint`,
+a merge depends on (`transactionVersion`), and `bankDate`, the date the person was
+shown a merge would give: the fingerprint covers keys and amounts, and a key can
+hold no date. `handPicks` needs `planFingerprint`,
 and its keys are in none of the other five lists.
 
 **What the write checks.** In the write transaction, with the bank account, the
 Monize account and then the named transactions row-locked, before the first
 write (`checkHandPicks`):
 
-| Refused (400), nothing written | |
+| Refused (400 unless said otherwise), nothing written | |
 |---|---|
 | The bank row is not a `new` row of the plan, or is in another list too | the same refusal as for any other key |
+| The bank dates the row another day than `bankDate` | 409, a changed plan: the review is read again and the row asks for a match again |
 | One transaction picked for two rows, or picked for one and merged, kept or replaced as another's pair | `transactionPickedTwice` |
 | The transaction is another user's, in another account, VOID, a split's child line, an investment's cash leg, already matched to a bank row, deleted, or changed since it was listed | `handPickChanged`, `errorCode: BANK_SYNC_HAND_PICK_CHANGED`, `errors: [{ key }]` naming the bank rows |
 | A merge into a Reconciled transaction, or one booked in Shared expenses | `handPickNotMergeable` |

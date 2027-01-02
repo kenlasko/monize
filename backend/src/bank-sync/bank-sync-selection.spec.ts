@@ -9,6 +9,7 @@ import {
 const pick = (key: string, transactionId: string) => ({
   key,
   transactionId,
+  bankDate: "2026-09-10",
   version: "0f".repeat(32),
   action: "keep" as const,
 });

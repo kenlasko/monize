@@ -196,6 +196,9 @@ describe('Find a Match', () => {
     // The transaction picked on the page before is not on screen, so nothing can be done with it.
     expect(within(dialog).getByRole('button', { name: 'Merge' })).toBeDisabled();
     expect(within(dialog).getByRole('button', { name: 'Next' })).toBeDisabled();
+    // The button pressed is gone while the page loads. Focus left on the document
+    // would let one Escape close the review behind the dialog too.
+    expect(within(dialog).getByRole('region')).toHaveFocus();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Previous' }));
     });
@@ -305,7 +308,7 @@ describe('a row matched by hand', () => {
       mergeKeys: [],
       keepKeys: [],
       replaceKeys: [],
-      handPicks: [{ key: 'Alpha', transactionId: 'Rent', version: 'v-Rent', action: 'merge' }],
+      handPicks: [{ key: 'Alpha', bankDate: '2026-09-10', transactionId: 'Rent', version: 'v-Rent', action: 'merge' }],
     }, undefined);
     expect(props.onImported).toHaveBeenCalled();
   });

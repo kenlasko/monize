@@ -25,6 +25,8 @@ export type HandPickAction = (typeof HAND_PICK_ACTIONS)[number];
 export interface HandPickedPair {
   /** The bank row's external key. */
   key: string;
+  /** The bank row's date as shown, which a merge gives the transaction. */
+  bankDate: string;
   transactionId: string;
   /** The `version` the list gave for the transaction (`transactionVersion`). */
   version: string;

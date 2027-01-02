@@ -80,8 +80,8 @@ describe('what is sent', () => {
     ]);
     const now = withStalePicks(picks, ['c', 'unknown']);
     expect(handPicksToSend(now)).toEqual([
-      { key: 'a', transactionId: 'tx-a', version: 'v-tx-a', action: 'merge' },
-      { key: 'b', transactionId: 'tx-b', version: 'v-tx-b', action: 'keep' },
+      { key: 'a', bankDate: '2026-09-10', transactionId: 'tx-a', version: 'v-tx-a', action: 'merge' },
+      { key: 'b', bankDate: '2026-09-10', transactionId: 'tx-b', version: 'v-tx-b', action: 'keep' },
     ]);
     expect(pickBalanceEffects(now)).toEqual(['-5.0000']);
   });

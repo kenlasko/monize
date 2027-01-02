@@ -12,6 +12,7 @@ import {
   BankSyncSelectionRefusedException,
   type BankSyncSelection,
 } from "@/bank-sync/bank-sync-selection";
+import { BankSyncPlanChangedException } from "../../src/bank-sync/bank-sync-writer.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
@@ -198,11 +199,18 @@ describe("Matching a bank row to the register by hand (integration)", () => {
     transactionId: string,
     action: HandPickAction,
     over: Partial<RegisterEntriesQuery> = {},
+    bankDate = DAY,
   ) => {
     const shown = (await list(over)).items.find(
       ({ id }) => id === transactionId,
     )!;
-    return { key, transactionId, version: shown.version, action };
+    return {
+      key,
+      bankDate,
+      transactionId,
+      version: shown.version,
+      action,
+    };
   };
   const confirm = (
     planFingerprint: string,
@@ -556,7 +564,7 @@ describe("Matching a bank row to the register by hand (integration)", () => {
 
       await expect(
         confirm(view.planFingerprint, {
-          handPicks: [await pick(keyOf(view, "r2"), id, "keep")],
+          handPicks: [await pick(keyOf(view, "r2"), id, "keep", {}, around(1))],
         }),
       ).resolves.toMatchObject({ imported: 0, kept: 1, heldDuplicates: 0 });
 
@@ -670,6 +678,15 @@ describe("Matching a bank row to the register by hand (integration)", () => {
       await confirm(view.planFingerprint, {
         handPicks: [await pick(key, id, "keep")],
       });
+    });
+
+    it("a row the bank dates another day than was shown, as a changed plan", async () => {
+      const picked = await pick(key, id, "merge", {}, around(-1));
+      const before = await snapshot();
+      await expect(
+        confirm(view.planFingerprint, { handPicks: [picked] }),
+      ).rejects.toBeInstanceOf(BankSyncPlanChangedException);
+      expect(await snapshot()).toEqual(before);
     });
 
     it("an entry used for two bank rows", async () => {

@@ -14,6 +14,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
+import { IsCalendarDate } from "../../common/validators/is-calendar-date.validator";
 import {
   HAND_PICK_ACTIONS,
   type HandPickAction,
@@ -35,6 +36,13 @@ export class HandPickedPairDto {
   @MinLength(1)
   @MaxLength(MAX_SYNC_KEY_LENGTH)
   key: string;
+
+  @ApiProperty({
+    description: "The bank row's date as the preview showed it.",
+    example: "2026-09-10",
+  })
+  @IsCalendarDate()
+  bankDate: string;
 
   @ApiProperty({ type: String, format: "uuid" })
   @IsUUID()

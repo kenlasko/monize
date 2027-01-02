@@ -263,7 +263,7 @@ describe('bankSyncApi', () => {
     expect(apiClient.post).toHaveBeenLastCalledWith('/bank-sync/accounts/ba-1/register-entries', query);
 
     vi.mocked(apiClient.post).mockResolvedValue({ data: { imported: 0 } });
-    const pick = { key: 'ref:a', transactionId: 'tx-1', version: 'v1', action: 'keep' as const };
+    const pick = { key: 'ref:a', bankDate: '2026-09-10', transactionId: 'tx-1', version: 'v1', action: 'keep' as const };
     await bankSyncApi.syncAccount('ba-1', 'f', { importKeys: [], excludeKeys: [], handPicks: [pick] });
     expect(vi.mocked(apiClient.post).mock.lastCall?.[1]).toMatchObject({ handPicks: [pick] });
     // An older server refuses a list it does not know, so an empty one is not sent.

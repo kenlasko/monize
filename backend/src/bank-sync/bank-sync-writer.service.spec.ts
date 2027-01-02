@@ -2715,6 +2715,7 @@ describe("BankSyncWriterService", () => {
       action: "merge" | "keep" = "merge",
     ) => ({
       key,
+      bankDate: row({}).transactionDate,
       transactionId: record.id,
       version: versionOf(record),
       action,
@@ -2931,6 +2932,25 @@ describe("BankSyncWriterService", () => {
       it("refuses a bank row that is not a new row of the plan", async () => {
         registerHolding([entry()]);
         await refusal({ handPicks: [pick("ref:9")] });
+      });
+
+      it("refuses, as a changed plan, one whose row the bank dates another day than was shown", async () => {
+        registerHolding([entry()]);
+        const shown = { ...pick("ref:1"), bankDate: "2026-09-01" };
+        await expect(
+          service.write(
+            input(rows(), {
+              expectedFingerprint: fingerprint(),
+              selection: {
+                ...NO_LISTS,
+                importKeys: ["ref:2"],
+                handPicks: [shown],
+              },
+            }),
+          ),
+        ).rejects.toBeInstanceOf(BankSyncPlanChangedException);
+        expect(claims()).toHaveLength(0);
+        expect(statements("UPDATE transactions")).toHaveLength(0);
       });
 
       it("refuses without the preview's fingerprint", async () => {

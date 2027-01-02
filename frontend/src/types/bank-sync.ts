@@ -410,6 +410,8 @@ export type BankSyncHandPickAction = Extract<ImportDuplicateAction, "merge" | "k
 export interface BankSyncHandPick {
   /** The bank row's external key. */
   key: string;
+  /** Its date as shown: the server refuses a match whose row the bank has redated. */
+  bankDate: string;
   transactionId: string;
   /** The `version` the list gave, so a transaction changed since is refused. */
   version: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -61,6 +61,14 @@ export function BankSyncFindMatchDialog({
   const offset = offsets[offsets.length - 1];
   const [selected, setSelected] = useState<{ pageKey: string; id: string } | null>(null);
 
+  // Another page, or another try, takes the pressed button off the screen. Focus
+  // goes to the list instead of falling out of the dialog.
+  const listRef = useRef<HTMLDivElement>(null);
+  const loadAnother = (load: () => void) => {
+    listRef.current?.focus();
+    load();
+  };
+
   const pageKey = JSON.stringify({ bankAccountId, row: row.key, search, offset });
   const entries = useReportData(
     () =>
@@ -107,7 +115,7 @@ export function BankSyncFindMatchDialog({
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           {getErrorMessage(entries.error, t('loadFailed'))}
         </p>
-        <Button type="button" variant="outline" size="sm" onClick={entries.reload}>
+        <Button type="button" variant="outline" size="sm" onClick={() => loadAnother(entries.reload)}>
           {t('tryAgain')}
         </Button>
       </div>
@@ -248,7 +256,13 @@ export function BankSyncFindMatchDialog({
             setOffsets([0]);
           }}
         />
-        <div role="region" aria-label={t('listLabel')} className="scrollbar-slim min-h-40 flex-1 overflow-y-auto">
+        <div
+          ref={listRef}
+          role="region"
+          aria-label={t('listLabel')}
+          tabIndex={-1}
+          className="scrollbar-slim min-h-40 flex-1 overflow-y-auto outline-none"
+        >
           {list}
         </div>
         {page && (offset > 0 || page.nextOffset !== null) && (
@@ -258,7 +272,7 @@ export function BankSyncFindMatchDialog({
               variant="outline"
               size="sm"
               disabled={offset === 0}
-              onClick={() => setOffsets(offsets.slice(0, -1))}
+              onClick={() => loadAnother(() => setOffsets(offsets.slice(0, -1)))}
             >
               {t('previousPage')}
             </Button>
@@ -268,7 +282,8 @@ export function BankSyncFindMatchDialog({
               size="sm"
               disabled={page.nextOffset === null}
               onClick={() => {
-                if (page.nextOffset !== null) setOffsets([...offsets, page.nextOffset]);
+                const { nextOffset } = page;
+                if (nextOffset !== null) loadAnother(() => setOffsets([...offsets, nextOffset]));
               }}
             >
               {t('nextPage')}

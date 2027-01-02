@@ -118,8 +118,8 @@ export function withStalePicks(picks: HandPicks, keys: readonly string[]): HandP
 
 /** What the confirmation sends. */
 export function handPicksToSend(picks: HandPicks): BankSyncHandPick[] {
-  return [...picks].flatMap(([key, { entry, action, stale }]) =>
-    stale ? [] : [{ key, transactionId: entry.id, version: entry.version, action }],
+  return [...picks].flatMap(([key, { entry, action, bankDate, stale }]) =>
+    stale ? [] : [{ key, bankDate, transactionId: entry.id, version: entry.version, action }],
   );
 }
 
