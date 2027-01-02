@@ -128,7 +128,6 @@ import {
   fileDuplicateRows,
   ImportDuplicateDecisionRefusedException,
   ImportDuplicatesChangedException,
-  loanCategoryNames,
   mergeFileRow,
   pairFileRows,
   planFileDuplicates,
@@ -1472,7 +1471,7 @@ export class ImportService {
         account,
         result.transactions,
         held,
-        loanCategoryNames(categoryMappings),
+        { accountMappings: accountMappings ?? [], categoryMappings },
       );
       return {
         account,
@@ -1529,7 +1528,7 @@ export class ImportService {
         account,
         rows,
         held,
-        loanCategoryNames(mappings.categoryMappings),
+        mappings,
       );
       // With nothing confirmed and no possible duplicate, no schedule can
       // change what the import does.
@@ -2019,7 +2018,7 @@ export class ImportService {
               result.transactions,
               ctx.heldExternalIds,
               duplicateDecisions,
-              loanCategoryNames(categoryMappings),
+              { accountMappings: accountMappings ?? [], categoryMappings },
               scheduledPlans.takenFromDuplicates,
             );
         if (scheduledPlans.byRow.size > 0) {

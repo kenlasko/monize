@@ -7,8 +7,13 @@ import {
   matchPossibleDuplicates,
   type DuplicateCandidate,
 } from "../import-preview/possible-duplicates";
-import type { AccountMappingDto, CategoryMappingDto } from "./dto/import.dto";
-import { fileDuplicateIncoming, loanCategoryNames } from "./import-duplicates";
+import {
+  fileDuplicateIncoming,
+  isHeldFileRow,
+  loanCategoryNames,
+  transferFileRows,
+  type FileRowMappings,
+} from "./import-duplicates";
 import { PROVISIONAL_LEG_SQL } from "./import-provisional-leg";
 import {
   isSameBankRow,
@@ -41,20 +46,12 @@ export interface ScheduledMatchCandidate {
 }
 
 /** What the import would do with the file, as far as its rows' match goes. */
-export interface ScheduledMatchFile {
+export interface ScheduledMatchFile extends FileRowMappings {
   accountId: string;
   /** That account's type, which the duplicate window depends on. */
   accountType: AccountType;
   rows: readonly QifTransaction[];
   heldExternalIds: ReadonlyMap<string, HeldBankRow>;
-  accountMappings: readonly Pick<
-    AccountMappingDto,
-    "originalName" | "accountId" | "createNew"
-  >[];
-  categoryMappings: readonly Pick<
-    CategoryMappingDto,
-    "originalName" | "isLoanCategory" | "loanAccountId"
-  >[];
   /** The transaction each possible duplicate looks like, by row. */
   pairs: ReadonlyMap<
     number,
@@ -93,45 +90,17 @@ export async function scheduledMatchCandidates(
         ? [{ row: ref, paysInto: null, closerThanDays: days }]
         : [];
     });
-  const transfers = transferRows(file).filter(({ row }) => !repeats.has(row));
+  const transfers = transferFileRows(
+    file.rows,
+    file.heldExternalIds,
+    file,
+  ).filter(({ row }) => !repeats.has(row));
   return [
     ...ordinary,
     ...(transfers.length === 0
       ? []
       : await notInAccount(m, userId, file, transfers)),
   ].sort((a, b) => a.row - b.row);
-}
-
-/** The transfers and loan payments that name no account still to be created. */
-function transferRows(file: ScheduledMatchFile): ScheduledMatchCandidate[] {
-  const loans = new Map(
-    file.categoryMappings
-      .filter((mapping) => mapping.isLoanCategory)
-      .map((mapping) => [mapping.originalName, mapping.loanAccountId ?? null]),
-  );
-  const accounts = new Map(
-    file.accountMappings.map((mapping) => [
-      mapping.originalName.toLowerCase(),
-      mapping,
-    ]),
-  );
-  return file.rows.flatMap((row, position) => {
-    if (row.void || isHeld(file, row)) return [];
-    if (row.isTransfer) {
-      const named = accounts.get((row.transferAccount ?? "").toLowerCase());
-      // No schedule can pay an account that does not exist yet.
-      if (named?.createNew) return [];
-      return [{ row: position, paysInto: named?.accountId ?? null }];
-    }
-    const loan = row.splits?.length ? undefined : loans.get(row.category);
-    return loan ? [{ row: position, paysInto: loan }] : [];
-  });
-}
-
-function isHeld(file: ScheduledMatchFile, row: QifTransaction): boolean {
-  const key = ofxExternalId(row.fitId);
-  const holder = key === null ? undefined : file.heldExternalIds.get(key);
-  return holder !== undefined && isSameBankRow(holder, row);
 }
 
 /**
@@ -172,7 +141,7 @@ async function notInAccount(
   // A transaction that is a row imported before is that row, no other.
   const heldKeys = new Set(
     rows
-      .filter((row) => isHeld(file, row))
+      .filter((row) => isHeldFileRow(file.heldExternalIds, row))
       .map((row) => ofxExternalId(row.fitId)),
   );
   const recorded = matchPossibleDuplicates(

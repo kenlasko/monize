@@ -93,11 +93,17 @@ its neighbours too. The closest date wins:
   A row the ledger holds is a `duplicate` or an exception, as before.
 - File import: every row of a non-investment file, except a transfer row or a
   loan payment (a non-split row whose category is mapped to a loan; the
-  existing `isRecordedTransfer` check owns those), a void row, and a row whose
+  transfer path writes those), a void row, and a row whose
   OFX FITID the account already holds on a row of the same date and amount (it
   is skipped as `alreadyImported`, as before). The transaction holding such a
   FITID stands for the skipped row, so it pairs with no other row of the
   file.
+- File import: a transfer leg that a transfer or loan payment row of the same
+  file records pairs with no other row of it. The row takes one leg of the
+  same amount on the same day (never one going to another account than the row
+  names; a row naming an account takes its leg first), and a row that is the
+  total of a split's lines takes every one of those legs, as the transfer
+  check does (`isDuplicateTransfer`, `isQuickenMergedSplitTransfer`).
 
 ## 3. The actions
 
@@ -267,4 +273,5 @@ claimed at most once, and a rejected selection writes nothing.
 | A held row makes the account one with rows to review, not a blocked one | unit, `bank-sync-views.spec.ts` |
 | A daily sync writes `BANK_SYNC_DUPLICATES_HELD` for newly held rows, once per connection and day, and not again for the same rows the next day | unit, `bank-sync-outcome-notifier.service.spec.ts`; integration, `bank-sync-waiting-rows.integration.spec.ts` |
 | File import: no decision keeps the row; a decision about a stale pair refuses with nothing written; merge and replace | unit, `import.service.spec.ts` |
+| File import: a leg that a transfer, loan payment or split-total row of the file records pairs with no other row | unit, `import-duplicates.spec.ts`; integration, `import-duplicates.integration.spec.ts` |
 | Wizard: no pair imports at once; pairs show the list; the decisions reach the import | unit, `useImportWizard` and step tests |

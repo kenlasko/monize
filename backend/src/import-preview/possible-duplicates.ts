@@ -78,6 +78,8 @@ export interface DuplicateCandidate {
   isSplit: boolean;
   /** The other leg's account, for a transfer; null when it cannot be read. */
   transferAccountName: string | null;
+  /** That account's id; null when no other leg is linked or readable. */
+  transferAccountId: string | null;
   /**
    * The row's `external_id` (an API key or an OFX `ofx:` FITID); null when it
    * has none. Never shown: a merge stores a FITID only on a row without one,
@@ -296,6 +298,7 @@ export async function loadDuplicateCandidates(
     is_transfer: boolean | null;
     is_split: boolean | null;
     transfer_account_name: string | null;
+    transfer_account_id: string | null;
     external_id: string | null;
   }>(
     await m.query(
@@ -310,6 +313,7 @@ export async function loadDuplicateCandidates(
               t.is_transfer,
               t.is_split,
               la.name AS transfer_account_name,
+              lt.account_id AS transfer_account_id,
               t.external_id
          FROM transactions t
          LEFT JOIN payees p ON p.id = t.payee_id
@@ -346,6 +350,7 @@ export async function loadDuplicateCandidates(
     isTransfer: row.is_transfer === true,
     isSplit: row.is_split === true,
     transferAccountName: row.transfer_account_name,
+    transferAccountId: row.transfer_account_id ?? null,
     externalId: row.external_id ?? null,
   }));
 }

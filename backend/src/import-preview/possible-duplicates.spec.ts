@@ -27,6 +27,7 @@ function existing(over: Partial<DuplicateCandidate> = {}): DuplicateCandidate {
     isTransfer: false,
     isSplit: false,
     transferAccountName: null,
+    transferAccountId: null,
     externalId: null,
     ...over,
   };
