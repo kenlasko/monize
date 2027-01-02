@@ -167,6 +167,7 @@ export function BankSyncDownloadsModal({
           </div>
           <BankSyncDownloadedList
             rows={download.rows}
+            pending={download.pending}
             accountCurrency={list.currencyCode}
             needsPreview={needsPreview}
             removingKey={removingKey}

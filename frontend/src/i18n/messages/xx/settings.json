@@ -2070,6 +2070,7 @@
       "loadFailed": "[XX-Could not load the downloaded transactions-XX]",
       "downloadedAt": "[XX-Downloaded at {time}, for the dates {from} to {to}.-XX]",
       "pending": "[XX-{count, plural, one {# transaction was still pending at the bank. It is listed once the bank books it.} other {# transactions were still pending at the bank. They are listed once the bank books them.}}-XX]",
+      "noneBooked": "[XX-No booked transactions in this download.-XX]",
       "filterAll": "[XX-All-XX]",
       "outcome": {
         "imported": "[XX-Imported-XX]",

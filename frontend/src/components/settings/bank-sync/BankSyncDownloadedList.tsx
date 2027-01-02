@@ -50,6 +50,8 @@ interface RowProps extends RowActions {
 
 interface BankSyncDownloadedListProps extends RowActions {
   rows: readonly BankSyncDownloadedRow[];
+  /** Transactions the bank had not booked yet: counted above the list, never in it. */
+  pending: number;
   accountCurrency: string;
 }
 
@@ -153,13 +155,20 @@ function DownloadedCard({ row, accountCurrency, ...actions }: RowProps) {
  * The rows of the last download with a tab per outcome there is, so an exception
  * is found without reading every row.
  */
-export function BankSyncDownloadedList({ rows, accountCurrency, ...actions }: BankSyncDownloadedListProps) {
+export function BankSyncDownloadedList({
+  rows,
+  pending,
+  accountCurrency,
+  ...actions
+}: BankSyncDownloadedListProps) {
   const t = useTranslations('settings.bankSync.downloads');
   const tPreview = useTranslations('settings.bankSync.preview');
   const isPhone = useIsMobile();
   const [filter, setFilter] = useState<BankSyncDownloadedOutcome | 'all'>('all');
 
-  if (rows.length === 0) return <EmptyState title={tPreview('empty.all')} />;
+  if (rows.length === 0) {
+    return <EmptyState title={pending > 0 ? t('noneBooked') : tPreview('empty.all')} />;
+  }
 
   const countOf = (outcome: BankSyncDownloadedOutcome) =>
     rows.filter((row) => row.outcome === outcome).length;

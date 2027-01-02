@@ -269,6 +269,16 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
     expect(screen.getByText('The bank returned no transactions for this period.')).toBeInTheDocument();
   });
 
+  it('says that nothing is booked yet when the download held only pending transactions', async () => {
+    mockGet.mockResolvedValue(list([], { pending: 2 }));
+    await open();
+    expect(screen.getByText(/2 transactions were still pending at the bank/)).toBeInTheDocument();
+    expect(screen.getByText('No booked transactions in this download.')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The bank returned no transactions for this period.'),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows a card per row on a phone', async () => {
     const original = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((media: string) => ({

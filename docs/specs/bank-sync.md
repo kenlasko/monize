@@ -735,8 +735,8 @@ decision made since shows:
 A row whose Monize transaction was deleted since keeps its outcome and says so
 (`transactionDeleted`); it is never shown as waiting. Undoing the deletion brings
 the transaction back but not its link to the ledger row, so the text says that
-too. Pending rows are counted,
-not listed.
+too. Pending rows are counted, not listed; a download that held only pending rows
+says that nothing in it is booked yet, never that the bank returned nothing.
 
 **When there is nothing to show** the answer says why: `missing` is `none`
 (nothing was downloaded since the link, or since Monize keeps the list) or
