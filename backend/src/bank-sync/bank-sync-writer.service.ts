@@ -254,7 +254,8 @@ export interface BankSyncWriteOutcome {
  * The check is here because the account keeps syncing while rows wait.
  *
  * **The window moves while rows wait.** `last_success_at` is when the account
- * was last read up to today, not when nothing was left to decide: a waiting row
+ * was last read up to the present (when a stored download was fetched, for a
+ * review confirmed from one), not when nothing was left to decide: a waiting row
  * is known by its key, and a preview reads back to the oldest one
  * (`bankReadFor`), so the row need not stay inside the next sync's window.
  *
@@ -1014,7 +1015,8 @@ export class BankSyncWriterService {
           SET last_synced_at = CURRENT_TIMESTAMP,
               last_success_at = CASE WHEN $6::boolean
                                       AND (last_success_at IS NOT NULL OR $8::boolean)
-                                     THEN CURRENT_TIMESTAMP
+                                     THEN GREATEST(last_success_at,
+                                                   COALESCE($11::timestamptz, CURRENT_TIMESTAMP))
                                      ELSE last_success_at END,
               backfill_through = $7::date,
               last_sync_status = 'succeeded',
@@ -1036,6 +1038,10 @@ export class BankSyncWriterService {
         outcome.completesFirstImport,
         outcome.heldDuplicates,
         outcome.waitingRowCount,
+        // The next window starts from when the bank was read. A review can be
+        // confirmed from a download many days old, and what the bank posted
+        // since then has not been read yet.
+        input.fetchedAt,
       ],
     );
     // A balance the bank did not report leaves the stored one as it was: null is

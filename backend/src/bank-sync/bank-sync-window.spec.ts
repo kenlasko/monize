@@ -4,6 +4,7 @@ import {
   bankReadFor,
   readerDay,
   SIMPLEFIN_REVIEW_DAYS,
+  unreadWindow,
   type BankReadInput,
 } from "./bank-sync-window";
 import { simplefinWindows } from "./providers/simplefin/simplefin.windows";
@@ -33,6 +34,42 @@ const readFor = (over: Partial<BankReadInput> = {}) =>
       ...over,
     }),
   );
+
+describe("unreadWindow: what a stored download has to hold for a review", () => {
+  const unread = (
+    lastSuccess: number | null,
+    blocked = false,
+    backfillThrough: string | null = null,
+  ) =>
+    inUtc(() =>
+      unreadWindow(
+        {
+          syncFromDate: daysAgo(100),
+          lastSuccessAt:
+            lastSuccess === null ? null : successDaysAgo(lastSuccess),
+          backfillThrough,
+        },
+        blocked,
+        TODAY,
+      ),
+    );
+
+  it("is the sync's own window, however old a waiting row is", () => {
+    expect(unread(2)).toEqual({ dateFrom: daysAgo(9), dateTo: TODAY });
+  });
+
+  it("is the whole batch while a history is confirmed batch by batch", () => {
+    expect(unread(null, true)).toEqual({
+      dateFrom: daysAgo(100),
+      dateTo: daysAgo(56),
+    });
+    expect(unread(null, true, daysAgo(56))).toEqual({
+      dateFrom: daysAgo(55),
+      dateTo: daysAgo(11),
+    });
+    expect(unread(90)).toEqual({ dateFrom: daysAgo(97), dateTo: daysAgo(53) });
+  });
+});
 
 describe("bankReadFor (docs/specs/bank-sync.md section 7)", () => {
   describe.each(["enable_banking", "simplefin"] as const)("%s", (provider) => {

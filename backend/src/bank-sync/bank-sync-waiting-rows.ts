@@ -95,27 +95,66 @@ export async function loadWaitingRows(
   );
 }
 
+/** A row that waits, as a review reads back to it and shows it. */
+export interface ReviewRow {
+  externalKey: string;
+  /** The stored booking date, `YYYY-MM-DD`. */
+  bookingDate: string;
+  /** When its wait began (`WaitingRow.since`). */
+  since: Date;
+  /** What the bank said about it; null for a row stored before that was kept. */
+  content: (WaitingBankRow & { currencyCode: string }) | null;
+}
+
 /**
- * The booking dates of the account's rows that wait, oldest first, which a
- * preview and its confirmation read back to (`bankReadFor`). A row the bank
- * stopped listing (`unlisted_at`) is not looked for.
+ * The account's rows that wait, oldest first. A preview and its confirmation read
+ * back to their dates (`bankReadFor`), and show one that a stored download is too
+ * short to hold from its content. A row the bank stopped listing (`unlisted_at`)
+ * is not looked for.
  */
-export async function waitingBookingDates(
+export async function loadReviewRows(
   m: EntityManager,
   userId: string,
   bankAccountId: string,
-): Promise<string[]> {
-  const rows = returnedRows<{ booking_date: string }>(
+): Promise<ReviewRow[]> {
+  const rows = returnedRows<{
+    external_key: string;
+    booking_date: string;
+    created_at: Date;
+    amount: string | null;
+    currency_code: string | null;
+    payee_text: string | null;
+    description: string | null;
+    reference_number: string | null;
+  }>(
     await m.query(
-      `SELECT DISTINCT TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date
+      `SELECT w.external_key, w.created_at, w.amount::text AS amount,
+              TO_CHAR(w.booking_date, 'YYYY-MM-DD') AS booking_date,
+              w.currency_code, w.payee_text, w.description, w.reference_number
          FROM bank_sync_waiting_rows w
         WHERE w.bank_account_id = $1 AND w.user_id = $2
           AND w.unlisted_at IS NULL
-        ORDER BY booking_date`,
+        ORDER BY w.booking_date, w.external_key`,
       [bankAccountId, userId],
     ),
   );
-  return rows.map((row) => row.booking_date);
+  return rows.map((row) => ({
+    externalKey: row.external_key,
+    bookingDate: row.booking_date,
+    since: row.created_at,
+    content:
+      row.amount === null || row.currency_code === null
+        ? null
+        : {
+            externalKey: row.external_key,
+            transactionDate: row.booking_date,
+            amount: Number(row.amount),
+            currencyCode: row.currency_code,
+            payeeText: row.payee_text,
+            description: row.description,
+            referenceNumber: row.reference_number,
+          },
+  }));
 }
 
 /**

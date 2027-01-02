@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "[XX-Downloaded from SimpleFIN at {time}.-XX]",
         "reused": "[XX-Showing what was downloaded from SimpleFIN at {time}; nothing was downloaded again. Transactions the bank posted since then are not listed. Downloading again uses one of SimpleFIN's daily requests.-XX]",
+        "coversFrom": "[XX-This download starts on {date}. Transactions waiting for your decision that it does not hold are shown as they were last stored, and no other transaction from before that date is listed. Download again to read them from the bank.-XX]",
         "again": "[XX-Download again-XX]"
       },
       "historyBatch": "[XX-History batch: {from} to {to}.-XX]",

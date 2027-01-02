@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "Téléchargé depuis SimpleFIN le {time}.",
         "reused": "Affiche ce qui a été téléchargé depuis SimpleFIN le {time} ; rien n'a été téléchargé à nouveau. Les opérations enregistrées par la banque depuis ne sont pas listées. Un nouveau téléchargement utilise l'une des requêtes quotidiennes de SimpleFIN.",
+        "coversFrom": "Ce téléchargement commence le {date}. Les opérations qui attendent votre décision et qu'il ne contient pas sont affichées telles qu'elles ont été enregistrées la dernière fois, et aucune autre opération antérieure à cette date n'est listée. Téléchargez à nouveau pour les lire auprès de la banque.",
         "again": "Télécharger à nouveau"
       },
       "historyBatch": "Lot d’historique : du {from} au {to}.",

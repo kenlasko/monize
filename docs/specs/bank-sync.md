@@ -311,7 +311,9 @@ Window: `date_from = max(sync_from_date, last_success_at::date - 7 days)`
 overlap re-reads a week so a row the bank booked late is not missed; the
 ledger makes the re-read free. `last_success_at` moves with every write whose
 window reached today, whether or not rows still wait for a decision, so the
-window stays about a week long for an account that syncs every day. A preview,
+window stays about a week long for an account that syncs every day. It is when
+the bank was read: a review confirmed from a stored SimpleFIN download sets it to
+the time of that download, and never back. A preview,
 and the sync that confirms it, can read further back (section 7b, "The window of
 a review"); `bankReadFor` (`backend/src/bank-sync/bank-sync-window.ts`) decides
 both. `date_from` is sent as at most today in UTC:
@@ -439,7 +441,9 @@ the preview; preview again"), so what is written is exactly what was shown.
 | Has it **rows to review**? `bankAccountRowsToReview` | a row waits for a decision (`waiting_row_count`, section 7b) | `needsReview`, `waitingRowCount` | Nothing: the other rows sync |
 
 While the account is blocked, "Sync now" on the page opens the preview, and the
-import runs when the user confirms it. **No sync of several accounts imports one
+import runs when the user confirms it. On SimpleFIN that preview may open on a
+stored download and offers "Download again"
+([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"). **No sync of several accounts imports one
 that is blocked (INV-BANKSYNC-004):** the daily sync skips it, and
 `POST /bank-sync/connections/:id/sync` and `POST /bank-sync/sync` skip it and
 report it as `needs_preview`. Otherwise "Sync now" imports directly and offers
@@ -530,7 +534,9 @@ checked is either:
   exceptions in their own tab (`excluded`, apart from `duplicate`) with
   "Remove from exceptions", which deletes that ledger row.
 
-The sync body carries `{ planFingerprint, importKeys, excludeKeys }`. The
+The sync body carries `{ planFingerprint, importKeys, excludeKeys }`, and
+`downloadedAt` (the preview's `download.fetchedAt`) when the preview came from
+SimpleFIN. The
 fingerprint stays the whole plan's, so the write still refuses a changed
 bank answer; the write also refuses (400) a key that is not a `new` row of
 that plan. Exceptions and imports are written in the same transaction.
@@ -618,6 +624,12 @@ window can still be decided.
   plan still answers for the whole range that was asked for: a row older than the
   one served is one whose own date the bank refused, so confirming ends its wait,
   as for any row the bank no longer lists.
+- **SimpleFIN, from a stored download.** Opening a review does not download while a
+  stored download holds the days no sync has read: a waiting row from before it is
+  shown from what was stored about the row
+  ([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"). The
+  dates below are what the review covers either way, and what a new download asks
+  for.
 - **SimpleFIN.** An account with rows to review is read up to today, at most 88
   days (`SIMPLEFIN_REVIEW_DAYS`: two of the 45-day requests), and not as a history
   batch. The newest waiting rows come first, so a row skipped long ago cannot keep
@@ -727,7 +739,7 @@ fields.
 | `PATCH /bank-sync/accounts/:id` | `{ accountId: uuid \| null, syncFromDate? }` | the bank account |
 | `GET /bank-sync/accounts/:id/link-defaults?accountId=` | | `{ newestTransactionDate, defaultSyncFromDate }` (section 7) |
 | `POST /bank-sync/accounts/:id/preview` | | the preview (section 7a) |
-| `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
+| `POST /bank-sync/accounts/:id/sync` | `{ planFingerprint?, downloadedAt?, importKeys?, excludeKeys?, mergeKeys?, keepKeys?, replaceKeys? }` | the result (section 7); 409 when the fingerprint no longer matches; 400 for a key that is not a new row of the plan, or a merge, keep or replace that is not a possible duplicate, is not allowed for it, or comes without the fingerprint ([`import-duplicate-review.md`](./import-duplicate-review.md) section 4) |
 | `POST /bank-sync/accounts/:id/exceptions/remove` | `{ keys }` | the bank account; deletes only excepted ledger rows |
 | `GET /bank-sync/decisions` | | the newest decisions an assistant proposed and the user approved ([`bank-sync-assistant-matches.md`](./bank-sync-assistant-matches.md) section 6) |
 | `POST /bank-sync/decisions/:id/undo` | | `{ entry, waitsAgain }`; 409 when the transaction was deleted, reconciled or changed since, or the decision is already undone |
@@ -772,7 +784,8 @@ currency.
 | An unconfirmed first import, a re-link, a new cut-off and an unfinished SimpleFIN history are skipped by the daily sync and Sync all, and refused or previewed by Sync now (INV-BANKSYNC-004) | integration, same file and `simplefin-import.integration.spec.ts`; unit, views, cron and service specs |
 | A row waiting 60 days stops no new row, on Enable Banking and SimpleFIN, and a preview still offers it | integration, same files; unit, `bank-sync-window.spec.ts` |
 | The range of each read: sync, review, period refused, history batch, a review of rows more than 88 days old | unit, `bank-sync-window.spec.ts` and `bank-sync.service.spec.ts` |
-| A review does not reuse a download older than the daily sync's | integration, `simplefin-read-store.integration.spec.ts` and `simplefin-import.integration.spec.ts` |
+| A review shows what the daily sync held since an older, longer download, without another request | integration, `simplefin-import.integration.spec.ts` |
+| A SimpleFIN review opened two days later shows the same rows and spends no request; confirmed then, it is refused when the register changed, leaves a newer balance, and leaves the days since to the next sync; a replaced access URL never answers | integration, same file and `simplefin-read-store.integration.spec.ts`; unit, `bank-sync-stored-review.spec.ts` and `simplefin-read-retention.spec.ts` |
 | Preview writes nothing; preview then sync imports exactly the new rows; a changed provider answer refuses the sync | unit and integration |
 | Newest occurrence: chosen and built-in time, zones, clock changes, never in the future | unit, `daily-sync-schedule.spec.ts` |
 | A missed sync is caught up once; an account synced since is not read; a changed time starts with its next occurrence | unit, `bank-sync-cron.service.spec.ts`; integration, `bank-sync-notifications.integration.spec.ts` |

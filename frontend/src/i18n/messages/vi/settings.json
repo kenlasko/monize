@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "Đã tải xuống từ SimpleFIN lúc {time}.",
         "reused": "Đang hiển thị dữ liệu đã tải xuống từ SimpleFIN lúc {time}; không tải xuống lại. Các giao dịch ngân hàng ghi nhận sau thời điểm đó không được liệt kê. Tải xuống lại sẽ dùng một trong các yêu cầu hằng ngày của SimpleFIN.",
+        "coversFrom": "Bản tải xuống này bắt đầu từ {date}. Các giao dịch đang chờ bạn quyết định mà không có trong đó được hiển thị như lần lưu gần nhất, và không có giao dịch nào khác trước ngày đó được liệt kê. Tải xuống lại để đọc chúng từ ngân hàng.",
         "again": "Tải xuống lại"
       },
       "historyBatch": "Lô lịch sử: từ {from} đến {to}.",

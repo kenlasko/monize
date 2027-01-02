@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "SimpleFIN'den {time} tarihinde indirildi.",
         "reused": "{time} tarihinde SimpleFIN'den indirilenler gösteriliyor; hiçbir şey yeniden indirilmedi. Bankanın o zamandan beri kaydettiği işlemler listelenmez. Yeniden indirmek, SimpleFIN'in günlük isteklerinden birini kullanır.",
+        "coversFrom": "Bu indirme {date} tarihinde başlıyor. Kararınızı bekleyen ve içinde bulunmayan işlemler son kaydedildikleri haliyle gösterilir ve o tarihten önceki başka hiçbir işlem listelenmez. Bunları bankadan okumak için yeniden indirin.",
         "again": "Yeniden indir"
       },
       "historyBatch": "Geçmiş grubu: {from} – {to}.",

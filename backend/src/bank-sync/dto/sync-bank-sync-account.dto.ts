@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   IsArray,
+  IsISO8601,
   IsOptional,
   IsString,
   Matches,
@@ -38,6 +39,9 @@ export const MAX_SYNC_KEY_LENGTH = 255;
  * possible duplicate of the plan, and they need `planFingerprint`, which pins
  * the existing transaction each one pairs with. Without a decision a possible
  * duplicate is held back.
+ *
+ * `downloadedAt` is the preview's `download.fetchedAt`: the confirmation then
+ * reads the stored SimpleFIN download the preview showed, and never an older one.
  */
 export class SyncBankSyncAccountDto {
   @ApiPropertyOptional({
@@ -52,6 +56,19 @@ export class SyncBankSyncAccountDto {
     message: "planFingerprint must be a lowercase SHA-256 hex digest",
   })
   planFingerprint?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "When the data of the confirmed preview was downloaded: its download.fetchedAt. Used only with planFingerprint.",
+    example: "2026-12-18T10:00:00.000Z",
+    nullable: true,
+  })
+  @IsOptional()
+  @ValidateIf((_o, value) => value !== null && value !== "")
+  @IsString()
+  @MaxLength(40)
+  @IsISO8601({ strict: true, strictSeparator: true })
+  downloadedAt?: string | null;
 
   @ApiPropertyOptional({
     description:

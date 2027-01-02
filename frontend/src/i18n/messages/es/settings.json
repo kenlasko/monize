@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "Descargado de SimpleFIN el {time}.",
         "reused": "Se muestra lo descargado de SimpleFIN el {time}; no se volvió a descargar nada. No aparecen las transacciones que el banco registró desde entonces. Volver a descargar usa una de las solicitudes diarias de SimpleFIN.",
+        "coversFrom": "Esta descarga empieza el {date}. Las transacciones que esperan tu decisión y que no contiene se muestran tal como se guardaron por última vez, y no aparece ninguna otra transacción anterior a esa fecha. Vuelve a descargar para leerlas del banco.",
         "again": "Volver a descargar"
       },
       "historyBatch": "Lote del historial: del {from} al {to}.",

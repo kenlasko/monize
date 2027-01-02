@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "Gedownload van SimpleFIN op {time}.",
         "reused": "Dit is wat op {time} van SimpleFIN is gedownload; er is niets opnieuw gedownload. Transacties die de bank sindsdien heeft geboekt, staan er niet bij. Opnieuw downloaden gebruikt een van de dagelijkse SimpleFIN-verzoeken.",
+        "coversFrom": "Deze download begint op {date}. Transacties die op je beslissing wachten en er niet in staan, worden getoond zoals ze het laatst zijn opgeslagen; andere transacties van vóór die datum staan er niet bij. Download opnieuw om ze bij de bank op te halen.",
         "again": "Opnieuw downloaden"
       },
       "historyBatch": "Geschiedenisbatch: {from} tot {to}.",

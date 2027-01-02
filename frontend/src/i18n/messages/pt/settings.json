@@ -2042,6 +2042,7 @@
       "download": {
         "fresh": "Transferido do SimpleFIN em {time}.",
         "reused": "A mostrar o que foi transferido do SimpleFIN em {time}; nada foi transferido de novo. As transações que o banco registou desde então não são apresentadas. Transferir de novo usa um dos pedidos diários do SimpleFIN.",
+        "coversFrom": "Esta transferência começa em {date}. As transações que aguardam a sua decisão e que não contém são apresentadas tal como foram guardadas pela última vez, e nenhuma outra transação anterior a essa data é apresentada. Transfira de novo para as ler do banco.",
         "again": "Transferir de novo"
       },
       "historyBatch": "Lote do histórico: de {from} a {to}.",

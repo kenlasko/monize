@@ -69,6 +69,37 @@ export function simplefinBatchWindow(
   return boundedWindow(dateFrom, SIMPLEFIN_MAX_WINDOW_DAYS, today);
 }
 
+/** Whether a SimpleFIN account goes on batch by batch, rather than up to today. */
+function readsHistoryBatch(
+  link: Pick<BankSyncAccount, "syncFromDate" | "lastSuccessAt">,
+  blocked: boolean,
+  today: string,
+): boolean {
+  return (
+    blocked ||
+    syncWindow(link, today).dateFrom <
+      addDaysYMD(today, 1 - SIMPLEFIN_REVIEW_DAYS)
+  );
+}
+
+/**
+ * The days of a SimpleFIN account no complete sync has read yet, which a stored
+ * download has to hold itself to answer a review. A waiting row from before them
+ * is known from what was stored about it (`bank-sync-stored-review.ts`).
+ */
+export function unreadWindow(
+  link: Pick<
+    BankSyncAccount,
+    "syncFromDate" | "lastSuccessAt" | "backfillThrough"
+  >,
+  blocked: boolean,
+  today: string,
+): DateWindow {
+  return readsHistoryBatch(link, blocked, today)
+    ? simplefinBatchWindow(link, today)
+    : syncWindow(link, today);
+}
+
 /** What one sync, preview or confirmation asks the bank for. */
 export interface BankRead {
   /**
@@ -180,7 +211,7 @@ function simplefinRead({
   const sync = syncWindow(link, today);
   const reachFrom = (dateTo: string) =>
     addDaysYMD(dateTo, 1 - SIMPLEFIN_REVIEW_DAYS);
-  if (blocked || !hasRowsToReview || sync.dateFrom < reachFrom(today))
+  if (!hasRowsToReview || readsHistoryBatch(link, blocked, today))
     return {
       windows: [simplefinBatchWindow(link, today)],
       historyBatch: true,

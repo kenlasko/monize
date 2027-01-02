@@ -144,7 +144,7 @@ const axiosFailure = (status?: number, message = `Server said ${status}`) =>
         },
   );
 
-function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
+function renderModal(over: { strict?: boolean } = {}) {
   const props = {
     onClose: vi.fn(),
     onImported: vi.fn(),
@@ -155,7 +155,6 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
       isOpen
       bankAccountId="ba-1"
       accountName="Checking"
-      refresh={over.refresh}
       {...props}
     />
   );
@@ -163,7 +162,7 @@ function renderModal(over: { strict?: boolean; refresh?: boolean } = {}) {
   return { ...props, ...view };
 }
 
-const loaded = async (over: { strict?: boolean; refresh?: boolean } = {}) => {
+const loaded = async (over: { strict?: boolean } = {}) => {
   let view!: ReturnType<typeof renderModal>;
   await act(async () => {
     view = renderModal(over);
@@ -256,6 +255,20 @@ describe('BankSyncPreviewModal', () => {
       expect(await screen.findByText(/Showing what was downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z/)).toBeInTheDocument();
     });
 
+    it('says which days the download lacks, only when it is shorter than the review', async () => {
+      const download = { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true };
+      mockPreviewAccount.mockResolvedValue(preview({ download: { ...download, coversFrom: '2026-09-22' } }));
+      const view = await loaded();
+      const sentence = /This download starts on .*2026-09-22.* shown as they were last stored/;
+      expect(await screen.findByText(sentence)).toBeInTheDocument();
+      view.unmount();
+
+      mockPreviewAccount.mockResolvedValue(preview({ download }));
+      await loaded();
+      expect(await screen.findByText(/Showing what was downloaded from SimpleFIN/)).toBeInTheDocument();
+      expect(screen.queryByText(/This download starts on/)).not.toBeInTheDocument();
+    });
+
     it('says when a new download was made', async () => {
       mockPreviewAccount.mockResolvedValue(
         preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: false } }),
@@ -283,17 +296,6 @@ describe('BankSyncPreviewModal', () => {
       await loaded();
       expect(await screen.findByText('Downloaded from SimpleFIN at at 2026-09-29T06:00:00.000Z.')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Download again' })).not.toBeInTheDocument();
-    });
-
-    it('downloads fresh when opened for a manual sync, and retries fresh too', async () => {
-      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503, 'SimpleFIN is down.'));
-      await loaded({ refresh: true });
-      expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true });
-      await act(async () => {
-        fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
-      });
-      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
-      expect(mockPreviewAccount).toHaveBeenLastCalledWith('ba-1', { refresh: true });
     });
 
     it('says nothing about a download for a provider read live', async () => {
@@ -786,9 +788,20 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:r1', 'ref:r2'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
       await waitFor(() => expect(onImported).toHaveBeenCalledWith(result()));
       expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('names the download it showed, so the import reads that one', async () => {
+      mockPreviewAccount.mockResolvedValue(
+        preview({ download: { fetchedAt: '2026-09-29T06:00:00.000Z', reused: true } }),
+      );
+      await loaded();
+      await act(async () => {
+        fireEvent.click(await screen.findByRole('button', { name: 'Import 2 transactions' }));
+      });
+      expect(mockSyncAccount.mock.calls[0][3]).toBe('2026-09-29T06:00:00.000Z');
     });
 
     it('is busy while the import runs, and cannot be fired twice', async () => {
@@ -837,7 +850,7 @@ describe('BankSyncPreviewModal', () => {
       });
       expect(mockSyncAccount).toHaveBeenLastCalledWith('ba-1', 'cd'.repeat(32), {
         importKeys: ['ref:fresh'],
-        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('shows the server\'s message for any other refusal and keeps the preview', async () => {
@@ -961,7 +974,7 @@ describe('BankSyncPreviewModal', () => {
 
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, {
         importKeys: ['ref:b'],
-        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+        excludeKeys: ['ref:c'], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('the header box selects none, then all, of the new rows in the list', async () => {
@@ -1004,7 +1017,7 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
       });
 
-      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] });
+      expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', FINGERPRINT, { importKeys: [], excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined);
     });
 
     it('has no header box on a tab with nothing to choose', async () => {
@@ -1776,7 +1789,7 @@ describe('BankSyncPreviewModal', () => {
         mergeKeys: ['ref:p'],
         keepKeys: [],
         replaceKeys: [],
-      });
+      }, undefined);
     });
 
     it('counts an import anyway and a replace as imports, and leaves an undecided one out of every list', async () => {

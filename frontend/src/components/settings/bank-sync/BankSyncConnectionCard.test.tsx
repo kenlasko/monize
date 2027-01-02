@@ -1834,9 +1834,20 @@ describe('BankSyncConnectionCard', () => {
       await click('Sync now');
 
       expect(mockSyncAccount).not.toHaveBeenCalled();
-      // A manual sync is always fresh: the preview it opens downloads (issue #3134).
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: true }));
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
       expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
+    });
+
+    it('asks for no new download when it is closed and opened again (issue #3491)', async () => {
+      mockPreviewAccount.mockResolvedValue(preview());
+      renderCard(linked({ needsPreview: true }));
+      await click('Sync now');
+      await click('Close');
+      await click('Sync now');
+      expect(mockPreviewAccount.mock.calls.map(([, options]) => options)).toEqual([
+        { refresh: false },
+        { refresh: false },
+      ]);
     });
 
     const synced = (over: Partial<BankSyncAccount>) =>
@@ -1873,6 +1884,15 @@ describe('BankSyncConnectionCard', () => {
 
       await click('Review');
       await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+    });
+
+    it('goes back to the rows that wait of a first import on the stored download', async () => {
+      mockPreviewAccount.mockResolvedValue(preview());
+      renderCard(linked({ needsPreview: true, needsReview: true, waitingRowCount: 1 }));
+
+      await click('Sync now');
+      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
+      expect(mockSyncAccount).not.toHaveBeenCalled();
     });
 
     it('shows both a failed last sync and the rows that wait', () => {
@@ -1960,7 +1980,7 @@ describe('BankSyncConnectionCard', () => {
       await waitFor(() =>
         expect(mockSyncAccount).toHaveBeenCalledWith('ba-1', 'f'.repeat(64), {
           importKeys: ['ref:a', 'ref:b'],
-          excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }),
+          excludeKeys: [], mergeKeys: [], keepKeys: [], replaceKeys: [] }, undefined),
       );
       await waitFor(() => expect(onChanged).toHaveBeenCalled());
       expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('2 transactions imported'));

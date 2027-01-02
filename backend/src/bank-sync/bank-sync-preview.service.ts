@@ -54,6 +54,7 @@ import {
 } from "./bank-sync-rule-payee-category";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import type {
+  BankSyncPreviewDownload,
   BankSyncPreviewLabels,
   BankSyncPreviewRowView,
   BankSyncPreviewView,
@@ -77,7 +78,7 @@ export interface BuildBankSyncPreviewInput {
   explained: ExplainedBankImport;
   balance: NormalizedBankBalance | null;
   /** When the data was downloaded and whether it was reused; null when read live. */
-  download?: { fetchedAt: string; reused: boolean } | null;
+  download?: BankSyncPreviewDownload | null;
   /** The connection's `tag_operation_type`: whether the preview shows the operation-type tag. */
   tagOperationType: boolean;
   /**

@@ -29,11 +29,6 @@ interface BankSyncPreviewModalProps {
   bankAccountId: string;
   /** The Monize account the rows would go into, by name. */
   accountName: string;
-  /**
-   * Download from the bank rather than reuse the last day's SimpleFIN
-   * download: a manual "Sync now" is always fresh. Its retries are too.
-   */
-  refresh?: boolean;
   onClose: () => void;
   /** The sync that confirmed the preview finished; the modal has closed its own business. */
   onImported: (result: BankSyncResult) => void;
@@ -76,7 +71,6 @@ export function BankSyncPreviewModal({
   isOpen,
   bankAccountId,
   accountName,
-  refresh = false,
   onClose,
   onImported,
   onOutcomeUnknown,
@@ -130,8 +124,8 @@ export function BankSyncPreviewModal({
   useEffect(() => {
     if (startedFor.current === bankAccountId) return;
     startedFor.current = bankAccountId;
-    void fetchPreview(refresh);
-  }, [bankAccountId, fetchPreview, refresh]);
+    void fetchPreview();
+  }, [bankAccountId, fetchPreview]);
 
   const ready = loaded.state === 'ready' ? loaded.preview : null;
   const chosen = ready ? selection.selectionFor(selectableKeys(ready.rows)) : null;
@@ -149,13 +143,18 @@ export function BankSyncPreviewModal({
     if (!ready || !chosen || !decided) return;
     setImporting(true);
     try {
-      const result = await bankSyncApi.syncAccount(bankAccountId, ready.planFingerprint, {
-        importKeys: [...chosen.importKeys, ...decided.importKeys],
-        excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
-        mergeKeys: decided.mergeKeys,
-        keepKeys: decided.keepKeys,
-        replaceKeys: decided.replaceKeys,
-      });
+      const result = await bankSyncApi.syncAccount(
+        bankAccountId,
+        ready.planFingerprint,
+        {
+          importKeys: [...chosen.importKeys, ...decided.importKeys],
+          excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
+          mergeKeys: decided.mergeKeys,
+          keepKeys: decided.keepKeys,
+          replaceKeys: decided.replaceKeys,
+        },
+        ready.download?.fetchedAt,
+      );
       onImported(result);
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 409) {
@@ -257,7 +256,7 @@ export function BankSyncPreviewModal({
           <p role="alert" className="text-sm text-red-600 dark:text-red-400">
             {getErrorMessage(loaded.error, t('loadFailed'))}
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => void reload(refresh)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
             {t('retry')}
           </Button>
         </div>
@@ -282,6 +281,11 @@ export function BankSyncPreviewModal({
                 >
                   {t('download.again')}
                 </Button>
+              )}
+              {ready.download.coversFrom && (
+                <p className="w-full">
+                  {t('download.coversFrom', { date: formatDate(ready.download.coversFrom) })}
+                </p>
               )}
             </div>
           )}

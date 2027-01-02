@@ -854,6 +854,11 @@ Enforcement         Encrypted with EncryptionService (AES-256-GCM). The view typ
                     are encrypted the same way, keyed by the access URL's
                     SHA-256 rather than the URL, excluded from every backup, and
                     reach a client only as the redacted rows the mapping makes.
+                    They are deleted with the credential or its access URL
+                    (storeClaimedAccessUrl, in the same transaction; a save
+                    compares the URL under the credential's lock), after 24
+                    hours, or after 30 days while rows wait for a decision
+                    (SIMPLEFIN_REVIEW_KEEP_DAYS, purgeExpired).
 Concurrency scope   user
 Retry semantics     --
 Crash semantics     --
@@ -861,8 +866,8 @@ Failure response    --
 Required tests      Unit: the credentials view and every controller answer carry
                     no key material (bank-sync-credentials.service.spec.ts and
                     simplefin-credentials.service.spec.ts). Integration: a
-                    stored download is ciphertext at rest and answers no other
-                    user or access URL
+                    stored download is ciphertext at rest, answers no other
+                    user or access URL, and goes when the access URL is replaced
                     (test/integration/simplefin-read-store.integration.spec.ts).
 Status              enforced
 ```
@@ -947,8 +952,10 @@ Enforcement         BankSyncWriterService.write reads the waiting keys
                     also sets waiting_row_count. The check is by key, so the
                     daily sync, sync all and sync now run while rows wait and
                     last_success_at moves; a preview and its confirmation read
-                    back to the waiting booking_dates (bankReadFor), so the row
-                    can still be decided. A row here claims no ledger key
+                    back to the waiting booking_dates (bankReadFor), or show the
+                    row from its stored content when a stored SimpleFIN download
+                    begins after it, or less than a week before it
+                    (withRowsBeforeDownload), so the row can still be decided. A row here claims no ledger key
                     (INV-BANKSYNC-001). linkAccount deletes the rows with the
                     last success. A row dated inside a preview the person
                     confirmed, and missing from it, stops counting as waiting
