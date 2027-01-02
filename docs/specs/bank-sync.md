@@ -558,8 +558,10 @@ duplicate decided, an exception ticked for removal), every way of closing
 (the Close button, Escape, the backdrop, Back) asks first with the
 unsaved-changes dialog. Saving there is the dialog's own confirmation, and is
 not offered while an exception is ticked for removal, which an import does not
-do. With nothing changed the dialog closes at once, and nothing asks after an
-import, or while one runs.
+do. A preview read again while the question is open takes the question down, so
+Save never confirms rows the person has not seen. With nothing changed the
+dialog closes at once, and nothing asks after an import. While an import runs
+the dialog does not close at all, so a refused one keeps the choices.
 
 **Payee mapping.** Each row reports how its payee resolves: `name` (an
 existing payee of that exact name), `alias` (with the matched pattern and

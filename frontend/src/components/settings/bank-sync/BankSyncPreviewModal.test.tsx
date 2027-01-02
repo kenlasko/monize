@@ -1531,6 +1531,52 @@ describe('BankSyncPreviewModal', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
+    it.each(ways)('stays open, choices and all, when closed by %s while the import runs', async (_name, close) => {
+      let refuse!: (error: unknown) => void;
+      mockSyncAccount.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      await act(async () => {
+        close();
+      });
+
+      expect(onClose).not.toHaveBeenCalled();
+      expect(question()).not.toBeInTheDocument();
+      await act(async () => {
+        refuse(axiosFailure(400));
+      });
+      expect(screen.getByRole('checkbox', { name: 'Import Alpha' })).not.toBeChecked();
+    });
+
+    it('takes the question down when a new preview arrives, so Save cannot confirm rows not looked at', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      let answer!: (value: BankSyncPreview) => void;
+      mockPreviewAccount.mockReturnValue(new Promise<BankSyncPreview>((resolve) => (answer = resolve)));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 'Escape' });
+      });
+      expect(question()).toBeInTheDocument();
+
+      await act(async () => {
+        answer(TWO());
+      });
+
+      expect(question()).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+      expect(mockSyncAccount).toHaveBeenCalledTimes(1);
+    });
+
     it('asks about an exception ticked for removal, and does not offer to save it', async () => {
       await loaded();
       await screen.findByText('Monize balance now');

@@ -75,6 +75,8 @@ type Loaded =
  * **Choices are not thrown away without a question.** Once one differs from
  * what the preview opened with, every way of closing (the button, Escape, the
  * backdrop, Back) asks first. Saving there is the footer's own confirmation.
+ * Nothing closes it while the import runs, and a newly read list takes the
+ * question down, so Save never confirms rows the person has not seen.
  *
  * **A figure the bank did not give is unknown, not zero**: a missing bank
  * balance says so, and the difference is shown only when both balances are
@@ -126,6 +128,8 @@ export function BankSyncPreviewModal({
       pruneDuplicates(keysWithSamePair(shownPairs.current, pairs));
       shownPairs.current = pairs;
       setRemoveKeys(new Set());
+      // A question asked over the old list must not confirm this one unseen.
+      setAskingToClose(false);
       setLoaded({ state: 'ready', preview });
     } catch (error) {
       if (request !== latestRequest.current) return;
@@ -221,9 +225,10 @@ export function BankSyncPreviewModal({
       )
     : [...duplicates.choices.values()].some((choice) => choice !== 'later');
   const hasUnsavedChoices = selection.choices.size > 0 || removeKeys.size > 0 || hasDuplicateDecision;
-  // While the import runs the choices are on their way, so there is nothing to ask.
+  // The dialog stays while the import runs: a refused one leaves the choices here.
   const onBeforeClose = () => {
-    if (importing || !hasUnsavedChoices) return undefined;
+    if (importing) return false;
+    if (!hasUnsavedChoices) return undefined;
     setAskingToClose(true);
     return false;
   };
