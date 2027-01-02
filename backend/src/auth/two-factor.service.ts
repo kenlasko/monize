@@ -32,7 +32,7 @@ import { encrypt, decrypt, derivePurposeKey, hashToken } from "./crypto.util";
 import { TokenService } from "./token.service";
 import { tr } from "../i18n/translate";
 import { patchUserPreferences } from "../users/user-preference-writer";
-import { isTwoFactorActive } from "./two-factor-state";
+import { isTwoFactorActive, NO_TWO_FACTOR } from "./two-factor-state";
 import { oidcPasswordLoginAllowed } from "./oidc/oidc-password-login";
 import { AuthAttemptCounterService } from "./auth-attempt-counter.service";
 import { SingleUseTokenService } from "./single-use-token.service";
@@ -103,6 +103,11 @@ function hasStaleTwoFactor(
     (preferences?.twoFactorEnabled === true || !!user.backupCodes)
   );
 }
+
+const setupNotInitiated = () =>
+  new BadRequestException(
+    tr("errors.auth.twoFactorSetupNotInitiated", "2FA setup not initiated"),
+  );
 
 @Injectable()
 export class TwoFactorService {
@@ -567,12 +572,22 @@ export class TwoFactorService {
     // endpoint, and now across replicas rather than within one process.
     if (!(await this.claimTotpCode(user.id, code))) return false;
 
-    if (reEncrypted !== null) {
-      user.twoFactorSecret = reEncrypted;
-      await this.scoped(User, (repo) => repo.save(user));
-    }
+    if (reEncrypted !== null) await this.storeReEncrypted(user, reEncrypted);
 
     return true;
+  }
+
+  /**
+   * Store the secret of `user` under the current key, unless it was reset or
+   * replaced since it was read: a secret that was cleared must not come back.
+   */
+  private async storeReEncrypted(user: User, secret: string): Promise<void> {
+    await this.scoped(User, (repo) =>
+      repo.update(
+        { id: user.id, twoFactorSecret: user.twoFactorSecret! },
+        { twoFactorSecret: secret },
+      ),
+    );
   }
 
   /**
@@ -656,8 +671,10 @@ export class TwoFactorService {
     const qrCodeDataUrl = await QRCode.toDataURL(otpauthUrl);
 
     // H5: Store in pending field, only commit after confirmation
-    user.pendingTwoFactorSecret = encrypt(secret, this.totpEncryptionKey);
-    await this.scoped(User, (repo) => repo.save(user));
+    const pendingTwoFactorSecret = encrypt(secret, this.totpEncryptionKey);
+    await this.scoped(User, (repo) =>
+      repo.update({ id: userId }, { pendingTwoFactorSecret }),
+    );
 
     return { secret, qrCodeDataUrl, otpauthUrl };
   }
@@ -669,11 +686,7 @@ export class TwoFactorService {
       }),
     );
 
-    if (!user || !user.pendingTwoFactorSecret) {
-      throw new BadRequestException(
-        tr("errors.auth.twoFactorSetupNotInitiated", "2FA setup not initiated"),
-      );
-    }
+    if (!user || !user.pendingTwoFactorSecret) throw setupNotInitiated();
 
     await this.refuseWhenTwoFactorActive(user);
 
@@ -690,10 +703,15 @@ export class TwoFactorService {
     // Backup codes belong to the enrolment they were issued with: a fresh
     // enrolment starts with none, so codes left from an earlier one can never
     // stand in for the new authenticator (the setup flow issues new ones next).
-    user.twoFactorSecret = user.pendingTwoFactorSecret;
-    user.pendingTwoFactorSecret = null;
-    user.backupCodes = null;
-    await this.scoped(User, (repo) => repo.save(user));
+    const twoFactorSecret = user.pendingTwoFactorSecret;
+    // Only while that setup is still waiting: a reset or a claim ends it.
+    const { affected } = await this.scoped(User, (repo) =>
+      repo.update(
+        { id: userId, pendingTwoFactorSecret: twoFactorSecret },
+        { ...NO_TWO_FACTOR, twoFactorSecret },
+      ),
+    );
+    if (!affected) throw setupNotInitiated();
 
     // Enable 2FA in preferences. One column, materializing the row when absent:
     // the previous read-modify-write of the whole entity could revert any other
@@ -906,14 +924,7 @@ export class TwoFactorService {
           if (!codeValid) return "second-factor";
         }
 
-        await users.update(
-          { id: userId },
-          {
-            twoFactorSecret: null,
-            pendingTwoFactorSecret: null,
-            backupCodes: null,
-          },
-        );
+        await users.update({ id: userId }, NO_TWO_FACTOR);
         await patchUserPreferences(manager, userId, {
           twoFactorEnabled: false,
         });
@@ -986,8 +997,10 @@ export class TwoFactorService {
     const hashedCodes = await Promise.all(
       codes.map((code) => bcrypt.hash(code, 10)),
     );
-    user.backupCodes = JSON.stringify(hashedCodes);
-    await this.scoped(User, (repo) => repo.save(user));
+    const backupCodes = JSON.stringify(hashedCodes);
+    await this.scoped(User, (repo) =>
+      repo.update({ id: userId }, { backupCodes }),
+    );
 
     return codes;
   }
@@ -1079,8 +1092,7 @@ export class TwoFactorService {
         user.twoFactorSecret,
       );
       if (needsReEncrypt) {
-        user.twoFactorSecret = this.reEncryptTotpSecret(secret);
-        await this.scoped(User, (repo) => repo.save(user));
+        await this.storeReEncrypted(user, this.reEncryptTotpSecret(secret));
         migratedCount++;
       }
     }

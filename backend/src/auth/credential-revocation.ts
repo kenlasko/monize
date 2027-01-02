@@ -33,6 +33,25 @@ export const NO_PENDING_EMAIL_CHANGE = {
   emailChangeTokenExpiry: null,
 } as const;
 
+/** The columns of an SSO link waiting to be confirmed, emptied. */
+export const NO_PENDING_OIDC_LINK = {
+  pendingOidcSubject: null,
+  oidcLinkPending: false,
+  oidcLinkToken: null,
+  oidcLinkExpiresAt: null,
+} as const;
+
+/**
+ * The columns that make an account a local one. SSO sign-in finds an account
+ * by `oidcSubject` before anything else and makes it an SSO account again, so
+ * `authProvider` alone does not end the previous identity.
+ */
+export const LOCAL_IDENTITY = {
+  authProvider: "local",
+  oidcSubject: null,
+  ...NO_PENDING_OIDC_LINK,
+} as const;
+
 /**
  * What a replaced password takes with it.
  *

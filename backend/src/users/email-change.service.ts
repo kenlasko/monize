@@ -7,6 +7,7 @@ import { DataSource } from "typeorm";
 
 import { withScopedDb } from "../common/db/scoped-db";
 import { hashToken } from "../auth/crypto.util";
+import { NO_PENDING_EMAIL_CHANGE } from "../auth/credential-revocation";
 import { EmailService } from "../notifications/email.service";
 import {
   emailChangeConfirmTemplate,
@@ -24,6 +25,8 @@ export interface StagedEmailChange {
   newEmail: string;
   /** The raw token for the link; only its hash is on the row. */
   token: string;
+  /** What the caller writes to the row. */
+  columns: Partial<User>;
 }
 
 /**
@@ -64,25 +67,28 @@ export class EmailChangeService {
   }
 
   /**
-   * Put a pending change on `user` (the caller saves it). A newer request
-   * replaces the pending address and its token, so an older link stops working.
+   * A pending change, for the caller to write. A newer request replaces the
+   * pending address and its token, so an older link stops working.
    */
   stage(user: User, newEmail: string): StagedEmailChange {
     const token = crypto.randomBytes(32).toString("hex");
-    user.pendingEmail = newEmail;
-    user.emailChangeToken = hashToken(token);
-    user.emailChangeTokenExpiry = new Date(
-      Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS,
-    );
-    return { oldEmail: user.email, newEmail, token };
+    return {
+      oldEmail: user.email,
+      newEmail,
+      token,
+      columns: {
+        pendingEmail: newEmail,
+        emailChangeToken: hashToken(token),
+        emailChangeTokenExpiry: new Date(
+          Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS,
+        ),
+      },
+    };
   }
 
-  /** Apply a change directly (no SMTP), dropping any change still pending. */
-  applyImmediately(user: User, newEmail: string): void {
-    user.email = newEmail;
-    user.pendingEmail = null;
-    user.emailChangeToken = null;
-    user.emailChangeTokenExpiry = null;
+  /** The columns of a direct change (no SMTP), dropping one still pending. */
+  immediate(newEmail: string): Partial<User> {
+    return { email: newEmail, ...NO_PENDING_EMAIL_CHANGE };
   }
 
   /**

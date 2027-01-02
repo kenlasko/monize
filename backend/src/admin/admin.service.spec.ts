@@ -86,9 +86,10 @@ describe("AdminService", () => {
       order.push("commit");
       return result;
     });
-    usersRepository.save.mockImplementation(async (u: unknown) => {
-      order.push("save");
-      return u;
+    usersRepository.update.mockImplementation(async (_where, columns) => {
+      // The same transaction then ends a pending email change on the row.
+      if (!("pendingEmail" in columns)) order.push("save");
+      return { affected: 1 };
     });
     patRepository.update.mockImplementation(async () => {
       order.push("pats");
@@ -151,6 +152,7 @@ describe("AdminService", () => {
     };
 
     preferencesRepository = {
+      update: jest.fn(),
       delete: jest.fn(),
       findOne: jest.fn().mockResolvedValue(null),
     };
@@ -527,6 +529,11 @@ describe("AdminService", () => {
       expect(savedUser.isDelegateOnly).toBe(false);
       expect(savedUser.firstName).toBe("Deleg");
       expect(result.upgraded).toBe(true);
+      // Decided on the row as it is now, not on a copy read before a claim.
+      expect(transactionManager.findOne).toHaveBeenCalledWith(User, {
+        where: { email: "delegate@example.com" },
+        lock: { mode: "for_no_key_update" },
+      });
       // No new row created -- the existing delegate row is reused.
       expect(transactionManager.create).not.toHaveBeenCalled();
     });
@@ -549,6 +556,9 @@ describe("AdminService", () => {
           isDelegateOnly: true,
           passwordHash: await bcrypt.hash(ownerKnown, 4),
           mustChangePassword: true,
+          twoFactorSecret: "owner-enrolled",
+          pendingTwoFactorSecret: "owner-started",
+          backupCodes: "[]",
         });
 
         await service.createUser({
@@ -562,6 +572,16 @@ describe("AdminService", () => {
         expect(savedUser.passwordHash).toBeTruthy();
         expect(await bcrypt.compare(ownerKnown, savedUser.passwordHash)).toBe(
           false,
+        );
+        // An authenticator the owner enrolled would lock the new holder out.
+        expect(savedUser).toMatchObject({
+          twoFactorSecret: null,
+          pendingTwoFactorSecret: null,
+          backupCodes: null,
+        });
+        expect(preferencesRepository.update).toHaveBeenCalledWith(
+          { userId: "delegate-1" },
+          { twoFactorEnabled: false },
         );
         expect(usersRepository.update).toHaveBeenCalledWith(
           { id: "delegate-1" },
@@ -1028,7 +1048,7 @@ describe("AdminService", () => {
       expect(typeof result.temporaryPassword).toBe("string");
       expect(result.temporaryPassword.length).toBeGreaterThan(8);
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.mustChangePassword).toBe(true);
       expect(savedUser.resetToken).toBeNull();
       expect(savedUser.resetTokenExpiry).toBeNull();
@@ -1045,7 +1065,7 @@ describe("AdminService", () => {
 
       await service.resetUserPassword("admin-1", "user-2");
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.failedLoginAttempts).toBe(0);
       expect(savedUser.lockedUntil).toBeNull();
     });
@@ -1151,7 +1171,7 @@ describe("AdminService", () => {
       await expect(
         service.resetUserPassword("admin-1", "user-2"),
       ).rejects.toThrow("Password sign-in is turned off on this server");
-      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).not.toHaveBeenCalled();
     });
 
     it("refuses an SSO account while password sign-in is off for SSO accounts", async () => {
@@ -1163,7 +1183,7 @@ describe("AdminService", () => {
       await expect(
         service.resetUserPassword("admin-1", "user-2"),
       ).rejects.toThrow("Password sign-in is turned off for SSO accounts");
-      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).not.toHaveBeenCalled();
     });
 
     it("resets an SSO account's password when the flag allows it", async () => {
@@ -1177,7 +1197,10 @@ describe("AdminService", () => {
 
       await service.resetUserPassword("admin-1", "user-2");
 
-      expect(usersRepository.save).toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "user-2" },
+        expect.objectContaining({ mustChangePassword: true }),
+      );
     });
   });
 

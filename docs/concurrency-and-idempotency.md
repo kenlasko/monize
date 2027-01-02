@@ -253,6 +253,14 @@ in-memory entity in step with the statement for the readers after it. The login
 success path wrote failed_login_attempts = 4 back over its own reset to 0
 (A26-M01; AuthService.recordLastLogin,
 test/integration/credential-writes-atomic.integration.spec.ts).
+The same holds for an entity read in an earlier transaction. A profile save,
+a two-factor setup, a reset link or an SSO merge that had read the users row
+before a password reset committed put the replaced password back
+(test/integration/stale-user-row-writes.integration.spec.ts). A users row is
+saved whole only when inserted or locked in the same transaction
+(users/user-row-writes.guard.spec.ts). A write that rests on a value checked
+earlier names it in the WHERE and refuses when no row matches:
+{ id, passwordHash: provenHash }.
 
 CONC-009
 Ending a set of rows that a concurrent writer can extend is a converging

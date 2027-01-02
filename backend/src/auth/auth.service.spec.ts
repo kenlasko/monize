@@ -27,7 +27,7 @@ import { TrustedDevice } from "../users/entities/trusted-device.entity";
 import { PersonalAccessToken } from "./entities/personal-access-token.entity";
 import { OAUTH_GRANT_REVOKER } from "./credential-revocation";
 import { RefreshToken } from "./entities/refresh-token.entity";
-import { encrypt, derivePurposeKey } from "./crypto.util";
+import { encrypt, derivePurposeKey, hashToken } from "./crypto.util";
 import { PasswordBreachService } from "./password-breach.service";
 import { EmailService } from "../notifications/email.service";
 import { getRequestContext } from "../common/request-context";
@@ -1868,8 +1868,18 @@ describe("AuthService", () => {
       );
       expect(oauthProviderService.revokeAllForUser).toHaveBeenCalledWith("u1");
       expect(sendSpy).not.toHaveBeenCalled();
-      // Nothing saves the row after the merge revoked on it.
-      expect(usersRepository.save).toHaveBeenCalledTimes(1);
+      // Only the identity columns: a save of the row read before the merge
+      // would put back a password replaced meanwhile (CONC-008).
+      expect(usersRepository.save).not.toHaveBeenCalled();
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "u1" },
+        {
+          oidcSubject: "oidc-sub-123",
+          authProvider: "oidc",
+          resetToken: null,
+          resetTokenExpiry: null,
+        },
+      );
       expect(usersRepository.update).toHaveBeenLastCalledWith(
         { id: "u1" },
         { lastLogin: expect.any(Date) },
@@ -2109,7 +2119,7 @@ describe("AuthService", () => {
       );
       expect(QRCode.toDataURL).toHaveBeenCalled();
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.pendingTwoFactorSecret).toBeTruthy();
       expect(savedUser.pendingTwoFactorSecret).not.toBe("TESTSECRET"); // should be encrypted
     });
@@ -2172,7 +2182,7 @@ describe("AuthService", () => {
         expect.objectContaining({ token: "123456", secret: "TESTSECRET" }),
       );
       // H5: pending secret promoted to active, pending cleared
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.twoFactorSecret).toBe(encryptedSecret);
       expect(savedUser.pendingTwoFactorSecret).toBeNull();
       expect(preferencesRow.row()!.twoFactorEnabled).toBe(true);
@@ -2865,6 +2875,11 @@ describe("AuthService", () => {
 
       expect(result.user.email).toBe("newemail@example.com");
       expect(result.user.firstName).toBe("New");
+      // What changed and no more, and only while the account is this subject's.
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: "oidc-existing", oidcSubject: "oidc-sub-existing" },
+        { email: "newemail@example.com", firstName: "New" },
+      );
     });
 
     // Whether a change is due is `passwordChangeDue`'s question. Clearing the
@@ -3452,7 +3467,7 @@ describe("AuthService", () => {
       expect(result!.token).toBeTruthy();
       expect(result!.user.email).toBe("test@example.com");
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.resetToken).toBeTruthy();
       // Token should be hashed (not the raw token)
       expect(savedUser.resetToken).not.toBe(result!.token);
@@ -4147,6 +4162,27 @@ describe("AuthService", () => {
       );
     });
 
+    it("confirmOidcLink refuses a link that a claim or an unlink ended meanwhile", async () => {
+      usersRepository.findOne.mockResolvedValue({
+        ...mockUser,
+        oidcLinkPending: true,
+        oidcLinkExpiresAt: new Date(Date.now() + 3600000),
+        pendingOidcSubject: "oidc-sub-confirmed",
+      });
+      usersRepository.update.mockResolvedValue({ affected: 0 });
+
+      await expect(service.confirmOidcLink("some-token")).rejects.toThrow(
+        "Invalid or expired link token",
+      );
+
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        { id: mockUser.id, oidcLinkToken: hashToken("some-token") },
+        expect.objectContaining({ oidcSubject: "oidc-sub-confirmed" }),
+      );
+      expect(patRepository.update).not.toHaveBeenCalled();
+      expect(oauthProviderService.revokeAllForUser).not.toHaveBeenCalled();
+    });
+
     it("confirmOidcLink revokes nothing for an expired link", async () => {
       usersRepository.findOne.mockResolvedValue({
         ...mockUser,
@@ -4253,7 +4289,7 @@ describe("AuthService", () => {
 
       await service.generateBackupCodes("user-1", "123456");
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       expect(savedUser.backupCodes).toBeTruthy();
       const hashedCodes = JSON.parse(savedUser.backupCodes);
       expect(hashedCodes).toHaveLength(12);
@@ -4334,7 +4370,7 @@ describe("AuthService", () => {
       const codes = await service.generateBackupCodes("user-1", "123456");
 
       // Now set up user with backup codes for verify2FA
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const userWithCodes = {
         ...mockUser,
         twoFactorSecret: encryptedSecret,
@@ -4367,7 +4403,7 @@ describe("AuthService", () => {
       (otplib.verifySync as jest.Mock).mockReturnValue({ valid: true });
       const codes = await service.generateBackupCodes("user-1", "123456");
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const userWithCodes = {
         ...mockUser,
         twoFactorSecret: encryptedSecret,
@@ -4422,7 +4458,7 @@ describe("AuthService", () => {
       (otplib.verifySync as jest.Mock).mockReturnValue({ valid: true });
       const codes = await service.generateBackupCodes("user-1", "123456");
 
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
       const userWithCodes = {
         ...mockUser,
         twoFactorSecret: encryptedSecret,
@@ -4745,7 +4781,7 @@ describe("AuthService", () => {
       usersRepository.save.mockImplementation((u) => u);
       (otplib.verifySync as jest.Mock).mockReturnValue({ valid: true });
       const codes = await service.generateBackupCodes("user-1", "123456");
-      const savedUser = usersRepository.save.mock.calls[0][0];
+      const savedUser = usersRepository.update.mock.calls[0][1];
 
       // Set up QueryRunner mock
       const mockQRManager = {

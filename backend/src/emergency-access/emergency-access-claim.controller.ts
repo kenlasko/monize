@@ -29,9 +29,11 @@ import { TokenService } from "../auth/token.service";
 import { PasswordBreachService } from "../auth/password-breach.service";
 import { AuthService } from "../auth/auth.service";
 import {
+  LOCAL_IDENTITY,
   revokeOAuthGrantsAfterCommit,
   revokeStandingCredentials,
 } from "../auth/credential-revocation";
+import { NO_TWO_FACTOR } from "../auth/two-factor-state";
 import { EncryptionService } from "../common/encryption/encryption.service";
 import { generateCsrfToken, getCsrfCookieOptions } from "../common/csrf.util";
 import { withSystemContext } from "../common/db/with-context";
@@ -269,10 +271,8 @@ export class EmergencyAccessClaimController {
           .set({
             passwordHash,
             mustChangePassword: false,
-            twoFactorSecret: null,
-            pendingTwoFactorSecret: null,
-            backupCodes: null,
-            authProvider: "local",
+            ...NO_TWO_FACTOR,
+            ...LOCAL_IDENTITY,
             lastLogin: new Date(),
             lastActivityAt: new Date(),
             failedLoginAttempts: 0,
