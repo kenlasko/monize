@@ -1371,6 +1371,10 @@ describe("SecurityPriceService", () => {
   });
 
   describe("backfillHistoricalPrices", () => {
+    /** A first transaction inside the one-year window, whatever today is. */
+    const withinTheYear = (daysAgo: number): string =>
+      new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+
     it("handles no active securities", async () => {
       securitiesRepository.find.mockResolvedValue([]);
       dataSourceMock.query.mockResolvedValueOnce([]);
@@ -1578,7 +1582,7 @@ describe("SecurityPriceService", () => {
     it("tries alternate symbols when primary fails for backfill", async () => {
       securitiesRepository.find.mockResolvedValue([mockSecurityNoExchange]);
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-3", earliest: "2026-01-01" },
+        { security_id: "sec-3", earliest: withinTheYear(180) },
       ]);
 
       const fetchMock = jest
@@ -1614,8 +1618,8 @@ describe("SecurityPriceService", () => {
       securitiesRepository.find.mockResolvedValue([sec1, sec2]);
 
       dataSourceMock.query.mockResolvedValueOnce([
-        { security_id: "sec-1", earliest: "2026-01-01" },
-        { security_id: "sec-10", earliest: "2026-02-01" },
+        { security_id: "sec-1", earliest: withinTheYear(180) },
+        { security_id: "sec-10", earliest: withinTheYear(150) },
       ]);
 
       const historicalData = makeYahooHistoricalResponse({
