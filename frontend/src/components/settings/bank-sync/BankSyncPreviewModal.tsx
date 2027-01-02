@@ -15,8 +15,10 @@ import { useImportPreviewSelection } from '@/hooks/useImportPreviewSelection';
 import { bankSyncApi } from '@/lib/bank-sync';
 import { isUnknownSyncOutcome } from '@/lib/bank-sync-outcome';
 import {
+  duplicatePairsOf,
   duplicateRowsOf,
   initialPreviewFilter,
+  keysWithSamePair,
   previewBalances,
   selectableKeys,
   type PreviewFilter,
@@ -106,6 +108,8 @@ export function BankSyncPreviewModal({
   // and takes the account's lease, so the effect below must not start a second
   // one when React runs it twice in development.
   const startedFor = useRef<string | null>(null);
+  // The pairs of the last list shown, which the kept decisions were made on.
+  const shownPairs = useRef<ReadonlyMap<string, string>>(new Map());
 
   const fetchPreview = useCallback(async (refresh = false) => {
     const request = ++latestRequest.current;
@@ -114,9 +118,13 @@ export function BankSyncPreviewModal({
       if (request !== latestRequest.current) return;
       setFilter(initialPreviewFilter(preview));
       // A choice about a row the bank still lists as new stands; one about a row
-      // that is gone (or already imported) has nothing to apply to.
+      // that is gone (or already imported) has nothing to apply to. A decision
+      // about a possible duplicate stands only while it pairs with the same
+      // transaction (INV-IMPORT-004).
       prune(selectableKeys(preview.rows));
-      pruneDuplicates(duplicateRowsOf(preview.rows).map(({ key }) => key));
+      const pairs = duplicatePairsOf(preview.rows);
+      pruneDuplicates(keysWithSamePair(shownPairs.current, pairs));
+      shownPairs.current = pairs;
       setRemoveKeys(new Set());
       setLoaded({ state: 'ready', preview });
     } catch (error) {

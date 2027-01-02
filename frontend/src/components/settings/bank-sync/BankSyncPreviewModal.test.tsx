@@ -1275,6 +1275,48 @@ describe('BankSyncPreviewModal', () => {
       );
     });
 
+    it.each([
+      ['another transaction', 't-other', /^Decide later/],
+      ['the same transaction', 't-ref:a', /^Merge/],
+    ])('after a re-read that pairs a row with %s, shows the decision that still holds', async (_name, id, expected) => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      const again = PAIRS();
+      again.rows[0].existingTransaction!.id = id;
+      mockPreviewAccount.mockResolvedValue(again);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+
+      expect(mockPreviewAccount).toHaveBeenCalledTimes(2);
+      expect(choiceFor('Alpha', expected)).toBeChecked();
+      expect(choiceFor('Beta', /^Merge/)).toBeChecked();
+    });
+
+    it('drops a decision whose pair changed across a read that failed in between', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(mergeAll());
+      mockPreviewAccount.mockRejectedValueOnce(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Apply decisions' }));
+      });
+      const again = PAIRS();
+      again.rows[0].existingTransaction!.id = 't-other';
+      mockPreviewAccount.mockResolvedValue(again);
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      });
+
+      expect(choiceFor('Alpha', /^Decide later/)).toBeChecked();
+      expect(choiceFor('Beta', /^Merge/)).toBeChecked();
+    });
+
     it('writes nothing when followed by Close', async () => {
       const { onClose } = await loaded();
       await screen.findByText('Monize balance now');

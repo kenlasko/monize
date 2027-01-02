@@ -158,6 +158,13 @@ because their transaction is Reconciled. Each row shows the bank's date and, in
 its panel, the date of the transaction already in the account, without anything
 being opened.
 
+**A decision belongs to its pair.** When the preview is read again (after a 409,
+"Download again" or a removed exception), a decision about a possible duplicate
+is kept only while its row pairs with the same transaction
+(`keysWithSamePair`). A row that now looks like another one is undecided again,
+so no merge or delete is sent for a transaction the person was never shown
+(INV-IMPORT-004).
+
 **Fingerprint.** `planFingerprint` covers, in addition, the pairs as
 `[key, existing transaction id]` sorted by key, so a pair that changed between
 the preview and the commit (a transaction entered by hand in another tab) is a

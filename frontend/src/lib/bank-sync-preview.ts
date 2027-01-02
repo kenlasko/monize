@@ -127,6 +127,30 @@ export function duplicateRowsOf(
   );
 }
 
+/** The transaction each possible duplicate pairs with, by row key. */
+export function duplicatePairsOf(rows: readonly BankSyncPreviewRow[]): ReadonlyMap<string, string> {
+  return new Map(
+    rows.flatMap((row) =>
+      row.outcome === 'possible_duplicate' && row.externalKey !== null && row.existingTransaction
+        ? [[row.externalKey, row.existingTransaction.id] as const]
+        : [],
+    ),
+  );
+}
+
+/**
+ * The rows whose pair a new read leaves as it was: the only ones a decision
+ * still stands for. A decision was made about the transaction shown beside the
+ * row, so one that now pairs with another transaction was never made about it.
+ * A row not shown before has no decision to lose.
+ */
+export function keysWithSamePair(
+  shown: ReadonlyMap<string, string>,
+  read: ReadonlyMap<string, string>,
+): string[] {
+  return [...read].flatMap(([key, id]) => ((shown.get(key) ?? id) === id ? [key] : []));
+}
+
 /** The keys of the rows a selection can name: the new rows, which are the only ones the server accepts. */
 export function selectableKeys(rows: readonly BankSyncPreviewRow[]): string[] {
   return rows.flatMap((row) => (row.outcome === 'new' && row.externalKey !== null ? [row.externalKey] : []));

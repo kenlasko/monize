@@ -6,6 +6,7 @@ import {
   exceptionKeys,
   filterPreviewRows,
   initialPreviewFilter,
+  keysWithSamePair,
   previewAmount,
   previewBalances,
   previewFilterCounts,
@@ -188,6 +189,14 @@ const CASES = JSON.parse(
     balanceAfter: string;
   }[];
 };
+
+describe('keysWithSamePair', () => {
+  it('keeps a row paired with the same transaction, and a row not shown before', () => {
+    const shown = new Map([['same', 't-1'], ['moved', 't-2'], ['gone', 't-3']]);
+    const read = new Map([['same', 't-1'], ['moved', 't-9'], ['fresh', 't-4']]);
+    expect(keysWithSamePair(shown, read)).toEqual(['same', 'fresh']);
+  });
+});
 
 describe('previewBalances', () => {
   const BANK = '2200.1234';
