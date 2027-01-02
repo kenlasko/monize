@@ -60,14 +60,17 @@ currency markers), in its JSON mode, by the wizard or by the assistant.
    the email's currency may choose; otherwise the trade is refused and both are
    named. With only one of them on file, the other cannot be told from it:
    `ABC.PA` (an exchange suffix) finds a lone `ABC-PA` (a preferred share), a
-   known limit that only a differing currency or the person's review catches.
+   known limit that only a differing currency or the person's review catches (and
+   no review happens when the trade is applied automatically).
    Within one spelling, an exact symbol wins only over listings in its own
    currency, else the one the account already trades decides. An email whose
    amounts name a currency other than the security's is refused. Two accounts
    the email prints alike (an RRSP in CAD and one in USD) are told apart by the
    trade's currency (section 3.2), never by a guess.
 5. **A trade already in the ledger is not proposed again.** The same account,
-   direction, security, day and exact share count (VOID rows ignored), on a row
+   direction, security (any the ticker can mean, so an `ETHX-B` row counts for a
+   printed `ETHX.B` even when both are on file), day and exact share count (VOID
+   rows ignored), on a row
    no other email accounts for (`email_receipts.investment_transaction_id`),
    makes the email `ignored` with `status_reason` `trade_exists`, and the email
    then accounts for that row. A matching row another email already accounts for

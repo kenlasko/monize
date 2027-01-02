@@ -13816,7 +13816,10 @@ Statement           A brokerage trade-confirmation email (a profile with a
                     the card and stored as given (INV-TRADE-001); the security is
                     the user's own and active, found by ticker without guessing
                     (an exact symbol beside a listing in another currency is
-                    decided by the one the account already trades, else refused),
+                    decided by the one the account already trades, else refused;
+                    `-`, `_`, `:` and `.` read as one separator, and securities
+                    that differ only by it are decided by the email's currency or
+                    refused, never by what the account trades),
                     and an email whose amounts name another currency than the
                     security's is refused. A trade the ledger already holds is
                     not booked again: a matching row no other email accounts for
