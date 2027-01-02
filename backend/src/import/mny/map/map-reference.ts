@@ -11,7 +11,12 @@ import {
   brokerageSuffix,
   cashSuffix,
 } from "../../../accounts/account-name.util";
-import { MnyAccount, MnyCategory, MnyPayee } from "../model/mny-rows";
+import {
+  MnyAccount,
+  MnyCategory,
+  MnyCurrency,
+  MnyPayee,
+} from "../model/mny-rows";
 import {
   MappedAccount,
   MappedAccounts,
@@ -76,6 +81,21 @@ const ROOT_HANDLE_IS_INCOME: ReadonlyMap<number, boolean> = new Map([
 // Currencies
 // ---------------------------------------------------------------------------
 
+/**
+ * The code Money 99's Brazilian edition writes for the real, whose ISO 4217
+ * code is BRL (issue #3519). ISO once gave BRC to the cruzado, retired in 1989,
+ * so the row's own name has to say it is the real.
+ */
+const MONEY_REAL_CODE = "BRC";
+const REAL_NAME = /\breal\b/i;
+
+function isoCodeOf(currency: MnyCurrency): string {
+  const code = currency.isoCode.toUpperCase();
+  return code === MONEY_REAL_CODE && REAL_NAME.test(currency.name)
+    ? "BRL"
+    : code;
+}
+
 /** `CRNC.hcrnc` -> ISO code, for every row carrying a usable code. */
 export function currencyCodesByHandle(
   reference: MnyReferenceData,
@@ -86,10 +106,7 @@ export function currencyCodesByHandle(
         (currency) =>
           currency.handle !== null && /^[A-Za-z]{3}$/.test(currency.isoCode),
       )
-      .map((currency) => [
-        currency.handle as number,
-        currency.isoCode.toUpperCase(),
-      ]),
+      .map((currency) => [currency.handle as number, isoCodeOf(currency)]),
   );
 }
 
