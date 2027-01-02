@@ -13904,6 +13904,10 @@ Required tests      Present: email-receipt-trade.service.spec.ts,
                     ignore outcome and Restore ignored before and after a rule
                     changes; no default account once a rule names a forwarder;
                     an automatic post only with the mailbox switch on),
+                    trade-listings.spec.ts and
+                    trade-ticker-spelling.integration.spec.ts (real PostgreSQL
+                    under RLS: every pair of ticker separators, the currency or
+                    a refusal between two spellings, an entry under either),
                     parse-trade.spec.ts and trade-reading.spec.ts (the account
                     choice).
                     Absent: the two-connection race of two confirms, or of a

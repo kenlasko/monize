@@ -349,6 +349,7 @@ second is proposed, never auto-applied, and the person approving sees both.
 | Currency (`parse-trade.spec.ts`, `trade-reading.spec.ts`, `securities.service.spec.ts`) | Prefixed dollar signs; a marker and its trace; amounts before a marker; the security's currency only when a rule needs it, and none for listings in two currencies; a `*` rule without account text; `invalid_currency`; listings narrowed by the email's currency |
 | Pipeline (`email-receipt-pipeline.service.spec.ts`, `email-receipt-trade.service.spec.ts`) | Branch to the trade service; no bank-transaction lookup; request closed when none is held; duplicate; conflict; refusal; each auto-apply gate condition, a forward included |
 | Forwarded sender (`test/integration/email-receipts-forwarded-sender.integration.spec.ts`) | An outside sender's pasted "Forwarded message" block books nothing (BUY 10 AAPL, the cash stays 10 000.00); the owner's forward is proposed, never auto-applied; the broker's own email auto-applies through the real poll, card and confirm |
+| Ticker (`trade-listings.spec.ts`, `securities.service.spec.ts`, `test/integration/trade-ticker-spelling.integration.spec.ts`) | Every pair of separators, with and without an exchange suffix; a separator never dropped; the suffix's real dot; two spellings settled by the currency or refused, never by the account's trades; a trade entered under either spelling found and offered to link |
 | Queue (`ai-review-requests.service.spec.ts`) | `enqueueTrade` conflict clause; `markTradeApplied` predicate and 409 |
 | Card (`ai-review-work.service.spec.ts`) | Strict ticker; total passed as the fact, no price; refusals; inbox rebuild; approval; agents cannot answer the kind |
 | Confirm (`ai-actions.service.spec.ts`, `investment-transactions.service.spec.ts`) | The hook runs first, on the write's manager; a refusal writes nothing; a card that pays a schedule posts the schedule instead of creating a row |
@@ -358,7 +359,7 @@ second is proposed, never auto-applied, and the person approving sees both.
 
 Not covered by a unit test: the migration against a real PostgreSQL
 (`scripts/verify-schema.sh`) and the integration suites, which need Docker.
-The forwarded-sender suite is the one trade integration test: it gives the
+The forwarded-sender suite gives the
 harness's `ScheduledTransactionsService` stub `findInvestmentOccurrenceForTrade`.
 
 ## 8. Follow-ups
