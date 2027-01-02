@@ -2182,6 +2182,15 @@
       "undone": "La décision a été annulée. La transaction de la banque attend de nouveau une décision.",
       "undoneNotOffered": "La décision a été annulée. La transaction de la banque ne sera plus proposée : elle est antérieure à la date de début, ou son compte bancaire n'est plus lié.",
       "undoFailed": "Impossible d'annuler la décision"
+    },
+    "notificationLink": {
+      "reviewTitle": "Comptes à vérifier chez {bank}",
+      "failedTitle": "Comptes dont la synchronisation a échoué chez {bank}",
+      "show": "Afficher",
+      "notFound": "Le lien désigne un compte qui n’est lié à aucune banque ici.",
+      "nothingToReview": "Il n’y a plus rien à vérifier à cet endroit.",
+      "noFailure": "Aucun compte de cette banque n’a de synchronisation en échec actuellement.",
+      "inactive": "La connexion bancaire n’est pas active, ses transactions ne peuvent donc pas être vérifiées pour le moment."
     }
   },
   "documents": {

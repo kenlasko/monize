@@ -2182,6 +2182,15 @@
       "undone": "Keputusan dibatalkan. Transaksi bank kembali menunggu keputusan.",
       "undoneNotOffered": "Keputusan dibatalkan. Transaksi bank tidak akan ditawarkan lagi: bertanggal sebelum tanggal mulai, atau rekening banknya tidak lagi ditautkan.",
       "undoFailed": "Keputusan tidak dapat dibatalkan"
+    },
+    "notificationLink": {
+      "reviewTitle": "Akun yang perlu ditinjau di {bank}",
+      "failedTitle": "Akun yang sinkronisasinya gagal di {bank}",
+      "show": "Tampilkan",
+      "notFound": "Tautan ini mengarah ke akun yang tidak ditautkan ke bank mana pun di sini.",
+      "nothingToReview": "Tidak ada lagi yang perlu ditinjau di sana.",
+      "noFailure": "Saat ini tidak ada akun bank tersebut yang sinkronisasinya gagal.",
+      "inactive": "Koneksi bank tidak aktif, jadi transaksinya tidak dapat ditinjau sekarang."
     }
   },
   "documents": {

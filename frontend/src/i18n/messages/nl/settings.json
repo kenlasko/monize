@@ -2182,6 +2182,15 @@
       "undone": "De beslissing is ongedaan gemaakt. De banktransactie wacht weer op een beslissing.",
       "undoneNotOffered": "De beslissing is ongedaan gemaakt. De banktransactie wordt niet opnieuw aangeboden: hij ligt voor de startdatum, of de bankrekening is niet meer gekoppeld.",
       "undoFailed": "Kan de beslissing niet ongedaan maken"
+    },
+    "notificationLink": {
+      "reviewTitle": "Te controleren rekeningen bij {bank}",
+      "failedTitle": "Rekeningen bij {bank} waarvan de synchronisatie is mislukt",
+      "show": "Tonen",
+      "notFound": "De link verwijst naar een rekening die hier niet aan een bank is gekoppeld.",
+      "nothingToReview": "Daar valt niets meer te controleren.",
+      "noFailure": "Bij geen enkele rekening van die bank is de synchronisatie nu mislukt.",
+      "inactive": "De bankverbinding is niet actief, dus de transacties kunnen nu niet worden gecontroleerd."
     }
   },
   "documents": {

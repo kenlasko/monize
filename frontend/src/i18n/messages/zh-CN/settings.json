@@ -2182,6 +2182,15 @@
       "undone": "决定已撤销。银行交易正在重新等待决定。",
       "undoneNotOffered": "决定已撤销。该银行交易不会再次显示：它早于开始日期，或其银行账户不再关联。",
       "undoFailed": "无法撤销该决定"
+    },
+    "notificationLink": {
+      "reviewTitle": "{bank} 中待审核的账户",
+      "failedTitle": "{bank} 中同步失败的账户",
+      "show": "显示",
+      "notFound": "该链接指向的账户在此处未与任何银行关联。",
+      "nothingToReview": "那里没有需要审核的内容了。",
+      "noFailure": "该银行目前没有同步失败的账户。",
+      "inactive": "银行连接未启用，因此现在无法审核其交易。"
     }
   },
   "documents": {
