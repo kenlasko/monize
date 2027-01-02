@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, other {# giao dịch có thể trùng lặp}}",
-    "intro": "Các dòng này trong tệp trông giống các giao dịch đã có trong tài khoản. Mỗi dòng được giữ nguyên trừ khi bạn chọn khác; không có gì được nhập cho đến khi bạn nhấn Nhập.",
+    "intro": "Các dòng này trong tệp trông giống các giao dịch đã có trong tài khoản. Dòng để ở \"Giữ của tôi\" sẽ không được nhập. Hãy so sánh ngày: một khoản thanh toán lặp lại cùng số tiền có thể trông giống khoản trước đó. Không có gì được nhập cho đến khi bạn nhấn Nhập.",
     "fileHeading": "{file} vào {account}",
     "fromFile": "Trong tệp vào ngày {date}:",
     "noPayee": "Không có người nhận",

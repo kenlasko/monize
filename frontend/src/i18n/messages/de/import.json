@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# mögliches Duplikat} other {# mögliche Duplikate}}",
-    "intro": "Diese Zeilen der Datei ähneln Buchungen, die bereits im Konto sind. Jede bleibt unverändert, sofern Sie nichts anderes wählen; importiert wird erst, wenn Sie auf Importieren klicken.",
+    "intro": "Diese Zeilen der Datei ähneln Buchungen, die bereits im Konto sind. Eine Zeile, die auf „Meine behalten“ steht, wird nicht importiert. Vergleichen Sie die Daten: Eine wiederkehrende Zahlung über denselben Betrag kann wie eine frühere aussehen. Importiert wird erst, wenn Sie auf Importieren klicken.",
     "fileHeading": "{file} in {account}",
     "fromFile": "In der Datei am {date}:",
     "noPayee": "Kein Zahlungsempfänger",

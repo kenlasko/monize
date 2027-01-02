@@ -503,6 +503,314 @@ test.describe("bank sync", () => {
     await docShot(page, "bank-sync-decision-log", card);
     await page.unroute(log);
   });
+
+  // The account, its review and the last download also need a linked bank. The
+  // bank side is a fixture over the demo user's own chequing account, and the
+  // bank, payees and amounts are made up.
+  const BANK_ACCOUNT_ID = "9a1c2d3e-4f50-4a6b-8c7d-0e1f2a3b4c5d";
+
+  const ownEntry = (
+    id: string,
+    date: string,
+    amount: string,
+    payee: string,
+    category: string,
+  ) => ({
+    id,
+    transactionDate: date,
+    amount,
+    payeeName: payee,
+    categoryName: category,
+    description: null,
+    referenceNumber: null,
+    status: "UNRECONCILED",
+    isTransfer: false,
+    isSplit: false,
+    transferAccountName: null,
+  });
+
+  const bankRow = (
+    key: string,
+    date: string,
+    amount: string,
+    payee: string,
+    extra: Record<string, unknown> = {},
+  ) => ({
+    outcome: "new",
+    needsDecision: true,
+    externalKey: key,
+    refusalReason: null,
+    transactionDate: date,
+    amount,
+    currencyCode: "CAD",
+    payeeText: payee,
+    description: null,
+    referenceNumber: null,
+    payeeName: payee,
+    categoryName: null,
+    tagNames: [],
+    payee: null,
+    rules: [],
+    operationTag: null,
+    ruleInput: null,
+    existingTransaction: null,
+    duplicateActions: [],
+    balanceEffects: { import: amount },
+    ...extra,
+  });
+
+  /** Answers the bank sync reads with a linked bank that has two rows waiting. */
+  async function linkedBank(): Promise<() => Promise<void>> {
+    const accounts = await apiFor(page).get<
+      { id: string; name: string; currentBalance: number | string }[]
+    >("/accounts");
+    const account =
+      accounts.find((a) => /chequing/i.test(a.name)) ?? accounts[0];
+    const balance = Number(account.currentBalance);
+    const base = `/api/v1/bank-sync`;
+    const answers: [RegExp, unknown][] = [
+      [
+        new RegExp(`${base}/status(\\?.*)?$`),
+        {
+          encryptionAvailable: true,
+          providers: ["enable_banking", "simplefin"],
+          credentials: {
+            provider: "enable_banking",
+            applicationId: "b7e1c9a4-demo-application",
+            privateKeySet: true,
+          },
+          redirectUrl: "https://monize.example/settings/bank-sync/callback",
+        },
+      ],
+      [
+        new RegExp(`${base}/connections$`),
+        [
+          {
+            id: "2b7f0d51-6c7e-4d7a-9a0b-1c2d3e4f5a6b",
+            provider: "enable_banking",
+            institutionName: "Maple Trust Bank",
+            institutionCountry: "FI",
+            status: "active",
+            validUntil: "2027-03-01T00:00:00.000Z",
+            autoSync: true,
+            notifySuccess: "when_imported",
+            tagOperationType: true,
+            lastError: null,
+            createdAt: "2026-09-01T09:00:00.000Z",
+            profile: { id: "default", version: 1, notes: [] },
+            accounts: [
+              {
+                id: BANK_ACCOUNT_ID,
+                connectionId: "2b7f0d51-6c7e-4d7a-9a0b-1c2d3e4f5a6b",
+                displayName: "Everyday Account",
+                identifierMasked: "**** 4471",
+                accountIdentifier: null,
+                cashAccountType: "CACC",
+                currencyCode: "CAD",
+                accountId: account.id,
+                syncFromDate: "2026-09-01",
+                lastSyncedAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+                lastSyncStatus: "succeeded",
+                lastSyncError: null,
+                lastImportedCount: 6,
+                lastSkippedCount: 12,
+                lastRefusedCount: 0,
+                bankBalance: (balance - 126.62).toFixed(4),
+                bankBalanceCurrency: "CAD",
+                bankBalanceDate: "2026-09-15",
+                needsPreview: false,
+                needsReview: true,
+                waitingRowCount: 2,
+              },
+            ],
+          },
+        ],
+      ],
+      [
+        new RegExp(`${base}/accounts/${BANK_ACCOUNT_ID}/preview$`),
+        {
+          bankAccountId: BANK_ACCOUNT_ID,
+          currencyCode: "CAD",
+          rows: [
+            bankRow(
+              "ref:1|2026-09-14|-84.3700:0",
+              "2026-09-14",
+              "-84.3700",
+              "LOBLAWS #1029 TORONTO",
+              {
+                outcome: "possible_duplicate",
+                existingTransaction: ownEntry(
+                  ENTRY.transactionId,
+                  ENTRY.date,
+                  "-84.3700",
+                  "Loblaws",
+                  "Groceries",
+                ),
+                duplicateActions: ["import", "merge", "keep", "replace"],
+                balanceEffects: {
+                  import: "-84.3700",
+                  merge: "0.0000",
+                  replace: "0.0000",
+                },
+              },
+            ),
+            bankRow(
+              "ref:2|2026-09-13|-42.2500:0",
+              "2026-09-13",
+              "-42.2500",
+              "BLUE DOOR CAFE",
+            ),
+          ],
+          labels: { categories: {}, payees: {}, tags: {} },
+          summary: {
+            new: 1,
+            possibleDuplicate: 1,
+            duplicate: 0,
+            excluded: 0,
+            refused: 0,
+            refusedByReason: {},
+            pending: 0,
+            beforeCutoff: 0,
+          },
+          monizeBalance: balance.toFixed(4),
+          balanceAfter: (balance - 42.25).toFixed(4),
+          bankBalance: {
+            amount: (balance - 126.62).toFixed(4),
+            currencyCode: "CAD",
+            referenceDate: "2026-09-15",
+          },
+          difference: "-84.3700",
+          planFingerprint: "documentation-only",
+          download: null,
+          waitingAbsent: { notListed: 0, later: 0 },
+        },
+      ],
+      [
+        new RegExp(`${base}/accounts/${BANK_ACCOUNT_ID}/register-entries$`),
+        {
+          currencyCode: "CAD",
+          items: [
+            ownEntry(
+              "5f0d2c1b-7a8e-4b9c-9d0e-1a2b3c4d5e6f",
+              "2026-09-12",
+              "-40.0000",
+              "Blue Door Cafe",
+              "Dining Out",
+            ),
+            ownEntry(
+              "6a1e3d2c-8b9f-4c0d-8e1f-2b3c4d5e6f70",
+              "2026-09-08",
+              "-48.5000",
+              "Corner Bakery",
+              "Groceries",
+            ),
+          ].map((entry) => ({
+            ...entry,
+            version: "documentation-only",
+            actions: ["merge", "keep"],
+            mergeMovesDate: true,
+            mergeBalanceEffect: "0.0000",
+          })),
+          nextOffset: null,
+          window: { dateFrom: "2026-08-30", dateTo: "2026-09-27" },
+        },
+      ],
+      [
+        new RegExp(
+          `${base}/accounts/${BANK_ACCOUNT_ID}/downloaded-transactions$`,
+        ),
+        {
+          bankAccountId: BANK_ACCOUNT_ID,
+          currencyCode: "CAD",
+          missing: null,
+          download: {
+            fetchedAt: "2026-09-15T10:00:00.000Z",
+            dateFrom: "2026-09-08",
+            dateTo: "2026-09-15",
+            pending: 1,
+            rows: [
+              ["waiting", "2026-09-14", "-84.3700", "LOBLAWS #1029 TORONTO"],
+              ["waiting", "2026-09-13", "-42.2500", "BLUE DOOR CAFE"],
+              ["imported", "2026-09-12", "-61.1000", "PETRO-CANADA 8821"],
+              ["merged", "2026-09-11", "-16.9900", "NETFLIX.COM"],
+              ["kept", "2026-09-10", "-120.0000", "HYDRO ONE"],
+              ["excluded", "2026-09-09", "-5.0000", "CARD FEE REVERSAL"],
+              ["imported", "2026-09-08", "2450.0000", "ACME PAYROLL"],
+            ].map(([outcome, date, amount, payee], index) => ({
+              outcome,
+              exceptionKey: outcome === "excluded" ? `ref:${index}` : null,
+              transactionDeleted: false,
+              refusalReason: null,
+              transactionDate: date,
+              amount,
+              currencyCode: "CAD",
+              payeeText: payee,
+              description: null,
+              referenceNumber: null,
+            })),
+          },
+        },
+      ],
+    ];
+    for (const [url, json] of answers) {
+      await page.route(url, (route) => route.fulfill({ json }));
+    }
+    return async () => {
+      for (const [url] of answers) await page.unroute(url);
+    };
+  }
+
+  /** The Bank Sync page with the linked bank's account on it. */
+  async function openLinkedBank(): Promise<Locator> {
+    await open(page, "/settings/bank-sync");
+    const review = page.getByRole("button", { name: "Review", exact: true });
+    await expect(review).toBeVisible();
+    await waitForReady(page);
+    return review;
+  }
+
+  test("bank-sync-needs-review", async () => {
+    const restore = await linkedBank();
+    const review = await openLinkedBank();
+    await docShot(page, "bank-sync-needs-review", cardOf(review));
+    await restore();
+  });
+
+  test("bank-sync-review", async () => {
+    const restore = await linkedBank();
+    await (await openLinkedBank()).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/BLUE DOOR/).first()).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "bank-sync-review", dialog);
+    await restore();
+  });
+
+  test("bank-sync-find-match", async () => {
+    const restore = await linkedBank();
+    await (await openLinkedBank()).click();
+    await page
+      .getByRole("button", { name: "Find a match for BLUE DOOR CAFE" })
+      .click();
+    const dialog = page.getByRole("dialog").last();
+    await expect(dialog.getByText("Corner Bakery")).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "bank-sync-find-match", dialog);
+    await restore();
+  });
+
+  test("bank-sync-downloaded", async () => {
+    const restore = await linkedBank();
+    await openLinkedBank();
+    await page
+      .getByRole("button", { name: "Downloaded transactions" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText(/NETFLIX/).first()).toBeVisible();
+    await waitForReady(page);
+    await docShot(page, "bank-sync-downloaded", dialog);
+    await restore();
+  });
 });
 
 test.describe("two-factor authentication", () => {

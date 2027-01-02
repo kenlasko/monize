@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# possível duplicata} many {# possíveis duplicatas} other {# possíveis duplicatas} =0 {# possíveis duplicatas}}",
-    "intro": "Estas linhas do arquivo parecem transações que já estão na conta. Cada uma fica como está, a menos que você escolha outra opção; nada é importado até você clicar em Importar.",
+    "intro": "Estas linhas do arquivo parecem transações que já estão na conta. Uma linha deixada em \"Manter a minha\" não é importada. Compare as datas: um pagamento repetido do mesmo valor pode parecer um anterior. Nada é importado até você clicar em Importar.",
     "fileHeading": "{file} para {account}",
     "fromFile": "No arquivo em {date}:",
     "noPayee": "Sem contraparte",

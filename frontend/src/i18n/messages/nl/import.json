@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# mogelijk duplicaat} other {# mogelijke duplicaten}}",
-    "intro": "Deze regels uit het bestand lijken op transacties die al in de rekening staan. Elke transactie blijft zoals hij is, tenzij je iets anders kiest; er wordt niets geïmporteerd totdat je op Importeren drukt.",
+    "intro": "Deze regels uit het bestand lijken op transacties die al in de rekening staan. Een regel die op \"Mijn transactie houden\" blijft staan, wordt niet geïmporteerd. Vergelijk de datums: een terugkerende betaling van hetzelfde bedrag kan op een eerdere lijken. Er wordt niets geïmporteerd totdat je op Importeren drukt.",
     "fileHeading": "{file} naar {account}",
     "fromFile": "In het bestand op {date}:",
     "noPayee": "Geen begunstigde",

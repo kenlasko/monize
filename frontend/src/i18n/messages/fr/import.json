@@ -987,7 +987,7 @@
   },
   "duplicates": {
     "heading": "{count, plural, one {# doublon possible} many {# de doublons possibles} other {# doublons possibles}}",
-    "intro": "Ces lignes du fichier ressemblent à des transactions déjà présentes dans le compte. Chacune reste telle quelle sauf si vous choisissez autrement ; rien n'est importé tant que vous n'avez pas cliqué sur Importer.",
+    "intro": "Ces lignes du fichier ressemblent à des transactions déjà présentes dans le compte. Une ligne laissée sur « Garder la mienne » n'est pas importée. Comparez les dates : un paiement répété du même montant peut ressembler à un paiement antérieur. Rien n'est importé tant que vous n'avez pas cliqué sur Importer.",
     "fileHeading": "{file} dans {account}",
     "fromFile": "Dans le fichier le {date} :",
     "noPayee": "Aucun bénéficiaire",
