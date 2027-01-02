@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Konto utworzone i powiązane",
       "createdLinkFailed": "Konto zostało utworzone, ale nie udało się go powiązać",
-      "preview": "Podgląd",
+      "downloadedTransactions": "Pobrane transakcje",
       "firstSyncPreview": "Pierwszy import jest potwierdzany na podstawie podglądu transakcji.",
       "needsReview": "Do sprawdzenia: {count, number}",
       "review": "Sprawdź"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Nie ustawiono scalania dla żadnego możliwego duplikatu.} one {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} few {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} many {Ustawiono scalanie dla # możliwych duplikatów. Nic nie zostanie zapisane, dopóki nie potwierdzisz.} other {Ustawiono scalanie dla # możliwego duplikatu. Nic nie zostanie zapisane, dopóki nie potwierdzisz.}}{blocked, plural, =0 {} one { Nie można scalić # duplikatu: jego transakcja jest uzgodniona.} few { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} many { Nie można scalić # duplikatów: ich transakcje są uzgodnione.} other { Nie można scalić # duplikatu: ich transakcje są uzgodnione.}}",
         "intro": "Te transakcje wyglądają jak transakcje, które są już na koncie. Nic nie zostanie dla nich zapisane, dopóki nie zdecydujesz, co zrobić z każdą z nich.",
         "summary": "Możliwe duplikaty: na później: {later}, scalone: {merge}, zachowane: {keep}, zastąpione: {replace}, zaimportowane: {import}, dodane do wyjątków: {except}"
+      },
+      "review": {
+        "title": "Sprawdź transakcje konta {account}",
+        "description": "Te transakcje czekają na Twoją decyzję. Nic nie zostanie zapisane, dopóki nie potwierdzisz.",
+        "loadFailed": "Nie udało się odczytać transakcji do sprawdzenia",
+        "planChanged": "Dane banku zmieniły się od otwarcia tego sprawdzania, więc nic nie zapisano. Zostały odczytane ponownie: sprawdź je i potwierdź jeszcze raz.",
+        "empty": "Żadnej z czekających transakcji nie ma w tym, co odczytano z banku.",
+        "others": "{count, plural, one {# inna nowa transakcja nie wymaga decyzji i zostanie zaimportowana po potwierdzeniu.} few {# inne nowe transakcje nie wymagają decyzji i zostaną zaimportowane po potwierdzeniu.} many {# innych nowych transakcji nie wymaga decyzji i zostanie zaimportowanych po potwierdzeniu.} other {# innych nowych transakcji nie wymaga decyzji i zostanie zaimportowanych po potwierdzeniu.}}",
+        "notListed": "{count, plural, one {# czekającej transakcji bank już nie pokazuje. Potwierdzenie usunie ją ze sprawdzania.} few {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.} many {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.} other {# czekających transakcji bank już nie pokazuje. Potwierdzenie usunie je ze sprawdzania.}}",
+        "later": "{count, plural, one {Jeszcze # czekającej transakcji nie ma w tym, co tu odczytano. Pozostaje do sprawdzenia i pojawi się, gdy zdecydujesz o tych tutaj.} few {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.} many {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.} other {Jeszcze # czekających transakcji nie ma w tym, co tu odczytano. Pozostają do sprawdzenia i pojawią się, gdy zdecydujesz o tych tutaj.}}"
+      }
+    },
+    "downloads": {
+      "title": "Pobrane transakcje konta {account}",
+      "description": "Co zawierało ostatnie pobranie z banku i co stało się z każdą transakcją. Otwarcie tej listy niczego nie zmienia i o nic nie pyta banku.",
+      "loading": "Wczytywanie ostatniego pobrania...",
+      "loadFailed": "Nie udało się wczytać pobranych transakcji",
+      "downloadedAt": "Pobrano: {time}, za okres od {from} do {to}.",
+      "pending": "{count, plural, one {# transakcja była jeszcze oczekująca w banku. Pojawi się na liście, gdy bank ją zaksięguje.} few {# transakcje były jeszcze oczekujące w banku. Pojawią się na liście, gdy bank je zaksięguje.} many {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.} other {# transakcji było jeszcze oczekujących w banku. Pojawią się na liście, gdy bank je zaksięguje.}}",
+      "noneBooked": "Brak zaksięgowanych transakcji w tym pobraniu.",
+      "filterAll": "Wszystkie",
+      "outcome": {
+        "imported": "Zaimportowana",
+        "merged": "Scalona",
+        "kept": "Zachowano istniejącą",
+        "replaced": "Zastąpiono istniejącą",
+        "in_monize": "Już w Monize",
+        "excluded": "Wyjątek",
+        "waiting": "Czeka na Twoją decyzję",
+        "not_imported": "Jeszcze niezaimportowana",
+        "refused": "Odrzucona",
+        "before_cutoff": "Przed datą początkową"
+      },
+      "transactionDeleted": "Jej transakcja została usunięta w Monize, nawet jeśli usunięcie później cofnięto. Żadna synchronizacja nie zaimportuje jej ponownie.",
+      "notImportedHint": "Następna synchronizacja ją zaimportuje albo najpierw zapyta Cię, jeśli przypomina transakcję, która już jest na koncie.",
+      "notImportedFirstHint": "Decydujesz o niej w podglądzie pierwszego importu.",
+      "removeException": "Usuń z wyjątków",
+      "removeExceptionOf": "Usuń z wyjątków: {payee}",
+      "removed": "Usunięto z wyjątków.",
+      "removedWaiting": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: otwórz Sprawdź przy koncie.",
+      "removedWaitingInactive": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: odnów zgodę, a potem otwórz Sprawdź przy koncie.",
+      "removedWaitingFirst": "Usunięto z wyjątków. Transakcja czeka teraz na Twoją decyzję: potwierdź pierwszy import, a potem otwórz Sprawdź przy koncie.",
+      "empty": {
+        "none": "Dla tego konta nie zapisano jeszcze żadnego pobrania",
+        "unreadable": "Nie można odczytać ostatniego pobrania",
+        "noneHelp": "Wybierz Synchronizuj teraz: to, co wyśle bank, pojawi się tutaj. Nie ma tu pobrań sprzed czasu, gdy Monize zaczęło przechowywać tę listę.",
+        "noneHelpInactive": "Odnów zgodę, a potem wybierz Synchronizuj teraz: to, co wyśle bank, pojawi się tutaj.",
+        "unreadableHelp": "Zapisano je innym kluczem szyfrowania. Wybierz Synchronizuj teraz, aby zastąpić je nowym pobraniem.",
+        "unreadableHelpInactive": "Zapisano je innym kluczem szyfrowania. Odnów zgodę, a potem wybierz Synchronizuj teraz, aby zastąpić je nowym pobraniem."
       }
     },
     "simplefin": {

@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Bir banka bağlantısını değiştirmek için autoSync, notifySuccess veya tagOperationType gönderin.",
     "waitingRowNotFound": "{{ id }} kimlikli karar bekleyen bir banka işlemi yok.",
     "rowNotWaiting": "Bu banka işlemi artık karar beklemiyor. Hiçbir şey değiştirilmedi.",
-    "rowPairChanged": "Öneriden bu yana sizin işleminiz veya bankanınki değişti. Hiçbir şey değiştirilmedi; öneriyi reddedin ve kararı banka senkronizasyonu önizlemesinde verin.",
+    "rowPairChanged": "Öneriden bu yana sizin işleminiz veya bankanınki değişti. Hiçbir şey değiştirilmedi; öneriyi reddedin ve kararı banka hesabının incelemesinde verin.",
     "rowDecisionNotAllowed": "Mutabakatı sağlanmış bir işlem birleştirilemez. Onu tutun veya banka işlemini istisnalara ekleyin.",
     "rowAlreadyProposed": "Bu banka işlemi için bir öneri zaten yapay zekâ inceleme kutusunda bekliyor.",
-    "rowNoLongerPairs": "Bu banka işlemi artık girdiğiniz bir işleme benzemiyor. Karar vermek için banka hesabının önizlemesini açın.",
+    "rowNoLongerPairs": "Bu banka işlemi artık girdiğiniz bir işleme benzemiyor. Karar vermek için banka hesabının incelemesini açın.",
     "decisionNotFound": "{{ id }} kimlikli banka senkronizasyonu kararı bulunamadı",
     "decisionAccountClosed": "Hesap kapalı. Önce yeniden açın; hiçbir şey değiştirilmedi.",
     "decisionUndone": "Bu karar zaten geri alındı.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Bir işlem için yalnızca bir karar verilebilir: içe aktarmak, istisnalara eklemek, birleştirmek, sizinkini tutmak veya sizinkini değiştirmek.",
     "duplicateNeedsPreview": "Olası bir mükerrerle ilgili karar, onu gösteren önizlemeyi gerektirir. Hiçbir şey içe aktarılmadı; yeniden önizleyin.",
     "selectionNotDuplicate": "Birleştirmek, tutmak veya değiştirmek için seçilen bir işlem artık olası bir mükerrer değil. Hiçbir şey içe aktarılmadı; yeniden önizleyin.",
-    "duplicateActionNotAllowed": "Mutabakatı sağlanmış bir işlem birleştirilemez veya değiştirilemez, bir transfer veya bölünmüş bir işlem de değiştirilemez. Hiçbir şey içe aktarılmadı; işlemi tutun ya da bankanın satırını yanına içe aktarın."
+    "duplicateActionNotAllowed": "Mutabakatı sağlanmış bir işlem birleştirilemez veya değiştirilemez, bir transfer veya bölünmüş bir işlem de değiştirilemez. Hiçbir şey içe aktarılmadı; işlemi tutun ya da bankanın satırını yanına içe aktarın.",
+    "exceptionNotInList": "Son indirmenin listesi siz açtıktan sonra değişti. Hiçbir şey kaldırılmadı; listeyi yeniden kontrol edin."
   },
   "warranties": {
     "notFound": "{{ id }} kimliğine sahip garanti bulunamadı",

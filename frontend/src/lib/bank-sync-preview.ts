@@ -15,6 +15,19 @@ export const PREVIEW_FILTERS = [
 ] as const;
 export type PreviewFilter = (typeof PREVIEW_FILTERS)[number];
 
+/** The tabs of a review: every row in it is undecided, so the other outcomes have none. */
+export const REVIEW_FILTERS = ['all', 'new', 'possible_duplicate'] as const satisfies readonly PreviewFilter[];
+
+/**
+ * The rows a review lists: the ones that need a decision. A server that does not
+ * say so lists every row a person can decide.
+ */
+export function undecidedRows(rows: readonly BankSyncPreviewRow[]): BankSyncPreviewRow[] {
+  return rows.filter(
+    (row) => row.needsDecision ?? (row.outcome === 'new' || row.outcome === 'possible_duplicate'),
+  );
+}
+
 /** How many rows each tab holds, counted from the rows themselves. */
 export function previewFilterCounts(rows: readonly BankSyncPreviewRow[]): Record<PreviewFilter, number> {
   const counts: Record<PreviewFilter, number> = {

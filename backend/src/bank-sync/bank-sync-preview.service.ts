@@ -53,6 +53,13 @@ import {
   payeeGivingDefaultCategory,
   type PayeeDefaultCategory,
 } from "./bank-sync-rule-payee-category";
+import { bankAccountNeedsPreview } from "./bank-sync-views";
+import {
+  loadWaitingRows,
+  unrecordedRowsThrough,
+  waitingRowsAbsent,
+} from "./bank-sync-waiting-rows";
+import type { DateWindow } from "./bank-sync-window";
 import type { NormalizedBankBalance } from "./bank-sync-writer.service";
 import type {
   BankSyncPreviewDownload,
@@ -80,6 +87,8 @@ export interface BuildBankSyncPreviewInput {
   balance: NormalizedBankBalance | null;
   /** When the data was downloaded and whether it was reused; null when read live. */
   download?: BankSyncPreviewDownload | null;
+  /** The dates the plan answers for, which its confirmation writes with. */
+  window: DateWindow;
   /** The connection's `tag_operation_type`: whether the preview shows the operation-type tag. */
   tagOperationType: boolean;
   /**
@@ -196,6 +205,28 @@ export class BankSyncPreviewService {
         newRows,
       );
 
+      // Which new rows wait for the person already, by the two questions the
+      // write asks (INV-BANKSYNC-005); the others are imported by any sync. No
+      // sync imports one of a blocked account, so each needs the person: a page
+      // opened before the account was linked anew can still ask for a review.
+      const blocked = bankAccountNeedsPreview(link);
+      const waiting = await loadWaitingRows(m, userId, bankAccountId);
+      const unrecordedThrough = unrecordedRowsThrough(link);
+      const needsDecision = (entry: PlanEntry) =>
+        blocked ||
+        waiting.has(entry.externalKey as string) ||
+        (unrecordedThrough !== null &&
+          entry.transactionDate !== null &&
+          entry.transactionDate <= unrecordedThrough);
+      const absent = waitingRowsAbsent({
+        before: waiting,
+        planned: new Set(plan.planned.map((row) => row.externalKey)),
+        confirmedWindow: input.window,
+        fetchedAt: input.download?.reused
+          ? new Date(input.download.fetchedAt)
+          : null,
+      });
+
       // Rules are read once for the whole preview.
       const labels = emptyImportPreviewLabels();
       let aliases: Promise<PayeeAlias[]> | null = null;
@@ -234,7 +265,10 @@ export class BankSyncPreviewService {
           const pair = duplicates.get(entry.externalKey as string);
           rows.push(
             pair === undefined
-              ? await this.newRow(context, entry)
+              ? {
+                  ...(await this.newRow(context, entry)),
+                  needsDecision: needsDecision(entry),
+                }
               : this.asPossibleDuplicate(
                   await this.newRow(context, entry),
                   pair,
@@ -287,6 +321,10 @@ export class BankSyncPreviewService {
         currencyCode,
         rows,
         labels,
+        waitingAbsent: {
+          notListed: absent.unlisted.length,
+          later: absent.missing.length - absent.unlisted.length,
+        },
         summary: {
           new: newRows.length - duplicates.size,
           possibleDuplicate: duplicates.size,
@@ -333,6 +371,7 @@ export class BankSyncPreviewService {
   ): BankSyncPreviewRowView {
     return {
       outcome,
+      needsDecision: false,
       externalKey: entry.externalKey,
       refusalReason: entry.reason,
       transactionDate: entry.transactionDate,
@@ -369,6 +408,7 @@ export class BankSyncPreviewService {
     return {
       ...row,
       outcome: "possible_duplicate",
+      needsDecision: true,
       existingTransaction: toDuplicateExistingView(
         existing,
         BANK_SYNC_MONEY_DECIMALS,

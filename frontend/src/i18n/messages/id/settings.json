@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Akun dibuat dan ditautkan",
       "createdLinkFailed": "Akun dibuat, tetapi tidak dapat ditautkan",
-      "preview": "Pratinjau",
+      "downloadedTransactions": "Transaksi yang diunduh",
       "firstSyncPreview": "Impor pertama dikonfirmasi dari pratinjau transaksi.",
       "needsReview": "Perlu ditinjau: {count, number}",
       "review": "Tinjau"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Gabungkan tidak dipilih untuk kemungkinan duplikat mana pun.} other {Gabungkan dipilih untuk # kemungkinan duplikat. Tidak ada yang disimpan sampai Anda mengonfirmasi.}}{blocked, plural, =0 {} other { # tidak dapat digabungkan: transaksinya sudah direkonsiliasi.}}",
         "intro": "Transaksi ini mirip dengan transaksi yang sudah ada di akun. Tidak ada yang disimpan untuk transaksi ini sampai Anda memutuskan apa yang dilakukan dengan masing-masing.",
         "summary": "Kemungkinan duplikat: {later} ditunda, {merge} digabungkan, {keep} dipertahankan, {replace} diganti, {import} diimpor, {except} ditambahkan ke pengecualian"
+      },
+      "review": {
+        "title": "Tinjau transaksi untuk {account}",
+        "description": "Transaksi ini menunggu keputusan Anda. Tidak ada yang ditulis sampai Anda mengonfirmasi.",
+        "loadFailed": "Tidak dapat membaca transaksi yang perlu ditinjau",
+        "planChanged": "Data bank berubah sejak peninjauan ini dibuka, sehingga tidak ada yang ditulis. Data dibaca ulang: periksa dan konfirmasi sekali lagi.",
+        "empty": "Tidak ada transaksi yang menunggu dalam data yang dibaca dari bank.",
+        "others": "{count, plural, other {# transaksi baru lainnya tidak memerlukan keputusan dan diimpor saat Anda mengonfirmasi.}}",
+        "notListed": "{count, plural, other {# transaksi yang menunggu tidak lagi tercantum di bank. Mengonfirmasi akan mengeluarkannya dari peninjauan.}}",
+        "later": "{count, plural, other {# transaksi lain yang menunggu tidak ada dalam data yang dibaca di sini. Transaksi itu tetap dalam peninjauan dan ditampilkan setelah yang ada di sini diputuskan.}}"
+      }
+    },
+    "downloads": {
+      "title": "Transaksi yang diunduh untuk {account}",
+      "description": "Isi unduhan terakhir dari bank dan apa yang terjadi pada setiap transaksi. Membuka daftar ini tidak mengubah apa pun dan tidak menghubungi bank.",
+      "loading": "Memuat unduhan terakhir...",
+      "loadFailed": "Transaksi yang diunduh tidak dapat dimuat",
+      "downloadedAt": "Diunduh pada {time}, untuk tanggal {from} sampai {to}.",
+      "pending": "{count, plural, other {# transaksi masih tertunda di bank. Transaksi itu dicantumkan setelah dibukukan oleh bank.}}",
+      "noneBooked": "Tidak ada transaksi yang sudah dibukukan dalam unduhan ini.",
+      "filterAll": "Semua",
+      "outcome": {
+        "imported": "Diimpor",
+        "merged": "Digabungkan",
+        "kept": "Yang ada dipertahankan",
+        "replaced": "Yang ada diganti",
+        "in_monize": "Sudah ada di Monize",
+        "excluded": "Pengecualian",
+        "waiting": "Menunggu keputusan Anda",
+        "not_imported": "Belum diimpor",
+        "refused": "Ditolak",
+        "before_cutoff": "Sebelum tanggal mulai"
+      },
+      "transactionDeleted": "Transaksinya telah dihapus di Monize, meskipun penghapusan itu kemudian dibatalkan. Tidak ada sinkronisasi yang mengimpornya lagi.",
+      "notImportedHint": "Sinkronisasi berikutnya mengimpornya, atau bertanya dahulu kepada Anda jika mirip dengan transaksi yang sudah ada di akun.",
+      "notImportedFirstHint": "Anda memutuskannya di pratinjau impor pertama.",
+      "removeException": "Hapus dari pengecualian",
+      "removeExceptionOf": "Hapus {payee} dari pengecualian",
+      "removed": "Dihapus dari pengecualian.",
+      "removedWaiting": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: buka Tinjau pada akun.",
+      "removedWaitingInactive": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: perbarui persetujuan, lalu buka Tinjau pada akun.",
+      "removedWaitingFirst": "Dihapus dari pengecualian. Transaksi ini sekarang menunggu keputusan Anda: konfirmasikan impor pertama, lalu buka Tinjau pada akun.",
+      "empty": {
+        "none": "Belum ada unduhan yang disimpan untuk akun ini",
+        "unreadable": "Unduhan terakhir tidak dapat dibaca",
+        "noneHelp": "Pilih Sinkronkan sekarang: apa yang dikirim bank lalu dicantumkan di sini. Unduhan sebelum Monize menyimpan daftar ini tidak termasuk.",
+        "noneHelpInactive": "Perbarui persetujuan, lalu pilih Sinkronkan sekarang: apa yang dikirim bank lalu dicantumkan di sini.",
+        "unreadableHelp": "Unduhan ini disimpan dengan kunci enkripsi lain. Pilih Sinkronkan sekarang untuk menggantinya dengan unduhan baru.",
+        "unreadableHelpInactive": "Unduhan ini disimpan dengan kunci enkripsi lain. Perbarui persetujuan, lalu pilih Sinkronkan sekarang untuk menggantinya dengan unduhan baru."
       }
     },
     "simplefin": {

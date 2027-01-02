@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Wyślij autoSync, notifySuccess lub tagOperationType, aby zmienić połączenie bankowe.",
     "waitingRowNotFound": "Żadna transakcja z banku o ID {{ id }} nie czeka na decyzję.",
     "rowNotWaiting": "Ta transakcja z banku nie czeka już na decyzję. Niczego nie zmieniono.",
-    "rowPairChanged": "Twoja transakcja lub transakcja z banku zmieniła się od czasu propozycji. Niczego nie zmieniono; odrzuć propozycję i zdecyduj w podglądzie synchronizacji bankowej.",
+    "rowPairChanged": "Twoja transakcja lub transakcja z banku zmieniła się od czasu propozycji. Niczego nie zmieniono; odrzuć propozycję i zdecyduj podczas sprawdzania konta bankowego.",
     "rowDecisionNotAllowed": "Uzgodnionej transakcji nie można scalić. Zachowaj ją albo dodaj transakcję z banku do wyjątków.",
     "rowAlreadyProposed": "Propozycja dla tej transakcji z banku czeka już w skrzynce przeglądów AI.",
-    "rowNoLongerPairs": "Ta transakcja z banku nie przypomina już żadnej z wprowadzonych przez Ciebie. Otwórz podgląd konta bankowego, aby o niej zdecydować.",
+    "rowNoLongerPairs": "Ta transakcja z banku nie przypomina już żadnej z wprowadzonych przez Ciebie. Otwórz sprawdzanie konta bankowego, aby o niej zdecydować.",
     "decisionNotFound": "Nie znaleziono decyzji synchronizacji bankowej o ID {{ id }}",
     "decisionAccountClosed": "Konto jest zamknięte. Najpierw otwórz je ponownie; niczego nie zmieniono.",
     "decisionUndone": "Ta decyzja została już cofnięta.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Transakcja może mieć tylko jedną decyzję: zaimportuj ją, dodaj do wyjątków, scal ją, zachowaj swoją lub zastąp swoją.",
     "duplicateNeedsPreview": "Decyzja dotycząca możliwego duplikatu wymaga podglądu, w którym został pokazany. Nic nie zaimportowano; wyświetl podgląd ponownie.",
     "selectionNotDuplicate": "Transakcja wybrana do scalenia, zachowania lub zastąpienia nie jest już możliwym duplikatem. Nic nie zaimportowano; wyświetl podgląd ponownie.",
-    "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano; zachowaj swoją transakcję lub zaimportuj obok niej wiersz z banku."
+    "duplicateActionNotAllowed": "Uzgodnionej transakcji nie można scalić ani zastąpić, a przelewu ani transakcji podzielonej nie można zastąpić. Nic nie zaimportowano; zachowaj swoją transakcję lub zaimportuj obok niej wiersz z banku.",
+    "exceptionNotInList": "Lista ostatniego pobrania zmieniła się od czasu jej otwarcia. Niczego nie usunięto; sprawdź listę ponownie."
   },
   "warranties": {
     "notFound": "Nie znaleziono gwarancji o ID {{ id }}",

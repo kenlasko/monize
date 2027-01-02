@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Hesap oluşturuldu ve bağlandı",
       "createdLinkFailed": "Hesap oluşturuldu ancak bağlanamadı",
-      "preview": "Önizleme",
+      "downloadedTransactions": "İndirilen işlemler",
       "firstSyncPreview": "İlk içe aktarma, işlemlerin önizlemesiyle onaylanır.",
       "needsReview": "İnceleme bekliyor: {count, number}",
       "review": "İncele"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Hiçbir olası mükerrer için Birleştir seçilmedi.} one {# olası mükerrer için Birleştir seçildi. Siz onaylayana kadar hiçbir şey yazılmaz.} other {# olası mükerrer için Birleştir seçildi. Siz onaylayana kadar hiçbir şey yazılmaz.}}{blocked, plural, =0 {} one { # tanesi birleştirilemez: işleminin mutabakatı sağlanmış.} other { # tanesi birleştirilemez: işlemlerinin mutabakatı sağlanmış.}}",
         "intro": "Bu işlemler hesapta zaten bulunanlara benziyor. Her biri için ne yapılacağına karar verene kadar onlar için hiçbir şey yazılmaz.",
         "summary": "Olası mükerrerler: {later} sonraya bırakıldı, {merge} birleştirildi, {keep} korundu, {replace} değiştirildi, {import} içe aktarıldı, {except} istisnalara eklendi"
+      },
+      "review": {
+        "title": "{account} hesabının işlemlerini inceleyin",
+        "description": "Bu işlemler kararınızı bekliyor. Siz onaylayana kadar hiçbir şey yazılmaz.",
+        "loadFailed": "İncelenecek işlemler okunamadı",
+        "planChanged": "Bu inceleme açıldıktan sonra bankanın verileri değişti, bu yüzden hiçbir şey yazılmadı. Veriler yeniden okundu: kontrol edip bir kez daha onaylayın.",
+        "empty": "Bekleyen işlemlerin hiçbiri bankadan okunan verilerde yok.",
+        "others": "{count, plural, one {Diğer # yeni işlem karar gerektirmiyor ve onayladığınızda içe aktarılır.} other {Diğer # yeni işlem karar gerektirmiyor ve onayladığınızda içe aktarılır.}}",
+        "notListed": "{count, plural, one {Bekleyen # işlem artık bankanın listesinde yok. Onayladığınızda incelemeden çıkar.} other {Bekleyen # işlem artık bankanın listesinde yok. Onayladığınızda incelemeden çıkar.}}",
+        "later": "{count, plural, one {Bekleyen # işlem daha burada okunan verilerde yok. İncelemede kalır ve buradakiler karara bağlanınca gösterilir.} other {Bekleyen # işlem daha burada okunan verilerde yok. İncelemede kalır ve buradakiler karara bağlanınca gösterilir.}}"
+      }
+    },
+    "downloads": {
+      "title": "{account} için indirilen işlemler",
+      "description": "Bankadan yapılan son indirmede neler olduğu ve her işleme ne olduğu. Bu listeyi açmak hiçbir şeyi değiştirmez ve bankadan hiçbir şey istemez.",
+      "loading": "Son indirme yükleniyor...",
+      "loadFailed": "İndirilen işlemler yüklenemedi",
+      "downloadedAt": "İndirilme: {time}, tarih aralığı: {from} - {to}.",
+      "pending": "{count, plural, one {# işlem bankada hâlâ beklemedeydi. Banka işleme aldığında listede görünür.} other {# işlem bankada hâlâ beklemedeydi. Banka işleme aldığında listede görünür.}}",
+      "noneBooked": "Bu indirmede bankanın işleme aldığı bir işlem yok.",
+      "filterAll": "Tümü",
+      "outcome": {
+        "imported": "İçe aktarıldı",
+        "merged": "Birleştirildi",
+        "kept": "Mevcut olan korundu",
+        "replaced": "Mevcut olan değiştirildi",
+        "in_monize": "Zaten Monize içinde",
+        "excluded": "İstisna",
+        "waiting": "Kararınızı bekliyor",
+        "not_imported": "Henüz içe aktarılmadı",
+        "refused": "Reddedildi",
+        "before_cutoff": "Başlangıç tarihinden önce"
+      },
+      "transactionDeleted": "Bunun işlemi, silme sonradan geri alınmış olsa bile, Monize içinde silindi. Hiçbir senkronizasyon onu yeniden içe aktarmaz.",
+      "notImportedHint": "Sonraki senkronizasyon bunu içe aktarır veya hesapta zaten bulunan bir işleme benziyorsa önce size sorar.",
+      "notImportedFirstHint": "Buna ilk içe aktarmanın önizlemesinde karar verirsiniz.",
+      "removeException": "İstisnalardan kaldır",
+      "removeExceptionOf": "İstisnalardan kaldır: {payee}",
+      "removed": "İstisnalardan kaldırıldı.",
+      "removedWaiting": "İstisnalardan kaldırıldı. Artık kararınızı bekliyor: hesapta İncele seçeneğini açın.",
+      "removedWaitingInactive": "İstisnalardan kaldırıldı. Artık kararınızı bekliyor: onayı yenileyin, ardından hesapta İncele seçeneğini açın.",
+      "removedWaitingFirst": "İstisnalardan kaldırıldı. Artık kararınızı bekliyor: ilk içe aktarmayı onaylayın, ardından hesapta İncele seçeneğini açın.",
+      "empty": {
+        "none": "Bu hesap için henüz saklanan bir indirme yok",
+        "unreadable": "Son indirme okunamıyor",
+        "noneHelp": "Şimdi senkronize et seçeneğini kullanın: bankanın gönderdikleri burada listelenir. Monize bu listeyi saklamaya başlamadan önceki indirmeler listede yer almaz.",
+        "noneHelpInactive": "Onayı yenileyin, ardından Şimdi senkronize et seçeneğini kullanın: bankanın gönderdikleri burada listelenir.",
+        "unreadableHelp": "Başka bir şifreleme anahtarıyla saklanmış. Yeni bir indirmeyle değiştirmek için Şimdi senkronize et seçeneğini kullanın.",
+        "unreadableHelpInactive": "Başka bir şifreleme anahtarıyla saklanmış. Yeni bir indirmeyle değiştirmek için onayı yenileyin, ardından Şimdi senkronize et seçeneğini kullanın."
       }
     },
     "simplefin": {

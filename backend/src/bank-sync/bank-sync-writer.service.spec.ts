@@ -288,6 +288,7 @@ describe("BankSyncWriterService", () => {
         ACCOUNT_ID,
         "ref:1",
         "2026-09-10",
+        "imported",
       ]);
       expect(statements("SET transaction_id")[0][1]).toEqual([
         "tx-1",
@@ -2398,6 +2399,7 @@ describe("BankSyncWriterService", () => {
       ]);
       const claim = ledgerClaims().find((params) => params[2] === "ref:1");
       expect(claim?.[4]).toBe("tx-manual");
+      expect(claim?.[5]).toBe("merged");
       expect(merges()).toHaveLength(1);
       expect(merges()[0][1]).toEqual([
         "tx-manual",
@@ -2436,7 +2438,7 @@ describe("BankSyncWriterService", () => {
       );
       expect(outcome).toMatchObject({ imported: 0, kept: 1 });
       expect(ledgerClaims()).toEqual([
-        [USER_ID, ACCOUNT_ID, "ref:1", "2026-09-10", "tx-manual"],
+        [USER_ID, ACCOUNT_ID, "ref:1", "2026-09-10", "tx-manual", "kept"],
       ]);
       expect(merges()).toHaveLength(0);
       expect(manager.create).not.toHaveBeenCalled();
@@ -2475,7 +2477,7 @@ describe("BankSyncWriterService", () => {
       );
       expect(order).toEqual(["remove", "create"]);
       expect(outcome).toMatchObject({ imported: 1, replaced: 1 });
-      expect(ledgerClaims()[0][4]).toBeUndefined();
+      expect(ledgerClaims()[0][4]).toBe("replaced");
     });
 
     it("replaces: carries the deleted row's deliveries and shared-expense link, read under its delete's lock, to the bank's row", async () => {

@@ -56,7 +56,7 @@ describe("McpBankSyncMatchesTools", () => {
     expect(result.message).not.toContain("openPreviewFor");
   });
 
-  it("says which accounts need their preview opened", async () => {
+  it("says which accounts need their review or preview opened", async () => {
     proposals.list.mockResolvedValue({
       rows: [],
       totalCount: 0,
@@ -65,7 +65,9 @@ describe("McpBankSyncMatchesTools", () => {
     });
     const result = payload(await handler({ operation: "list" }, ctx));
     expect(result.openPreviewFor).toEqual(["Checking"]);
-    expect(result.message).toContain("must open the bank sync preview");
+    expect(result.message).toContain(
+      "must open the review of the bank account once (its preview while the first import is not confirmed)",
+    );
   });
 
   it("needs the write scope to propose", async () => {

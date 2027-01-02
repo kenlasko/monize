@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Envoyez autoSync, notifySuccess ou tagOperationType pour modifier une connexion bancaire.",
     "waitingRowNotFound": "Aucune transaction de la banque avec l'ID {{ id }} n'attend de décision.",
     "rowNotWaiting": "Cette transaction de la banque n'attend plus de décision. Rien n'a été modifié.",
-    "rowPairChanged": "Votre transaction ou celle de la banque a changé depuis la proposition. Rien n'a été modifié ; rejetez la proposition et décidez dans l'aperçu de la synchronisation bancaire.",
+    "rowPairChanged": "Votre transaction ou celle de la banque a changé depuis la proposition. Rien n'a été modifié ; rejetez la proposition et décidez dans la vérification du compte bancaire.",
     "rowDecisionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée. Gardez-la, ou ajoutez la transaction de la banque aux exceptions.",
     "rowAlreadyProposed": "Une proposition pour cette transaction de la banque attend déjà dans la boîte de révision par l'IA.",
-    "rowNoLongerPairs": "Cette transaction de la banque ne ressemble plus à l'une de celles que vous avez saisies. Ouvrez l'aperçu du compte bancaire pour décider.",
+    "rowNoLongerPairs": "Cette transaction de la banque ne ressemble plus à l'une de celles que vous avez saisies. Ouvrez la vérification du compte bancaire pour décider.",
     "decisionNotFound": "Décision de synchronisation bancaire avec l'ID {{ id }} introuvable",
     "decisionAccountClosed": "Le compte est fermé. Rouvrez-le d'abord ; rien n'a été modifié.",
     "decisionUndone": "Cette décision a déjà été annulée.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Une transaction ne peut avoir qu'une seule décision : l'importer, l'ajouter aux exceptions, la fusionner, garder la vôtre ou remplacer la vôtre.",
     "duplicateNeedsPreview": "Une décision sur un doublon possible nécessite l'aperçu qui l'a affiché. Rien n'a été importé ; générez de nouveau l'aperçu.",
     "selectionNotDuplicate": "Une transaction choisie pour être fusionnée, gardée ou remplacée n'est plus un doublon possible. Rien n'a été importé ; générez de nouveau l'aperçu.",
-    "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé ; gardez-la ou importez la ligne de la banque à côté."
+    "duplicateActionNotAllowed": "Une transaction rapprochée ne peut pas être fusionnée ni remplacée, et un virement ou une transaction répartie ne peut pas être remplacé. Rien n'a été importé ; gardez-la ou importez la ligne de la banque à côté.",
+    "exceptionNotInList": "La liste du dernier téléchargement a changé depuis que vous l'avez ouverte. Rien n'a été retiré ; consultez de nouveau la liste."
   },
   "warranties": {
     "notFound": "Garantie avec l'ID {{ id }} introuvable",

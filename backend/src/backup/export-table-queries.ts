@@ -182,6 +182,9 @@ export const INTENTIONALLY_EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   // Undecided rows of a bank account, which the backup leaves out too: a new
   // connection starts with its preview, where every row is decided afresh.
   "bank_sync_waiting_rows",
+  // The last download of a bank account, encrypted under this instance's
+  // ENCRYPTION_KEY and replaced by the next one (docs/specs/bank-sync.md 7c).
+  "bank_sync_last_downloads",
   // The log of decisions whose undo releases keys of the ledger above
   // (docs/specs/bank-sync-assistant-matches.md).
   "bank_sync_decision_log",

@@ -14,6 +14,7 @@ import { ALLOW_DELEGATE_KEY } from "../delegation/decorators/delegate-access.dec
 import { BankSyncConnectionsService } from "./bank-sync-connections.service";
 import { BankSyncCredentialsService } from "./bank-sync-credentials.service";
 import { BankSyncController } from "./bank-sync.controller";
+import { BankSyncDownloadsService } from "./bank-sync-downloads.service";
 import { BankSyncScheduleService } from "./bank-sync-schedule.service";
 import { BankSyncService } from "./bank-sync.service";
 import { UpdateBankSyncScheduleDto } from "./dto/update-bank-sync-schedule.dto";
@@ -82,7 +83,6 @@ describe("BankSyncController", () => {
       | "syncAccount"
       | "syncConnection"
       | "syncAll"
-      | "removeExceptions"
     >
   > = {
     linkAccount: jest.fn(),
@@ -91,8 +91,10 @@ describe("BankSyncController", () => {
     syncAccount: jest.fn(),
     syncConnection: jest.fn(),
     syncAll: jest.fn(),
-    removeExceptions: jest.fn(),
   };
+  const downloads: jest.Mocked<
+    Pick<BankSyncDownloadsService, "view" | "removeExceptions">
+  > = { view: jest.fn(), removeExceptions: jest.fn() };
 
   const schedule: jest.Mocked<
     Pick<BankSyncScheduleService, "get" | "setTime">
@@ -156,6 +158,7 @@ describe("BankSyncController", () => {
         { provide: BankSyncConnectionsService, useValue: connections },
         { provide: BankSyncService, useValue: bankSync },
         { provide: BankSyncScheduleService, useValue: schedule },
+        { provide: BankSyncDownloadsService, useValue: downloads },
       ],
     }).compile();
     controller = module.get(BankSyncController);
@@ -478,14 +481,31 @@ describe("BankSyncController", () => {
       expect(bankSync.syncAccount.mock.calls[4][4]).toBeUndefined();
     });
 
+    it("lists the last download of the caller's own bank account, asking only the stored list", async () => {
+      const view = {
+        bankAccountId: BANK_ACCOUNT_ID,
+        currencyCode: "PLN",
+        download: null,
+        missing: "none" as const,
+      };
+      downloads.view.mockResolvedValue(view);
+      await expect(
+        controller.downloadedTransactions(req(), BANK_ACCOUNT_ID),
+      ).resolves.toBe(view);
+      expect(downloads.view).toHaveBeenCalledWith(USER_ID, BANK_ACCOUNT_ID);
+      for (const call of Object.values(bankSync)) {
+        expect(call).not.toHaveBeenCalled();
+      }
+    });
+
     it("takes exceptions back for the caller's own bank account", async () => {
-      bankSync.removeExceptions.mockResolvedValue({ removed: 2 });
+      downloads.removeExceptions.mockResolvedValue({ removed: 2, waiting: 1 });
       await expect(
         controller.removeExceptions(req(), BANK_ACCOUNT_ID, {
           keys: ["a", "b"],
         }),
-      ).resolves.toEqual({ removed: 2 });
-      expect(bankSync.removeExceptions).toHaveBeenCalledWith(
+      ).resolves.toEqual({ removed: 2, waiting: 1 });
+      expect(downloads.removeExceptions).toHaveBeenCalledWith(
         USER_ID,
         BANK_ACCOUNT_ID,
         ["a", "b"],

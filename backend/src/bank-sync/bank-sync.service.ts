@@ -2,7 +2,7 @@ import {
   SimplefinProvider,
   type StoredReadUse,
 } from "./providers/simplefin/simplefin.provider";
-import { bankReadFor, unreadWindow } from "./bank-sync-window";
+import { bankReadFor, unreadWindow, withinDays } from "./bank-sync-window";
 import type { BankRead, DateWindow } from "./bank-sync-window";
 import {
   BadRequestException,
@@ -20,7 +20,6 @@ import {
   AccountType,
 } from "../accounts/entities/account.entity";
 import { todayYMD } from "../common/date-utils";
-import { returnedRows } from "../common/db/query-result";
 import { withScopedDb } from "../common/db/scoped-db";
 import {
   JobClaimService,
@@ -47,6 +46,10 @@ import {
   toBankSyncException,
 } from "./bank-sync-errors";
 import { readLinkDefaults } from "./bank-sync-cutoff";
+import {
+  BankSyncDownloadsService,
+  clearLastDownload,
+} from "./bank-sync-downloads.service";
 import { BankSyncPreviewService } from "./bank-sync-preview.service";
 import { resolveConnectionProfile } from "./bank-sync-profiles";
 import {
@@ -83,7 +86,6 @@ import type {
   BankSyncLinkDefaultsView,
   BankSyncPreviewDownload,
   BankSyncPreviewView,
-  BankSyncRemovedExceptionsView,
   BankSyncResult,
 } from "./bank-sync.types";
 import { explainBankImport } from "./bank-transaction-planner";
@@ -221,6 +223,7 @@ export class BankSyncService {
     private readonly jobClaims: JobClaimService,
     private readonly netWorth: NetWorthService,
     private readonly rateHistoryCatchUp: RateHistoryCatchUpService,
+    private readonly downloads: BankSyncDownloadsService,
     @Optional() private readonly simplefin?: SimplefinProvider,
   ) {}
 
@@ -256,7 +259,8 @@ export class BankSyncService {
    * account or the cut-off forgets the last success: the window would otherwise
    * start after the old mapping's last read and skip history the new one is
    * owed. The ledger makes the re-read free. The rows waiting for a decision go
-   * with it: the new link's preview asks about every row afresh.
+   * with it: the new link's preview asks about every row afresh. Another
+   * account, or none, also deletes the stored list of the last download.
    */
   async linkAccount(
     userId: string,
@@ -273,6 +277,7 @@ export class BankSyncService {
 
       if (dto.accountId === null) {
         await clearWaitingRows(m, userId, [row.id]);
+        await clearLastDownload(m, userId, row.id);
         row.waitingRowCount = 0;
         row.accountId = null;
         return toBankSyncAccountView(await repo.save(row));
@@ -353,6 +358,7 @@ export class BankSyncService {
         row.heldDuplicateCount = 0;
         row.waitingRowCount = 0;
         await clearWaitingRows(m, userId, [row.id]);
+        if (accountChanged) await clearLastDownload(m, userId, row.id);
       }
       row.accountId = account.id;
       row.syncFromDate = cutoff;
@@ -490,6 +496,7 @@ export class BankSyncService {
             explained: fetched.explained,
             balance: fetched.balance,
             download: fetched.download,
+            window: fetched.window,
             tagOperationType: ctx.connection.tagOperationType,
             profile: resolveConnectionProfile(ctx.connection),
           });
@@ -574,50 +581,6 @@ export class BankSyncService {
         `Could not store the waiting rows of bank account ${link.id}: ${describeSyncFailure(error)}`,
       );
     }
-  }
-
-  /**
-   * Take exceptions back (spec section 7b): delete the ledger rows with these
-   * keys that are exceptions (`excluded_at` set and no transaction), so the next
-   * sync shows those bank transactions as new again. A key that is not an
-   * exception, such as an imported transaction's, is never touched, so this
-   * cannot re-import anything or forget an import. It runs under the bank
-   * account's row lock, the one a sync's write holds, so it waits for a write in
-   * flight rather than racing it. Answers how many were removed.
-   */
-  async removeExceptions(
-    userId: string,
-    bankAccountId: string,
-    keys: readonly string[],
-  ): Promise<BankSyncRemovedExceptionsView> {
-    return withScopedDb(this.dataSource, async (m) => {
-      const link = await m.getRepository(BankSyncAccount).findOne({
-        where: { id: bankAccountId, userId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!link) throw this.bankAccountNotFound(bankAccountId);
-      if (link.accountId === null) {
-        throw new ConflictException(
-          tr(
-            "errors.bankSync.notLinked",
-            "This bank account is not linked to an account. Link it first.",
-          ),
-        );
-      }
-      const removed = returnedRows<{ id: string }>(
-        await m.query(
-          `DELETE FROM bank_sync_imported_transactions
-            WHERE user_id = $1
-              AND account_id = $2
-              AND external_key = ANY($3::varchar[])
-              AND excluded_at IS NOT NULL
-              AND transaction_id IS NULL
-        RETURNING id`,
-          [userId, link.accountId, [...new Set(keys)]],
-        ),
-      );
-      return { removed: removed.length };
-    });
   }
 
   /**
@@ -891,6 +854,21 @@ export class BankSyncService {
       syncFromDate: link.syncFromDate ?? today,
       today,
     });
+    // What "Downloaded transactions" lists, whatever comes of this read. A stored
+    // download counts only where it is news: one SimpleFIN read holds every
+    // account of its connection, so another account's preview may have asked.
+    // One that holds none of the days of this read (a review of old rows, shown
+    // from what was stored about them) says nothing about the account.
+    const listedDays = withinDays(read.served, read.storedDays);
+    if (listedDays !== null) {
+      await this.downloads.record({
+        link,
+        explained,
+        pending: explained.plan.pending + pending,
+        window: listedDays,
+        fetchedAt: read.download?.fetchedAt ?? new Date().toISOString(),
+      });
+    }
     let shownDownload: BankSyncPreviewDownload | null = read.download ?? null;
     if (read.download?.reused && read.storedDays) {
       const download = {
@@ -967,14 +945,17 @@ export class BankSyncService {
     { windows }: BankRead,
   ) {
     const provider = this.registry.getReadProvider(connection.provider);
-    const read = (window: DateWindow) =>
-      provider.readAccount(
+    // `served`: the range the bank answered for, which can be a narrower one.
+    const read = async (window: DateWindow) => ({
+      ...(await provider.readAccount(
         link.userId,
         credentials,
         link.externalAccountId,
         window,
         psu,
-      );
+      )),
+      served: window,
+    });
     type Read = Awaited<ReturnType<typeof read>>;
     const readIfServed = async (window: DateWindow): Promise<Read | null> => {
       try {

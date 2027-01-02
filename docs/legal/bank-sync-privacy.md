@@ -8,7 +8,7 @@
 > people should publish their own version, with their name and contact
 > address, and have it reviewed by a qualified professional.
 
-Last reviewed against the code: 2026-10-01 (`docs/specs/bank-sync.md`).
+Last reviewed against the code: 2027-01-01 (`docs/specs/bank-sync.md`).
 
 ## 1. Who processes the data
 
@@ -61,6 +61,11 @@ All data stays in the operator's Monize database:
 - **Imported transactions**: ordinary Monize transactions in the linked
   account, plus a record of which bank transaction produced each one, which
   prevents duplicates.
+- **The last download** of each linked bank account: the date, amount,
+  currency, counterparty name, remittance information and reference of its
+  transactions, so that the user can see what happened to each one. It is
+  encrypted with AES-256-GCM under the instance's encryption key and never
+  written to a backup.
 
 For a user-initiated sync, Monize sends the user's IP address and browser
 user agent to Enable Banking, so that the bank treats the request as made in
@@ -74,6 +79,10 @@ Monize, so that they do not have to import bank files by hand.
 ## 5. How long
 
 - The data stays until the user removes it.
+- **The last download** of a bank account is replaced by its next one. It has
+  no time limit of its own. It is deleted when the bank account is unlinked,
+  linked to another Monize account or disconnected, and when the user deletes
+  their data.
 - **Disconnect** removes the connection and its bank account records, and
   asks Enable Banking to end the session.
 - **Remove credentials** removes the application ID and the private key.

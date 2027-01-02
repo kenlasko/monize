@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Konto erstellt und verknüpft",
       "createdLinkFailed": "Das Konto wurde erstellt, konnte aber nicht verknüpft werden",
-      "preview": "Vorschau",
+      "downloadedTransactions": "Heruntergeladene Buchungen",
       "firstSyncPreview": "Der erste Import wird anhand einer Vorschau der Buchungen bestätigt.",
       "needsReview": "Zu prüfen: {count, number}",
       "review": "Prüfen"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Bei keinem möglichen Duplikat wurde „Zusammenführen“ gewählt.} one {Bei # möglichem Duplikat wurde „Zusammenführen“ gewählt. Nichts wird gespeichert, bis Sie bestätigen.} other {Bei # möglichen Duplikaten wurde „Zusammenführen“ gewählt. Nichts wird gespeichert, bis Sie bestätigen.}}{blocked, plural, =0 {} one { # kann nicht zusammengeführt werden: Die Buchung ist abgeglichen.} other { # können nicht zusammengeführt werden: Die Buchungen sind abgeglichen.}}",
         "intro": "Diese Buchungen ähneln solchen, die bereits im Konto sind. Für sie wird nichts gespeichert, bis Sie für jede entschieden haben, was geschehen soll.",
         "summary": "Mögliche Duplikate: {later} auf später verschoben, {merge} zusammengeführt, {keep} beibehalten, {replace} ersetzt, {import} importiert, {except} zu den Ausnahmen hinzugefügt"
+      },
+      "review": {
+        "title": "Buchungen für {account} prüfen",
+        "description": "Diese Buchungen warten auf Ihre Entscheidung. Es wird nichts geschrieben, bis Sie bestätigen.",
+        "loadFailed": "Die zu prüfenden Buchungen konnten nicht gelesen werden",
+        "planChanged": "Die Daten der Bank haben sich geändert, seit diese Prüfung geöffnet wurde, daher wurde nichts geschrieben. Sie wurden neu gelesen: Prüfen Sie sie und bestätigen Sie noch einmal.",
+        "empty": "Keine der wartenden Buchungen ist in dem enthalten, was von der Bank gelesen wurde.",
+        "others": "{count, plural, one {# weitere neue Buchung braucht keine Entscheidung und wird beim Bestätigen importiert.} other {# weitere neue Buchungen brauchen keine Entscheidung und werden beim Bestätigen importiert.}}",
+        "notListed": "{count, plural, one {# wartende Buchung wird von der Bank nicht mehr aufgeführt. Mit dem Bestätigen verschwindet sie aus der Prüfung.} other {# wartende Buchungen werden von der Bank nicht mehr aufgeführt. Mit dem Bestätigen verschwinden sie aus der Prüfung.}}",
+        "later": "{count, plural, one {# weitere wartende Buchung ist in dem hier Gelesenen nicht enthalten. Sie bleibt in der Prüfung und wird angezeigt, sobald die hier aufgeführten entschieden sind.} other {# weitere wartende Buchungen sind in dem hier Gelesenen nicht enthalten. Sie bleiben in der Prüfung und werden angezeigt, sobald die hier aufgeführten entschieden sind.}}"
+      }
+    },
+    "downloads": {
+      "title": "Heruntergeladene Buchungen für {account}",
+      "description": "Was der letzte Download von der Bank enthielt und was mit jeder Buchung geschehen ist. Das Öffnen dieser Liste ändert nichts und fragt die Bank nicht ab.",
+      "loading": "Der letzte Download wird geladen...",
+      "loadFailed": "Die heruntergeladenen Buchungen konnten nicht geladen werden",
+      "downloadedAt": "Heruntergeladen: {time}, für den Zeitraum {from} bis {to}.",
+      "pending": "{count, plural, one {# Buchung war bei der Bank noch ausstehend. Sie wird aufgeführt, sobald die Bank sie verbucht.} other {# Buchungen waren bei der Bank noch ausstehend. Sie werden aufgeführt, sobald die Bank sie verbucht.}}",
+      "noneBooked": "Keine verbuchten Buchungen in diesem Download.",
+      "filterAll": "Alle",
+      "outcome": {
+        "imported": "Importiert",
+        "merged": "Zusammengeführt",
+        "kept": "Vorhandene beibehalten",
+        "replaced": "Vorhandene ersetzt",
+        "in_monize": "Bereits in Monize",
+        "excluded": "Ausnahme",
+        "waiting": "Wartet auf Ihre Entscheidung",
+        "not_imported": "Noch nicht importiert",
+        "refused": "Abgelehnt",
+        "before_cutoff": "Vor dem Startdatum"
+      },
+      "transactionDeleted": "Die zugehörige Buchung wurde in Monize gelöscht, auch wenn das Löschen später rückgängig gemacht wurde. Keine Synchronisierung importiert sie erneut.",
+      "notImportedHint": "Die nächste Synchronisierung importiert sie oder fragt Sie zuerst, falls sie einer Buchung ähnelt, die bereits im Konto ist.",
+      "notImportedFirstHint": "Sie entscheiden darüber in der Vorschau des ersten Imports.",
+      "removeException": "Aus den Ausnahmen entfernen",
+      "removeExceptionOf": "{payee} aus den Ausnahmen entfernen",
+      "removed": "Aus den Ausnahmen entfernt.",
+      "removedWaiting": "Aus den Ausnahmen entfernt. Die Buchung wartet nun auf Ihre Entscheidung: Öffnen Sie „Prüfen“ beim Konto.",
+      "removedWaitingInactive": "Aus den Ausnahmen entfernt. Die Buchung wartet nun auf Ihre Entscheidung: Erneuern Sie die Einwilligung und öffnen Sie dann „Prüfen“ beim Konto.",
+      "removedWaitingFirst": "Aus den Ausnahmen entfernt. Die Buchung wartet nun auf Ihre Entscheidung: Bestätigen Sie den ersten Import und öffnen Sie dann „Prüfen“ beim Konto.",
+      "empty": {
+        "none": "Für dieses Konto ist noch kein Download gespeichert",
+        "unreadable": "Der letzte Download kann nicht gelesen werden",
+        "noneHelp": "Wählen Sie „Jetzt synchronisieren“: Was die Bank sendet, wird dann hier aufgeführt. Downloads aus der Zeit, bevor Monize diese Liste führte, sind nicht enthalten.",
+        "noneHelpInactive": "Erneuern Sie die Einwilligung und wählen Sie dann „Jetzt synchronisieren“: Was die Bank sendet, wird dann hier aufgeführt.",
+        "unreadableHelp": "Er wurde mit einem anderen Verschlüsselungsschlüssel gespeichert. Wählen Sie „Jetzt synchronisieren“, um ihn durch einen neuen Download zu ersetzen.",
+        "unreadableHelpInactive": "Er wurde mit einem anderen Verschlüsselungsschlüssel gespeichert. Erneuern Sie die Einwilligung und wählen Sie dann „Jetzt synchronisieren“, um ihn durch einen neuen Download zu ersetzen."
       }
     },
     "simplefin": {

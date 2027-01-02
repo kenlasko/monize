@@ -58,7 +58,7 @@ export function bankRowChanged(): ConflictException {
   return new ConflictException(
     tr(
       "errors.bankSync.rowPairChanged",
-      "Your transaction or the bank's has changed since this was proposed. Nothing was changed; dismiss the proposal and decide in the bank sync preview.",
+      "Your transaction or the bank's has changed since this was proposed. Nothing was changed; dismiss the proposal and decide in the review of the bank account.",
     ),
   );
 }
@@ -338,7 +338,7 @@ export class BankRowProposalsService {
       throw new ConflictException(
         tr(
           "errors.bankSync.rowNoLongerPairs",
-          "This bank transaction no longer looks like one you have entered. Open the preview of the bank account to decide about it.",
+          "This bank transaction no longer looks like one you have entered. Open the review of the bank account to decide about it.",
         ),
       );
     }

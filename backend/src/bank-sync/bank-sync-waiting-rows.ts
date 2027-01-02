@@ -273,6 +273,35 @@ export interface WaitingRowsUpdate extends WaitingRowsOwner {
 }
 
 /**
+ * The rows that wait and a read does not hold: `missing`, and of those
+ * `unlisted`, the ones whose wait the confirmation of that read ends. A preview
+ * says how many there are of each before the write acts on the same answer.
+ */
+export function waitingRowsAbsent({
+  before,
+  planned,
+  confirmedWindow,
+  fetchedAt,
+}: Pick<WaitingRowsUpdate, "before" | "confirmedWindow" | "fetchedAt"> & {
+  /** The external keys the read holds. */
+  planned: ReadonlySet<string>;
+}): { missing: WaitingRow[]; unlisted: WaitingRow[] } {
+  const missing = [...before]
+    .filter(([key, row]) => row.listed && !planned.has(key))
+    .map(([, row]) => row);
+  const unlisted =
+    confirmedWindow === null
+      ? []
+      : missing.filter(
+          ({ bookingDate, since }) =>
+            (fetchedAt === null || since <= fetchedAt) &&
+            bookingDate >= confirmedWindow.dateFrom &&
+            bookingDate <= confirmedWindow.dateTo,
+        );
+  return { missing, unlisted };
+}
+
+/**
  * Store the rows still undecided after a write, forget the decided ones
  * (imported, merged, kept, replaced or added to the exceptions), and answer how
  * many wait now.
@@ -282,7 +311,6 @@ export async function updateWaitingRows(
   update: WaitingRowsUpdate,
 ): Promise<number> {
   const { userId, bankAccountId, before, undecided } = update;
-  const { confirmedWindow, fetchedAt } = update;
   const planned = new Set(update.planned.map((row) => row.externalKey));
   const waiting = new Set(undecided.map((row) => row.externalKey));
 
@@ -294,20 +322,8 @@ export async function updateWaitingRows(
       .map(([, row]) => row.id),
   );
 
-  const missing = [...before]
-    .filter(([key, row]) => row.listed && !planned.has(key))
-    .map(([, row]) => row);
-  const unlisted =
-    confirmedWindow === null
-      ? []
-      : missing
-          .filter(
-            ({ bookingDate, since }) =>
-              (fetchedAt === null || since <= fetchedAt) &&
-              bookingDate >= confirmedWindow.dateFrom &&
-              bookingDate <= confirmedWindow.dateTo,
-          )
-          .map(({ id }) => id);
+  const absent = waitingRowsAbsent({ ...update, planned });
+  const unlisted = absent.unlisted.map(({ id }) => id);
   if (unlisted.length > 0) {
     // There is nothing on screen to decide, so nothing to propose about either.
     await closeBankMatchRequests(m, userId, unlisted);
@@ -322,7 +338,7 @@ export async function updateWaitingRows(
   }
 
   await upsertWaitingRows(m, update, undecided);
-  return waiting.size + missing.length - unlisted.length;
+  return waiting.size + absent.missing.length - unlisted.length;
 }
 
 /** What a preview leaves waiting, and what its confirmation would read. */

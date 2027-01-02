@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Envie autoSync, notifySuccess ou tagOperationType para alterar uma ligação bancária.",
     "waitingRowNotFound": "Nenhuma transação do banco com o ID {{ id }} aguarda uma decisão.",
     "rowNotWaiting": "Esta transação do banco já não aguarda uma decisão. Nada foi alterado.",
-    "rowPairChanged": "A sua transação ou a do banco mudou desde a proposta. Nada foi alterado; rejeite a proposta e decida na pré-visualização da sincronização bancária.",
+    "rowPairChanged": "A sua transação ou a do banco mudou desde a proposta. Nada foi alterado; rejeite a proposta e decida na revisão da conta bancária.",
     "rowDecisionNotAllowed": "Uma transação reconciliada não pode ser unida. Mantenha-a ou adicione a transação do banco às exceções.",
     "rowAlreadyProposed": "Já há uma proposta para esta transação do banco na caixa de revisão de IA.",
-    "rowNoLongerPairs": "Esta transação do banco já não se parece com nenhuma que tenha introduzido. Abra a pré-visualização da conta bancária para decidir.",
+    "rowNoLongerPairs": "Esta transação do banco já não se parece com nenhuma que tenha introduzido. Abra a revisão da conta bancária para decidir.",
     "decisionNotFound": "Decisão de sincronização bancária com o ID {{ id }} não encontrada",
     "decisionAccountClosed": "A conta está encerrada. Reabra-a primeiro; nada foi alterado.",
     "decisionUndone": "Esta decisão já foi desfeita.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Uma transação só pode ter uma decisão: importá-la, adicioná-la às exceções, uni-la, manter a sua ou substituir a sua.",
     "duplicateNeedsPreview": "Uma decisão sobre um possível duplicado precisa da pré-visualização que o mostrou. Nada foi importado; volte a pré-visualizar.",
     "selectionNotDuplicate": "Uma transação escolhida para unir, manter ou substituir já não é um possível duplicado. Nada foi importado; volte a pré-visualizar.",
-    "duplicateActionNotAllowed": "Uma transação reconciliada não pode ser unida nem substituída, e uma transferência ou uma transação com parcelas não pode ser substituída. Nada foi importado; mantenha a sua ou importe a linha do banco ao lado dela."
+    "duplicateActionNotAllowed": "Uma transação reconciliada não pode ser unida nem substituída, e uma transferência ou uma transação com parcelas não pode ser substituída. Nada foi importado; mantenha a sua ou importe a linha do banco ao lado dela.",
+    "exceptionNotInList": "A lista da última transferência de dados mudou desde que a abriu. Nada foi removido; verifique a lista de novo."
   },
   "warranties": {
     "notFound": "Garantia com ID {{ id }} não encontrada",

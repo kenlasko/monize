@@ -150,7 +150,9 @@ const axiosFailure = (status?: number, message = `Server said ${status}`) =>
         },
   );
 
-function renderModal(over: { strict?: boolean } = {}) {
+type RenderOptions = { strict?: boolean; mode?: 'preview' | 'review' };
+
+function renderModal(over: RenderOptions = {}) {
   const props = {
     onClose: vi.fn(),
     onImported: vi.fn(),
@@ -159,6 +161,7 @@ function renderModal(over: { strict?: boolean } = {}) {
   const modal = (
     <BankSyncPreviewModal
       isOpen
+      mode={over.mode ?? 'preview'}
       bankAccountId="ba-1"
       accountName="Checking"
       {...props}
@@ -168,7 +171,7 @@ function renderModal(over: { strict?: boolean } = {}) {
   return { ...props, ...view };
 }
 
-const loaded = async (over: { strict?: boolean } = {}) => {
+const loaded = async (over: RenderOptions = {}) => {
   let view!: ReturnType<typeof renderModal>;
   await act(async () => {
     view = renderModal(over);
@@ -1120,6 +1123,113 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(headerBox());
         for (const payee of ['Alpha', 'Beta', 'Gamma']) expect(rowBox(payee)).toBeChecked();
       });
+    });
+  });
+
+  describe('a review of an account that syncs (spec section 7a)', () => {
+    const waiting = (over: Partial<BankSyncPreviewRow>) =>
+      row({ needsDecision: true, payeeName: null, ...over });
+    const review = (over: Partial<BankSyncPreview> = {}) =>
+      preview({
+        rows: [
+          waiting({ externalKey: 'ref:w1', payeeText: 'Skipped' }),
+          waiting({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:w2',
+            payeeText: 'Lookalike',
+            duplicateActions: ['merge', 'keep', 'replace', 'import'],
+          }),
+          row({ needsDecision: false, externalKey: 'ref:n1', payeeText: 'Clear', payeeName: null }),
+          row({ needsDecision: false, outcome: 'duplicate', externalKey: 'ref:d1', payeeText: 'Imported' }),
+          row({ needsDecision: false, outcome: 'excluded', externalKey: 'ref:x1', payeeText: 'Excepted' }),
+        ],
+        summary: { ...preview().summary, new: 2, possibleDuplicate: 1, duplicate: 1, excluded: 1 },
+        waitingAbsent: { notListed: 0, later: 0 },
+        ...over,
+      });
+    const open = async (over: Partial<BankSyncPreview> = {}) => {
+      mockPreviewAccount.mockResolvedValue(review(over));
+      return loaded({ mode: 'review' });
+    };
+    const press = (name: string) =>
+      act(async () => {
+        fireEvent.click(screen.getByRole('button', { name }));
+      });
+
+    it('lists only the rows that need a decision, and no tab for the others', async () => {
+      await open();
+      expect(screen.getByRole('heading', { name: 'Review transactions for Checking' })).toBeInTheDocument();
+      expect(screen.getAllByText('Skipped').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Lookalike').length).toBeGreaterThan(0);
+      for (const payee of ['Clear', 'Imported', 'Excepted']) {
+        expect(screen.queryByText(payee)).not.toBeInTheDocument();
+      }
+      expect(tab('All (2)')).toHaveAttribute('aria-pressed', 'true');
+      const tabs = within(screen.getByRole('group', { name: 'Show transactions' })).getAllByRole('button');
+      expect(tabs.map((button) => button.textContent)).toEqual([
+        'All (2)',
+        'New (1)',
+        'Possible duplicates (1)',
+      ]);
+    });
+
+    it('imports the clear new rows too, says how many, and counts them on the button', async () => {
+      mockSyncAccount.mockResolvedValue(result());
+      await open();
+      expect(
+        screen.getByText('1 other new transaction needs no decision and is imported when you confirm.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Import 1, skip 0, add 0 to exceptions')).toBeInTheDocument();
+      await press('Import 2 transactions');
+      expect(mockSyncAccount.mock.calls[0][2]).toMatchObject({
+        importKeys: ['ref:w1', 'ref:n1'],
+        excludeKeys: [],
+      });
+    });
+
+    it('leaves a row skipped again waiting while the clear row is still imported', async () => {
+      mockSyncAccount.mockResolvedValue(result());
+      await open();
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Skipped' }));
+      await press('Import 1 transaction');
+      expect(mockSyncAccount.mock.calls[0][2]).toMatchObject({
+        importKeys: ['ref:n1'],
+        excludeKeys: [],
+      });
+    });
+
+    it('counts the clear rows it does not list in the balance, and asks before closing on a choice', async () => {
+      const { onClose } = await open({ monizeBalance: '1000.0000' });
+      const after = () =>
+        screen.getByText('Monize balance after the import').closest('div')?.querySelector('dd')?.textContent;
+      expect(after()).toBe('PLN 900.00');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Skipped' }));
+      expect(after()).toBe('PLN 950.00');
+      await press('Close');
+      expect(onClose).not.toHaveBeenCalled();
+      expect(screen.getByText('You have unsaved changes. What would you like to do?')).toBeInTheDocument();
+    });
+
+    it('says which waiting rows are not shown and what becomes of them', async () => {
+      await open({ rows: [], waitingAbsent: { notListed: 1, later: 2 } });
+      expect(
+        screen.getByText('None of the waiting transactions is in what was read from the bank.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          '1 waiting transaction is no longer listed by the bank. Confirming takes it out of the review.',
+        ),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/^2 more waiting transactions are not in what was read here/)).toBeInTheDocument();
+    });
+
+    it('lists every row a person can decide when the server does not say which wait', async () => {
+      await open({
+        rows: review().rows.map(({ needsDecision: _unused, ...rest }) => rest),
+        waitingAbsent: undefined,
+      });
+      expect(tab('All (3)')).toBeInTheDocument();
+      expect(screen.queryByText(/needs no decision/)).not.toBeInTheDocument();
     });
   });
 

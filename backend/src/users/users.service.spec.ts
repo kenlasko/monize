@@ -2413,6 +2413,13 @@ describe("UsersService", () => {
       expect(
         queries.some((q: string) => q.includes("DELETE FROM transactions")),
       ).toBe(true);
+      // Deleting the accounts only unlinks the bank accounts, so the copy of
+      // what the bank last sent needs its own delete.
+      expect(
+        queries.some((q: string) =>
+          q.includes("DELETE FROM bank_sync_last_downloads"),
+        ),
+      ).toBe(true);
       // A warranty's transaction link is ON DELETE SET NULL and the account
       // survives, so nothing cascades to it: without its own delete every
       // warranty and claim outlives "delete my data".

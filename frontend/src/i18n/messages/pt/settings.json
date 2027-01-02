@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Conta criada e associada",
       "createdLinkFailed": "A conta foi criada, mas não foi possível associá-la",
-      "preview": "Pré-visualização",
+      "downloadedTransactions": "Transações transferidas",
       "firstSyncPreview": "A primeira importação é confirmada a partir de uma pré-visualização das transações.",
       "needsReview": "A rever: {count, number}",
       "review": "Rever"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Unir não foi escolhido em nenhum possível duplicado.} one {Unir foi escolhido em # possível duplicado. Nada é gravado até confirmar.} many {Unir foi escolhido em # possíveis duplicados. Nada é gravado até confirmar.} other {Unir foi escolhido em # possíveis duplicados. Nada é gravado até confirmar.}}{blocked, plural, =0 {} one { # não pode ser unido: a transação está reconciliada.} many { # não podem ser unidos: as transações estão reconciliadas.} other { # não podem ser unidos: as transações estão reconciliadas.}}",
         "intro": "Estas transações parecem outras que já estão na conta. Nada é gravado para elas até decidir o que fazer com cada uma.",
         "summary": "Possíveis duplicados: {later} para mais tarde, {merge} unidos, {keep} mantidos, {replace} substituídos, {import} importados, {except} adicionados às exceções"
+      },
+      "review": {
+        "title": "Rever transações de {account}",
+        "description": "Estas transações aguardam a sua decisão. Nada é escrito até confirmar.",
+        "loadFailed": "Não foi possível ler as transações a rever",
+        "planChanged": "Os dados do banco mudaram desde que esta revisão foi aberta, por isso nada foi escrito. Foram lidos de novo: verifique-os e confirme outra vez.",
+        "empty": "Nenhuma das transações em espera está no que foi lido do banco.",
+        "others": "{count, plural, one {# outra transação nova não precisa de decisão e é importada quando confirmar.} many {# outras transações novas não precisam de decisão e são importadas quando confirmar.} other {# outras transações novas não precisam de decisão e são importadas quando confirmar.}}",
+        "notListed": "{count, plural, one {# transação em espera já não é listada pelo banco. Ao confirmar, sai da revisão.} many {# transações em espera já não são listadas pelo banco. Ao confirmar, saem da revisão.} other {# transações em espera já não são listadas pelo banco. Ao confirmar, saem da revisão.}}",
+        "later": "{count, plural, one {Mais # transação em espera não está no que foi lido aqui. Continua na revisão e é mostrada quando as que estão aqui forem decididas.} many {Mais # transações em espera não estão no que foi lido aqui. Continuam na revisão e são mostradas quando as que estão aqui forem decididas.} other {Mais # transações em espera não estão no que foi lido aqui. Continuam na revisão e são mostradas quando as que estão aqui forem decididas.}}"
+      }
+    },
+    "downloads": {
+      "title": "Transações transferidas de {account}",
+      "description": "O que continha a última transferência de dados do banco e o que aconteceu a cada transação. Abrir esta lista não altera nada nem consulta o banco.",
+      "loading": "A carregar a última transferência de dados...",
+      "loadFailed": "Não foi possível carregar as transações transferidas",
+      "downloadedAt": "Transferido em {time}, para as datas de {from} a {to}.",
+      "pending": "{count, plural, one {# transação ainda estava pendente no banco. É listada quando o banco a contabilizar.} many {# transações ainda estavam pendentes no banco. São listadas quando o banco as contabilizar.} other {# transações ainda estavam pendentes no banco. São listadas quando o banco as contabilizar.}}",
+      "noneBooked": "Não há transações contabilizadas nesta transferência de dados.",
+      "filterAll": "Todas",
+      "outcome": {
+        "imported": "Importada",
+        "merged": "Unida",
+        "kept": "Existente mantida",
+        "replaced": "Existente substituída",
+        "in_monize": "Já no Monize",
+        "excluded": "Exceção",
+        "waiting": "Aguarda a sua decisão",
+        "not_imported": "Ainda não importada",
+        "refused": "Recusada",
+        "before_cutoff": "Antes da data de início"
+      },
+      "transactionDeleted": "A respetiva transação foi eliminada no Monize, mesmo que a eliminação tenha sido desfeita depois. Nenhuma sincronização a importa de novo.",
+      "notImportedHint": "A próxima sincronização importa-a, ou pergunta-lhe primeiro se for parecida com uma transação que já está na conta.",
+      "notImportedFirstHint": "Decide sobre ela na pré-visualização da primeira importação.",
+      "removeException": "Remover das exceções",
+      "removeExceptionOf": "Remover {payee} das exceções",
+      "removed": "Removida das exceções.",
+      "removedWaiting": "Removida das exceções. Aguarda agora a sua decisão: abra Rever na conta.",
+      "removedWaitingInactive": "Removida das exceções. Aguarda agora a sua decisão: renove o consentimento e depois abra Rever na conta.",
+      "removedWaitingFirst": "Removida das exceções. Aguarda agora a sua decisão: confirme a primeira importação e depois abra Rever na conta.",
+      "empty": {
+        "none": "Ainda não há dados transferidos guardados para esta conta",
+        "unreadable": "Não é possível ler a última transferência de dados",
+        "noneHelp": "Escolha Sincronizar agora: o que o banco enviar é então listado aqui. Os dados transferidos antes de o Monize guardar esta lista não estão incluídos.",
+        "noneHelpInactive": "Renove o consentimento e depois escolha Sincronizar agora: o que o banco enviar é então listado aqui.",
+        "unreadableHelp": "Foi guardada com outra chave de encriptação. Escolha Sincronizar agora para a substituir por uma nova.",
+        "unreadableHelpInactive": "Foi guardada com outra chave de encriptação. Renove o consentimento e depois escolha Sincronizar agora para a substituir por uma nova."
       }
     },
     "simplefin": {

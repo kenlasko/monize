@@ -21,6 +21,7 @@ import {
   keysWithSamePair,
   previewBalances,
   selectableKeys,
+  undecidedRows,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
 import { bankDuplicateLists } from '@/lib/import-duplicates';
@@ -30,6 +31,11 @@ import { BankSyncPreviewList } from './BankSyncPreviewList';
 
 interface BankSyncPreviewModalProps {
   isOpen: boolean;
+  /**
+   * `preview`: an account whose first import is not confirmed, every row listed.
+   * `review`: an account that syncs, only the rows that need a decision listed.
+   */
+  mode: 'preview' | 'review';
   bankAccountId: string;
   /** The Monize account the rows would go into, by name. */
   accountName: string;
@@ -67,6 +73,11 @@ type Loaded =
  * person picks what to do with it beside the transaction it looks like, and the
  * fingerprint the import sends pins that transaction.
  *
+ * **A review lists only what needs a decision.** The account syncs already, so
+ * its other new rows are imported by the confirmation as any sync would, and the
+ * modal says how many. What became of the rest of the download is in "Downloaded
+ * transactions" (`BankSyncDownloadsModal`).
+ *
  * **Choices are not thrown away without a question.** Once one differs from
  * what the preview opened with, every way of closing (the button, Escape, the
  * backdrop, Back) asks first. Saving there is the footer's own confirmation.
@@ -79,6 +90,7 @@ type Loaded =
  */
 export function BankSyncPreviewModal({
   isOpen,
+  mode,
   bankAccountId,
   accountName,
   onClose,
@@ -86,6 +98,7 @@ export function BankSyncPreviewModal({
   onOutcomeUnknown,
 }: BankSyncPreviewModalProps) {
   const t = useTranslations('settings.bankSync.preview');
+  const review = mode === 'review';
   const { formatDate, formatDateTime } = useDateFormat();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [filter, setFilter] = useState<PreviewFilter>('all');
@@ -112,7 +125,8 @@ export function BankSyncPreviewModal({
     try {
       const preview = await bankSyncApi.previewAccount(bankAccountId, { refresh });
       if (request !== latestRequest.current) return;
-      setFilter(initialPreviewFilter(preview));
+      // Every row of a review needs a decision, so it opens on all of them.
+      setFilter(review ? 'all' : initialPreviewFilter(preview));
       // A choice about a row the bank still lists as new stands; one about a row
       // that is gone (or already imported) has nothing to apply to. A decision
       // about a possible duplicate stands only while it pairs with the same
@@ -129,7 +143,7 @@ export function BankSyncPreviewModal({
       if (request !== latestRequest.current) return;
       setLoaded({ state: 'failed', error });
     }
-  }, [bankAccountId, prune, pruneDuplicates]);
+  }, [bankAccountId, review, prune, pruneDuplicates]);
 
   const reload = useCallback(
     (refresh = false) => {
@@ -147,12 +161,18 @@ export function BankSyncPreviewModal({
   }, [bankAccountId, fetchPreview]);
 
   const ready = loaded.state === 'ready' ? loaded.preview : null;
-  const chosen = ready ? selection.selectionFor(selectableKeys(ready.rows)) : null;
-  const decided = ready ? bankDuplicateLists(duplicateRowsOf(ready.rows), duplicates.choices) : null;
-  const newCount = ready?.summary.new ?? 0;
-  const duplicateCount = ready?.summary.possibleDuplicate ?? 0;
+  const listed = ready ? (review ? undecidedRows(ready.rows) : ready.rows) : [];
+  const listedKeys = new Set(selectableKeys(listed));
+  // New rows a review does not list. They need no decision and every sync imports
+  // them; left out of the selection, they would wait for one from now on.
+  const otherKeys = ready ? selectableKeys(ready.rows).filter((key) => !listedKeys.has(key)) : [];
+  const chosen = ready ? selection.selectionFor([...listedKeys]) : null;
+  const decided = ready ? bankDuplicateLists(duplicateRowsOf(listed), duplicates.choices) : null;
+  const newCount = listedKeys.size;
+  const duplicateCount = duplicateRowsOf(listed).length;
   // A replaced transaction's row is imported too.
   const importCount =
+    otherKeys.length +
     (chosen?.importKeys.length ?? 0) +
     (decided?.importKeys.length ?? 0) +
     (decided?.replaceKeys.length ?? 0);
@@ -161,7 +181,7 @@ export function BankSyncPreviewModal({
   const body =
     chosen && decided
       ? {
-          importKeys: [...chosen.importKeys, ...decided.importKeys],
+          importKeys: [...chosen.importKeys, ...otherKeys, ...decided.importKeys],
           excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
           mergeKeys: decided.mergeKeys,
           keepKeys: decided.keepKeys,
@@ -183,7 +203,7 @@ export function BankSyncPreviewModal({
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 409) {
         // Nothing was written. Read the bank again and show what it says now.
-        toast.error(t('planChanged'));
+        toast.error(t(review ? 'review.planChanged' : 'planChanged'));
         // The import is over: closing during the read below asks like any other time.
         setImporting(false);
         await reload();
@@ -214,6 +234,7 @@ export function BankSyncPreviewModal({
     }
   };
 
+  const absent = ready?.waitingAbsent ?? { notListed: 0, later: 0 };
   const busy = importing || removing;
   // A row checked again is no choice, and neither is a duplicate that is left
   // for later: both are what the preview opens with. While there are no rows to
@@ -257,8 +278,8 @@ export function BankSyncPreviewModal({
         isOpen={isOpen}
         onClose={onClose}
         onBeforeClose={onBeforeClose}
-        title={t('title', { account: accountName })}
-        description={t('description')}
+        title={t(review ? 'review.title' : 'title', { account: accountName })}
+        description={t(review ? 'review.description' : 'description')}
         padding="md"
         maxWidth="6xl"
         fullScreenOnPhone
@@ -312,7 +333,7 @@ export function BankSyncPreviewModal({
         {loaded.state === 'failed' && (
           <div className="space-y-3 py-4">
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {getErrorMessage(loaded.error, t('loadFailed'))}
+              {getErrorMessage(loaded.error, t(review ? 'review.loadFailed' : 'loadFailed'))}
             </p>
             <Button type="button" variant="outline" size="sm" onClick={() => void reload()}>
               {t('retry')}
@@ -355,8 +376,16 @@ export function BankSyncPreviewModal({
                 })}
               </p>
             )}
+            {review && (otherKeys.length > 0 || absent.notListed > 0 || absent.later > 0) && (
+              <div role="status" className="mb-3 space-y-1 text-sm text-gray-600 dark:text-gray-300">
+                {otherKeys.length > 0 && <p>{t('review.others', { count: otherKeys.length })}</p>}
+                {absent.notListed > 0 && <p>{t('review.notListed', { count: absent.notListed })}</p>}
+                {absent.later > 0 && <p>{t('review.later', { count: absent.later })}</p>}
+              </div>
+            )}
             <BankSyncPreviewList
               preview={ready}
+              review={review}
               balances={previewBalances(ready, body)}
               filter={filter}
               onFilterChange={setFilter}

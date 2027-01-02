@@ -22,6 +22,7 @@ const mockSyncConnection = vi.fn();
 const mockGetLinkDefaults = vi.fn();
 const mockMatchAccounts = vi.fn();
 const mockPreviewAccount = vi.fn();
+const mockGetDownloaded = vi.fn();
 
 vi.mock('@/lib/bank-sync', () => ({
   bankSyncApi: {
@@ -34,6 +35,7 @@ vi.mock('@/lib/bank-sync', () => ({
     getLinkDefaults: (...args: unknown[]) => mockGetLinkDefaults(...args),
     matchAccounts: (...args: unknown[]) => mockMatchAccounts(...args),
     previewAccount: (...args: unknown[]) => mockPreviewAccount(...args),
+    getDownloadedTransactions: (...args: unknown[]) => mockGetDownloaded(...args),
   },
 }));
 
@@ -1870,6 +1872,7 @@ describe('BankSyncConnectionCard', () => {
       await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
       expect(mockPreviewAccount).toHaveBeenCalledTimes(1);
       expect(mockSyncAccount).not.toHaveBeenCalled();
+      expect(await screen.findByText('Review transactions for Checking')).toBeInTheDocument();
     });
 
     it('counts rows left with "Skip now" the same way, and Sync now still syncs', async () => {
@@ -1932,19 +1935,53 @@ describe('BankSyncConnectionCard', () => {
       expect(screen.getByText(/first import is confirmed from a preview/)).toBeInTheDocument();
     });
 
-    it('syncs directly after a successful sync, and offers the preview as a second button', async () => {
+    it('syncs directly after a successful sync, and offers no preview', async () => {
       mockSyncAccount.mockResolvedValue(result({ imported: 1 }));
-      mockPreviewAccount.mockResolvedValue(preview());
       renderCard(linked({ needsPreview: false }));
       expect(screen.queryByText(/first import is confirmed from a preview/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument();
 
       await click('Sync now');
       expect(mockSyncAccount).toHaveBeenCalledWith('ba-1');
       expect(mockPreviewAccount).not.toHaveBeenCalled();
+    });
 
-      await click('Preview');
-      await waitFor(() => expect(mockPreviewAccount).toHaveBeenCalledWith('ba-1', { refresh: false }));
-      expect(await screen.findByText('Preview import into Checking')).toBeInTheDocument();
+    describe('Downloaded transactions (spec section 7c)', () => {
+      const LIST = { bankAccountId: 'ba-1', currencyCode: 'EUR', download: null, missing: 'none' };
+
+      it.each([
+        ['syncs', {}, 'active'],
+        ['waits for its first import', { needsPreview: true }, 'active'],
+        ['has an ended consent', {}, 'expired'],
+      ] as const)(
+        'is offered for an account that %s, and asks the bank nothing',
+        async (_label, over, status) => {
+          mockGetDownloaded.mockResolvedValue(LIST);
+          renderCard({ ...linked({ needsPreview: false, ...over }), status });
+          await click('Downloaded transactions');
+          expect(mockGetDownloaded).toHaveBeenCalledWith('ba-1');
+          expect(await screen.findByText('Downloaded transactions for Checking')).toBeInTheDocument();
+          expect(mockPreviewAccount).not.toHaveBeenCalled();
+          expect(mockSyncAccount).not.toHaveBeenCalled();
+        },
+      );
+
+      it('opens while the account syncs', async () => {
+        mockGetDownloaded.mockResolvedValue(LIST);
+        mockSyncAccount.mockReturnValue(new Promise(() => undefined));
+        renderCard(linked({ needsPreview: false }));
+        await click('Sync now');
+        expect(screen.getByRole('button', { name: 'Syncing...' })).toBeDisabled();
+        await click('Downloaded transactions');
+        expect(mockGetDownloaded).toHaveBeenCalledTimes(1);
+      });
+
+      it('is not offered for a bank account that is not linked', () => {
+        renderCard(linked({ accountId: null }));
+        expect(
+          screen.queryByRole('button', { name: 'Downloaded transactions' }),
+        ).not.toBeInTheDocument();
+      });
     });
 
     it('imports from the preview, toasts the result, closes it and reloads', async () => {

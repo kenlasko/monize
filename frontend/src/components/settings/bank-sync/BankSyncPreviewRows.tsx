@@ -10,15 +10,12 @@ import { ImportPreviewPayeeCell } from '@/components/import-preview/ImportPrevie
 import { Badge } from '@/components/ui/Badge';
 import { LinkifiedText } from '@/components/ui/LinkifiedText';
 import { Td } from '@/components/ui/Table';
-import { useDateFormat } from '@/hooks/useDateFormat';
-import { useNumberFormat } from '@/hooks/useNumberFormat';
-import { KNOWN_REFUSAL_REASONS } from '@/lib/bank-sync-summary';
-import { OUTCOME_VARIANTS, previewAmount } from '@/lib/bank-sync-preview';
+import { OUTCOME_VARIANTS } from '@/lib/bank-sync-preview';
 import type { DuplicateChoice } from '@/lib/import-duplicates';
 import type { UncheckedChoice } from '@/lib/import-preview';
-import { gainLossColor } from '@/lib/format';
 import type { BankSyncPreviewRow } from '@/types/bank-sync';
 import { PreviewRowDetails, previewDetailsId } from './BankSyncPreviewRowDetails';
+import { useBankRowText } from './useBankRowText';
 
 /** Body cells: tighter than the default so five columns fit one screen. */
 export const CELL_CLASS = 'px-3 align-top';
@@ -26,32 +23,14 @@ export const CELL_CLASS = 'px-3 align-top';
 /** What both layouts of a row print, worked out once. */
 function useRowDisplay(row: BankSyncPreviewRow, accountCurrency: string) {
   const t = useTranslations('settings.bankSync.preview');
-  const { formatDate } = useDateFormat();
-  const { formatCurrency, formatNumber } = useNumberFormat();
-
-  const amount = previewAmount(row.amount);
-  // A row is shown in the currency the bank sent it in; one without a currency
-  // is a bare number, never labelled with the account's.
-  const currency = row.currencyCode ?? (row.outcome === 'refused' ? null : accountCurrency);
-  const amountText =
-    amount === null
-      ? t('amountUnknown')
-      : currency
-        ? formatCurrency(amount, currency)
-        : formatNumber(amount, 2);
-  const refusal =
-    row.refusalReason !== null &&
-    (KNOWN_REFUSAL_REASONS as readonly string[]).includes(row.refusalReason)
-      ? row.refusalReason
-      : 'other';
+  const { dateText, amountText, amountClass, refusalText } = useBankRowText(row, accountCurrency);
 
   return {
-    dateText: row.transactionDate ? formatDate(row.transactionDate) : t('dateUnknown'),
+    dateText,
     payeeText: row.payeeName ?? row.payeeText ?? t('noPayee'),
     amountText,
-    // An unreadable amount is unknown, so it takes no sign colour.
-    amountClass: amount === null ? '' : gainLossColor(amount),
-    status: row.outcome === 'refused' ? t(`refusal.${refusal}`) : t(`outcome.${row.outcome}`),
+    amountClass,
+    status: row.outcome === 'refused' ? refusalText : t(`outcome.${row.outcome}`),
     dimmed: row.outcome !== 'new' && row.outcome !== 'possible_duplicate',
   };
 }

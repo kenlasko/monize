@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "科目已建立並關聯",
       "createdLinkFailed": "科目已建立，但無法關聯",
-      "preview": "預覽",
+      "downloadedTransactions": "已下載的交易",
       "firstSyncPreview": "首次匯入需透過交易預覽來確認。",
       "needsReview": "待審核：{count, number}",
       "review": "審核"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {沒有任何可能重複項目被設為合併。} other {已將 # 筆可能重複項目設為合併。在您確認之前不會寫入任何內容。}}{blocked, plural, =0 {} other {另有 # 筆無法合併：對應的交易已對帳。}}",
         "intro": "這些交易看起來與帳戶中已有的交易相似。在您決定如何處理每一筆之前，不會為它們寫入任何內容。",
         "summary": "可能重複：{later} 筆留待稍後，{merge} 筆已合併，{keep} 筆已保留，{replace} 筆已取代，{import} 筆已匯入，{except} 筆已加入例外"
+      },
+      "review": {
+        "title": "審核 {account} 的交易",
+        "description": "這些交易正在等待您的決定。在您確認之前不會寫入任何內容。",
+        "loadFailed": "無法讀取待審核的交易",
+        "planChanged": "自開啟此審核以來銀行的資料已變更，因此沒有寫入任何內容。資料已重新讀取：請檢查後再次確認。",
+        "empty": "從銀行讀取的內容中沒有任何等待決定的交易。",
+        "others": "{count, plural, other {另有 # 筆新交易無需決定，將在您確認時匯入。}}",
+        "notListed": "{count, plural, other {銀行已不再列出 # 筆等待決定的交易。確認後，這些交易將從審核中移除。}}",
+        "later": "{count, plural, other {另有 # 筆等待決定的交易不在此處讀取的內容中。它們會留在審核中，待此處的交易決定後再顯示。}}"
+      }
+    },
+    "downloads": {
+      "title": "{account} 的已下載交易",
+      "description": "上次從銀行下載的內容，以及每筆交易的處理結果。開啟此清單不會變更任何內容，也不會向銀行發出請求。",
+      "loading": "正在載入上次下載...",
+      "loadFailed": "無法載入已下載的交易",
+      "downloadedAt": "下載時間：{time}，日期範圍：{from} 至 {to}。",
+      "pending": "{count, plural, other {有 # 筆交易在銀行仍待處理。銀行入帳後會列在此處。}}",
+      "noneBooked": "此次下載中沒有已入帳的交易。",
+      "filterAll": "全部",
+      "outcome": {
+        "imported": "已匯入",
+        "merged": "已合併",
+        "kept": "已保留現有交易",
+        "replaced": "已取代現有交易",
+        "in_monize": "已在 Monize 中",
+        "excluded": "例外",
+        "waiting": "等待您的決定",
+        "not_imported": "尚未匯入",
+        "refused": "已拒絕",
+        "before_cutoff": "早於開始日期"
+      },
+      "transactionDeleted": "對應的交易已在 Monize 中刪除，即使後來復原了刪除也是如此。任何同步都不會再次匯入它。",
+      "notImportedHint": "下次同步會匯入它；如果它與科目中已有的交易相似，則會先詢問您。",
+      "notImportedFirstHint": "您可在首次匯入的預覽中對它作出決定。",
+      "removeException": "從例外中移除",
+      "removeExceptionOf": "將 {payee} 從例外中移除",
+      "removed": "已從例外中移除。",
+      "removedWaiting": "已從例外中移除。該交易現在等待您的決定：請在科目上開啟「審核」。",
+      "removedWaitingInactive": "已從例外中移除。該交易現在等待您的決定：請先續期授權，然後在科目上開啟「審核」。",
+      "removedWaitingFirst": "已從例外中移除。該交易現在等待您的決定：請先確認首次匯入，然後在科目上開啟「審核」。",
+      "empty": {
+        "none": "此科目尚未儲存任何下載",
+        "unreadable": "無法讀取上次下載",
+        "noneHelp": "選擇「立即同步」後，銀行傳送的內容將列在此處。Monize 開始儲存此清單之前的下載不包含在內。",
+        "noneHelpInactive": "請先續期授權，然後選擇「立即同步」，銀行傳送的內容將列在此處。",
+        "unreadableHelp": "它是用另一個加密金鑰儲存的。選擇「立即同步」以用新的下載取代它。",
+        "unreadableHelpInactive": "它是用另一個加密金鑰儲存的。請先續期授權，然後選擇「立即同步」以用新的下載取代它。"
       }
     },
     "simplefin": {

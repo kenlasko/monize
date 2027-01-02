@@ -9,6 +9,7 @@ import { EncryptionService } from "../common/encryption/encryption.service";
 import { withScopedDb } from "../common/db/scoped-db";
 import { tr } from "../i18n/translate";
 import { User } from "../users/entities/user.entity";
+import { clearSimplefinDownloads } from "./bank-sync-downloads.service";
 import { BankSyncCredential } from "./entities/bank-sync-credential.entity";
 import { BankSyncConnection } from "./entities/bank-sync-connection.entity";
 import { simplefinAccessRequest } from "./providers/simplefin/simplefin.urls";
@@ -146,6 +147,7 @@ export class SimplefinCredentialsService {
           ),
         },
       );
+      await clearSimplefinDownloads(m, userId);
       await repo.delete({ id: row.id, userId, provider: "simplefin" });
     });
   }

@@ -5,6 +5,7 @@ import {
   readerDay,
   SIMPLEFIN_REVIEW_DAYS,
   unreadWindow,
+  withinDays,
   type BankReadInput,
 } from "./bank-sync-window";
 import { simplefinWindows } from "./providers/simplefin/simplefin.windows";
@@ -240,5 +241,25 @@ describe("readerDay", () => {
         readerDay(at),
       ),
     ).toBe("2026-09-29");
+  });
+});
+
+describe("withinDays", () => {
+  const window = { dateFrom: "2026-09-01", dateTo: "2026-09-30" };
+  it("is the whole window when the days held are not known or hold it", () => {
+    expect(withinDays(window)).toEqual(window);
+    expect(
+      withinDays(window, { dateFrom: "2026-08-01", dateTo: "2026-10-01" }),
+    ).toEqual(window);
+  });
+  it("is cut at either end to the days held", () => {
+    expect(
+      withinDays(window, { dateFrom: "2026-09-20", dateTo: "2026-09-28" }),
+    ).toEqual({ dateFrom: "2026-09-20", dateTo: "2026-09-28" });
+  });
+  it("is none when they have no day in common, never a range that runs backwards", () => {
+    expect(
+      withinDays(window, { dateFrom: "2026-10-01", dateTo: "2026-10-08" }),
+    ).toBeNull();
   });
 });

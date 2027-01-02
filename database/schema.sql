@@ -3835,8 +3835,13 @@ CREATE TABLE bank_sync_imported_transactions (
     -- later sync imports it (docs/specs/bank-sync.md section 7b); a column added
     -- by 20261002074622_bank_sync_exceptions_and_operation_tags.sql.
     excluded_at TIMESTAMPTZ,
+    -- How the bank row came to be in Monize. NULL on an exception, and on a row
+    -- from before this was recorded (docs/specs/bank-sync.md section 7c).
+    outcome VARCHAR(10),
     CONSTRAINT uq_bank_sync_imported_transactions_key
-      UNIQUE (account_id, external_key)
+      UNIQUE (account_id, external_key),
+    CONSTRAINT ck_bank_sync_imported_transactions_outcome
+      CHECK (outcome IN ('imported', 'merged', 'kept', 'replaced'))
 );
 
 CREATE INDEX idx_bank_sync_imported_transactions_user
@@ -3880,6 +3885,28 @@ CREATE INDEX idx_bank_sync_waiting_rows_user
 ALTER TABLE ai_review_requests
     ADD CONSTRAINT ai_review_requests_bank_sync_waiting_row_id_fkey
     FOREIGN KEY (bank_sync_waiting_row_id) REFERENCES bank_sync_waiting_rows(id) ON DELETE SET NULL;
+
+-- What the last download of a bank account held, for the read-only list
+-- "Downloaded transactions" (docs/specs/bank-sync.md section 7c): the fields the
+-- planner read of each row, encrypted. One row per bank account, replaced by each
+-- new download; nothing is imported or reviewed from it.
+CREATE TABLE bank_sync_last_downloads (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    bank_account_id UUID NOT NULL REFERENCES bank_sync_accounts(id) ON DELETE CASCADE,
+    fetched_at TIMESTAMPTZ NOT NULL,
+    date_from DATE NOT NULL,
+    date_to DATE NOT NULL,
+    pending_count INTEGER NOT NULL DEFAULT 0,
+    rows_enc TEXT NOT NULL,
+    CONSTRAINT uq_bank_sync_last_downloads_bank_account
+      UNIQUE (bank_account_id),
+    CONSTRAINT ck_bank_sync_last_downloads_pending_count
+      CHECK (pending_count >= 0)
+);
+
+CREATE INDEX idx_bank_sync_last_downloads_user
+    ON bank_sync_last_downloads(user_id);
 
 -- Every decision a person approved from an assistant's proposal, with the
 -- transaction's date, reference and status before and after, so it can be
@@ -6112,6 +6139,7 @@ DECLARE
         'bank_sync_provider_requests',
         'bank_sync_simplefin_reads',
         'bank_sync_imported_transactions',
+        'bank_sync_last_downloads',
         'bank_sync_waiting_rows',
         'budgets',
         'calendar_day_notes',

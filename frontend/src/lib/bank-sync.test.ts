@@ -327,6 +327,21 @@ describe('bankSyncApi', () => {
     });
   });
 
+  describe('getDownloadedTransactions', () => {
+    it('GETs the list afresh each time and drops no cache: looking changes nothing', async () => {
+      const list = { bankAccountId: 'ba-1', currencyCode: 'PLN', download: null, missing: 'none' };
+      vi.mocked(apiClient.get).mockResolvedValue({ data: list });
+      seedCaches();
+      await expect(bankSyncApi.getDownloadedTransactions('ba-1')).resolves.toBe(list);
+      await bankSyncApi.getDownloadedTransactions('ba-1');
+      expect(apiClient.get).toHaveBeenCalledTimes(2);
+      expect(apiClient.get).toHaveBeenCalledWith('/bank-sync/accounts/ba-1/downloaded-transactions');
+      expect(apiClient.post).not.toHaveBeenCalled();
+      expect(getCached('bank-sync:connections')).toBeDefined();
+      expect(getCached('accounts:all:false')).toBeDefined();
+    });
+  });
+
   describe('removeExceptions', () => {
     it('POSTs the keys to the exceptions route and answers how many were removed', async () => {
       vi.mocked(apiClient.post).mockResolvedValue({ data: { removed: 2 } });

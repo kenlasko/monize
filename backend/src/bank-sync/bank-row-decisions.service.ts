@@ -530,8 +530,8 @@ export class BankRowDecisionsService {
 
   /**
    * Delete the ledger row this decision wrote, and only that one, by its id.
-   * Refused when it is gone, because the exception was taken back in the
-   * preview: a row that holds the same key by now belongs to a newer decision.
+   * Refused when it is gone, because the exception was taken back in Downloaded
+   * transactions or a preview: a row that holds the same key by now belongs to a newer decision.
    */
   private async releaseKey(
     m: EntityManager,

@@ -1885,7 +1885,7 @@
       "suggestedName": "{type} {number}",
       "createdLinked": "Compte créé et lié",
       "createdLinkFailed": "Le compte a été créé, mais n'a pas pu être lié",
-      "preview": "Aperçu",
+      "downloadedTransactions": "Transactions téléchargées",
       "firstSyncPreview": "Le premier import est confirmé à partir d'un aperçu des transactions.",
       "needsReview": "À vérifier : {count, number}",
       "review": "Vérifier"
@@ -2058,6 +2058,55 @@
         "mergeAllDone": "{set, plural, =0 {Fusionner n’a été choisi pour aucun doublon possible.} one {Fusionner a été choisi pour # doublon possible. Rien n’est enregistré tant que vous n’avez pas confirmé.} many {Fusionner a été choisi pour # doublons possibles. Rien n’est enregistré tant que vous n’avez pas confirmé.} other {Fusionner a été choisi pour # doublons possibles. Rien n’est enregistré tant que vous n’avez pas confirmé.}}{blocked, plural, =0 {} one { # ne peut pas être fusionné : sa transaction est rapprochée.} many { # ne peuvent pas être fusionnés : leurs transactions sont rapprochées.} other { # ne peuvent pas être fusionnés : leurs transactions sont rapprochées.}}",
         "intro": "Ces transactions ressemblent à d'autres déjà présentes dans le compte. Rien n'est enregistré pour elles tant que vous n'avez pas décidé que faire de chacune.",
         "summary": "Doublons possibles : {later} laissés pour plus tard, {merge} fusionnés, {keep} gardés, {replace} remplacés, {import} importés, {except} ajoutés aux exceptions"
+      },
+      "review": {
+        "title": "Vérifier les transactions de {account}",
+        "description": "Ces transactions attendent votre décision. Rien n'est écrit tant que vous n'avez pas confirmé.",
+        "loadFailed": "Impossible de lire les transactions à vérifier",
+        "planChanged": "Les données de la banque ont changé depuis l'ouverture de cette vérification, donc rien n'a été écrit. Elles ont été relues : vérifiez-les et confirmez de nouveau.",
+        "empty": "Aucune des transactions en attente de décision ne figure dans ce qui a été lu auprès de la banque.",
+        "others": "{count, plural, one {# autre nouvelle transaction ne demande aucune décision et est importée quand vous confirmez.} many {# autres nouvelles transactions ne demandent aucune décision et sont importées quand vous confirmez.} other {# autres nouvelles transactions ne demandent aucune décision et sont importées quand vous confirmez.}}",
+        "notListed": "{count, plural, one {# transaction en attente de décision n'est plus listée par la banque. Confirmer la retire de la vérification.} many {# transactions en attente de décision ne sont plus listées par la banque. Confirmer les retire de la vérification.} other {# transactions en attente de décision ne sont plus listées par la banque. Confirmer les retire de la vérification.}}",
+        "later": "{count, plural, one {# autre transaction en attente de décision ne figure pas dans ce qui a été lu ici. Elle reste dans la vérification et s'affiche une fois que celles d'ici sont décidées.} many {# autres transactions en attente de décision ne figurent pas dans ce qui a été lu ici. Elles restent dans la vérification et s'affichent une fois que celles d'ici sont décidées.} other {# autres transactions en attente de décision ne figurent pas dans ce qui a été lu ici. Elles restent dans la vérification et s'affichent une fois que celles d'ici sont décidées.}}"
+      }
+    },
+    "downloads": {
+      "title": "Transactions téléchargées pour {account}",
+      "description": "Ce que contenait le dernier téléchargement depuis la banque et ce qu'il est advenu de chaque transaction. Ouvrir cette liste ne change rien et n'interroge pas la banque.",
+      "loading": "Chargement du dernier téléchargement...",
+      "loadFailed": "Impossible de charger les transactions téléchargées",
+      "downloadedAt": "Téléchargé : {time}, pour les dates du {from} au {to}.",
+      "pending": "{count, plural, one {# transaction était encore en attente à la banque. Elle sera listée une fois comptabilisée par la banque.} many {# transactions étaient encore en attente à la banque. Elles seront listées une fois comptabilisées par la banque.} other {# transactions étaient encore en attente à la banque. Elles seront listées une fois comptabilisées par la banque.}}",
+      "noneBooked": "Aucune transaction comptabilisée dans ce téléchargement.",
+      "filterAll": "Toutes",
+      "outcome": {
+        "imported": "Importée",
+        "merged": "Fusionnée",
+        "kept": "Existante gardée",
+        "replaced": "Existante remplacée",
+        "in_monize": "Déjà dans Monize",
+        "excluded": "Exception",
+        "waiting": "En attente de votre décision",
+        "not_imported": "Pas encore importée",
+        "refused": "Refusée",
+        "before_cutoff": "Avant la date de début"
+      },
+      "transactionDeleted": "Sa transaction a été supprimée dans Monize, même si la suppression a été annulée ensuite. Aucune synchronisation ne l'importe de nouveau.",
+      "notImportedHint": "La prochaine synchronisation l'importe, ou vous demande d'abord si elle ressemble à une transaction déjà présente dans le compte.",
+      "notImportedFirstHint": "Vous décidez à son sujet dans l'aperçu du premier import.",
+      "removeException": "Retirer des exceptions",
+      "removeExceptionOf": "Retirer {payee} des exceptions",
+      "removed": "Retirée des exceptions.",
+      "removedWaiting": "Retirée des exceptions. Elle attend maintenant votre décision : ouvrez Vérifier sur le compte.",
+      "removedWaitingInactive": "Retirée des exceptions. Elle attend maintenant votre décision : renouvelez le consentement, puis ouvrez Vérifier sur le compte.",
+      "removedWaitingFirst": "Retirée des exceptions. Elle attend maintenant votre décision : confirmez le premier import, puis ouvrez Vérifier sur le compte.",
+      "empty": {
+        "none": "Aucun téléchargement n'est encore conservé pour ce compte",
+        "unreadable": "Le dernier téléchargement ne peut pas être lu",
+        "noneHelp": "Choisissez Synchroniser maintenant : ce que la banque envoie est alors listé ici. Les téléchargements faits avant que Monize ne conserve cette liste n'y figurent pas.",
+        "noneHelpInactive": "Renouvelez le consentement, puis choisissez Synchroniser maintenant : ce que la banque envoie est alors listé ici.",
+        "unreadableHelp": "Il a été enregistré avec une autre clé de chiffrement. Choisissez Synchroniser maintenant pour le remplacer par un nouveau téléchargement.",
+        "unreadableHelpInactive": "Il a été enregistré avec une autre clé de chiffrement. Renouvelez le consentement, puis choisissez Synchroniser maintenant pour le remplacer par un nouveau téléchargement."
       }
     },
     "simplefin": {

@@ -980,12 +980,14 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
   });
   it("stops an institution without deleting mappings, history or the import ledger", async () => {
     await confirm();
+    expect(await count("bank_sync_last_downloads")).toBe(1);
     jest.mocked(client.accounts).mockClear();
     await scope(() =>
       harness.module
         .get(BankSyncConnectionsService)
         .disconnect(userId, connectionId),
     );
+    expect(await count("bank_sync_last_downloads")).toBe(0);
     expect(client.accounts).not.toHaveBeenCalled();
     expect(await count("bank_sync_accounts")).toBe(2);
     expect(await count("bank_sync_imported_transactions")).toBe(1);
@@ -995,6 +997,15 @@ describe("SimpleFIN through the real preview, planner, writer and scheduler", ()
       [connectionId],
     );
     expect(row).toMatchObject({ status: "revoked", auto_sync: false });
+  });
+  it("deletes the stored lists of the last downloads when SimpleFIN is disconnected", async () => {
+    await confirm();
+    expect(await count("bank_sync_last_downloads")).toBe(1);
+    await scope(() =>
+      harness.module.get(SimplefinCredentialsService).remove(userId),
+    );
+    expect(await count("bank_sync_last_downloads")).toBe(0);
+    expect(await count("bank_sync_accounts")).toBe(2);
   });
   it("imports good rows around bad rows and keeps refusal counts visible and fingerprinted", async () => {
     const data = payload();

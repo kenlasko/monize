@@ -1325,10 +1325,10 @@
     "nothingToUpdate": "Envie autoSync, notifySuccess ou tagOperationType para alterar uma conexão bancária.",
     "waitingRowNotFound": "Nenhuma transação do banco com ID {{ id }} aguarda uma decisão.",
     "rowNotWaiting": "Esta transação do banco não aguarda mais uma decisão. Nada foi alterado.",
-    "rowPairChanged": "Sua transação ou a do banco mudou desde a proposta. Nada foi alterado; descarte a proposta e decida na prévia da sincronização bancária.",
+    "rowPairChanged": "Sua transação ou a do banco mudou desde a proposta. Nada foi alterado; descarte a proposta e decida na revisão da conta bancária.",
     "rowDecisionNotAllowed": "Uma transação conciliada não pode ser mesclada. Mantenha-a ou adicione a transação do banco às exceções.",
     "rowAlreadyProposed": "Já há uma proposta para esta transação do banco na caixa de revisão de IA.",
-    "rowNoLongerPairs": "Esta transação do banco não se parece mais com nenhuma que você lançou. Abra a prévia da conta bancária para decidir.",
+    "rowNoLongerPairs": "Esta transação do banco não se parece mais com nenhuma que você lançou. Abra a revisão da conta bancária para decidir.",
     "decisionNotFound": "Decisão de sincronização bancária com ID {{ id }} não encontrada",
     "decisionAccountClosed": "A conta está encerrada. Reabra-a primeiro; nada foi alterado.",
     "decisionUndone": "Esta decisão já foi desfeita.",
@@ -1364,7 +1364,8 @@
     "selectionConflict": "Só é possível escolher uma opção por transação: importar, adicionar às exceções, mesclar, manter o lançamento existente ou substituí-lo.",
     "duplicateNeedsPreview": "Para decidir sobre uma possível transação duplicada, é necessária a prévia em que ela foi identificada. Nada foi importado; gere a prévia novamente.",
     "selectionNotDuplicate": "Uma transação selecionada para mesclar, manter ou substituir deixou de ser uma possível duplicata. Nada foi importado; gere a prévia novamente.",
-    "duplicateActionNotAllowed": "Uma transação conciliada não pode ser mesclada nem substituída, e uma transferência ou uma transação dividida não pode ser substituída. Nada foi importado; mantenha a sua ou importe a linha do banco ao lado dela."
+    "duplicateActionNotAllowed": "Uma transação conciliada não pode ser mesclada nem substituída, e uma transferência ou uma transação dividida não pode ser substituída. Nada foi importado; mantenha a sua ou importe a linha do banco ao lado dela.",
+    "exceptionNotInList": "A lista do último download mudou desde que você a abriu. Nada foi removido; confira a lista novamente."
   },
   "warranties": {
     "notFound": "Garantia com ID {{ id }} não encontrada",

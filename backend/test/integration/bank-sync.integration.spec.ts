@@ -11,6 +11,7 @@ import { sumMoney } from "@/common/round.util";
 import { JobClaimService } from "@/common/jobs/job-claim.service";
 import { BankSyncConnectionsService } from "@/bank-sync/bank-sync-connections.service";
 import { BankSyncCredentialsService } from "@/bank-sync/bank-sync-credentials.service";
+import { BankSyncDownloadsService } from "@/bank-sync/bank-sync-downloads.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import { resolveProfile } from "@/bank-sync/bank-sync-profiles";
@@ -56,6 +57,7 @@ describe("Bank sync (integration)", () => {
   let db: DataSource;
   let app: DataSource;
   let bankSync: BankSyncService;
+  let downloads: BankSyncDownloadsService;
   let writer: BankSyncWriterService;
   let connections: BankSyncConnectionsService;
   let credentials: BankSyncCredentialsService;
@@ -229,6 +231,7 @@ describe("Bank sync (integration)", () => {
     db = harness.owner;
     app = harness.app;
     bankSync = module.get(BankSyncService);
+    downloads = module.get(BankSyncDownloadsService);
     writer = module.get(BankSyncWriterService);
     connections = module.get(BankSyncConnectionsService);
     credentials = module.get(BankSyncCredentialsService);
@@ -708,7 +711,7 @@ describe("Bank sync (integration)", () => {
         });
 
         await asAlice(() =>
-          bankSync.removeExceptions(aliceId, bankAccountId, [
+          downloads.removeExceptions(aliceId, bankAccountId, [
             held.externalKey as string,
           ]),
         );
@@ -2216,7 +2219,7 @@ describe("Bank sync (integration)", () => {
       );
     const removeExceptions = (keys: string[], as = aliceId) =>
       withUserContext(as, () =>
-        bankSync.removeExceptions(as, bankAccountId, keys),
+        downloads.removeExceptions(as, bankAccountId, keys),
       );
 
     const ledgerRows = () =>
@@ -2356,6 +2359,7 @@ describe("Bank sync (integration)", () => {
 
         await expect(removeExceptions([KEY.r1])).resolves.toEqual({
           removed: 1,
+          waiting: 1,
         });
 
         const view = await preview();
@@ -2381,7 +2385,10 @@ describe("Bank sync (integration)", () => {
         await sync();
         const before = await ledgerRows();
 
-        await expect(removeExceptions(KEYS)).resolves.toEqual({ removed: 0 });
+        await expect(removeExceptions(KEYS)).resolves.toEqual({
+          removed: 0,
+          waiting: 0,
+        });
 
         expect(await ledgerRows()).toEqual(before);
         expect(await count("transactions")).toBe(4);
@@ -2389,6 +2396,7 @@ describe("Bank sync (integration)", () => {
         await db.query(`DELETE FROM transactions WHERE amount = -50`);
         await expect(removeExceptions([KEY.r1])).resolves.toEqual({
           removed: 0,
+          waiting: 0,
         });
         expect(await count("bank_sync_imported_transactions")).toBe(4);
         await expect(sync()).resolves.toMatchObject({
