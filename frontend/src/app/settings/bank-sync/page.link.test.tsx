@@ -129,7 +129,7 @@ const connection = (
   id,
   provider,
   institutionName: provider === "simplefin" ? "Beta Bank" : "Alpha Bank",
-  institutionCountry: null,
+  institutionCountry: "CA",
   status: "active",
   validUntil: null,
   autoSync: true,
