@@ -12,7 +12,7 @@ import {
   BankSyncSelectionRefusedException,
   type BankSyncSelection,
 } from "@/bank-sync/bank-sync-selection";
-import { BankSyncPlanChangedException } from "../../src/bank-sync/bank-sync-writer.service";
+import { BankSyncPlanChangedException } from "@/bank-sync/bank-sync-writer.service";
 import { BankSyncModule } from "@/bank-sync/bank-sync.module";
 import { BankSyncService } from "@/bank-sync/bank-sync.service";
 import type { BankTransaction } from "@/bank-sync/providers/bank-sync-provider.interface";
@@ -501,7 +501,9 @@ describe("Matching a bank row to the register by hand (integration)", () => {
       const shown = (await list(near)).items[0];
       expect(shown.mergeBalanceEffect).toBe("-20.0000");
       await confirm(view.planFingerprint, {
-        handPicks: [await pick(keyOf(view, "r1"), id, "merge", near)],
+        handPicks: [
+          await pick(keyOf(view, "r1"), id, "merge", near, near.date),
+        ],
       });
       // The balance the review shows: the account's, plus the effect the list gave.
       expect(await balance()).toBe(
