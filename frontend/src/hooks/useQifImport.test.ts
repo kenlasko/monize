@@ -7,6 +7,7 @@ import {
   rememberRunningImport,
 } from '@/lib/binary-import-resume';
 import type { QifImportJob } from '@/lib/import';
+import { useAuthStore } from '@/store/authStore';
 import { MNY_POLL_INTERVAL_MS } from './useMnyImport';
 import { useQifImport } from './useQifImport';
 
@@ -54,7 +55,10 @@ describe('useQifImport', () => {
     api.start.mockResolvedValue(job({ status: 'pending' }));
     api.getJob.mockResolvedValue(job());
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    useAuthStore.setState({ isAuthenticated: false });
+  });
 
   const mount = async () => {
     const hook = renderHook(() => useQifImport({ onRunning, onCompleted }));
@@ -177,7 +181,49 @@ describe('useQifImport', () => {
     await poll();
 
     expect(hook.result.current.job).toBeNull();
-    expect(api.getJob).not.toHaveBeenCalled();
     expect(readRunningImport()).toBeNull();
+  });
+
+  // The answer that ends the job is what drops the caches (`getQifImportJob`).
+  const leaveWhileRunning = async () => {
+    useAuthStore.setState({ isAuthenticated: true });
+    const hook = await mount();
+    await act(async () => {
+      await hook.result.current.start(request, 'all.qif');
+    });
+    hook.unmount();
+  };
+
+  it('asks until the job has ended after the page was left, and keeps it for the next visit', async () => {
+    await leaveWhileRunning();
+    await poll();
+    api.getJob.mockRejectedValueOnce(refusal(502));
+    await poll();
+    api.getJob.mockResolvedValue(completed);
+    await poll();
+    expect(api.getJob).toHaveBeenCalledTimes(3);
+
+    await poll();
+    expect(api.getJob).toHaveBeenCalledTimes(3);
+    expect(onCompleted).not.toHaveBeenCalled();
+    expect(readRunningImport()?.jobId).toBe(JOB_ID);
+
+    await mount();
+    expect(onCompleted).toHaveBeenCalledExactlyOnceWith(result);
+  });
+
+  it('asks once per interval after leaving and coming back', async () => {
+    await leaveWhileRunning();
+    await mount();
+    api.getJob.mockClear();
+    await poll();
+    expect(api.getJob).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks no more off screen once the session has ended', async () => {
+    await leaveWhileRunning();
+    useAuthStore.setState({ isAuthenticated: false });
+    await poll();
+    expect(api.getJob).not.toHaveBeenCalled();
   });
 });

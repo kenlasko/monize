@@ -2099,6 +2099,48 @@ describe('useImportWizard - multi-account import', () => {
     expect(mockImportQifMulti).toHaveBeenLastCalledWith(expect.objectContaining({ importAgain: true }));
   });
 
+  it('stays on the upload step when a file is picked before a remembered QIF job answers', async () => {
+    const id = '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b';
+    sessionStorage.setItem(
+      BINARY_IMPORT_RESUME_KEY,
+      JSON.stringify({ format: 'qif', jobId: id, fileName: 'all.qif', baseCurrency: 'CAD', savedAt: Date.now() }),
+    );
+    let answer: (job: unknown) => void = () => undefined;
+    mockGetQifJob.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    mockParseCsvHeaders.mockRejectedValue(new Error('not a CSV'));
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetQifJob).toHaveBeenCalledWith(id));
+    await act(async () => {
+      const picked = result.current.handleFileSelect(fileEvent([makeFile('bad.csv', 'x')]));
+      answer({ ...completedQifJob(null), status: 'running', dataCommitted: false });
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.qif.job).toBeNull();
+  });
+
+  it('forgets a full-file QIF whose review was left once another file is picked', async () => {
+    mockParseQifMulti.mockResolvedValue({
+      isMultiAccount: true, categoryDefs: [], tagDefs: [],
+      accounts: [{ accountName: 'A', accountType: 'CHEQUING', transactionCount: 1, dateRange: { start: '', end: '' } }],
+      totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
+    });
+    mockParseCsvHeaders.mockResolvedValue({ headers: ['A'], sampleRows: [], rowCount: 0, columnDateFormats: [null] });
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('all.qif', '!Account\n^\n!Account\n^')]));
+    });
+    expect(result.current.isMultiAccountImport).toBe(true);
+
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('bank.csv', 'A')]));
+    });
+    expect(result.current.isMultiAccountImport).toBe(false);
+  });
+
   it('multi-account import is no-op without content', async () => {
     const { result } = renderHook(() => useImportWizard());
     await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());

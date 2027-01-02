@@ -581,6 +581,9 @@ export function useImportWizard() {
     if (fileArray.length === 0) return;
     resumeToken.current += 1;
     setResumedBaseCurrency(null);
+    // Before the file is identified, for the same reason as the token: a QIF
+    // job picked up after a reload must not take the step over meanwhile.
+    resetQif();
 
     setIsLoading(true);
     setInitialLookupDone(false);
@@ -612,7 +615,9 @@ export function useImportWizard() {
       // than left to the retention sweep.
       resetMny();
       resetKmy();
-      resetQif();
+      // A full-file QIF whose review was left is not what is imported now.
+      setMultiAccountData(null);
+      setMultiAccountContent('');
       // Nor does what a previous OFX file left out belong to this one.
       setRememberedSources([]);
       setOfxLeftOut({ empty: 0, investment: 0 });

@@ -113,7 +113,7 @@ vi.mock('@/lib/import', () => ({
   importApi: {
     parseQifMultiAccount: (...args: any[]) => mockParseQifMulti(...args),
     startQifMultiAccountImport: (...args: any[]) => mockStartQifMulti(...args),
-    getQifImportJob: vi.fn(),
+    getQifImportJob: vi.fn().mockRejectedValue(new Error('no answer')),
     parseQif: (...args: any[]) => mockParseQif(...args),
     importQif: (...args: any[]) => mockImportQif(...args),
     parseOfx: (...args: any[]) => mockParseQif(...args),

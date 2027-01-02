@@ -14,6 +14,7 @@ import {
   readRunningImport,
   rememberRunningImport,
 } from '@/lib/binary-import-resume';
+import { useAuthStore } from '@/store/authStore';
 import { isJobGone, isRequestFailure, MNY_POLL_INTERVAL_MS } from './useMnyImport';
 
 /**
@@ -53,6 +54,9 @@ export interface UseQifImportResult {
   reset: () => void;
 }
 
+/** The newest `follow` of this tab, so that one left running off screen stops. */
+let newestFollow = 0;
+
 const hasEnded = (job: QifImportJob) =>
   job.status === 'completed' || job.status === 'failed';
 
@@ -66,24 +70,31 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
     callbacks.current = options;
   });
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Bumped by every start, reset and unmount: an answer asked for before one
   // is about a job no longer on screen.
   const generation = useRef(0);
 
   const abandon = useCallback(() => {
     generation.current += 1;
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
   }, []);
 
-  /** Shows the job and asks after it until it has ended. */
+  /**
+   * Shows the job and asks after it until it has ended.
+   *
+   * The asking goes on when the job leaves the screen: the answer that ends it
+   * is what drops the cached balances and lists (`getQifImportJob`), and the
+   * pages the reader went to meanwhile cached them from before the import. It
+   * stops for a newer follow, which asks instead, and for a session that ended.
+   */
   const follow = useCallback((first: QifImportJob) => {
     const followed = generation.current;
+    const onScreen = () => generation.current === followed;
+    const mine = ++newestFollow;
+    const askLater = () => setTimeout(ask, MNY_POLL_INTERVAL_MS);
     const show = (latest: QifImportJob) => {
       setJob(latest);
       if (!hasEnded(latest)) {
-        timer.current = setTimeout(ask, MNY_POLL_INTERVAL_MS);
+        askLater();
         return;
       }
       forgetRunningImport();
@@ -92,16 +103,22 @@ export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
       }
     };
     const ask = () => {
+      if (
+        !onScreen() &&
+        (newestFollow !== mine || !useAuthStore.getState().isAuthenticated)
+      ) {
+        return;
+      }
       importApi
         .getQifImportJob(first.id)
         .then((latest) => {
-          if (generation.current === followed) show(latest);
+          if (onScreen()) show(latest);
+          else if (!hasEnded(latest)) askLater();
         })
         // A poll without an answer says nothing about the import: ask again.
         // A worker that died comes back as `failed` from the poll itself.
-        .catch(() => {
-          if (generation.current !== followed) return;
-          timer.current = setTimeout(ask, MNY_POLL_INTERVAL_MS);
+        .catch((error) => {
+          if (onScreen() || !isJobGone(error)) askLater();
         });
     };
     callbacks.current.onRunning();
