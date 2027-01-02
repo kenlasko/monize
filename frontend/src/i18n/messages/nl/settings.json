@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Er is geen bankrekening gekoppeld: geen enkele heeft een rekeningnummer dat overeenkomt met een van je rekeningen.",
       "matchFailed": "De bankrekeningen konden niet worden gekoppeld",
-      "syncAllNeedsPreview": "Alles synchroniseren wacht tot de eerste import van elke nieuw gekoppelde rekening is bevestigd. Gebruik Nu synchroniseren bij die rekening om het voorbeeld te openen.",
+      "syncAllNeedsPreview": "Alles synchroniseren wacht tot de eerste import van elke rekening is bevestigd, inclusief de resterende geschiedenis. Gebruik Nu synchroniseren bij die rekening om het voorbeeld te openen.",
       "notifySuccess": "Melding na de dagelijkse synchronisatie",
       "notifySuccessOptions": {
         "always": "Na elke synchronisatie",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "Open het voorbeeld voor {accounts} en bevestig de eerste import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat wacht in het voorbeeld op je beslissing} other {# mogelijke duplicaten wachten in het voorbeeld op je beslissing}}",
+      "heldDuplicates": "{count, plural, one {# mogelijk duplicaat te controleren} other {# mogelijke duplicaten te controleren}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {

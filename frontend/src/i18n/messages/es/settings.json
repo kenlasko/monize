@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "No se vinculó ninguna cuenta bancaria: ninguna tiene un número de cuenta que coincida con una de tus cuentas.",
       "matchFailed": "No se pudieron emparejar las cuentas bancarias",
-      "syncAllNeedsPreview": "Sincronizar todo espera a que se confirme la primera importación de cada cuenta recién vinculada. Usa Sincronizar ahora en esa cuenta para ver la vista previa.",
+      "syncAllNeedsPreview": "Sincronizar todo espera a que se confirme la primera importación de cada cuenta, incluido el historial pendiente. Usa Sincronizar ahora en esa cuenta para ver la vista previa.",
       "notifySuccess": "Notificar tras la sincronización diaria",
       "notifySuccessOptions": {
         "always": "Tras cada sincronización",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "Abre la vista previa de {accounts} y confirma la primera importación",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# posible duplicado espera tu decisión en la vista previa} many {# de posibles duplicados esperan tu decisión en la vista previa} other {# posibles duplicados esperan tu decisión en la vista previa}}",
+      "heldDuplicates": "{count, plural, one {# posible duplicado por revisar} many {# de posibles duplicados por revisar} other {# posibles duplicados por revisar}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {

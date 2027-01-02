@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nessun conto bancario è stato collegato: nessuno ha un numero di conto che corrisponda a uno dei tuoi conti.",
       "matchFailed": "Non è stato possibile abbinare i conti bancari",
-      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto appena collegato sia confermata. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
+      "syncAllNeedsPreview": "«Sincronizza tutto» attende che la prima importazione di ogni conto sia confermata, compreso lo storico rimanente. Usa «Sincronizza ora» su quel conto per vedere l'anteprima.",
       "notifySuccess": "Notifica dopo la sincronizzazione giornaliera",
       "notifySuccessOptions": {
         "always": "Dopo ogni sincronizzazione",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "Apri l'anteprima di {accounts} e conferma la prima importazione",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# possibile duplicato attende la tua decisione nell'anteprima} many {# di possibili duplicati attendono la tua decisione nell'anteprima} other {# possibili duplicati attendono la tua decisione nell'anteprima}}",
+      "heldDuplicates": "{count, plural, one {# possibile duplicato da rivedere} many {# di possibili duplicati da rivedere} other {# possibili duplicati da rivedere}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {

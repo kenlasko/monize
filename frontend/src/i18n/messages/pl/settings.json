@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Nie powiązano żadnego konta bankowego: żadne nie ma numeru konta pasującego do jednego z Twoich kont.",
       "matchFailed": "Nie udało się dopasować kont bankowych",
-      "syncAllNeedsPreview": "Opcja „Synchronizuj wszystko” czeka, aż pierwszy import każdego nowo powiązanego konta zostanie potwierdzony. Użyj „Synchronizuj teraz” przy tym koncie, aby zobaczyć podgląd.",
+      "syncAllNeedsPreview": "Opcja „Synchronizuj wszystko” czeka, aż pierwszy import każdego konta zostanie potwierdzony, łącznie z pozostałą historią. Użyj „Synchronizuj teraz” przy tym koncie, aby zobaczyć podgląd.",
       "notifySuccess": "Powiadom po codziennej synchronizacji",
       "notifySuccessOptions": {
         "always": "Po każdej synchronizacji",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "Otwórz podgląd dla {accounts} i potwierdź pierwszy import",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, one {# możliwy duplikat czeka na Twoją decyzję w podglądzie} few {# możliwe duplikaty czekają na Twoją decyzję w podglądzie} many {# możliwych duplikatów czeka na Twoją decyzję w podglądzie} other {# możliwego duplikatu czeka na Twoją decyzję w podglądzie}}",
+      "heldDuplicates": "{count, plural, one {# możliwy duplikat do sprawdzenia} few {# możliwe duplikaty do sprawdzenia} many {# możliwych duplikatów do sprawdzenia} other {# możliwego duplikatu do sprawdzenia}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {

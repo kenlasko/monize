@@ -1187,7 +1187,7 @@ describe('BankSyncConnectionCard', () => {
       await click('Sync now');
 
       expect(toast.success).toHaveBeenCalledWith(
-        '1 transaction imported, none skipped, none refused. 2 possible duplicates are waiting for your decision in the preview',
+        '1 transaction imported, none skipped, none refused. 2 possible duplicates need review',
         { duration: 8000 },
       );
     });
@@ -1889,6 +1889,14 @@ describe('BankSyncConnectionCard', () => {
       expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
     });
 
+    it('shows the count with no Review button when the connection cannot be read', () => {
+      const conn = synced({ needsReview: true, waitingRowCount: 1 });
+      renderCard({ ...conn, status: 'expired' });
+      expect(screen.getByText('Needs review: 1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Review' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Succeeded')).not.toBeInTheDocument();
+    });
+
     it('names the first import, not the rows that wait, while both hold: confirming it comes first', () => {
       renderCard(
         linked({ needsPreview: true, needsReview: true, waitingRowCount: 1, heldDuplicateCount: 1 }),
@@ -1965,7 +1973,7 @@ describe('BankSyncConnectionCard', () => {
       renderCard(linked({ needsPreview: true }));
       const syncAll = screen.getByRole('button', { name: 'Sync all' });
       expect(syncAll).toBeDisabled();
-      const hint = screen.getByText(/Sync all waits until the first import of each newly linked account/);
+      const hint = screen.getByText(/Sync all waits until each account's first import is confirmed/);
       expect(syncAll).toHaveAttribute('aria-describedby', hint.id);
     });
 

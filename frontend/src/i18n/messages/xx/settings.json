@@ -1831,7 +1831,7 @@
       "matchBoth": "[XX-{linked}. {suggested}-XX]",
       "matchNone": "[XX-No bank account was linked: none has an account number that matches one of your accounts.-XX]",
       "matchFailed": "[XX-Could not match the bank accounts-XX]",
-      "syncAllNeedsPreview": "[XX-Sync all waits until the first import of each newly linked account is confirmed. Use Sync now on that account to preview it.-XX]",
+      "syncAllNeedsPreview": "[XX-Sync all waits until each account's first import is confirmed, including any remaining history. Use Sync now on that account to preview it.-XX]",
       "notifySuccess": "[XX-Notify after the daily sync-XX]",
       "notifySuccessOptions": {
         "always": "[XX-After every sync-XX]",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "[XX-Open the preview for {accounts} and confirm the first import-XX]",
       "withNeedsPreview": "[XX-{message}. {needsPreview}-XX]",
-      "heldDuplicates": "[XX-{count, plural, one {# possible duplicate is waiting for your decision in the preview} other {# possible duplicates are waiting for your decision in the preview}}-XX]",
+      "heldDuplicates": "[XX-{count, plural, one {# possible duplicate needs review} other {# possible duplicates need review}}-XX]",
       "withHeldDuplicates": "[XX-{message}. {held}-XX]"
     },
     "callback": {

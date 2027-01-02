@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}。{suggested}",
       "matchNone": "リンクした銀行口座はありません: あなたの口座のどれとも口座番号が一致しませんでした。",
       "matchFailed": "銀行口座を照合できませんでした",
-      "syncAllNeedsPreview": "新しくリンクした各口座の最初のインポートを確認するまで、「すべて同期」は使えません。その口座の「今すぐ同期」でプレビューを開いてください。",
+      "syncAllNeedsPreview": "残りの履歴を含め、各口座の最初のインポートを確認するまで、「すべて同期」は使えません。その口座の「今すぐ同期」でプレビューを開いてください。",
       "notifySuccess": "毎日の同期後に通知する",
       "notifySuccessOptions": {
         "always": "同期のたびに",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "{accounts} のプレビューを開いて、最初のインポートを確認してください",
       "withNeedsPreview": "{message}。{needsPreview}",
-      "heldDuplicates": "{count, plural, other {重複の可能性がある取引 # 件が、プレビューでの判断を待っています}}",
+      "heldDuplicates": "{count, plural, other {重複の可能性がある取引 # 件の確認が必要です}}",
       "withHeldDuplicates": "{message}。{held}"
     },
     "callback": {

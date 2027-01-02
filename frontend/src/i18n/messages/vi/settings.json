@@ -1831,7 +1831,7 @@
       "matchBoth": "{linked}. {suggested}",
       "matchNone": "Không có tài khoản ngân hàng nào được liên kết: không tài khoản nào có số khớp với tài khoản của bạn.",
       "matchFailed": "Không thể ghép các tài khoản ngân hàng",
-      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản mới liên kết được xác nhận. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
+      "syncAllNeedsPreview": "Đồng bộ tất cả sẽ chờ đến khi lần nhập đầu tiên của mỗi tài khoản được xác nhận, bao gồm cả lịch sử còn lại. Hãy dùng Đồng bộ ngay trên tài khoản đó để xem trước.",
       "notifySuccess": "Thông báo sau lần đồng bộ hằng ngày",
       "notifySuccessOptions": {
         "always": "Sau mỗi lần đồng bộ",
@@ -1927,7 +1927,7 @@
       },
       "needsPreview": "Mở bản xem trước của {accounts} và xác nhận lần nhập đầu tiên",
       "withNeedsPreview": "{message}. {needsPreview}",
-      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp đang chờ bạn quyết định trong phần xem trước}}",
+      "heldDuplicates": "{count, plural, other {# giao dịch có thể trùng lặp cần xem xét}}",
       "withHeldDuplicates": "{message}. {held}"
     },
     "callback": {
