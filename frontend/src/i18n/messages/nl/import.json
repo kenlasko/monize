@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, one {# rekening had} other {# rekeningen hadden}} een rekeningtype dat Monize niet kent en zijn overgeslagen.",
     "duplicateAccountName": "{count, plural, one {# rekening had} other {# rekeningen hadden}} dezelfde naam als een andere en zijn hernoemd.",
     "unknownCurrency": "{count, plural, one {# rekening verwijst} other {# rekeningen verwijzen}} naar een valuta die het bestand niet definieert en gebruiken de basisvaluta.",
+    "securityListingMismatch": "{count, plural, one {# effect had} other {# effecten hadden}} providerkoersen die niet overeenkwamen met het geïmporteerde bestand (een andere notering van hetzelfde symbool). Providerkoersen zijn niet opgeslagen en automatische koersupdates zijn uitgeschakeld; stel de beurs in en schakel koersupdates weer in via het effectformulier.",
     "categoryFlattened": "{count, plural, one {# categorie was} other {# categorieën waren}} dieper dan twee niveaus en zijn samengevoegd in hun hoofdcategorie.",
     "categoryTypeInferred": "De inkomstenmarkering van Money ontbrak bij {count, plural, one {# categorie} other {# categorieën}}; inkomsten of uitgaven is uit de categoriestructuur afgeleid.",
     "investmentOpeningValueNotImported": "{count, plural, one {# beleggingsrekening heeft} other {# beleggingsrekeningen hebben}} in Money een beginwaarde maar geen geldrekening. Money 99 bewaart daar de geschatte waarde van de aandelen, dus die is niet als geld geïmporteerd. Was het wel geld, stel dan het beginsaldo in aan de geldzijde van de rekening.",

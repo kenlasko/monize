@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, one {# conto aveva} other {# conti avevano}} un tipo di conto che Monize non riconosce e sono stati saltati.",
     "duplicateAccountName": "{count, plural, one {# conto aveva} other {# conti avevano}} lo stesso nome di un altro e sono stati rinominati.",
     "unknownCurrency": "{count, plural, one {# conto fa} other {# conti fanno}} riferimento a una valuta non definita nel file e usano la valuta di base.",
+    "securityListingMismatch": "{count, plural, one {# titolo aveva} other {# titoli avevano}} prezzi del fornitore non corrispondenti al file importato (un'altra quotazione dello stesso simbolo). I prezzi del fornitore non sono stati salvati e gli aggiornamenti automatici sono stati disattivati; imposta la borsa e riattiva gli aggiornamenti nella scheda del titolo.",
     "categoryFlattened": "{count, plural, one {# categoria superava} other {# categorie superavano}} i due livelli e sono state accorpate nella categoria principale.",
     "categoryTypeInferred": "Il contrassegno di entrata di Money mancava per {count, plural, one {# categoria} other {# categorie}}; entrata o uscita è stata dedotta dall'albero delle categorie.",
     "investmentOpeningValueNotImported": "{count, plural, one {# conto di investimento ha} other {# conti di investimento hanno}} in Money un valore iniziale ma nessun conto liquidità. Money 99 vi registra il valore stimato dei titoli, quindi non è stato importato come liquidità. Se era liquidità, imposta il saldo iniziale sul lato liquidità del conto.",

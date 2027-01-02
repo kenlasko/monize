@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {#개 계정}}의 계정 유형을 Monize가 인식하지 못해 건너뛰었습니다.",
     "duplicateAccountName": "{count, plural, other {#개 계정}}이 다른 계정과 이름이 같아 이름을 변경했습니다.",
     "unknownCurrency": "{count, plural, other {#개 계정}}이 파일에 정의되지 않은 통화를 참조하여 기준 통화를 사용합니다.",
+    "securityListingMismatch": "{count, plural, other {#개 종목의}} 제공업체 가격이 가져온 파일과 일치하지 않았습니다(같은 심볼의 다른 상장 종목). 제공업체 가격은 저장되지 않았으며 자동 가격 업데이트가 꺼졌습니다. 종목 양식에서 거래소를 설정하고 가격 업데이트를 다시 활성화하세요.",
     "categoryFlattened": "{count, plural, other {#개 범주}}가 두 단계보다 깊어 상위 범주로 합쳤습니다.",
     "categoryTypeInferred": "{count, plural, other {#개 범주}}에 Money의 수입 표시가 없어 범주 트리에서 수입/지출을 판단했습니다.",
     "investmentOpeningValueNotImported": "{count, plural, other {#개 투자 계좌}}에 Money의 개시 금액이 있지만 현금 계좌가 없습니다. Money 99는 여기에 주식의 추정 가치를 기록하므로 현금으로 가져오지 않았습니다. 현금이었다면 계좌의 현금 쪽에 개시 잔액을 설정하세요.",

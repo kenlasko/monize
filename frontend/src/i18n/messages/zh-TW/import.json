@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# 個帳戶}}的帳戶類型 Monize 無法識別，已略過。",
     "duplicateAccountName": "{count, plural, other {# 個帳戶}}與其他帳戶同名，已重新命名。",
     "unknownCurrency": "{count, plural, other {# 個帳戶}}參照了檔案中未定義的貨幣，將使用基準貨幣。",
+    "securityListingMismatch": "{count, plural, other {#檔證券的}}報價來源價格與匯入檔案不符（同一代號的其他掛牌標的）。未儲存報價來源價格並已關閉自動更新；請在證券表單中設定交易所並重新啟用價格更新。",
     "categoryFlattened": "{count, plural, other {# 個類別}}層級超過兩層，已併入其上層類別。",
     "categoryTypeInferred": "{count, plural, other {# 個類別}}缺少 Money 的收入標記，收入或支出依類別樹推斷。",
     "investmentOpeningValueNotImported": "{count, plural, other {# 個投資帳戶}}在 Money 中有期初價值，但沒有現金帳戶。Money 99 在此記錄的是股票的估計價值，因此未作為現金匯入。如果確實是現金，請在帳戶的現金部分設定期初餘額。",
