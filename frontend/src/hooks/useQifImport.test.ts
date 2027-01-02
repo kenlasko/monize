@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { AxiosError } from 'axios';
-import { renderHook, act } from '@/test/render';
+import { renderHook, act, cleanup } from '@/test/render';
 import {
   forgetRunningImport,
   readRunningImport,
@@ -57,6 +57,7 @@ describe('useQifImport', () => {
     api.getJob.mockResolvedValue(job());
   });
   afterEach(() => {
+    cleanup();
     vi.useRealTimers();
     useAuthStore.setState({ isAuthenticated: false });
   });
