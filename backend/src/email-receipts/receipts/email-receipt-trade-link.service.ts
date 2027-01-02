@@ -19,7 +19,10 @@ import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { tr } from "../../i18n/translate";
 import { ScheduledTransactionsService } from "../../scheduled-transactions/scheduled-transactions.service";
-import { escapeLikePattern } from "../../transactions/transaction-search.util";
+import {
+  tradeSymbolMatchSql,
+  tradeTickerKey,
+} from "../../securities/trade-listings";
 import { EmailReceipt } from "../entities/email-receipt.entity";
 import { RECEIPT_TRADE_EXISTS_REASON } from "../pipeline/email-receipt-trade.service";
 import {
@@ -109,23 +112,22 @@ export class EmailReceiptTradeLinkService {
             AND it.action = $3
             AND it.status != 'VOID'
             AND it.transaction_date BETWEEN ($4::date - $5::int) AND ($4::date + $5::int)
-            AND (LOWER(s.symbol) = LOWER($6) OR LOWER(s.symbol) LIKE LOWER($7))
+            AND ${tradeSymbolMatchSql("s.symbol", "$6")}
             AND NOT EXISTS (
                   SELECT 1
                     FROM email_receipts r
                    WHERE r.user_id = it.user_id
                      AND r.investment_transaction_id = it.id
-                     AND r.id <> $9::uuid)
+                     AND r.id <> $8::uuid)
           ORDER BY ABS(it.transaction_date - $4::date) ASC, it.id ASC
-          LIMIT $8`,
+          LIMIT $7`,
         [
           userId,
           accountId,
           tradeInvestmentAction(action),
           day,
           CANDIDATE_WINDOW_DAYS,
-          symbol,
-          `${escapeLikePattern(symbol)}.%`,
+          tradeTickerKey(symbol),
           MAX_CANDIDATES,
           receiptId,
         ],

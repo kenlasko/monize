@@ -273,8 +273,7 @@ describe("EmailReceiptTradeService.process", () => {
       "BUY",
       "2026-10-15",
       "75.9878",
-      "XCNS",
-      "XCNS.%",
+      "xcns",
       "receipt-1",
       null,
       // A buy is told apart by its shares; the amount is carried for a dividend.

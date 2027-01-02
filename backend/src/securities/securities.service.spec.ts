@@ -3105,15 +3105,15 @@ describe("SecuritiesService", () => {
       expect(securitiesRepository.createQueryBuilder).not.toHaveBeenCalled();
     });
 
-    it("looks only at symbols (the ticker or the ticker with an exchange suffix), never names, and escapes LIKE metacharacters", async () => {
+    it("looks only at symbols (the ticker or the ticker with an exchange suffix), never names, and binds the ticker with its separators swapped", async () => {
       const builder = qb([suffixed]);
       await service.resolveByTradeSymbol("user-1", "X_NS");
       const [clause, params] = builder.andWhere.mock.calls.find(([text]) =>
-        String(text).includes(":symbol"),
+        String(text).includes(":ticker"),
       ) as [string, unknown];
-      expect(clause).toMatch(/symbol\) = LOWER\(:symbol\)/);
+      expect(clause).toMatch(/LOWER\(security\.symbol\)/);
       expect(clause).not.toMatch(/name/);
-      expect(params).toEqual({ symbol: "X_NS", suffixed: "X\\_NS.%" });
+      expect(params).toEqual({ ticker: "x-ns" });
       // An inactive security is never the one a new trade is for.
       expect(builder.andWhere).toHaveBeenCalledWith("security.isActive = true");
     });
@@ -3208,6 +3208,59 @@ describe("SecuritiesService", () => {
       qb([suffixed, other]);
       const result = await service.resolveByTradeSymbol("user-1", "XCNS");
       expect(result).toEqual({ match: null, candidates: [suffixed, other] });
+    });
+
+    describe("a ticker spelled with another separator", () => {
+      const listing = (id: string, symbol: string, currencyCode = "CAD") => ({
+        ...mockSecurity,
+        id,
+        symbol,
+        currencyCode,
+      });
+      const dot = listing("sec-dot", "ETHX.B");
+      const dash = listing("sec-dash", "ETHX-B");
+      const dashTo = listing("sec-dash-to", "ETHX-B.TO");
+
+      it("prefers the dashed symbol itself over its exchange-suffixed listing", async () => {
+        qb([dash, dashTo]);
+        expect(await service.resolveByTradeSymbol("user-1", "ETHX.B")).toEqual({
+          match: dash,
+          candidates: [],
+        });
+      });
+
+      it.each([
+        ["the plain symbols", [dash, dot]],
+        ["a suffixed listing", [dashTo, dot]],
+      ])(
+        "stops when two spellings exist (%s), without asking the account's history",
+        async (_name, rows) => {
+          qb(rows);
+          scopedManager.query.mockClear();
+          expect(
+            await service.resolveByTradeSymbol(
+              "user-1",
+              "ETHX.B",
+              "acc-1",
+              "CAD",
+            ),
+          ).toEqual({ match: null, candidates: rows });
+          expect(scopedManager.query).not.toHaveBeenCalled();
+        },
+      );
+
+      it("lets the email's currency settle two spellings", async () => {
+        const usd = listing("sec-usd", "ETHX-B", "USD");
+        qb([usd, dot]);
+        expect(
+          await service.resolveByTradeSymbol(
+            "user-1",
+            "ETHX.B",
+            "acc-1",
+            "USD",
+          ),
+        ).toEqual({ match: usd, candidates: [] });
+      });
     });
 
     it("finds nothing for an unknown ticker", async () => {

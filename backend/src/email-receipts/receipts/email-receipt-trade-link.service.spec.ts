@@ -263,7 +263,25 @@ describe("EmailReceiptTradeLinkService.candidates", () => {
     // A row another email accounts for is that email's trade, not a candidate.
     expect(String(sql)).toContain("r.investment_transaction_id = it.id");
     expect(params.slice(0, 4)).toEqual([USER, "acc-1", "BUY", "2026-10-15"]);
-    expect(params[8]).toBe(RECEIPT);
+    expect(params[7]).toBe(RECEIPT);
+  });
+
+  it("looks for the ticker under any separator", async () => {
+    const { service, manager } = setup();
+    manager.query.mockResolvedValue([]);
+    await service.candidates(
+      manager as never,
+      USER,
+      {
+        accountId: "acc-1",
+        symbol: "ETHX.B",
+        action: "DIVIDEND",
+        date: "2026-10-15",
+      },
+      "2026-10-16T00:00:00.000Z",
+      RECEIPT,
+    );
+    expect(manager.query.mock.calls[0][1][5]).toBe("ethx-b");
   });
 
   it("dates the search by the email when the reading has no date, and offers nothing for a reading without an account", async () => {

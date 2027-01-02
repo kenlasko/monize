@@ -51,13 +51,26 @@ currency markers), in its JSON mode, by the wizard or by the assistant.
    profile is tested and saved. The security is found by ticker among the user's
    own active securities, strictly (the ticker, or the ticker plus an exchange
    suffix: `XCNS` finds `XCNS.TO`), never by name or fragment, and never by a
-   guess between several; an exact symbol wins only over listings in its own
+   guess between several. The separators `-`, `_`, `:` and `.` stand for one
+   another in both directions, so `ETHX.B`, `ETHX-B`, `ETHX_B` and `ETHX:B` all
+   find `ETHX-B` and `ETHX-B.TO`; a separator is never dropped (`ETHXB` is not
+   `ETHX-B`), and an exchange suffix needs a real dot in the security's symbol
+   (`ETHX` does not find `ETHX-B`, nor `BTC` `BTC-CAD`). When the user has
+   securities that differ only by a separator (`ETHX.B` beside `ETHX-B`), only
+   the email's currency may choose; otherwise the trade is refused and both are
+   named. With only one of them on file, the other cannot be told from it:
+   `ABC.PA` (an exchange suffix) finds a lone `ABC-PA` (a preferred share), a
+   known limit that only a differing currency or the person's review catches (and
+   no review happens when the trade is applied automatically).
+   Within one spelling, an exact symbol wins only over listings in its own
    currency, else the one the account already trades decides. An email whose
    amounts name a currency other than the security's is refused. Two accounts
    the email prints alike (an RRSP in CAD and one in USD) are told apart by the
    trade's currency (section 3.2), never by a guess.
 5. **A trade already in the ledger is not proposed again.** The same account,
-   direction, security, day and exact share count (VOID rows ignored), on a row
+   direction, security (any the ticker can mean, so an `ETHX-B` row counts for a
+   printed `ETHX.B` even when both are on file), day and exact share count (VOID
+   rows ignored), on a row
    no other email accounts for (`email_receipts.investment_transaction_id`),
    makes the email `ignored` with `status_reason` `trade_exists`, and the email
    then accounts for that row. A matching row another email already accounts for
@@ -336,6 +349,7 @@ second is proposed, never auto-applied, and the person approving sees both.
 | Currency (`parse-trade.spec.ts`, `trade-reading.spec.ts`, `securities.service.spec.ts`) | Prefixed dollar signs; a marker and its trace; amounts before a marker; the security's currency only when a rule needs it, and none for listings in two currencies; a `*` rule without account text; `invalid_currency`; listings narrowed by the email's currency |
 | Pipeline (`email-receipt-pipeline.service.spec.ts`, `email-receipt-trade.service.spec.ts`) | Branch to the trade service; no bank-transaction lookup; request closed when none is held; duplicate; conflict; refusal; each auto-apply gate condition, a forward included |
 | Forwarded sender (`test/integration/email-receipts-forwarded-sender.integration.spec.ts`) | An outside sender's pasted "Forwarded message" block books nothing (BUY 10 AAPL, the cash stays 10 000.00); the owner's forward is proposed, never auto-applied; the broker's own email auto-applies through the real poll, card and confirm |
+| Ticker (`trade-listings.spec.ts`, `securities.service.spec.ts`, `test/integration/trade-ticker-spelling.integration.spec.ts`) | Every pair of separators, with and without an exchange suffix; a separator never dropped; the suffix's real dot; two spellings settled by the currency or refused, never by the account's trades; a trade entered under either spelling found and offered to link |
 | Queue (`ai-review-requests.service.spec.ts`) | `enqueueTrade` conflict clause; `markTradeApplied` predicate and 409 |
 | Card (`ai-review-work.service.spec.ts`) | Strict ticker; total passed as the fact, no price; refusals; inbox rebuild; approval; agents cannot answer the kind |
 | Confirm (`ai-actions.service.spec.ts`, `investment-transactions.service.spec.ts`) | The hook runs first, on the write's manager; a refusal writes nothing; a card that pays a schedule posts the schedule instead of creating a row |
@@ -345,8 +359,8 @@ second is proposed, never auto-applied, and the person approving sees both.
 
 Not covered by a unit test: the migration against a real PostgreSQL
 (`scripts/verify-schema.sh`) and the integration suites, which need Docker.
-The forwarded-sender suite is the one trade integration test: it gives the
-harness's `ScheduledTransactionsService` stub `findInvestmentOccurrenceForTrade`.
+The forwarded-sender suite gives the harness's `ScheduledTransactionsService`
+stub `findInvestmentOccurrenceForTrade`.
 
 ## 8. Follow-ups
 
