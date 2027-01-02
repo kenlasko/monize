@@ -46,7 +46,7 @@ import { useMainAccountName } from '@/hooks/useMainAccountName';
 import { categoriesApi } from '@/lib/categories';
 import { createCategoryFromInput } from '@/lib/category-create';
 import { exchangeRatesApi, CurrencyInfo } from '@/lib/exchange-rates';
-import { entryDecimalPlaces, getCurrencySymbol, loadedEntryAmount } from '@/lib/format';
+import { entryDecimalPlaces, getCurrencySymbol, INTEREST_RATE_DECIMALS, loadedEntryAmount } from '@/lib/format';
 import { HelpLink } from '@/components/help/HelpLink';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import { useCurrencyDecimalsVersion } from '@/hooks/useCurrencyDecimalsVersion';
@@ -1308,7 +1308,8 @@ export function AccountForm({
             render={({ field }) => (
               <NumericInput
                 label={(isLoanAccount || isMortgageAccount) ? t('form.interestRateRequired') : t('form.interestRateOptional')}
-                decimalPlaces={2}
+                decimalPlaces={INTEREST_RATE_DECIMALS}
+                trimZeros
                 min={0}
                 max={100}
                 suffix="%"

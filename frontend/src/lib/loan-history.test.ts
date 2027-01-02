@@ -11,6 +11,7 @@ import {
 import { transactionsApi } from '@/lib/transactions';
 import { generateLoanSchedule, getPeriodicRate, isoDay } from '@/lib/loan-schedule';
 import { financialTodayYmd } from '@/lib/financial-today';
+import { roundToDecimals } from '@/lib/format';
 import { Account } from '@/types/account';
 import { Transaction, TransactionSplit, TransactionStatus } from '@/types/transaction';
 
@@ -1834,7 +1835,8 @@ describe('deriveLoanPaymentHistory reconstructed rate (no rate history)', () => 
     ]);
     const second = events[1];
     const periodicRate = second.interest / (second.balance + second.principal);
-    expect(second.annualRate).toBeCloseTo(periodicRate * (365 / 31) * 100, 6);
+    // An estimate is stated at two decimals: the rest is rounding noise.
+    expect(second.annualRate).toBe(roundToDecimals(periodicRate * (365 / 31) * 100, 2));
     expect(second.annualRate).not.toBeCloseTo(periodicRate * 12 * 100, 2);
   });
 

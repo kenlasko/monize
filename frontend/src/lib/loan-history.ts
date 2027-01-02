@@ -4,7 +4,7 @@ import { LoanProjectionAnchor } from '@/types/scheduled-transaction';
 import { parseLocalDate } from '@/lib/utils';
 import { financialTodayYmd } from '@/lib/financial-today';
 import { isDebtOutstanding } from '@/lib/loan-frequency';
-import { roundMoney, roundToCents } from '@/lib/format';
+import { roundMoney, roundToCents, roundToDecimals } from '@/lib/format';
 import { transactionsApi } from '@/lib/transactions';
 import {
   LoanScheduleInput,
@@ -1411,6 +1411,9 @@ function nearestDateKey(
  */
 const FULL_PERIOD_INTEREST_RATIO = 0.5;
 
+/** Decimals a rate reconstructed from the interest charged is stated at. */
+const OBSERVED_RATE_DECIMALS = 2;
+
 /**
  * Fill each event's annual rate. When the loan has a recorded rate history
  * (`rateChanges`), each regular row shows the exact rate in effect on its date
@@ -1516,10 +1519,16 @@ function assignObservedRates(
       // `DAY_COUNT` annualizes over the actual accrual window (days since
       // interest was last settled), which self-corrects for overpayments and
       // payment gaps.
-      const observed =
+      //
+      // Rounded to two decimals, the precision the backend's detector states an
+      // estimate at: past that it is cent-rounding and day-count noise, and the
+      // schedule shows a rate's third and fourth decimal as the contract's own.
+      const observed = roundToDecimals(
         annualizationFor(mortgageType) === 'SEMI_ANNUAL'
           ? (Math.pow(1 + periodicRate, periodsPerYear / 2) - 1) * 2 * 100
-          : periodicRate * (365 / days) * 100;
+          : periodicRate * (365 / days) * 100,
+        OBSERVED_RATE_DECIMALS,
+      );
       // A 0% loan expects no interest, so it has nothing to check the
       // observation against -- same as an unconfigured rate, and reached here
       // only by a row whose interest contradicts the loan's own rate.

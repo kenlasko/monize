@@ -72,7 +72,9 @@ Three ways in, and the second is the one that looks like a fix and is not:
 - **A literal `%` beside a number** -- `` `${x.toFixed(1)}%` `` and the far
   commoner `{percentage}%` -- writes a `.` decimal in every locale and puts the
   `%` where English puts it (fr-FR writes `12,3 %`). Use
-  `formatPercent(value, decimals)` where the surface has decided a decimal count,
+  `formatPercent(value, decimals)` where the surface has decided a decimal count
+  (`formatPercent(value, 2, INTEREST_RATE_DECIMALS)` for a loan rate: at least
+  two, and the contract's third and fourth when present),
   `formatPercentTrimmed(value)` where the value arrives already rounded (the
   server rounds `percentUsed` to 2dp, so the same expression must still render
   `80%`, `80.5%` and `80.55%` -- pinning a count would change the figure, which

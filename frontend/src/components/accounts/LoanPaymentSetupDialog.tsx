@@ -35,7 +35,7 @@ import { accountsApi } from '@/lib/accounts';
 import { categoriesApi } from '@/lib/categories';
 import { payeesApi } from '@/lib/payees';
 import { getCategorySelectOptionsFor } from '@/lib/categoryUtils';
-import { getCurrencySymbol } from '@/lib/format';
+import { getCurrencySymbol, INTEREST_RATE_DECIMALS } from '@/lib/format';
 import { buildAccountDropdownOptions } from '@/lib/account-utils';
 import { createLogger } from '@/lib/logger';
 import toast from 'react-hot-toast';
@@ -620,7 +620,8 @@ export function LoanPaymentSetupDialog({
                   {t('loanPaymentSetup.annualInterestRate')}
                 </label>
                 <NumericInput
-                  decimalPlaces={2}
+                  decimalPlaces={INTEREST_RATE_DECIMALS}
+                  trimZeros
                   min={0}
                   max={100}
                   suffix="%"

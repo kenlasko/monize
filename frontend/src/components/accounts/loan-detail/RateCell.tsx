@@ -1,6 +1,7 @@
 'use client';
 
 import { useNumberFormat } from '@/hooks/useNumberFormat';
+import { INTEREST_RATE_DECIMALS } from '@/lib/format';
 
 interface RateCellProps {
   annualRate: number | null;
@@ -19,7 +20,9 @@ interface RateCellProps {
  */
 export function RateCell({ annualRate, onEdit, editLabel }: RateCellProps) {
   const { formatPercent } = useNumberFormat();
-  const display = annualRate != null ? formatPercent(annualRate, 2) : '—';
+  // At least two decimals, and the rest of a finer contract rate (3.127%).
+  const display =
+    annualRate != null ? formatPercent(annualRate, 2, INTEREST_RATE_DECIMALS) : '—';
 
   if (!onEdit) {
     return <span className="text-gray-500 dark:text-gray-400">{display}</span>;
