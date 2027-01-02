@@ -359,8 +359,8 @@ second is proposed, never auto-applied, and the person approving sees both.
 
 Not covered by a unit test: the migration against a real PostgreSQL
 (`scripts/verify-schema.sh`) and the integration suites, which need Docker.
-The forwarded-sender suite gives the
-harness's `ScheduledTransactionsService` stub `findInvestmentOccurrenceForTrade`.
+The forwarded-sender suite gives the harness's `ScheduledTransactionsService`
+stub `findInvestmentOccurrenceForTrade`.
 
 ## 8. Follow-ups
 

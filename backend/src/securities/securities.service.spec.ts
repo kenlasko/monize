@@ -3105,7 +3105,7 @@ describe("SecuritiesService", () => {
       expect(securitiesRepository.createQueryBuilder).not.toHaveBeenCalled();
     });
 
-    it("looks only at symbols (the ticker or the ticker with an exchange suffix), never names, and escapes LIKE metacharacters", async () => {
+    it("looks only at symbols (the ticker or the ticker with an exchange suffix), never names, and binds the ticker with its separators swapped", async () => {
       const builder = qb([suffixed]);
       await service.resolveByTradeSymbol("user-1", "X_NS");
       const [clause, params] = builder.andWhere.mock.calls.find(([text]) =>
