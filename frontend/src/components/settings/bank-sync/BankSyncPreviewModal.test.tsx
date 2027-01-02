@@ -1437,6 +1437,39 @@ describe('BankSyncPreviewModal', () => {
       expect(question()).not.toBeInTheDocument();
     });
 
+    it('does not ask about an exception already removed when reading again fails', async () => {
+      mockRemoveExceptions.mockResolvedValue({ removed: 1 });
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('Exceptions (1)'));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Remove Mistake from the exceptions' }));
+      mockPreviewAccount.mockRejectedValue(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Remove 1 from exceptions' }));
+      });
+
+      fireEvent.click(footerClose());
+
+      expect(question()).not.toBeInTheDocument();
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('says the read failed, not that it is still running, when a second read fails', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      mockPreviewAccount.mockRejectedValue(axiosFailure(503));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      fireEvent.click(footerClose());
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(screen.getByText(/could not be read again, so nothing can be saved/)).toBeInTheDocument();
+    });
+
     it('asks about an exception ticked for removal, and does not offer to save it', async () => {
       await loaded();
       await screen.findByText('Monize balance now');

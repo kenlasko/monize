@@ -190,6 +190,8 @@ export function BankSyncPreviewModal({
     try {
       const { removed } = await bankSyncApi.removeExceptions(bankAccountId, [...removeKeys]);
       toast.success(removed > 0 ? t('exceptions.removed', { count: removed }) : t('exceptions.removedNone'));
+      // Done with, whether or not the read below answers.
+      setRemoveKeys(new Set());
       // The rows are new again only once the bank has been read again.
       await reload();
     } catch (error) {
@@ -200,12 +202,15 @@ export function BankSyncPreviewModal({
   };
 
   const busy = importing || removing;
-  // A row checked again is no choice, and neither is a duplicate set back to
-  // "leave for later": both are what the preview opens with.
-  const hasUnsavedChoices =
-    selection.choices.size > 0 ||
-    removeKeys.size > 0 ||
-    [...duplicates.choices.values()].some((choice) => choice !== 'later');
+  // A row checked again is no choice, and neither is a duplicate that is left
+  // for later: both are what the preview opens with. While there are no rows to
+  // ask about (a second read is running or failed), the kept choices answer.
+  const hasDuplicateDecision = decided
+    ? [decided.importKeys, decided.excludeKeys, decided.mergeKeys, decided.keepKeys, decided.replaceKeys].some(
+        (keys) => keys.length > 0,
+      )
+    : [...duplicates.choices.values()].some((choice) => choice !== 'later');
+  const hasUnsavedChoices = selection.choices.size > 0 || removeKeys.size > 0 || hasDuplicateDecision;
   // While the import runs the choices are on their way, so there is nothing to ask.
   const onBeforeClose = () => {
     if (importing || !hasUnsavedChoices) return undefined;
@@ -219,9 +224,11 @@ export function BankSyncPreviewModal({
   const saveDisabledReason =
     removeKeys.size > 0
       ? t('unsaved.removalPending')
-      : ready === null || busy
-        ? t('unsaved.notReady')
-        : undefined;
+      : loaded.state === 'failed'
+        ? t('unsaved.readFailed')
+        : ready === null || busy
+          ? t('unsaved.notReady')
+          : undefined;
   const importLabel = importing
     ? t('importing')
     : importCount === 0 && linkCount > 0

@@ -2047,6 +2047,7 @@
       "historyBatchRemaining": "History batch: {from} to {to}. More history remains; preview the next batch after importing this one.",
       "unsaved": {
         "removalPending": "Exceptions ticked for removal are not removed by saving. Cancel and use Remove from exceptions, or discard.",
+        "readFailed": "The preview could not be read again, so nothing can be saved. Cancel and try again, or discard.",
         "notReady": "The preview is still being read or changed, so nothing can be saved yet."
       },
       "applyDecisions": "Apply decisions",
