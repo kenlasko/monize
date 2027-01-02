@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { useTranslations } from "next-intl";
 import { AccountFormModal } from "@/components/accounts/AccountFormModal";
@@ -17,6 +17,10 @@ import {
 } from "@/lib/account-utils";
 import { bankSyncApi } from "@/lib/bank-sync";
 import {
+  bankAccountName,
+  rowsAwaitingReview,
+} from "@/lib/bank-sync-account-state";
+import {
   isBankSyncEligibleAccountType,
   normalizeBankAccountType,
   suggestedAccountType,
@@ -32,6 +36,7 @@ import { BankSyncPreviewModal } from "./BankSyncPreviewModal";
 import { useAccountTypeMismatchMessage } from "./useAccountTypeMismatchMessage";
 import { useBankAccountTypeLabel } from "./useBankAccountTypeLabel";
 import { useBankSyncToast } from "./useBankSyncToast";
+import type { BankSyncFocus } from "./useBankSyncLink";
 import { AccountSelect } from '@/components/accounts/shared/AccountSelect';
 import { useForeignCurrencyLabel } from "@/hooks/useMainAccountName";
 
@@ -57,6 +62,11 @@ interface BankSyncAccountRowProps {
   disabled?: boolean;
   /** Reload after a write, so the row shows what the server now holds. */
   onChanged: () => Promise<void> | void;
+  /** A notification's link named this account: the row stands out. */
+  highlighted?: boolean;
+  /** Bring the row into view once, opening its review when asked. */
+  request?: BankSyncFocus | null;
+  onRequestHandled?: () => void;
 }
 
 /** The link the dialog is open for; `created` is set for an account made a moment ago. */
@@ -96,6 +106,9 @@ export function BankSyncAccountRow({
   linkedElsewhere,
   disabled = false,
   onChanged,
+  highlighted = false,
+  request = null,
+  onRequestHandled,
 }: BankSyncAccountRowProps) {
   const t = useTranslations("settings.bankSync.account");
   const tLink = useTranslations("settings.bankSync.link");
@@ -115,16 +128,41 @@ export function BankSyncAccountRow({
   const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const controlsDisabled = disabled || busy || syncing;
+
+  const rowRef = useRef<HTMLLIElement>(null);
+  const [openedFor, setOpenedFor] = useState<number | null>(null);
+  // Never a review the row's own button would not open.
+  const opensReview = request !== null && request.review && !controlsDisabled;
+  if (opensReview && request.key !== openedFor) {
+    setOpenedFor(request.key);
+    setOpenPreview("review");
+  }
+  useEffect(() => {
+    if (!request) return;
+    const reduceMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    rowRef.current?.scrollIntoView?.({
+      block: "center",
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+    // An opening review takes the focus itself.
+    if (!opensReview) rowRef.current?.focus({ preventScroll: true });
+    onRequestHandled?.();
+  }, [request, opensReview, onRequestHandled]);
+
+  // A review a link opened has no button to hand the focus back to: its row
+  // takes it. Only a row a link named can hold focus at all.
+  const closeReview = () => {
+    setOpenPreview(null);
+    if (highlighted) rowRef.current?.focus({ preventScroll: true });
+  };
 
   const linkedAccount = bankAccount.accountId
     ? accounts.find((account) => account.id === bankAccount.accountId)
     : undefined;
-  // Rows that wait for a decision (possible duplicates and "Skip now"). A
-  // blocked account says its first import instead: nothing syncs until that
-  // preview is confirmed, and it shows the rows too.
-  const rowsToReview = bankAccount.needsPreview
-    ? 0
-    : (bankAccount.waitingRowCount ?? bankAccount.heldDuplicateCount ?? 0);
+  // Rows that wait for a decision (possible duplicates and "Skip now").
+  const rowsToReview = rowsAwaitingReview(bankAccount);
 
   const isEligible = (account: Account): boolean => {
     if (account.id === bankAccount.accountId) return true;
@@ -147,11 +185,7 @@ export function BankSyncAccountRow({
 
   const typeLabel = bankTypeLabel(bankAccount.cashAccountType);
   // The label of an account the bank gave none to is its type, then its number.
-  const name =
-    bankAccount.displayName ||
-    typeLabel ||
-    bankAccount.identifierMasked ||
-    t("unnamed");
+  const name = bankAccountName(bankAccount, typeLabel, t("unnamed"));
 
   const handleSelect = async (next: string) => {
     if (next === CREATE_NEW_VALUE) {
@@ -296,7 +330,6 @@ export function BankSyncAccountRow({
           refused: bankAccount.lastRefusedCount,
         })
       : null;
-  const controlsDisabled = disabled || busy || syncing;
   const linkedMismatch = linkedAccount
     ? mismatchFor(bankAccount.cashAccountType, linkedAccount)
     : null;
@@ -333,7 +366,16 @@ export function BankSyncAccountRow({
     : undefined;
 
   return (
-    <li className="border-t border-gray-200 py-4 first:border-t-0 dark:border-gray-700">
+    <li
+      ref={rowRef}
+      tabIndex={highlighted ? -1 : undefined}
+      aria-current={highlighted ? "true" : undefined}
+      className={`border-t border-gray-200 py-4 first:border-t-0 dark:border-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+        highlighted
+          ? "-mx-3 rounded-md bg-blue-50 px-3 dark:bg-blue-900/20"
+          : ""
+      }`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -559,17 +601,17 @@ export function BankSyncAccountRow({
           bankAccountId={bankAccount.id}
           accountName={linkedAccount?.name ?? name}
           onClose={() => {
-            setOpenPreview(null);
+            closeReview();
             // A failed preview can have recorded a lapsed consent on the connection.
             void onChanged();
           }}
           onImported={(result) => {
-            setOpenPreview(null);
+            closeReview();
             notifySync([result], [bankAccount]);
             void onChanged();
           }}
           onOutcomeUnknown={() => {
-            setOpenPreview(null);
+            closeReview();
             toast.error(tSync("outcomeUnknown"));
             void onChanged();
           }}

@@ -2182,6 +2182,15 @@
       "undone": "Cofnięto decyzję. Transakcja z banku znów czeka na decyzję.",
       "undoneNotOffered": "Cofnięto decyzję. Transakcja z banku nie pojawi się ponownie: jest sprzed daty początkowej albo jej konto bankowe nie jest już powiązane.",
       "undoFailed": "Nie udało się cofnąć decyzji"
+    },
+    "notificationLink": {
+      "reviewTitle": "Konta do sprawdzenia w {bank}",
+      "failedTitle": "Konta w {bank}, których synchronizacja się nie powiodła",
+      "show": "Pokaż",
+      "notFound": "Link wskazuje konto, które nie jest tu powiązane z żadnym bankiem.",
+      "nothingToReview": "Nie ma tam już nic do sprawdzenia.",
+      "noFailure": "Żadne konto tego banku nie ma teraz nieudanej synchronizacji.",
+      "inactive": "Połączenie z bankiem jest nieaktywne, więc nie można teraz sprawdzić jego transakcji."
     }
   },
   "documents": {

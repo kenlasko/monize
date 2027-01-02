@@ -630,6 +630,7 @@ describe("BankSyncCronService", () => {
       await service.handleDailySync();
       expect(reported()[0].synced).toEqual([
         {
+          bankAccountId: ID_A,
           accountId: `m-${ID_A}`,
           imported: 1,
           skipped: 0,
@@ -666,12 +667,14 @@ describe("BankSyncCronService", () => {
         // notice opens the register on.
         synced: [
           {
+            bankAccountId: ID_A,
             accountId: `m-${ID_A}`,
             imported: 2,
             skipped: 0,
             newlyHeldDuplicates: 0,
           },
           {
+            bankAccountId: ID_B,
             accountId: `m-${ID_B}`,
             imported: 3,
             skipped: 0,

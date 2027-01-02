@@ -2182,6 +2182,15 @@
       "undone": "A decisão foi desfeita. A transação do banco volta a aguardar uma decisão.",
       "undoneNotOffered": "A decisão foi desfeita. A transação do banco não será oferecida novamente: é anterior à data de início ou a conta bancária não está mais vinculada.",
       "undoFailed": "Não foi possível desfazer a decisão"
+    },
+    "notificationLink": {
+      "reviewTitle": "Contas a revisar em {bank}",
+      "failedTitle": "Contas cuja sincronização falhou em {bank}",
+      "show": "Mostrar",
+      "notFound": "O link aponta para uma conta que não está vinculada a nenhum banco aqui.",
+      "nothingToReview": "Não há mais nada para revisar aí.",
+      "noFailure": "Nenhuma conta desse banco está com a sincronização com falha agora.",
+      "inactive": "A conexão com o banco não está ativa, por isso as transações não podem ser revisadas agora."
     }
   },
   "documents": {

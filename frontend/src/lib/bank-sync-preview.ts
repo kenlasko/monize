@@ -28,6 +28,17 @@ export function undecidedRows(rows: readonly BankSyncPreviewRow[]): BankSyncPrev
   );
 }
 
+/**
+ * A review's rows with the possible duplicates first: they are what a
+ * notification asks the person to decide. Each group keeps the bank's order.
+ */
+export function duplicatesFirst(rows: readonly BankSyncPreviewRow[]): BankSyncPreviewRow[] {
+  return [
+    ...rows.filter((row) => row.outcome === 'possible_duplicate'),
+    ...rows.filter((row) => row.outcome !== 'possible_duplicate'),
+  ];
+}
+
 /** How many rows each tab holds, counted from the rows themselves. */
 export function previewFilterCounts(rows: readonly BankSyncPreviewRow[]): Record<PreviewFilter, number> {
   const counts: Record<PreviewFilter, number> = {

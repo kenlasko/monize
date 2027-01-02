@@ -279,6 +279,16 @@ export function Modal({
     }
   }, [isOpen, pushHistory]);
 
+  // The popstate listener reads the close through this, so it is subscribed once
+  // per opening. The router renders inside the popstate event, and a listener
+  // removed and added again while the event is being dispatched is never called:
+  // with `attemptClose` as a dependency (a new `onClose` on each render), Back
+  // did nothing on a page that reads the URL.
+  const attemptCloseRef = useRef(attemptClose);
+  useEffect(() => {
+    attemptCloseRef.current = attemptClose;
+  }, [attemptClose]);
+
   // Listen for popstate (browser back button)
   useEffect(() => {
     if (!isOpen || !pushHistory || !historyPushedRef.current) return;
@@ -300,13 +310,13 @@ export function Modal({
         // Mark as consumed so other modal handlers in this tick skip it
         popstateConsumed = true;
         queueMicrotask(() => { popstateConsumed = false; });
-        attemptClose('popstate');
+        attemptCloseRef.current('popstate');
       }
     };
 
     window.addEventListener('popstate', handlePopstate);
     return () => window.removeEventListener('popstate', handlePopstate);
-  }, [isOpen, pushHistory, attemptClose]);
+  }, [isOpen, pushHistory]);
 
   // Strict Mode replays effects on mount. Only a real unmount removes history;
   // otherwise its queued back() can consume the next modal's history entry.

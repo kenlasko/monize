@@ -2182,6 +2182,15 @@
       "undone": "The decision was undone. The bank transaction waits for a decision again.",
       "undoneNotOffered": "The decision was undone. The bank transaction will not be offered again: it is dated before the start date, or its bank account is no longer linked.",
       "undoFailed": "Could not undo the decision"
+    },
+    "notificationLink": {
+      "reviewTitle": "Accounts to review at {bank}",
+      "failedTitle": "Accounts whose sync failed at {bank}",
+      "show": "Show",
+      "notFound": "The link points to an account that is not linked to a bank here.",
+      "nothingToReview": "Nothing is left to review there.",
+      "noFailure": "No account of that bank has a failed sync now.",
+      "inactive": "The bank connection is not active, so its rows cannot be reviewed now."
     }
   },
   "documents": {

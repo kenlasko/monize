@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   duplicateRowsOf,
+  duplicatesFirst,
   exceptionKeys,
   filterPreviewRows,
   initialPreviewFilter,
@@ -189,6 +190,16 @@ const CASES = JSON.parse(
     balanceAfter: string;
   }[];
 };
+
+describe('duplicatesFirst', () => {
+  it("lists the possible duplicates first and keeps the bank's order within each group", () => {
+    const rows = (['new', 'possible_duplicate', 'new', 'possible_duplicate'] as const).map(
+      (outcome, index) => ({ outcome, externalKey: `k${index}` }) as BankSyncPreviewRow,
+    );
+    expect(duplicatesFirst(rows).map((row) => row.externalKey)).toEqual(['k1', 'k3', 'k0', 'k2']);
+    expect(rows[0].externalKey).toBe('k0');
+  });
+});
 
 describe('keysWithSamePair', () => {
   it('keeps a row paired with the same transaction, and a row not shown before', () => {

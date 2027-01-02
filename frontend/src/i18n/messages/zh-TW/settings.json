@@ -2182,6 +2182,15 @@
       "undone": "決定已復原。銀行交易正在重新等待決定。",
       "undoneNotOffered": "決定已復原。該銀行交易不會再次顯示：它早於開始日期，或其銀行科目已不再關聯。",
       "undoFailed": "無法復原該決定"
+    },
+    "notificationLink": {
+      "reviewTitle": "{bank} 中待審核的科目",
+      "failedTitle": "{bank} 中同步失敗的科目",
+      "show": "顯示",
+      "notFound": "此連結指向的科目在這裡未與任何銀行關聯。",
+      "nothingToReview": "那裡沒有需要審核的項目了。",
+      "noFailure": "該銀行目前沒有同步失敗的科目。",
+      "inactive": "銀行連線未啟用，因此目前無法審核其交易。"
     }
   },
   "documents": {

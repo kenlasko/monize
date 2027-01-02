@@ -483,11 +483,13 @@ The daily sync never previews.
 wait, it shows "Needs review: N" (N is `waitingRowCount`: possible duplicates
 and rows left with "Skip now") in place of "Succeeded", and a "Review" button
 that opens the review. A failed last sync still shows "Failed" beside
-the count. A blocked account shows its first-import text and no count.
+the count. A blocked account shows its first-import text and no count. A
+notification opens the page on the account, and on its review when rows were held
+([`bank-sync-notifications.md`](./bank-sync-notifications.md) section 5).
 
 **The review (issue #3493).** It is the same read and the same confirmation as a
 preview, answered from the stored download where one can still be reused, but it
-lists only the rows with `needsDecision`. The other new rows of the same download
+lists only the rows with `needsDecision`, the possible duplicates first. The other new rows of the same download
 need none: confirming the review imports them, as any sync would, and the review
 says how many there are. (Left out of the selection, they would begin to wait.)
 It can hold fewer rows than N, and `waitingAbsent` says why:

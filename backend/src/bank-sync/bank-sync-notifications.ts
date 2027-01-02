@@ -20,7 +20,8 @@ import type { BankSyncNotifySuccessMode } from "./bank-sync.constants";
  *
  * A row's `target` is written inline in its builder: the import notice opens
  * the Transactions page on the accounts it is about, every other row opens
- * `/settings/bank-sync`, where its repair is. The frontend's
+ * `/settings/bank-sync`, where its repair is, and the held-duplicates and
+ * failed-sync rows name the accounts they are about in its query. The frontend's
  * `notification-target.contract.test.ts` reads a producer's target out of the
  * source and checks that it is a real page, and a target held in a constant is
  * one it cannot verify.
@@ -301,26 +302,67 @@ export function buildSyncImportedNotification(
   };
 }
 
+/**
+ * The query parameters the Bank Sync page reads a notification's link from, and
+ * what each asks of it (`docs/specs/bank-sync-notifications.md` section 5).
+ * Mirrored by the frontend's `BANK_SYNC_LINK_PARAMS`.
+ *
+ * - `review=<bank account id>`: open that account's review.
+ * - `reviewConnection=<connection id>`: list that connection's accounts to review.
+ * - `account=<bank account id>`: bring that account into view.
+ * - `failedConnection=<connection id>`: list that connection's failed accounts.
+ */
+export const BANK_SYNC_LINK_PARAMS = [
+  "review",
+  "reviewConnection",
+  "account",
+  "failedConnection",
+] as const;
+export type BankSyncLinkParam = (typeof BANK_SYNC_LINK_PARAMS)[number];
+
+/**
+ * The query of a notification about some of one connection's bank accounts. One
+ * account is named by its own id. Several are named by their connection, whose
+ * accounts the page then lists from what it reads: their ids would not all fit
+ * in a stored target (`TARGET_MAX_LENGTH`), which is dropped whole when too long.
+ */
+function bankSyncLinkQuery(
+  one: BankSyncLinkParam,
+  several: BankSyncLinkParam,
+  connectionId: string,
+  bankAccountIds: readonly string[],
+): string {
+  return bankAccountIds.length === 1
+    ? `${one}=${bankAccountIds[0]}`
+    : `${several}=${connectionId}`;
+}
+
 /** What the daily sync of one connection held back for the person to decide. */
 export interface BankSyncDuplicatesHeldFacts extends BankConnectionFacts {
   /** Possible duplicates newly held, over every account of the connection. */
   held: number;
-  /** How many bank accounts newly held at least one. */
-  accounts: number;
+  /** The bank accounts that newly held at least one. */
+  bankAccountIds: readonly string[];
 }
 
 /**
  * The notice that the daily sync held possible duplicates back
  * (docs/specs/import-duplicate-review.md section 4). It asks for a decision, so
  * it is in the `BANK_SYNC` category and written whatever the success mode; it
- * opens bank sync settings, where the account's preview is.
+ * opens the review of the account that held, or the list of them.
  */
 export function buildDuplicatesHeldNotification(
   facts: BankSyncDuplicatesHeldFacts,
   day: string,
   runKey: string = day,
 ): CreateNotificationInput {
-  const { institutionName, held } = facts;
+  const { institutionName, held, bankAccountIds } = facts;
+  const linkQuery = bankSyncLinkQuery(
+    "review",
+    "reviewConnection",
+    facts.connectionId,
+    bankAccountIds,
+  );
   return {
     type: NotificationType.BANK_SYNC_DUPLICATES_HELD,
     severity: NotificationSeverity.WARNING,
@@ -330,9 +372,10 @@ export function buildDuplicatesHeldNotification(
       connectionId: facts.connectionId,
       institutionName,
       held,
-      accounts: facts.accounts,
+      accounts: bankAccountIds.length,
+      bankAccountIds,
     },
-    target: "/settings/bank-sync",
+    target: `/settings/bank-sync?${linkQuery}`,
     periodStart: day,
     dedupeKey: `bsc:dup:${facts.connectionId}:${runKey}`,
   };
@@ -391,6 +434,12 @@ export function buildSyncFailedNotification(
   const labels = failures
     .map((failure) => failure.label)
     .filter((label): label is string => label !== null);
+  const linkQuery = bankSyncLinkQuery(
+    "account",
+    "failedConnection",
+    connection.connectionId,
+    failures.map((failure) => failure.bankAccountId),
+  );
   return {
     type: NotificationType.BANK_SYNC_FAILED,
     severity: NotificationSeverity.WARNING,
@@ -408,7 +457,7 @@ export function buildSyncFailedNotification(
         code: notificationFailureCode(failure.code),
       })),
     },
-    target: "/settings/bank-sync",
+    target: `/settings/bank-sync?${linkQuery}`,
     periodStart: day,
     dedupeKey: `bsc:fail:${connection.connectionId}:${runKey}`,
   };

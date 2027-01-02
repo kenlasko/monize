@@ -2182,6 +2182,15 @@
       "undone": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wartet wieder auf eine Entscheidung.",
       "undoneNotOffered": "Die Entscheidung wurde rückgängig gemacht. Die Bankbuchung wird nicht wieder angeboten: Sie liegt vor dem Startdatum, oder ihr Bankkonto ist nicht mehr verknüpft.",
       "undoFailed": "Die Entscheidung konnte nicht rückgängig gemacht werden"
+    },
+    "notificationLink": {
+      "reviewTitle": "Zu prüfende Konten bei {bank}",
+      "failedTitle": "Konten mit fehlgeschlagener Synchronisierung bei {bank}",
+      "show": "Anzeigen",
+      "notFound": "Der Link verweist auf ein Konto, das hier mit keiner Bank verknüpft ist.",
+      "nothingToReview": "Dort gibt es nichts mehr zu prüfen.",
+      "noFailure": "Bei keinem Konto dieser Bank ist derzeit eine Synchronisierung fehlgeschlagen.",
+      "inactive": "Die Bankverbindung ist nicht aktiv, daher können ihre Buchungen jetzt nicht geprüft werden."
     }
   },
   "documents": {

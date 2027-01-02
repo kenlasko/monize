@@ -2182,6 +2182,15 @@
       "undone": "Karar geri alındı. Banka işlemi yeniden karar bekliyor.",
       "undoneNotOffered": "Karar geri alındı. Banka işlemi yeniden sunulmayacak: başlangıç tarihinden önce veya banka hesabı artık bağlı değil.",
       "undoFailed": "Karar geri alınamadı"
+    },
+    "notificationLink": {
+      "reviewTitle": "{bank} bankasında incelenecek hesaplar",
+      "failedTitle": "{bank} bankasında eşitlemesi başarısız olan hesaplar",
+      "show": "Göster",
+      "notFound": "Bağlantı, burada hiçbir bankaya bağlı olmayan bir hesabı gösteriyor.",
+      "nothingToReview": "Orada incelenecek bir şey kalmadı.",
+      "noFailure": "Bu bankanın hiçbir hesabında şu anda başarısız bir eşitleme yok.",
+      "inactive": "Banka bağlantısı etkin değil, bu nedenle işlemleri şu anda incelenemiyor."
     }
   },
   "documents": {

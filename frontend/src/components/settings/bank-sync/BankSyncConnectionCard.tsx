@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/Select";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { useDateFormat } from "@/hooks/useDateFormat";
 import { bankSyncApi } from "@/lib/bank-sync";
+import { connectionDisplayStatus } from "@/lib/bank-sync-account-state";
 import { isUnknownSyncOutcome } from "@/lib/bank-sync-outcome";
 import { safeAuthorizationUrl } from "@/lib/bank-sync-redirect";
 import { getErrorMessage } from "@/lib/errors";
@@ -25,6 +26,7 @@ import {
 } from "@/types/bank-sync";
 import { BankSyncAccountRow } from "./BankSyncAccountRow";
 import { BankSyncProfileNotes } from "./BankSyncProfileNotes";
+import type { BankSyncFocus } from "./useBankSyncLink";
 import { useBankSyncToast } from "./useBankSyncToast";
 
 /** Consent that ends within this many days is flagged as expiring soon. */
@@ -47,6 +49,9 @@ interface BankSyncConnectionCardProps {
   disabled?: boolean;
   /** Reload connections and accounts after a write. */
   onChanged: () => Promise<void> | void;
+  /** The account a notification's link asks to show, if the page has one. */
+  focus?: BankSyncFocus | null;
+  onFocusHandled?: () => void;
 }
 
 /**
@@ -64,6 +69,8 @@ export function BankSyncConnectionCard({
   linkedAccountIds,
   disabled = false,
   onChanged,
+  focus = null,
+  onFocusHandled,
 }: BankSyncConnectionCardProps) {
   const t = useTranslations("settings.bankSync.connection");
   const simplefin = connection.provider === "simplefin";
@@ -125,8 +132,7 @@ export function BankSyncConnectionCard({
     hasExpiry &&
     !pastDue &&
     validUntilMs - now <= EXPIRES_SOON_DAYS * DAY_MS;
-  const displayStatus: BankSyncConnectionStatus =
-    connection.status === "active" && pastDue ? "expired" : connection.status;
+  const displayStatus = connectionDisplayStatus(connection, now);
   // A renewal keeps the accounts, so it is the way out of every state that is
   // not a working connection: a lapsed consent, an authorization never
   // completed (`pending`) and one that ended in an error (`failed`).
@@ -506,6 +512,13 @@ export function BankSyncConnectionCard({
                 linkedElsewhere={linkedElsewhereFor(bankAccount.accountId)}
                 disabled={disabled}
                 onChanged={onChanged}
+                highlighted={focus?.bankAccountId === bankAccount.id}
+                request={
+                  focus?.pending && focus.bankAccountId === bankAccount.id
+                    ? focus
+                    : null
+                }
+                onRequestHandled={onFocusHandled}
               />
             ))}
           </ul>

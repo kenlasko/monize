@@ -2182,6 +2182,15 @@
       "undone": "Đã hoàn tác quyết định. Giao dịch của ngân hàng lại chờ quyết định.",
       "undoneNotOffered": "Đã hoàn tác quyết định. Giao dịch của ngân hàng sẽ không được đưa ra lại: nó có ngày trước ngày bắt đầu, hoặc tài khoản ngân hàng của nó không còn được liên kết.",
       "undoFailed": "Không thể hoàn tác quyết định"
+    },
+    "notificationLink": {
+      "reviewTitle": "Tài khoản cần xem xét tại {bank}",
+      "failedTitle": "Tài khoản đồng bộ thất bại tại {bank}",
+      "show": "Hiển thị",
+      "notFound": "Liên kết trỏ đến một tài khoản không được liên kết với ngân hàng nào ở đây.",
+      "nothingToReview": "Không còn gì để xem xét ở đó.",
+      "noFailure": "Hiện không có tài khoản nào của ngân hàng đó bị đồng bộ thất bại.",
+      "inactive": "Kết nối ngân hàng không hoạt động nên hiện không thể xem xét các giao dịch của nó."
     }
   },
   "documents": {
