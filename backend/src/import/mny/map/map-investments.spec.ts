@@ -1522,6 +1522,201 @@ describe("mapInvestments", () => {
         });
       });
 
+      describe("interest and sales of a position held by amount (a CD)", () => {
+        // `act` 3 has no measured Money 99 row: its Money 2000 meaning.
+        const REINVEST_INTEREST = 3;
+        const cd = (
+          rows: Parameters<typeof invRow>[0][],
+          investmentDetails: ReturnType<typeof mnyInvestmentDetail>[] = [],
+        ) =>
+          mapInvestments(
+            input({
+              transactions: transactionData({
+                format: "jet3",
+                actionCodes: "money99",
+                transactions: rows.map((row) => invRow(row)),
+              }),
+              investments: investmentData({ investmentDetails }),
+            }),
+          );
+        const bought = {
+          handle: 1,
+          action: MONEY99_ACTION.BUY,
+          amount: 1000,
+          date: "2026-01-01",
+        };
+        const interest = {
+          handle: 2,
+          action: REINVEST_INTEREST,
+          amount: -50,
+          date: "2026-02-01",
+        };
+        const sold = (amount: number, date = "2026-03-01") => ({
+          handle: 3,
+          action: MONEY99_ACTION.SELL,
+          amount,
+          date,
+        });
+        const codes = (result: ReturnType<typeof mapInvestments>) =>
+          result.warnings.map((warning) => warning.code);
+
+        it("gives each row units of 1, so the sale closes the position", () => {
+          const result = cd([bought, interest, sold(-1050)]);
+
+          expect(
+            result.transactions.map(({ action, quantity, price }) => ({
+              action,
+              quantity,
+              price,
+            })),
+          ).toEqual([
+            { action: InvestmentAction.BUY, quantity: 1000, price: 1 },
+            {
+              action: InvestmentAction.REINVEST_INTEREST,
+              quantity: 50,
+              price: 1,
+            },
+            { action: InvestmentAction.SELL, quantity: 1050, price: 1 },
+          ]);
+          // The code's meaning is still inferred; nothing is missing.
+          expect(codes(result)).toEqual(["unconfirmedInvestmentAction"]);
+        });
+
+        it("keeps a gain with no row of its own in the price, not the units", () => {
+          const result = cd([bought, sold(-1080)]);
+
+          expect(result.transactions[1]).toMatchObject({
+            quantity: 1000,
+            price: 1.08,
+            totalAmount: 1080,
+          });
+          expect(codes(result)).toEqual([]);
+        });
+
+        it("adds a sale's commission back to the units it closes", () => {
+          const result = cd(
+            [bought, sold(-995)],
+            [mnyInvestmentDetail({ transaction: 3, commission: 5 })],
+          );
+
+          expect(result.transactions[1]).toMatchObject({
+            quantity: 1000,
+            price: 1,
+            commission: 5,
+            totalAmount: 995,
+          });
+        });
+
+        it("leaves a sale before any purchase without units, and says so", () => {
+          const result = cd([bought, sold(-500, "2025-12-01")]);
+
+          expect(result.transactions[0]).toMatchObject({
+            action: InvestmentAction.SELL,
+            quantity: null,
+            price: null,
+            totalAmount: 500,
+          });
+          expect(codes(result)).toEqual(["missingInvestmentDetail"]);
+        });
+
+        it("ignores a voided sale when it counts what is held", () => {
+          const result = cd([
+            bought,
+            {
+              ...sold(-1000, "2026-02-01"),
+              handle: 2,
+              flags: MNY_TRANSACTION_FLAG.VOID,
+            },
+            sold(-1000),
+          ]);
+
+          expect(result.transactions[2].quantity).toBe(1000);
+        });
+
+        it("never reads a share position's sale as units of 1", () => {
+          const result = cd(
+            [{ ...bought, amount: 250 }, sold(-500)],
+            [mnyInvestmentDetail({ transaction: 1, quantity: 10, price: 25 })],
+          );
+
+          expect(result.transactions[1].quantity).toBeNull();
+          expect(codes(result)).toEqual(["missingInvestmentDetail"]);
+        });
+
+        it("closes when a redemption sorts before its same-day interest", () => {
+          const result = cd([
+            bought,
+            mnyTransaction({
+              handle: 2,
+              account: 10,
+              security: 1,
+              action: MONEY99_ACTION.SELL,
+              date: "2026-03-02",
+              amount: -1050,
+            }),
+            mnyTransaction({
+              handle: 3,
+              account: 10,
+              security: 1,
+              action: 3,
+              date: "2026-03-02",
+              amount: -50,
+            }),
+          ]);
+
+          expect(result.transactions[1]).toMatchObject({
+            action: InvestmentAction.SELL,
+            quantity: 1050,
+            price: 1,
+          });
+          expect(result.transactions[2]).toMatchObject({
+            action: InvestmentAction.REINVEST_INTEREST,
+            quantity: 50,
+            price: 1,
+          });
+        });
+
+        it("does not treat floating-point residue as units held", () => {
+          const result = cd([
+            { ...bought, handle: 1, date: "2026-03-01", amount: 1.1 },
+            mnyTransaction({
+              handle: 2,
+              account: 10,
+              security: 1,
+              action: 3,
+              date: "2026-03-02",
+              amount: -2.2,
+            }),
+            { ...sold(-3.3), handle: 3, date: "2026-03-03" },
+            { ...sold(-100), handle: 4, date: "2026-03-04" },
+          ]);
+
+          expect(result.transactions[3].quantity).toBeNull();
+          expect(result.transactions[3].price).toBeNull();
+          expect(codes(result)).toEqual(["missingInvestmentDetail"]);
+        });
+
+        it("ignores unposted template rows when qualifying a position", () => {
+          const result = cd(
+            [
+              bought,
+              mnyTransaction({
+                handle: 99,
+                account: 10,
+                security: 1,
+                action: MONEY99_ACTION.BUY,
+                frequency: 2,
+                amount: 100,
+              }),
+              sold(-1000),
+            ],
+            [mnyInvestmentDetail({ transaction: 99, quantity: 10, price: 10 })],
+          );
+
+          expect(result.transactions[1].quantity).toBe(1000);
+        });
+      });
+
       it("maps act 14 as a measured capital gain, with no unconfirmed warning", () => {
         const result = money99({
           action: MONEY99_ACTION.CAPITAL_GAIN,
