@@ -52,6 +52,7 @@ import {
   SECURITY_TYPE_OPTIONS,
   getCurrencyFromExchange,
 } from '@/app/import/import-utils';
+import { useQifImport } from './useQifImport';
 import { useMnyImport } from '@/hooks/useMnyImport';
 import {
   BinaryImportFormat,
@@ -192,7 +193,9 @@ export function useImportWizard() {
   const resumeToken = useRef(0);
   useEffect(() => {
     const saved = readRunningImport();
-    if (saved === null) return;
+    // A QIF job is `useQifImport`'s to pick up.
+    if (saved === null || saved.format === 'qif') return;
+    const { format } = saved;
     let cancelled = false;
     const asked = resumeToken.current;
     const resume = saved.format === 'kmy' ? resumeKmy : resumeMny;
@@ -213,7 +216,7 @@ export function useImportWizard() {
           forgetRunningImport();
           return;
         }
-        setBinaryFormatId(saved.format);
+        setBinaryFormatId(format);
         setMnyFileName(saved.fileName);
         setResumedBaseCurrency(saved.baseCurrency);
         setStep('mnyImporting');
@@ -286,8 +289,23 @@ export function useImportWizard() {
   // Multi-account QIF state
   const [multiAccountData, setMultiAccountData] = useState<ParsedQifMultiAccountResponse | null>(null);
   const [multiAccountContent, setMultiAccountContent] = useState<string>('');
+  const [multiAccountFileName, setMultiAccountFileName] = useState('');
   const [multiAccountCurrency, setMultiAccountCurrency] = useState(defaultCurrency);
   const [multiAccountTypeChoices, setMultiAccountTypeChoices] = useState<Record<string, string>>({});
+  // A full-file import runs on the server as a job this page follows.
+  const qif = useQifImport({
+    onRunning: () => setStep('qifImporting'),
+    onCompleted: (result) => {
+      setImportResult(result);
+      setStep('complete');
+      if (result.errors > 0) {
+        toast.success(t('toasts.importedWithErrors', { imported: result.imported, errors: result.errors }));
+      } else if (multiAccountData) {
+        toast.success(t('toasts.importedMultiAccount', { imported: result.imported, accounts: multiAccountData.accounts.length }));
+      }
+    },
+  });
+  const { start: startQif, reset: resetQif } = qif;
 
   // CSV-specific state
   const [fileType, setFileType] = useState<ImportFileType>('qif');
@@ -594,6 +612,7 @@ export function useImportWizard() {
       // than left to the retention sweep.
       resetMny();
       resetKmy();
+      resetQif();
       // Nor does what a previous OFX file left out belong to this one.
       setRememberedSources([]);
       setOfxLeftOut({ empty: 0, investment: 0 });
@@ -679,6 +698,7 @@ export function useImportWizard() {
             if (multiResult.isMultiAccount) {
               setMultiAccountData(multiResult);
               setMultiAccountContent(content);
+              setMultiAccountFileName(fileArray[0].name);
               setMultiAccountCurrency(defaultCurrency);
               setMultiAccountTypeChoices({});
               if (multiResult.detectedDateFormat) {
@@ -816,7 +836,7 @@ export function useImportWizard() {
     } finally {
       setIsLoading(false);
     }
-  }, [accounts, categories, securities, defaultCurrency, preselectedAccountId, t, uploadMny, uploadKmy, resetMny, resetKmy]);
+  }, [accounts, categories, securities, defaultCurrency, preselectedAccountId, t, uploadMny, uploadKmy, resetMny, resetKmy, resetQif]);
 
   /** The file input's change event, reduced to the files it carries. */
   const handleFileSelect = useCallback(
@@ -1176,7 +1196,7 @@ export function useImportWizard() {
     setMultiAccountTypeChoices((prev) => ({ ...prev, [accountName]: accountType }));
   }, []);
 
-  const handleMultiAccountImport = async () => {
+  const startMultiAccountImport = async (importAgain: boolean) => {
     if (!multiAccountContent || !multiAccountData) return;
     const chosenAccountTypes = Object.entries(multiAccountTypeChoices)
       .filter(([, accountType]) => accountType)
@@ -1184,28 +1204,31 @@ export function useImportWizard() {
 
     setIsLoading(true);
     try {
-      const result = await importApi.importQifMultiAccount({
-        content: multiAccountContent,
-        currencyCode: multiAccountCurrency,
-        dateFormat,
-        securityMappings: securityMappings.length > 0 ? securityMappings : undefined,
-        accountTypes: chosenAccountTypes.length > 0 ? chosenAccountTypes : undefined,
-      });
-
-      setImportResult(result);
-      setStep('complete');
-
-      if (result.errors === 0) {
-        toast.success(t('toasts.importedMultiAccount', { imported: result.imported, accounts: multiAccountData.accounts.length }));
-      } else {
-        toast.success(t('toasts.importedWithErrors', { imported: result.imported, errors: result.errors }));
+      const failure = await startQif(
+        {
+          content: multiAccountContent,
+          currencyCode: multiAccountCurrency,
+          dateFormat,
+          securityMappings: securityMappings.length > 0 ? securityMappings : undefined,
+          accountTypes: chosenAccountTypes.length > 0 ? chosenAccountTypes : undefined,
+          ...(importAgain ? { importAgain } : {}),
+        },
+        multiAccountFileName,
+      );
+      if (failure?.kind === 'noAnswer') {
+        toast.error(t('toasts.multiAccountStartNoAnswer'));
+      } else if (failure) {
+        toast.error(failure.message || t('toasts.multiAccountImportFailed'));
       }
-    } catch (error) {
-      toast.error(getErrorMessage(error, t('toasts.multiAccountImportFailed')));
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleMultiAccountImport = () => startMultiAccountImport(false);
+
+  /** The answer to the warning that this file was imported before. */
+  const handleMultiAccountImportAgain = () => startMultiAccountImport(true);
 
   /** The body of one file's import, which its duplicate check takes too. */
   const importRequestFor = (
@@ -1595,6 +1618,8 @@ export function useImportWizard() {
     setFileType('qif');
     setMultiAccountData(null);
     setMultiAccountContent('');
+    setMultiAccountFileName('');
+    resetQif();
     setMultiAccountCurrency(defaultCurrency);
     setMultiAccountTypeChoices({});
     setCsvHeaders([]);
@@ -1681,6 +1706,9 @@ export function useImportWizard() {
     // Multi-account QIF
     multiAccountData, multiAccountCurrency, setMultiAccountCurrency, handleMultiAccountImport,
     multiAccountTypeChoices, handleMultiAccountAccountTypeChange,
+    qif, handleMultiAccountImportAgain,
+    // Also true for an import picked up after a reload, whose file is gone.
+    isMultiAccountImport: multiAccountData !== null || qif.job !== null,
     // CSV-specific exports
     fileType,
     csvHeaders, csvSampleRows, csvColumnDateFormats,

@@ -141,6 +141,8 @@ export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
   '/src/lib/import-binary-client.ts#start':
     'starts the job; the rows land after it returns, and getJob clears every cache when the job ends',
   '/src/lib/import-binary-client.ts#discardStagedFile': 'deletes a staged file',
+  '/src/lib/import.ts#startQifMultiAccountImport':
+    'starts the job; the rows land after it returns, and getQifImportJob clears every cache when the job ends',
   // Shares its route with the payee edit, which can backfill categories and
   // invalidates; a delete re-points no row's amount, account or category.
   '/src/lib/payees.ts#delete': "a payee; its rows keep their amount, account and category",
@@ -159,7 +161,7 @@ export const MOVES_NO_MONEY_METHODS: Readonly<Record<string, string>> = {
 export const CLEARS_EVERYTHING: readonly Classified[] = [
   { route: /^\/users\/preferences$/, why: 'the reporting currency and the timezone every figure is converted into and dated by' },
   { route: /^\/users\/delete-data$/, why: 'deletes every row the user has' },
-  { route: /^\/import\/(qif|ofx|csv)(\/multi-account)?$/, why: 'an import creates accounts, categories, payees, tags, securities and schedules' },
+  { route: /^\/import\/(qif|ofx|csv)$/, why: 'an import creates accounts, categories, payees, tags, securities and schedules' },
   { route: /^\/backup\/restore(?:\/keep-original-uuids)?$/, why: 'a restore replaces everything' },
   { route: /^\/action-history\/(undo|redo)$/, why: 'an undo reverses a write to any entity' },
   { route: /^\/ai\/actions\/confirm$/, why: 'the assistant can write any entity' },

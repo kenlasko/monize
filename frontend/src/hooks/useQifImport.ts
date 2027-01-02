@@ -1,0 +1,181 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  importApi,
+  QIF_ALREADY_IMPORTED,
+  type ImportQifMultiAccountRequest,
+  type ImportResult,
+  type QifImportJob,
+} from '@/lib/import';
+import { getErrorCode, getErrorMessage } from '@/lib/errors';
+import {
+  forgetRunningImport,
+  readRunningImport,
+  rememberRunningImport,
+} from '@/lib/binary-import-resume';
+import { isJobGone, isRequestFailure, MNY_POLL_INTERVAL_MS } from './useMnyImport';
+
+/**
+ * A full-file QIF import as the wizard follows it: started, polled until it
+ * ends, and picked up again after a reload. The import runs on the server as a
+ * job (issue #3520), so the page is never what decides whether it succeeded.
+ *
+ * Kept beside `useMnyImport` rather than in it: a QIF has no staged preview to
+ * retry from and no password or options of its own, and it can be started over
+ * contents already imported once the reader says so.
+ */
+
+/** Why a start did not start. `noAnswer`: the import may be running all the same. */
+export type QifStartFailure =
+  | { kind: 'refused'; message: string }
+  | { kind: 'noAnswer' };
+
+interface UseQifImportOptions {
+  /** There is a job to show: one just started, or one from before a reload. */
+  onRunning: () => void;
+  onCompleted: (result: ImportResult) => void;
+}
+
+export interface UseQifImportResult {
+  job: QifImportJob | null;
+  /** The file's name; survives a reload, which the file itself does not. */
+  fileName: string;
+  /** The server's warning that this file was imported before; null when it gave none. */
+  repeatWarning: string | null;
+  /** Null when the job started, or when the reader is asked about a repeat first. */
+  start: (
+    request: ImportQifMultiAccountRequest,
+    fileName: string,
+  ) => Promise<QifStartFailure | null>;
+  cancelRepeat: () => void;
+  /** Leaves the job to the server and shows nothing of it. */
+  reset: () => void;
+}
+
+const hasEnded = (job: QifImportJob) =>
+  job.status === 'completed' || job.status === 'failed';
+
+export function useQifImport(options: UseQifImportOptions): UseQifImportResult {
+  const [job, setJob] = useState<QifImportJob | null>(null);
+  const [fileName, setFileName] = useState('');
+  const [repeatWarning, setRepeatWarning] = useState<string | null>(null);
+
+  const callbacks = useRef(options);
+  useEffect(() => {
+    callbacks.current = options;
+  });
+
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped by every start, reset and unmount: an answer asked for before one
+  // is about a job no longer on screen.
+  const generation = useRef(0);
+
+  const abandon = useCallback(() => {
+    generation.current += 1;
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+
+  /** Shows the job and asks after it until it has ended. */
+  const follow = useCallback((first: QifImportJob) => {
+    const followed = generation.current;
+    const show = (latest: QifImportJob) => {
+      setJob(latest);
+      if (!hasEnded(latest)) {
+        timer.current = setTimeout(ask, MNY_POLL_INTERVAL_MS);
+        return;
+      }
+      forgetRunningImport();
+      if (latest.status === 'completed' && latest.result) {
+        callbacks.current.onCompleted(latest.result);
+      }
+    };
+    const ask = () => {
+      importApi
+        .getQifImportJob(first.id)
+        .then((latest) => {
+          if (generation.current === followed) show(latest);
+        })
+        // A poll without an answer says nothing about the import: ask again.
+        // A worker that died comes back as `failed` from the poll itself.
+        .catch(() => {
+          if (generation.current !== followed) return;
+          timer.current = setTimeout(ask, MNY_POLL_INTERVAL_MS);
+        });
+    };
+    callbacks.current.onRunning();
+    show(first);
+  }, []);
+
+  // A reload mid-import, which the backend-down banner does by itself, empties
+  // the wizard while the job runs on.
+  useEffect(() => {
+    const saved = readRunningImport();
+    if (saved?.format === 'qif') {
+      const asked = generation.current;
+      importApi
+        .getQifImportJob(saved.jobId)
+        .then((latest) => {
+          if (generation.current !== asked) return;
+          setFileName(saved.fileName);
+          follow(latest);
+        })
+        .catch((error) => {
+          // Anything but "no such job" keeps the entry for the next load.
+          if (generation.current === asked && isJobGone(error)) {
+            forgetRunningImport();
+          }
+        });
+    }
+    return abandon;
+  }, [abandon, follow]);
+
+  const start = useCallback(
+    async (
+      request: ImportQifMultiAccountRequest,
+      name: string,
+    ): Promise<QifStartFailure | null> => {
+      abandon();
+      const asked = generation.current;
+      setJob(null);
+      setRepeatWarning(null);
+      try {
+        const started = await importApi.startQifMultiAccountImport(request);
+        // Remembered even when the page has moved on: the import is running.
+        rememberRunningImport({
+          format: 'qif',
+          jobId: started.id,
+          fileName: name,
+          baseCurrency: request.currencyCode,
+        });
+        if (generation.current !== asked) return null;
+        setFileName(name);
+        follow(started);
+        return null;
+      } catch (error) {
+        if (generation.current !== asked) return null;
+        if (getErrorCode(error) === QIF_ALREADY_IMPORTED) {
+          setRepeatWarning(getErrorMessage(error, ''));
+          return null;
+        }
+        return isRequestFailure(error)
+          ? { kind: 'noAnswer' }
+          : { kind: 'refused', message: getErrorMessage(error, '') };
+      }
+    },
+    [abandon, follow],
+  );
+
+  const cancelRepeat = useCallback(() => setRepeatWarning(null), []);
+
+  const reset = useCallback(() => {
+    abandon();
+    if (readRunningImport()?.format === 'qif') forgetRunningImport();
+    setJob(null);
+    setFileName('');
+    setRepeatWarning(null);
+  }, [abandon]);
+
+  return { job, fileName, repeatWarning, start, cancelRepeat, reset };
+}

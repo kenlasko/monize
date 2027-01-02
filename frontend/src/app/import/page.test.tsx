@@ -105,8 +105,15 @@ vi.mock('@/lib/exchange-rates', () => ({
   },
 }));
 
+const mockParseQifMulti = vi.fn();
+const mockStartQifMulti = vi.fn();
 vi.mock('@/lib/import', () => ({
+  QIF_ALREADY_IMPORTED: 'qifAlreadyImported',
+  DATE_FORMAT_OPTIONS: [{ value: 'MM/DD/YYYY', label: 'MM/DD/YYYY' }],
   importApi: {
+    parseQifMultiAccount: (...args: any[]) => mockParseQifMulti(...args),
+    startQifMultiAccountImport: (...args: any[]) => mockStartQifMulti(...args),
+    getQifImportJob: vi.fn(),
     parseQif: (...args: any[]) => mockParseQif(...args),
     importQif: (...args: any[]) => mockImportQif(...args),
     parseOfx: (...args: any[]) => mockParseQif(...args),
@@ -142,7 +149,8 @@ vi.mock('@/lib/categoryUtils', () => ({
 }));
 
 vi.mock('@/lib/errors', () => ({
-  getErrorMessage: (error: any, fallback: string) => fallback,
+  getErrorMessage: (error: any, fallback: string) => error?.serverMessage ?? fallback,
+  getErrorCode: (error: any) => error?.errorCode,
 }));
 
 const mockKmyParse = vi.fn();
@@ -1327,6 +1335,58 @@ describe('ImportPage', () => {
         });
         await waitFor(() => expect(screen.getAllByRole('listitem')[2]).toHaveAttribute('aria-current', 'step'));
       });
+    });
+  });
+
+  describe('full-file QIF import', () => {
+    const review = async () => {
+      mockParseQifMulti.mockResolvedValue({
+        isMultiAccount: true,
+        categoryDefs: [],
+        tagDefs: [],
+        accounts: [
+          { accountName: 'Cash', accountType: 'CASH', transactionCount: 2, dateRange: { start: '2025-01-01', end: '2025-01-31' } },
+        ],
+        totalTransactionCount: 2,
+        securities: [],
+        detectedDateFormat: 'MM/DD/YYYY',
+        sampleDates: [],
+      });
+      render(<ImportPage />);
+      await uploadFile('!Account\nNCash\n^\n!Account\nNBank\n^', 'all.qif');
+      return screen.findByRole('button', { name: 'Import All' });
+    };
+
+    it('warns that the file was imported before, and imports it again only when told to', async () => {
+      mockStartQifMulti.mockRejectedValueOnce({
+        errorCode: 'qifAlreadyImported',
+        serverMessage: 'This file was already imported on 2027-01-02.',
+      });
+      const importButton = await review();
+      await act(async () => {
+        fireEvent.click(importButton);
+      });
+
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('This file was already imported on 2027-01-02.');
+      expect(mockStartQifMulti).toHaveBeenCalledTimes(1);
+
+      mockStartQifMulti.mockResolvedValue({
+        id: '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b',
+        status: 'running',
+        progress: { phase: 'transactions', processed: 1, total: 2 },
+        result: null,
+        errorKey: null,
+        errorMessage: null,
+        dataCommitted: false,
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Import anyway' }));
+      });
+
+      expect(mockStartQifMulti).toHaveBeenLastCalledWith(expect.objectContaining({ importAgain: true }));
+      expect(await screen.findByText('Importing your QIF file')).toBeInTheDocument();
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
     });
   });
 });

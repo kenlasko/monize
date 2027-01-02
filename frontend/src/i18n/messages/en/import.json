@@ -27,6 +27,7 @@
     "importedMultiAccount": "Successfully imported {imported} transactions across {accounts} accounts",
     "importedWithErrors": "Imported {imported} transactions with {errors} errors",
     "multiAccountImportFailed": "Multi-account import failed",
+    "multiAccountStartNoAnswer": "The server did not answer, so the import may have started. Check your transactions before importing this file again.",
     "selectAccountForAllFiles": "Please select an account for all files",
     "importFailed": "Import failed",
     "importedFromFiles": "Successfully imported {imported} transactions from {files} files",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Account type for {name}",
     "accountTypesNeeded": "The file does not say what type {count, plural, one {# account is} other {# accounts are}}. Choose a type for each before importing.",
     "dateRange": "{start} to {end}"
+  },
+  "qifImporting": {
+    "heading": "Importing your QIF file",
+    "failed": "Something went wrong while importing. Nothing was saved, so you can import the file again.",
+    "refused": "{reason} Nothing was saved.",
+    "failedAfterCommit": "The import saved your data, but a step after that failed. The transactions are in your accounts, so importing the same file again would add them a second time. Check your accounts before importing anything else.",
+    "backToReview": "Back to review",
+    "repeatTitle": "This file was already imported",
+    "repeatConfirm": "Import anyway"
   },
   "navigation": {
     "back": "Back",

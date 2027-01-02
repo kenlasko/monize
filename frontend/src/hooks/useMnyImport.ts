@@ -48,8 +48,15 @@ export interface MnyUploadError {
 /** The answers to a resumed job's poll that mean the job is not there to show. */
 const JOB_GONE_STATUSES: ReadonlySet<number> = new Set([400, 403, 404]);
 
+/** The server says the job is not there to show, so the page forgets it. */
+export function isJobGone(error: unknown): boolean {
+  return (
+    isAxiosError(error) && JOB_GONE_STATUSES.has(error.response?.status ?? 0)
+  );
+}
+
 /** A request that did not get an answer from the application, as opposed to one it refused. */
-function isRequestFailure(error: unknown): boolean {
+export function isRequestFailure(error: unknown): boolean {
   if (!isAxiosError(error)) return false;
   const status = error.response?.status;
   return status === undefined || status === 502 || status === 503 || status === 504;
@@ -445,12 +452,7 @@ export function useMnyImport(
         return latest;
       } catch (error) {
         if (generation.current !== asked) return undefined;
-        if (
-          isAxiosError(error) &&
-          JOB_GONE_STATUSES.has(error.response?.status ?? 0)
-        ) {
-          return null;
-        }
+        if (isJobGone(error)) return null;
         throw error;
       }
     },

@@ -24,6 +24,12 @@ describe('binary-import-resume', () => {
     expect(readRunningImport()).toEqual(ENTRY);
   });
 
+  it('remembers a full-file QIF import too', () => {
+    rememberRunningImport({ ...ENTRY, format: 'qif' });
+
+    expect(readRunningImport()).toEqual({ ...ENTRY, format: 'qif' });
+  });
+
   it('forgets it', () => {
     rememberRunningImport(ENTRY);
     forgetRunningImport();
@@ -68,7 +74,7 @@ describe('binary-import-resume', () => {
 
   it.each([
     ['not JSON', '{'],
-    ['an unknown format', JSON.stringify({ ...ENTRY, format: 'qif', savedAt: Date.now() })],
+    ['an unknown format', JSON.stringify({ ...ENTRY, format: 'ofx', savedAt: Date.now() })],
     ['a job id that is not a UUID', JSON.stringify({ ...ENTRY, jobId: '../x', savedAt: Date.now() })],
     ['no timestamp', JSON.stringify(ENTRY)],
   ])('drops %s', (_reason, stored) => {
