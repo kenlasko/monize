@@ -112,6 +112,12 @@ The second test file's author imported their own Money 99 file and rebuilt each 
 
 - **`ACCT.amtOpen` is not cash on an investment account with no companion.** In the one real file that has such an account with a value, it is the first share lot's quantity times a round price, the same shares are an `act` 15 row, and the account has no cash row. The cash side opens at zero, `moneyRegisterBalances` reads it the same way, and `investmentOpeningValueNotImported` names the amount. Measured on one account; an account with a companion, and every Money 2000+ file, is unchanged.
 
+## Interest and sales by amount (issue #3516)
+
+- **A CD's later rows carry no units either.** In a Brazilian Money 99 file, six securities with `SEC.sct` 2 have 80 rows (`act` 0, 1 and 3) and no `TRN_INV` row for any of them, and for each one purchases plus `act` 3 minus sales is exactly 0. So an `act` 3 (reinvested interest, its Money 2000 meaning) and an `act` 1 take units of 1 as the purchase does, and the position closes.
+- **Only where the whole position is by amount** (`amountHeldPositions`): at least one posted purchase by amount and no posted row stating units. A share sale that lost its `TRN_INV` row keeps no units and its `missingInvestmentDetail` warning.
+- **A sale closes at most what is held** (`limitSalesToHeld`), counting same-date by-amount acquisitions as available so a redemption entered before its same-day interest still closes at zero. A CD redeemed above its principal with no interest row keeps its full total, and the gain raises the price. A sale with nothing held keeps no units and is reported. A CD redeemed below its principal (e.g. after an early-withdrawal penalty) looks identical to a partial redemption from the rows alone, so the shortfall stays as a residual holding.
+
 ## Out of scope
 
 Budgets (Monize does not import them from any `.mny`), stripping a leading `_` from security names (one user's naming habit), the converter's account merge and link options, and a password-protected Money 99 file (the converter's author reports the password encrypts nothing; untested).

@@ -64,7 +64,7 @@ If you have been trying Monize out and want to start over from Money, the review
 **Money 97, 98 and 99 files import directly**, with no conversion step, recurring bills included. A few things in them cannot come across exactly:
 
 - A scheduled payment Money recorded with no account to pay from (Money 99 can leave a scheduled loan payment that way) cannot become a bill and is listed as skipped.
-- A CD, which Money 99 buys by amount, arrives as units worth 1 each.
+- A CD, which Money 99 buys by amount, arrives as units worth 1 each. Interest reinvested in it and its redemption are counted the same way.
 - A Money 99 investment account with no separate cash account keeps its opening value out of the cash balance: that figure is the shares' estimated value rather than cash, so the cash side opens at zero and the import report names the amount left out.
 - Money 99 keeps only the latest exchange rate for each currency, so a trade of a security quoted in another currency, made before that rate's date, is converted at the market exchange rate for its date instead, and listed so you can check it.
 

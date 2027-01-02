@@ -47,6 +47,11 @@ import { MnyFileFormat } from "../model/mny-money99";
 import { MnyBill, MnyTransaction } from "../model/mny-rows";
 import { MnyWarning, MnyWarningRow } from "../model/mny-warnings";
 import { MnyInvestmentData } from "../tables/read-investments";
+import {
+  amountHeldPositions,
+  limitSalesToHeld,
+  moneyPosition,
+} from "./amount-held-positions";
 import { referencedTradeCategories } from "./investment-cash";
 import { cashKeyByAccountKey, MnyFileCurrencies } from "./map-reference";
 import { accountFxLookups, recordedRate } from "./recorded-trade-rate";
@@ -180,6 +185,10 @@ interface Context {
   readonly splitPaidHandles: ReadonlySet<number>;
   /** `TRN.htrn` -> the category of its accrued interest's own split leg. */
   readonly interestLegCategories: ReadonlyMap<number, number | null>;
+  /** `hacct|hsec` of the positions held by amount (`amountHeldPositions`). */
+  readonly amountHeld: ReadonlySet<string>;
+  /** `TRN.htrn` of the sales given units by amount, limited after the replay. */
+  readonly salesByAmount: Set<number>;
 }
 
 /**
@@ -574,14 +583,42 @@ function isPurchaseByAmount(
 }
 
 /**
- * Units of 1 for a purchase made by amount: the principal, which is the total
- * less the commission a BUY's total includes. Null when nothing is left.
+ * True for interest reinvested in, or a sale out of, a position Money 97-99
+ * holds by amount: the row states no units either, and takes the same units of
+ * 1 its purchase did.
  */
-function unitsBoughtByAmount(
+function isLaterTradeByAmount(
+  row: MnyTransaction,
+  action: InvestmentAction,
+  quantity: number | null,
+  price: number | null,
+  amountHeld: ReadonlySet<string>,
+): boolean {
+  return (
+    (action === InvestmentAction.SELL ||
+      action === InvestmentAction.REINVEST_INTEREST) &&
+    quantity === null &&
+    price === null &&
+    row.amount !== 0 &&
+    amountHeld.has(moneyPosition(row))
+  );
+}
+
+/**
+ * Units of 1 for a trade made by amount: its value before commission, which an
+ * acquisition's total includes and a sale's total is already net of. Null when
+ * nothing is left.
+ */
+function unitsByAmount(
+  action: InvestmentAction,
   totalAmount: number,
   commission: number,
 ): number | null {
-  const principal = roundMoney(totalAmount - commission);
+  const principal = roundMoney(
+    action === InvestmentAction.SELL
+      ? totalAmount + commission
+      : totalAmount - commission,
+  );
   return principal > 0 ? roundToDecimals(principal, QUANTITY_DECIMALS) : null;
 }
 
@@ -609,7 +646,9 @@ function mapOne(
   const price =
     statedPrice === null ? null : positiveOrNull(statedPrice, PRICE_DECIMALS);
   const commission = detail ? roundMoney(Math.abs(detail.commission)) : 0;
-  const byAmount = isPurchaseByAmount(row, action, quantity, price, format);
+  const byAmount =
+    isPurchaseByAmount(row, action, quantity, price, format) ||
+    isLaterTradeByAmount(row, action, quantity, price, context.amountHeld);
 
   if (
     !detail &&
@@ -695,8 +734,11 @@ function mapOne(
   const status = mapTransactionStatus(row.clearedStatus, row.flags);
   const companionId = accruedInterest > 0 ? ids.companionId : null;
   const units = byAmount
-    ? unitsBoughtByAmount(converted.totalAmount, converted.commission)
+    ? unitsByAmount(action, converted.totalAmount, converted.commission)
     : null;
+  if (units !== null && action === InvestmentAction.SELL) {
+    context.salesByAmount.add(handle);
+  }
 
   // The row's category is its income category where the action takes one
   // (`docs/specs/investment-charges.md` 7.4). On a trade that moves cash it
@@ -958,6 +1000,12 @@ function buildContext(input: MapInvestmentsInput): Context {
         ]),
       ),
     ),
+    amountHeld: amountHeldPositions(
+      input.transactions,
+      input.investments.investmentDetails,
+      input.bills,
+    ),
+    salesByAmount: new Set(),
   };
 }
 
@@ -1135,7 +1183,19 @@ export function mapInvestments(input: MapInvestmentsInput): MappedInvestments {
   warnings.push(...expiries.warnings);
   const splits = mapSecuritySplits(input);
   warnings.push(...splits.warnings);
-  const transactions = orderForReplay(expiries.transactions);
+  const transactions = limitSalesToHeld(
+    orderForReplay(expiries.transactions),
+    context.salesByAmount,
+    (handle) => {
+      const row = rawByHandle.get(handle) as MnyTransaction;
+      warnings.push({
+        code: "missingInvestmentDetail",
+        subject: `htrn=${handle}`,
+        detail: `act=${row.action}`,
+        row: warningRow(row, input),
+      });
+    },
+  );
 
   return {
     transactions,

@@ -351,6 +351,74 @@ describe("moneyTradePositions", () => {
     expect(bought([])).toEqual({ quantity: null, unreadRows: 1 });
   });
 
+  describe("a Money 99 CD's later rows, by amount too", () => {
+    // Money 99: 0 buys, 1 sells, 3 reinvests interest (its Money 2000 meaning).
+    const cd = (
+      rows: ReturnType<typeof trade>[],
+      details: [number, number][] = [],
+    ) =>
+      positions(
+        rows,
+        details,
+        { format: "jet3", actionCodes: "money99" },
+        rows.map((row) => [row.handle as number, 1]),
+      ).get("acct-5|9");
+    const bought = trade(1, 0, { amount: 1000 });
+
+    it("closes the position its interest grew", () => {
+      expect(
+        cd([
+          bought,
+          trade(2, 3, { amount: -50 }),
+          trade(3, 1, { amount: -1050 }),
+        ]),
+      ).toEqual({ quantity: 0, unreadRows: 0 });
+    });
+
+    it("sells no more than is held when the gain has no row", () => {
+      expect(cd([bought, trade(2, 1, { amount: -1080 })])).toEqual({
+        quantity: 0,
+        unreadRows: 0,
+      });
+    });
+
+    it("does not read a share position's sale as units of 1", () => {
+      expect(
+        cd([bought, trade(2, 0), trade(3, 1, { amount: -500 })], [[2, 10]]),
+      ).toMatchObject({ quantity: null, unreadRows: 1 });
+    });
+
+    it("is unknown when a sale has nothing to close", () => {
+      expect(
+        cd([
+          trade(1, 1, { date: "2026-03-01", amount: -500 }),
+          trade(2, 0, { date: "2026-03-02", amount: 1000 }),
+        ]),
+      ).toEqual({ quantity: null, unreadRows: 1 });
+    });
+
+    it("closes when a redemption sorts before its same-day interest", () => {
+      expect(
+        cd([
+          bought,
+          trade(2, 1, { date: "2026-03-02", amount: -1050 }),
+          trade(3, 3, { date: "2026-03-02", amount: -50 }),
+        ]),
+      ).toEqual({ quantity: 0, unreadRows: 0 });
+    });
+
+    it("does not treat floating-point residue as units held", () => {
+      expect(
+        cd([
+          trade(1, 0, { date: "2026-03-01", amount: 1.1 }),
+          trade(2, 3, { date: "2026-03-02", amount: -2.2 }),
+          trade(3, 1, { date: "2026-03-03", amount: -3.3 }),
+          trade(4, 1, { date: "2026-03-04", amount: -100 }),
+        ]),
+      ).toEqual({ quantity: null, unreadRows: 1 });
+    });
+  });
+
   it("counts such a CD in its security's currency, not the account's", () => {
     // 1,350 CAD paid for a USD CD at 1.35 is 1,000 units of 1 USD.
     expect(

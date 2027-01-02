@@ -40,7 +40,7 @@ import { indexTransfers } from "./map-transfers";
  * Three things are shared, and so are not checked here: which rows Money posts
  * at all (`mny-model.ts`, facts about the file format), what an `act` code does
  * to a share count (`mny-actions.ts`) for a security Money keeps no lots for,
- * and the exchange rate of a CD bought by amount in another currency.
+ * and the exchange rate of a CD traded by amount in another currency.
  */
 
 const QUANTITY_DECIMALS = 8;
@@ -232,10 +232,12 @@ export function openLotPositions(
  *
  * Money 97-99 buys a CD by amount, with no units; it holds the principal as
  * units of 1, and a unit is in the security's currency while the row's amount
- * is in the account's.
+ * is in the account's. Interest reinvested in such a position and a sale out of
+ * it are by amount too; a sale closes no more than is held, the rest being gain.
  *
  * Null when the row moves shares and the file does not say how many, which is
- * also a purchase by amount with no rate to put it in the security's currency.
+ * also a trade by amount with no rate to put it in the security's currency, and
+ * a sale by amount with nothing held.
  */
 function unitsOf(
   row: MnyTransaction,
@@ -244,6 +246,7 @@ function unitsOf(
   format: MnyTransactionData["format"],
   rate: number | undefined,
   held: number,
+  heldByAmount: boolean,
 ): number | null {
   if (action === InvestmentAction.EXPIRATION) {
     return Math.abs(held);
@@ -252,9 +255,13 @@ function unitsOf(
     Math.abs(detail?.quantity ?? 0),
     QUANTITY_DECIMALS,
   );
+  const sale = action === InvestmentAction.SELL;
   const byAmount =
     format === "jet3" &&
-    action === InvestmentAction.BUY &&
+    (action === InvestmentAction.BUY ||
+      (heldByAmount &&
+        row.amount !== 0 &&
+        (sale || action === InvestmentAction.REINVEST_INTEREST))) &&
     units === 0 &&
     !detail?.price;
   if (!byAmount) {
@@ -263,10 +270,41 @@ function unitsOf(
   if (rate === undefined) {
     return null;
   }
-  const principal =
-    roundMoney(Math.abs(row.amount) / rate) -
-    roundMoney(Math.abs(detail?.commission ?? 0) / rate);
-  return Math.max(roundMoney(principal), 0);
+  const total = roundMoney(Math.abs(row.amount) / rate);
+  const commission = roundMoney(Math.abs(detail?.commission ?? 0) / rate);
+  if (sale) {
+    return held > 0 ? Math.min(roundMoney(total + commission), held) : null;
+  }
+  return Math.max(roundMoney(total - commission), 0);
+}
+
+/**
+ * Positions bought by amount in which no posted row states units, the only ones
+ * whose later rows can be read as units of 1: a share position whose sale lost
+ * its `TRN_INV` row is not one.
+ */
+function positionsHeldByAmount(
+  rows: readonly MnyTransaction[],
+  detailByHandle: ReadonlyMap<number | null, MnyInvestmentDetail>,
+  codes: MnyTransactionData["actionCodes"],
+): ReadonlySet<string> {
+  const keyOf = (row: MnyTransaction) => `${row.account}|${row.security}`;
+  const counted = new Set(
+    rows
+      .filter((row) => (detailByHandle.get(row.handle)?.quantity ?? 0) !== 0)
+      .map(keyOf),
+  );
+  return new Set(
+    rows
+      .filter(
+        (row) =>
+          mapInvestmentAction(row.action, codes) === InvestmentAction.BUY &&
+          row.amount !== 0 &&
+          !detailByHandle.get(row.handle)?.price,
+      )
+      .map(keyOf)
+      .filter((key) => !counted.has(key)),
+  );
 }
 
 /**
@@ -298,9 +336,15 @@ export function moneyTradePositions(input: {
         (a.handle as number) - (b.handle as number),
     );
 
+  const byAmount = positionsHeldByAmount(
+    rows,
+    detailByHandle,
+    transactions.actionCodes,
+  );
   const held = new Map<string, number>();
   const unread = new Map<string, number>();
-  for (const row of rows) {
+  for (let index = 0; index < rows.length; index++) {
+    const row = rows[index];
     const accountKey =
       row.account === null ? undefined : accountKeyByHandle.get(row.account);
     if (accountKey === undefined) {
@@ -310,6 +354,37 @@ export function moneyTradePositions(input: {
     const detail = detailByHandle.get(row.handle);
     const action = mapInvestmentAction(row.action, transactions.actionCodes);
     const before = held.get(key) ?? 0;
+    const posKey = `${row.account}|${row.security}`;
+    const heldByAmount = byAmount.has(posKey);
+    let available = before;
+    if (heldByAmount && action === InvestmentAction.SELL) {
+      let later = 0;
+      for (let j = index + 1; j < rows.length; j++) {
+        const other = rows[j];
+        if (other.date !== row.date) break;
+        if (`${other.account}|${other.security}` !== posKey) continue;
+        const otherAction = mapInvestmentAction(
+          other.action,
+          transactions.actionCodes,
+        );
+        if (
+          otherAction === InvestmentAction.BUY ||
+          otherAction === InvestmentAction.REINVEST_INTEREST
+        ) {
+          const otherUnits = unitsOf(
+            other,
+            otherAction,
+            detailByHandle.get(other.handle),
+            transactions.format,
+            rateByHandle.get(other.handle as number),
+            0,
+            true,
+          );
+          if (otherUnits !== null) later += otherUnits;
+        }
+      }
+      available = roundToDecimals(before + later, QUANTITY_DECIMALS);
+    }
     const units =
       action === null
         ? null
@@ -319,10 +394,17 @@ export function moneyTradePositions(input: {
             detail,
             transactions.format,
             rateByHandle.get(row.handle as number),
-            before,
+            available,
+            heldByAmount,
           );
     if (action !== null && units !== null) {
-      held.set(key, applyActionToQuantity(before, action, units));
+      held.set(
+        key,
+        roundToDecimals(
+          applyActionToQuantity(before, action, units),
+          QUANTITY_DECIMALS,
+        ),
+      );
     } else if (action !== null || (detail?.quantity ?? 0) !== 0) {
       unread.set(key, (unread.get(key) ?? 0) + 1);
     }
