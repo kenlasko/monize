@@ -43,7 +43,8 @@ describe('SecurityPerformanceCard', () => {
 
     expect(screen.getByText('Security performance')).toBeInTheDocument();
     // 1M reaches back 30 days, so the 40-day-old point is its baseline: +10%.
-    expect(screen.getByText('+10.00%')).toBeInTheDocument();
+    // Read from the 1M row: early in a year YTD has the same baseline and figure.
+    expect(screen.getByText('1M').nextElementSibling).toHaveTextContent('+10.00%');
   });
 
   it('says n/a for a period the history does not reach, rather than 0%', () => {

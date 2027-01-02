@@ -788,10 +788,11 @@ describe('SecurityPerformanceReport', () => {
     mockGetSecurities.mockResolvedValue(mockSecurities);
     mockGetPortfolioSummary.mockResolvedValue({ holdings: mockHoldings });
     mockGetSecurityPrices.mockResolvedValue([]);
-    // BUY from < 1 year ago
+    // BUY from < 1 year ago, dated from today so it never ages past the year
+    const boughtOn = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
     mockGetTransactions.mockResolvedValue({
       data: [
-        { id: 'tx-1', transactionDate: '2026-01-01', action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
+        { id: 'tx-1', transactionDate: boughtOn, action: 'BUY', quantity: 10, price: 150, totalAmount: 1500, securityId: 's-1', security: { symbol: 'AAPL', name: 'A' }, accountId: 'acc-1' },
       ],
       pagination: { hasMore: false },
     });
