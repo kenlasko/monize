@@ -32,6 +32,7 @@ import type {
   PlanEntry,
 } from "./bank-transaction-planner";
 import { BankSyncAccount } from "./entities/bank-sync-account.entity";
+import { BankSyncConnection } from "./entities/bank-sync-connection.entity";
 
 /** One row of a download as it is stored: what the planner read of it. */
 type StoredRow = Pick<
@@ -109,8 +110,9 @@ export class BankSyncDownloadsService {
 
   /**
    * Keep a download as the account's last one. Under the bank account's row lock
-   * and only while it is linked as it was when the bank was read, so a list
-   * never outlives the unlink that deleted it, and only when it is newer than the
+   * and only while it is linked as it was when the bank was read and its
+   * connection is not stopped, so a list never outlives the unlink or the
+   * disconnect that deleted it, and only when it is newer than the
    * stored one, or the same download answering for days the stored list lacks (a
    * SimpleFIN read that serves the next history batch, or an earlier cut-off
    * date), which the upsert itself decides. It is there to be looked at, so a
@@ -129,6 +131,12 @@ export class BankSyncDownloadsService {
           lock: { mode: "pessimistic_write" },
         });
         if (current === null || current.accountId !== link.accountId) return;
+        // Stopped while the bank was being read: its lists are deleted then,
+        // under this same row lock (`clearSimplefinDownloads`).
+        const connection = await m.getRepository(BankSyncConnection).findOne({
+          where: { id: current.connectionId, userId: link.userId },
+        });
+        if (connection?.status !== "active") return;
         await m.query(
           `INSERT INTO bank_sync_last_downloads
              (user_id, bank_account_id, fetched_at, date_from, date_to,
@@ -269,6 +277,8 @@ export class BankSyncDownloadsService {
       if (
         removed.some(
           (row) =>
+            // The list's own date decides where it has the row: the bank can
+            // have moved it under the same key.
             !offered.has(row.external_key) && mustWait(link, row.booking_date),
         )
       ) {
@@ -279,9 +289,9 @@ export class BankSyncDownloadsService {
           ),
         );
       }
-      const waiting = removed.flatMap(
-        ({ external_key }) => offered.get(external_key) ?? [],
-      );
+      const waiting = removed
+        .flatMap(({ external_key }) => offered.get(external_key) ?? [])
+        .filter((row) => mustWait(link, row.transactionDate));
       if (waiting.length > 0) {
         const [{ currencyCode }] = waiting;
         await upsertWaitingRows(
@@ -305,8 +315,8 @@ export class BankSyncDownloadsService {
   }
 
   /**
-   * The rows of the stored list that are exceptions now and have to wait if they
-   * are taken back, by the key the ledger holds them under.
+   * The rows of the stored list that are exceptions now, by the key the ledger
+   * holds them under.
    */
   private async exceptionRows(
     m: EntityManager,
@@ -314,9 +324,8 @@ export class BankSyncDownloadsService {
     accountId: string,
   ): Promise<Map<string, StoredPlannedRow[]>> {
     const byKey = new Map<string, StoredPlannedRow[]>();
-    const rows = ((await this.load(m, link.userId, link.id))?.rows ?? [])
-      .filter(isPlanned)
-      .filter((row) => mustWait(link, row.transactionDate));
+    const stored = await this.load(m, link.userId, link.id);
+    const rows = (stored?.rows ?? []).filter(isPlanned);
     const held = await findHeldRows(m, link.userId, accountId, rows);
     for (const row of rows) {
       const ledger = held.get(row.externalKey);
@@ -391,6 +400,38 @@ export async function clearLastDownload(
     `DELETE FROM bank_sync_last_downloads
       WHERE bank_account_id = $1 AND user_id = $2`,
     [bankAccountId, userId],
+  );
+}
+
+/**
+ * Delete the stored lists of the user's SimpleFIN bank accounts, of one
+ * connection or of all. Stopping a SimpleFIN bank and disconnecting SimpleFIN keep
+ * the connection rows, so nothing cascades. In the caller's transaction, after it
+ * marked the connections: the account rows are locked first, so a download being
+ * stored meanwhile is deleted here or finds its connection stopped.
+ */
+export async function clearSimplefinDownloads(
+  m: EntityManager,
+  userId: string,
+  connectionId: string | null = null,
+): Promise<void> {
+  const accounts = returnedRows<{ id: string }>(
+    await m.query(
+      `SELECT a.id
+         FROM bank_sync_accounts a
+         JOIN bank_sync_connections c ON c.id = a.connection_id
+        WHERE a.user_id = $1
+          AND c.provider = 'simplefin'
+          AND ($2::uuid IS NULL OR c.id = $2::uuid)
+        ORDER BY a.id
+          FOR UPDATE OF a`,
+      [userId, connectionId],
+    ),
+  );
+  await m.query(
+    `DELETE FROM bank_sync_last_downloads
+      WHERE user_id = $1 AND bank_account_id = ANY($2::uuid[])`,
+    [userId, accounts.map(({ id }) => id)],
   );
 }
 

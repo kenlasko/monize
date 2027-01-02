@@ -229,7 +229,7 @@ Preserve INV-BANKSYNC-001/002/003, INV-BALANCE-001, and INV-CACHE-001. Extend th
 - Rules use the existing import trigger. Invalidate derived balance caches after a committed mutation.
 - Deleting a transaction retains its import-ledger tombstone; reconnect does not resurrect it.
 - No cross-user mapping, credential access, request budget, preview, or import; test this under actual RLS enforcement.
-- Disconnect, failed connection, and credential replacement preserve existing transactions and ledger keys.
+- Disconnect, failed connection, and credential replacement preserve existing transactions and ledger keys. Stopping a bank and disconnecting SimpleFIN delete the stored lists of its last downloads (`docs/specs/bank-sync.md` section 7c).
 
 ## 12. Acceptance and tests
 

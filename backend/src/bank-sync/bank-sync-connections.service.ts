@@ -36,6 +36,7 @@ import {
   toBankSyncConnectionView,
 } from "./bank-sync-views";
 import { BankSyncMatchService } from "./bank-sync-match.service";
+import { clearSimplefinDownloads } from "./bank-sync-downloads.service";
 import { clearWaitingRows } from "./bank-sync-waiting-rows";
 import type {
   BankInstitutionView,
@@ -556,6 +557,7 @@ export class BankSyncConnectionsService {
             { id: connectionId, userId },
             { autoSync: false, status: "revoked" },
           );
+        await clearSimplefinDownloads(m, userId, connectionId);
       });
       return;
     }

@@ -2083,7 +2083,7 @@
         "refused": "[XX-Refused-XX]",
         "before_cutoff": "[XX-Before the start date-XX]"
       },
-      "transactionDeleted": "[XX-Its transaction was deleted in Monize since. It is not imported again.-XX]",
+      "transactionDeleted": "[XX-Its transaction was deleted in Monize, even if the deletion was undone later. No sync imports it again.-XX]",
       "notImportedHint": "[XX-The next sync imports it, or asks you first if it looks like a transaction already in the account.-XX]",
       "notImportedFirstHint": "[XX-You decide about it in the preview of the first import.-XX]",
       "removeException": "[XX-Remove from exceptions-XX]",

@@ -12,11 +12,13 @@ import {
   BANK_ACCOUNT_ID,
   bankAccountRow,
   bankTransaction,
+  connectionRow,
   testEncryption,
   USER_ID,
 } from "./bank-sync-testing";
 import { explainBankImport } from "./bank-transaction-planner";
 import { BankSyncAccount } from "./entities/bank-sync-account.entity";
+import { BankSyncConnection } from "./entities/bank-sync-connection.entity";
 
 jest.mock("../common/db/scoped-db", () =>
   jest.requireActual("../test-helpers/scoped-db-testing").scopedDbMockModule(),
@@ -30,8 +32,10 @@ const keyOf = (reference: string) => `ref:${reference}|2026-09-10|-12.3400:0`;
 describe("BankSyncDownloadsService (spec section 7c)", () => {
   const linkRepo = { findOne: jest.fn() };
   const accountRepo = { findOne: jest.fn() };
+  const connectionRepo = { findOne: jest.fn() };
   const { manager, dataSource } = createScopedDbMocks([
     [BankSyncAccount, linkRepo],
+    [BankSyncConnection, connectionRepo],
     [Account, accountRepo],
   ]);
   const encryption = testEncryption();
@@ -123,6 +127,7 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
     jest.clearAllMocks();
     [stored, ledger, waitingRows, removed] = [[], [], [], []];
     linkRepo.findOne.mockResolvedValue(bankAccountRow());
+    connectionRepo.findOne.mockResolvedValue(connectionRow());
     accountRepo.findOne.mockResolvedValue({
       id: ACCOUNT_ID,
       currencyCode: "PLN",
@@ -180,6 +185,14 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
         expect(manager.query).not.toHaveBeenCalled();
       },
     );
+
+    it("stores nothing when the connection was stopped while the bank was read", async () => {
+      connectionRepo.findOne.mockResolvedValue(
+        connectionRow({ status: "revoked" }),
+      );
+      await service.record(download());
+      expect(manager.query).not.toHaveBeenCalled();
+    });
 
     it("never fails the sync it belongs to, and logs no bank data", async () => {
       manager.query.mockRejectedValue(new Error("secret payee"));
@@ -404,6 +417,17 @@ describe("BankSyncDownloadsService (spec section 7c)", () => {
       removed = [taken("a")];
       await expect(take(keyOf("a"))).rejects.toBeInstanceOf(ConflictException);
       expect(statements("INSERT INTO bank_sync_waiting_rows")).toEqual([]);
+    });
+
+    it("goes by the date the list has, which the bank can have moved out of a confirmed batch", async () => {
+      await storeRows("a");
+      syncing({ backfillThrough: "2026-09-05" });
+      ledger = [exception("a")];
+      removed = [{ ...taken("a"), booking_date: "2026-09-04" }];
+      await expect(take(keyOf("a"))).resolves.toEqual({
+        removed: 1,
+        waiting: 0,
+      });
     });
 
     it.each([

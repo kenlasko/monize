@@ -711,7 +711,7 @@ button, "Remove from exceptions", is a route of its own (section 7b).
 | Which providers | All, in one table of its own. The stored SimpleFIN downloads stay a cache for reviews ([`simplefin-bank-sync.md`](./simplefin-bank-sync.md) "Stored downloads"); this list answers no read |
 | Which fields | of each row the date, signed amount, currency, payee, description, reference, key and refusal reason; the days the bank answered for; how many rows were pending. Not the provider's raw answer |
 | How | one row per bank account, `rows_enc` encrypted with `EncryptionService` (AES-256-GCM), never in a backup |
-| How long | until the next download replaces it; no time limit. Deleted when the bank account is unlinked or linked to another account, with the connection, and when the user deletes their data |
+| How long | until the next download replaces it; no time limit. Deleted when the bank account is unlinked or linked to another account, with the connection (stopping a SimpleFIN bank and disconnecting SimpleFIN included, which keep its row), and when the user deletes their data |
 | What counts as a download | a sync or preview whose data is newer than the list's (`fetched_at`). Opening a stored SimpleFIN download again is not newer. One SimpleFIN read holds every account of its connection, so for an account whose list is older than that read, its own next preview or sync stores it. The same download stores it again only when it answers for days the list lacks (the next history batch, an earlier cut-off date), and one that holds none of the days read stores nothing |
 
 It is stored after the plan and before the write, in a transaction of its own,
@@ -733,7 +733,9 @@ decision made since shows:
 | `not_imported` | none of these: only a preview has read it, or the sync's write failed. The next sync takes it, or holds it as a possible duplicate |
 
 A row whose Monize transaction was deleted since keeps its outcome and says so
-(`transactionDeleted`); it is never shown as waiting. Pending rows are counted,
+(`transactionDeleted`); it is never shown as waiting. Undoing the deletion brings
+the transaction back but not its link to the ledger row, so the text says that
+too. Pending rows are counted,
 not listed.
 
 **When there is nothing to show** the answer says why: `missing` is `none`

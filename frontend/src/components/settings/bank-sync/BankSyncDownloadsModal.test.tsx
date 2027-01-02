@@ -143,7 +143,7 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
     expect(within(rowOf('Eight')).getByText(/^The next sync imports it, or asks you first/)).toBeInTheDocument();
     expect(
       within(rowOf('Eleven')).getByText(
-        'Its transaction was deleted in Monize since. It is not imported again.',
+        'Its transaction was deleted in Monize, even if the deletion was undone later. No sync imports it again.',
       ),
     ).toBeInTheDocument();
     expect(within(rowOf('One')).queryByText(/was deleted/)).not.toBeInTheDocument();
