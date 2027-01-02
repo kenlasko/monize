@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# hesap}} Monize'ın tanımadığı bir hesap türüne sahipti ve atlandı.",
     "duplicateAccountName": "{count, plural, other {# hesap}} başka bir hesapla aynı adı taşıdığı için yeniden adlandırıldı.",
     "unknownCurrency": "{count, plural, other {# hesap}} dosyada tanımlı olmayan bir para birimine başvuruyor ve temel para birimini kullanıyor.",
+    "securityListingMismatch": "{count, plural, one {# menkul kıymetin} other {# menkul kıymetin}} sağlayıcı fiyatları içe aktarılan dosyayla eşleşmedi (aynı sembolün başka bir kotasyonu). Sağlayıcı fiyatları kaydedilmedi ve otomatik fiyat güncellemeleri kapatıldı; menkul kıymet formunda borsayı ayarlayıp fiyat güncellemelerini yeniden etkinleştirin.",
     "categoryFlattened": "{count, plural, other {# kategori}} iki düzeyden daha derindi ve üst kategorisine düzleştirildi.",
     "categoryTypeInferred": "{count, plural, other {# kategoride}} Money'nin gelir işareti eksikti; gelir mi gider mi olduğu kategori ağacından çıkarıldı.",
     "categoryTypeOverridden": "{count, plural, other {# kategoride}} Money'nin gelir işareti kategori ağacıyla çelişiyordu; Monize kategori ağacını esas aldı.",

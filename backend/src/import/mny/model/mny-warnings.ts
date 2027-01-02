@@ -20,6 +20,11 @@ export const MNY_WARNING_CODES = [
   "duplicateAccountName",
   /** An account or security referenced a currency handle the file lacks. */
   "unknownCurrency",
+  /**
+   * An imported security with no exchange matched another listing on the quote
+   * provider; its provider prices were not stored and price updates are off.
+   */
+  "securityListingMismatch",
   /** Money's category tree ran deeper than Monize's two levels. */
   "categoryFlattened",
   /** `CAT.lType` was outside the confirmed set; income/expense came from the tree. */

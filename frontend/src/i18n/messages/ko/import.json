@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {#개 계정}}의 계정 유형을 Monize가 인식하지 못해 건너뛰었습니다.",
     "duplicateAccountName": "{count, plural, other {#개 계정}}이 다른 계정과 이름이 같아 이름을 변경했습니다.",
     "unknownCurrency": "{count, plural, other {#개 계정}}이 파일에 정의되지 않은 통화를 참조하여 기준 통화를 사용합니다.",
+    "securityListingMismatch": "{count, plural, other {#개 종목의}} 제공업체 가격이 가져온 파일과 일치하지 않았습니다(같은 심볼의 다른 상장 종목). 제공업체 가격은 저장되지 않았으며 자동 가격 업데이트가 꺼졌습니다. 종목 양식에서 거래소를 설정하고 가격 업데이트를 다시 활성화하세요.",
     "categoryFlattened": "{count, plural, other {#개 범주}}가 두 단계보다 깊어 상위 범주로 합쳤습니다.",
     "categoryTypeInferred": "{count, plural, other {#개 범주}}에 Money의 수입 표시가 없어 범주 트리에서 수입/지출을 판단했습니다.",
     "categoryTypeOverridden": "{count, plural, other {#개 범주}}에서 Money의 수입 표시가 범주 트리와 맞지 않아 Monize는 범주 트리를 따랐습니다.",

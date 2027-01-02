@@ -82,6 +82,11 @@ import { BOND_ENGINE_PRICE_SOURCE } from "../bonds/bond-price-source";
 import { assertManualPriceIsCashPrice } from "../bonds/bond-write-guard";
 import { SecurityType } from "./security-enums";
 import { lockSecuritiesForPriceWrite } from "./price-write-lock.util";
+import { type DatedClose, isAnotherListing } from "./listing-mismatch.util";
+import {
+  KMY_PRICE_SOURCE,
+  MNY_PRICE_SOURCE,
+} from "../import/mny/writers/write-prices";
 
 export { SecurityLookupResult } from "./providers/quote-provider.interface";
 
@@ -126,6 +131,9 @@ const PROVIDER_MAY_REPLACE_SQL = `security_prices.source IS DISTINCT FROM 'manua
 // Cap simultaneous external quote fetches so a large securities universe does
 // not fire hundreds of concurrent Yahoo/MSN requests and trip rate limits.
 const QUOTE_FETCH_CONCURRENCY = 6;
+
+/** Newest imported prices read to judge a listing by (`isAnotherListing`). */
+const LISTING_CHECK_PRICES = 400;
 
 /**
  * How far back the daily settlement pass re-reads the provider's bars.
@@ -280,6 +288,8 @@ export interface HistoricalBackfillResult {
   /** Prices were loaded, but some days were left out, and why. */
   warning?: string;
   provider?: QuoteProviderName;
+  /** True when the provider's bars belonged to another listing of this symbol. */
+  listingMismatch?: boolean;
 }
 
 export interface HistoricalBackfillSummary {
@@ -1561,6 +1571,11 @@ export class SecurityPriceService {
    * still gets the year and, when its first transaction is older than that,
    * the full history back to it -- which `backfillSecurity` (a year only)
    * would not give an import of old trades. An empty scope fetches nothing.
+   *
+   * The scoped form also checks the listing (#3517): a security a Money file
+   * brought in with no exchange is looked up by its bare symbol, and when the
+   * answer is another instrument's prices, nothing is stored and its price
+   * updates are switched off (`switchOffAnotherListing`).
    */
   async backfillHistoricalPrices(
     range?: BackfillRange,
@@ -1756,6 +1771,20 @@ export class SecurityPriceService {
         // The series was fetched for the representative; this security only
         // shares its symbol and exchange, not necessarily its currency.
         try {
+          if (
+            scopedIds &&
+            (await this.switchOffAnotherListing(security, allPrices))
+          ) {
+            results.push({
+              symbol: security.symbol,
+              success: false,
+              error:
+                "The provider's prices belong to another listing of this symbol",
+              listingMismatch: true,
+            });
+            failed++;
+            continue;
+          }
           const outcome = await this.storeSeries(
             security,
             prices,
@@ -1813,6 +1842,55 @@ export class SecurityPriceService {
       totalPricesLoaded,
       results,
     };
+  }
+
+  /**
+   * Switches price updates off for an imported security with no exchange when
+   * `bars` are another instrument's, judged against the prices its own Money
+   * file brought (`isAnotherListing`). Returns whether it did.
+   *
+   * The switch, not only a refusal: the daily quote refresh asks for the same
+   * bare symbol and has one price to judge by. The person sets the exchange and
+   * turns updates back on from the security's form.
+   */
+  private async switchOffAnotherListing(
+    security: Security,
+    bars: readonly HistoricalPrice[],
+  ): Promise<boolean> {
+    if (security.exchange || security.quoteUrl) return false;
+    const switchedOff = await withScopedDb(this.dataSource, async (m) => {
+      const rows: Array<{ date: string; close: string }> = await m.query(
+        `SELECT TO_CHAR(price_date, 'YYYY-MM-DD') AS date, close_price AS close
+           FROM security_prices
+          WHERE security_id = $1 AND source = ANY($2)
+          ORDER BY price_date DESC
+          LIMIT $3`,
+        [
+          security.id,
+          [MNY_PRICE_SOURCE, KMY_PRICE_SOURCE],
+          LISTING_CHECK_PRICES,
+        ],
+      );
+      const filePrices: DatedClose[] = rows.map((row) => ({
+        date: row.date,
+        close: Number(row.close),
+      }));
+      const providerCloses: DatedClose[] = bars.map((bar) => ({
+        date: formatDateYMD(bar.date),
+        close: Number(bar.close),
+      }));
+      if (!isAnotherListing(filePrices, providerCloses)) return false;
+      await m
+        .getRepository(Security)
+        .update({ id: security.id }, { skipPriceUpdates: true });
+      return true;
+    });
+    if (switchedOff) {
+      this.logger.warn(
+        `Prices for ${security.symbol} do not match the imported file's: another listing of the symbol. Not stored, and price updates are off; set its exchange and re-enable price updates in the security form`,
+      );
+    }
+    return switchedOff;
   }
 
   /**

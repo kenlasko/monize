@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# tài khoản}} có loại tài khoản mà Monize không nhận ra và đã bị bỏ qua.",
     "duplicateAccountName": "{count, plural, other {# tài khoản}} trùng tên với tài khoản khác và đã được đổi tên.",
     "unknownCurrency": "{count, plural, other {# tài khoản}} tham chiếu một loại tiền tệ mà tệp không định nghĩa và dùng tiền tệ cơ sở.",
+    "securityListingMismatch": "{count, plural, other {# chứng khoán có}} giá từ nhà cung cấp không khớp với tệp đã nhập (niêm yết khác cùng mã). Giá nhà cung cấp không được lưu và cập nhật giá tự động đã tắt; hãy đặt sàn giao dịch và bật lại cập nhật giá trong biểu mẫu chứng khoán.",
     "categoryFlattened": "{count, plural, other {# danh mục}} sâu hơn hai cấp và đã được gộp vào danh mục cha.",
     "categoryTypeInferred": "{count, plural, other {# danh mục}} thiếu cờ thu nhập của Money; thu hay chi được suy ra từ cây danh mục.",
     "categoryTypeOverridden": "Cờ thu nhập của Money mâu thuẫn với cây danh mục ở {count, plural, other {# danh mục}}; Monize làm theo cây danh mục.",

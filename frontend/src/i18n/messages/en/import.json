@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, one {# account} other {# accounts}} had an account type Monize does not recognize and were skipped.",
     "duplicateAccountName": "{count, plural, one {# account} other {# accounts}} shared a name with another and were renamed.",
     "unknownCurrency": "{count, plural, one {# account} other {# accounts}} referenced a currency the file does not define, and use the base currency.",
+    "securityListingMismatch": "{count, plural, one {# security had} other {# securities had}} provider prices that did not match the imported file (another listing of the same symbol). Provider prices were not stored and automatic price updates were turned off; set the exchange and re-enable price updates in the security form.",
     "categoryFlattened": "{count, plural, one {# category} other {# categories}} were deeper than two levels and were flattened into their parent.",
     "categoryTypeInferred": "Money's income flag was missing for {count, plural, one {# category} other {# categories}}; income or expense came from the category tree.",
     "categoryTypeOverridden": "Money's income flag disagreed with the category tree for {count, plural, one {# category} other {# categories}}; Monize followed the tree.",

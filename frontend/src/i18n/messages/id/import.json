@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# akun}} memiliki jenis akun yang tidak dikenali Monize dan dilewati.",
     "duplicateAccountName": "{count, plural, other {# akun}} bernama sama dengan akun lain dan diganti namanya.",
     "unknownCurrency": "{count, plural, other {# akun}} merujuk mata uang yang tidak didefinisikan berkas dan memakai mata uang dasar.",
+    "securityListingMismatch": "{count, plural, one {# sekuritas memiliki} other {# sekuritas memiliki}} harga penyedia yang tidak cocok dengan file yang diimpor (pencatatan lain dengan simbol yang sama). Harga penyedia tidak disimpan dan pembaruan harga otomatis dimatikan; atur bursa dan aktifkan kembali pembaruan harga di formulir sekuritas.",
     "categoryFlattened": "{count, plural, other {# kategori}} lebih dalam dari dua tingkat dan diratakan ke kategori induknya.",
     "categoryTypeInferred": "Penanda pemasukan dari Money tidak ada pada {count, plural, other {# kategori}}; pemasukan atau pengeluaran disimpulkan dari pohon kategori.",
     "categoryTypeOverridden": "Penanda pemasukan dari Money bertentangan dengan pohon kategori pada {count, plural, other {# kategori}}; Monize mengikuti pohon kategori.",

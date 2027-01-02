@@ -494,7 +494,7 @@ export class MnyImportService {
       processed: 0,
       total: 0,
     });
-    await this.postProcessing.run(
+    const postResult = await this.postProcessing.run(
       userId,
       parsed.investments.transactions.length > 0,
       new Set(written.affectedAccountIds),
@@ -546,6 +546,10 @@ export class MnyImportService {
       // replay: `holdings` below covers the same positions, and one wrong holding
       // is one warning.
       ...parsed.warnings.filter(({ code }) => !PREVIEW_ONLY_WARNINGS.has(code)),
+      ...(postResult?.listingMismatches ?? []).map((symbol) => ({
+        code: "securityListingMismatch" as const,
+        subject: symbol,
+      })),
       ...verification
         .filter((account) => !account.matches)
         .map((account) => ({

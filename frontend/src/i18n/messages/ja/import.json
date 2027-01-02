@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# 件の口座}} に Monize が認識できない口座種別が設定されていたため、スキップしました。",
     "duplicateAccountName": "{count, plural, other {# 件の口座}} が他の口座と同名だったため、名前を変更しました。",
     "unknownCurrency": "{count, plural, other {# 件の口座}} がファイルに定義されていない通貨を参照しているため、基準通貨を使用します。",
+    "securityListingMismatch": "{count, plural, other {#件の銘柄で}}プロバイダーの価格がインポートファイルと一致しませんでした（同じシンボルの別の上場銘柄）。プロバイダーの価格は保存されず、自動価格更新は無効になりました。銘柄フォームで取引所を設定し、価格更新を再度有効にしてください。",
     "categoryFlattened": "{count, plural, other {# 件のカテゴリ}} が 2 階層より深かったため、親カテゴリにまとめました。",
     "categoryTypeInferred": "{count, plural, other {# 件のカテゴリ}} に Money の収入フラグがなかったため、収入か支出かをカテゴリツリーから判断しました。",
     "categoryTypeOverridden": "{count, plural, other {# 件のカテゴリ}} で Money の収入フラグがカテゴリツリーと食い違っていたため、Monize はカテゴリツリーに従いました。",

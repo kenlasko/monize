@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, one {# cuenta tenía} other {# cuentas tenían}} un tipo de cuenta que Monize no reconoce y se omitieron.",
     "duplicateAccountName": "{count, plural, one {# cuenta compartía} other {# cuentas compartían}} nombre con otra y se renombraron.",
     "unknownCurrency": "{count, plural, one {# cuenta hacía} other {# cuentas hacían}} referencia a una moneda que el archivo no define y usan la moneda base.",
+    "securityListingMismatch": "{count, plural, one {# valor tenía} other {# valores tenían}} precios del proveedor que no coincidían con el archivo importado (otra cotización del mismo símbolo). No se guardaron los precios del proveedor y se desactivaron las actualizaciones automáticas; establece la bolsa y vuelve a activar las actualizaciones en el formulario del valor.",
     "categoryFlattened": "{count, plural, one {# categoría superaba} other {# categorías superaban}} los dos niveles y se agruparon en su categoría principal.",
     "categoryTypeInferred": "Faltaba el indicador de ingreso de Money en {count, plural, one {# categoría} other {# categorías}}; ingreso o gasto se dedujo del árbol de categorías.",
     "categoryTypeOverridden": "El indicador de ingreso de Money contradecía el árbol de categorías en {count, plural, one {# categoría} other {# categorías}}; Monize siguió el árbol.",

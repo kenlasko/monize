@@ -1501,6 +1501,79 @@ describe("SecurityPriceService", () => {
       expect(urls.some((u) => u.includes("range=max"))).toBe(true);
     });
 
+    describe("an imported security whose symbol is another company's", () => {
+      const DAY = 86_400;
+      const start = Date.UTC(2026, 8, 1, 14) / 1000;
+      const timestamps = Array.from({ length: 30 }, (_, i) => start + i * DAY);
+      const closes = timestamps.map((_, i) => 40 + i);
+      const filePrices = [5, 15, 25].map((day) => ({
+        date: `2026-09-${String(day).padStart(2, "0")}`,
+        close: "6.000000",
+      }));
+
+      const backfill = async (
+        security: Security,
+        scoped: boolean,
+        stored = filePrices,
+      ) => {
+        securitiesRepository.find.mockResolvedValue([security]);
+        global.fetch = jest
+          .fn()
+          .mockResolvedValue(
+            createMockFetchResponse(
+              makeYahooHistoricalResponse({ timestamps, closes }),
+            ),
+          ) as jest.Mock;
+        dataSourceMock.query.mockImplementation(async (sql: string) =>
+          sql.includes("AND source = ANY($2)") ? stored : [],
+        );
+        return service.backfillHistoricalPrices(
+          undefined,
+          scoped ? { securityIds: new Set([security.id]) } : undefined,
+        );
+      };
+      const wrotePrices = () =>
+        dataSourceMock.query.mock.calls.some(([sql]) =>
+          String(sql).includes("INSERT INTO security_prices"),
+        );
+
+      it("stores nothing and switches its price updates off", async () => {
+        const result = await backfill(mockSecurityNoExchange, true);
+
+        expect(result).toMatchObject({ successful: 0, failed: 1 });
+        expect(wrotePrices()).toBe(false);
+        expect(securitiesRepository.update).toHaveBeenCalledWith(
+          { id: "sec-3" },
+          { skipPriceUpdates: true },
+        );
+        const [, params] = dataSourceMock.query.mock.calls.find(([sql]) =>
+          String(sql).includes("AND source = ANY($2)"),
+        ) as [string, unknown[]];
+        expect(params.slice(0, 2)).toEqual([
+          "sec-3",
+          ["mny_import", "kmy_import"],
+        ]);
+      });
+
+      it.each([
+        ["with an exchange the person chose", mockSecurity, true, filePrices],
+        [
+          "with an explicit quote URL",
+          { ...mockSecurityNoExchange, quoteUrl: "https://example.com/quote" },
+          true,
+          filePrices,
+        ],
+        ["outside an import", mockSecurityNoExchange, false, filePrices],
+        ["with no file prices", mockSecurityNoExchange, true, []],
+      ])("stores the series %s", async (_case, security, scoped, stored) => {
+        const result = await backfill(security, scoped, stored);
+
+        expect(result.successful).toBe(1);
+        expect(wrotePrices()).toBe(true);
+        expect(securitiesRepository.update).not.toHaveBeenCalled();
+      });
+    });
+
     it("scoped to no securities, reads and fetches nothing", async () => {
       global.fetch = jest.fn() as jest.Mock;
 

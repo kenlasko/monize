@@ -67,7 +67,8 @@ export class ImportPostProcessingService {
     affectedAccountIds: Set<string>,
     settledScheduleIds: ReadonlySet<string> = new Set(),
     importedSecurityIds: ReadonlySet<string> = new Set(),
-  ): Promise<void> {
+  ): Promise<{ listingMismatches: string[] }> {
+    const listingMismatches: string[] = [];
     // Recalculate current_balance for all affected accounts so that
     // future-dated transactions are excluded. During import,
     // updateAccountBalance() adds every transaction amount regardless
@@ -165,9 +166,15 @@ export class ImportPostProcessingService {
         this.logger.log(
           `Post-import: backfilling historical prices for ${importedSecurityIds.size} imported securities`,
         );
-        await this.securityPriceService.backfillHistoricalPrices(undefined, {
-          securityIds: importedSecurityIds,
-        });
+        const summary =
+          await this.securityPriceService.backfillHistoricalPrices(undefined, {
+            securityIds: importedSecurityIds,
+          });
+        for (const item of summary?.results ?? []) {
+          if (item.listingMismatch) {
+            listingMismatches.push(item.symbol);
+          }
+        }
         this.logger.log("Post-import: historical price backfill complete");
       } catch (err) {
         this.logger.warn(
@@ -238,6 +245,7 @@ export class ImportPostProcessingService {
     // its rows' dates (docs/specs/delivery-tracking.md section 1). Both
     // importers end here, the `.mny` one included.
     this.deliveryRematch?.schedule(userId, ALL_RECENT_EVENTS);
+    return { listingMismatches };
   }
 
   private recalculateNetWorth(

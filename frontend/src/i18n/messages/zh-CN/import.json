@@ -599,6 +599,7 @@
     "unknownAccountType": "{count, plural, other {# 个账户}}的账户类型 Monize 无法识别，已跳过。",
     "duplicateAccountName": "{count, plural, other {# 个账户}}与其他账户同名，已重命名。",
     "unknownCurrency": "{count, plural, other {# 个账户}}引用了文件中未定义的货币，将使用基准货币。",
+    "securityListingMismatch": "{count, plural, other {#只证券的}}行情源价格与导入文件不匹配（同一代码的其他挂牌标的）。未保存行情源价格并已关闭自动更新；请在证券表单中设置交易所并重新启用价格更新。",
     "categoryFlattened": "{count, plural, other {# 个类别}}层级超过两层，已合并到其父类别。",
     "categoryTypeInferred": "{count, plural, other {# 个类别}}缺少 Money 的收入标记，收入或支出根据类别树推断。",
     "categoryTypeOverridden": "{count, plural, other {# 个类别}}的 Money 收入标记与类别树不一致，Monize 以类别树为准。",
