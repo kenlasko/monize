@@ -463,6 +463,7 @@ describe("BankSyncController", () => {
         mergeKeys: [],
         keepKeys: [],
         replaceKeys: [],
+        handPicks: [],
       });
       await controller.syncAccount(
         req(),
@@ -476,6 +477,7 @@ describe("BankSyncController", () => {
         mergeKeys: [],
         keepKeys: [],
         replaceKeys: [],
+        handPicks: [],
       });
 
       await controller.syncAccount(
