@@ -2,8 +2,8 @@ import type { BinaryImportFormatId } from '@/lib/binary-import-format';
 import { isUuid } from '@/lib/uuid';
 
 /**
- * The Money or KMyMoney import job this tab is showing, kept so a reload can
- * put the wizard back on it.
+ * The import job this tab is showing (Money, KMyMoney or a full-file QIF), kept
+ * so a reload can put the wizard back on it.
  *
  * The job runs on the server whatever the page does, but the wizard's own
  * state lives in React and a reload empties it. A reload is not always the
@@ -26,7 +26,7 @@ export const BINARY_IMPORT_RESUME_KEY = 'monize-binary-import-job';
 const RESUME_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface RunningBinaryImport {
-  readonly format: BinaryImportFormatId;
+  readonly format: BinaryImportFormatId | 'qif';
   readonly jobId: string;
   readonly fileName: string;
   /** The file's base currency, for the verification report's figures. */
@@ -123,7 +123,9 @@ function isRunningImport(
   if (typeof value !== 'object' || value === null) return false;
   const entry = value as Record<string, unknown>;
   return (
-    (entry.format === 'mny' || entry.format === 'kmy') &&
+    (entry.format === 'mny' ||
+      entry.format === 'kmy' ||
+      entry.format === 'qif') &&
     typeof entry.jobId === 'string' &&
     isUuid(entry.jobId) &&
     typeof entry.fileName === 'string' &&

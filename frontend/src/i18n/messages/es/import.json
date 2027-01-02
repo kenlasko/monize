@@ -27,6 +27,7 @@
     "importedMultiAccount": "Se importaron {imported} transacciones en {accounts} cuentas correctamente",
     "importedWithErrors": "Se importaron {imported} transacciones con {errors} errores",
     "multiAccountImportFailed": "La importación en múltiples cuentas falló",
+    "multiAccountStartNoAnswer": "El servidor no respondió, así que es posible que la importación haya comenzado. Revise sus transacciones antes de volver a importar este archivo.",
     "selectAccountForAllFiles": "Selecciona una cuenta para todos los archivos",
     "importFailed": "La importación falló",
     "importedFromFiles": "Se importaron {imported} transacciones de {files} archivos correctamente",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Tipo de cuenta para {name}",
     "accountTypesNeeded": "El archivo no indica de qué tipo {count, plural, one {es # cuenta} other {son # cuentas}}. Elija un tipo para cada una antes de importar.",
     "dateRange": "{start} a {end}"
+  },
+  "qifImporting": {
+    "heading": "Importando su archivo QIF",
+    "failed": "Algo salió mal durante la importación. No se guardó nada. Puede volver a intentarlo; si falla de la misma manera, el motivo está en el registro del servidor.",
+    "refused": "{reason} No se guardó nada.",
+    "failedAfterCommit": "La importación guardó sus datos, pero un paso posterior falló. Las transacciones están en sus cuentas, por lo que volver a importar el mismo archivo las añadiría por segunda vez. Revise sus cuentas antes de importar cualquier otra cosa.",
+    "backToReview": "Volver a la revisión",
+    "repeatTitle": "Este archivo ya se importó",
+    "repeatConfirm": "Importar de todos modos"
   },
   "navigation": {
     "back": "Atrás",

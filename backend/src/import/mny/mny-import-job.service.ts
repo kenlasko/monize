@@ -23,15 +23,18 @@ import {
 import {
   COMMITTED_CONTENT_INDEX,
   ImportJob,
+  ImportJobOptions,
+  ImportJobResult,
   ONE_ACTIVE_JOB_INDEX,
 } from "./entities/import-job.entity";
 import { MnyAlreadyImportedError, MnyImportError } from "./mny-errors";
-import { MnyImportProgress, MnyImportResult } from "./model/mny-import-job";
-import { MnyImportOptions } from "./model/mny-import-options";
-import type { ImportSourceFormat } from "./model/import-source";
+import { MnyImportProgress } from "./model/mny-import-job";
+import type { ImportJobFormat } from "./model/import-source";
+import { QIF_ALREADY_IMPORTED_CODE } from "../qif-import-job.model";
 
 /**
- * Lifecycle of a background `.mny` import (design ADR-3).
+ * Lifecycle of a background import (design ADR-3): a `.mny` or KMyMoney file,
+ * or a full-file QIF (`QifImportJobService`).
  *
  * No queue, no Redis, no second process: `POST /import/mny/start` inserts a
  * `pending` row, exactly one worker claims it with a conditional UPDATE, and the
@@ -262,6 +265,36 @@ export function alreadyImportedException(
   );
 }
 
+/**
+ * The same 409 for a full-file QIF, which a person may answer: a QIF import has
+ * no "start fresh" that would delete the earlier rows, so refusing outright
+ * would lock out someone who deleted them by hand. `errorCode` is what the
+ * wizard shows as a warning with a way on (`importAgain` on the request).
+ */
+export function qifAlreadyImportedException(
+  importedOn: string,
+): ConflictException {
+  return new ConflictException({
+    message: tr(
+      "errors.import.qifAlreadyImported",
+      `This file was already imported on ${importedOn}. Importing it again adds the same transactions a second time. If you have deleted them since, you can import the file again.`,
+      { date: importedOn },
+    ),
+    errorCode: QIF_ALREADY_IMPORTED_CODE,
+  });
+}
+
+/**
+ * True when this start may import bytes the ledger already holds: a Money
+ * start that wipes the earlier rows first, or a QIF start whose repeat the
+ * person confirmed.
+ */
+function mayRepeatContent(options: ImportJobOptions): boolean {
+  return "repeatConfirmed" in options
+    ? options.repeatConfirmed
+    : options.wipeExistingData;
+}
+
 /** The 409 the wizard already renders when a second import is refused. */
 export function importAlreadyRunningException(): ConflictException {
   return new ConflictException(
@@ -305,7 +338,7 @@ export class MnyJobFencedError extends Error {
   }
 }
 
-export type JobBody = (context: JobRunContext) => Promise<MnyImportResult>;
+export type JobBody = (context: JobRunContext) => Promise<ImportJobResult>;
 
 /**
  * `returnedRows` lives in exactly one place -- `common/db/query-result` -- so
@@ -340,8 +373,8 @@ export class MnyImportJobService {
   async create(
     userId: string,
     stagedFileId: string,
-    options: MnyImportOptions,
-    sourceFormat: ImportSourceFormat = "mny",
+    options: ImportJobOptions,
+    sourceFormat: ImportJobFormat = "mny",
   ): Promise<ImportJob> {
     try {
       return await withScopedDb(this.dataSource, async (manager) => {
@@ -385,8 +418,10 @@ export class MnyImportJobService {
         // has written nothing; `markDataCommitted` repeats the decision on the
         // unique index for anything that slips past. A start that replaces the
         // user's data is exempt: its wipe removes the rows the key vouches for,
-        // and `releaseCommittedContent` then clears the key.
-        if (!options.wipeExistingData) {
+        // and `releaseCommittedContent` then clears the key. So is a QIF start
+        // whose repeat the person confirmed, which takes the key over in its
+        // own import transaction (`takeOverCommittedContent`).
+        if (!mayRepeatContent(options)) {
           const earlier = returnedRows<{ id: string; imported_on: string }>(
             await manager.query(
               `SELECT j.id,
@@ -401,10 +436,9 @@ export class MnyImportJobService {
             ),
           );
           if (earlier.length > 0) {
-            throw alreadyImportedException(
-              earlier[0].id,
-              earlier[0].imported_on,
-            );
+            throw sourceFormat === "qif"
+              ? qifAlreadyImportedException(earlier[0].imported_on)
+              : alreadyImportedException(earlier[0].id, earlier[0].imported_on);
           }
         }
 
@@ -690,6 +724,32 @@ export class MnyImportJobService {
   }
 
   /**
+   * Releases the committed-content key an earlier import of this job's bytes
+   * holds, so `markDataCommitted` can record it on this job instead.
+   *
+   * For a repeat the person confirmed. Runs in the import transaction, before
+   * its checkpoint: a run that rolls back leaves the earlier key in place, and
+   * one that commits is the import the next start is warned about.
+   */
+  async takeOverCommittedContent(
+    manager: EntityManager,
+    userId: string,
+    jobId: string,
+  ): Promise<void> {
+    await manager.query(
+      `UPDATE import_jobs earlier
+          SET content_sha256 = NULL
+         FROM import_jobs job
+         JOIN import_staged_files f
+           ON f.id = job.staged_file_id AND f.user_id = job.user_id
+        WHERE job.id = $2 AND job.user_id = $1
+          AND earlier.user_id = $1 AND earlier.id <> job.id
+          AND earlier.content_sha256 = f.sha256`,
+      [userId, jobId],
+    );
+  }
+
+  /**
    * Releases this user's committed-content keys, once a "start fresh" wipe has
    * deleted the rows they vouched for (audit A26-H08).
    *
@@ -724,7 +784,7 @@ export class MnyImportJobService {
   async complete(
     jobId: string,
     attemptToken: string,
-    result: MnyImportResult,
+    result: ImportJobResult,
   ): Promise<boolean> {
     const updated = await runOutsideActiveScopedManager(() =>
       withScopedDb(this.dataSource, (manager) =>

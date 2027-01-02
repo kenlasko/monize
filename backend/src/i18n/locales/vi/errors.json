@@ -702,6 +702,7 @@
     "mnyStagedFileInUse": "Tệp Money này đang được nhập. Hãy đợi quá trình nhập hoàn tất trước khi loại bỏ tệp.",
     "mnyImportAlreadyRunning": "Đã có một lần nhập đang chạy. Hãy đợi hoàn tất trước khi bắt đầu lần khác.",
     "mnyAlreadyImported": "Tệp này đã được nhập vào ngày {{ date }} (lần nhập {{ jobId }}) và các bản ghi vẫn còn trong tài khoản của bạn. Nhập lại sẽ tạo bản trùng. Để thay thế chúng, hãy bắt đầu lại và chọn thay thế dữ liệu hiện có.",
+    "qifAlreadyImported": "Tệp này đã được nhập vào ngày {{ date }}. Nhập lại sẽ thêm cùng các giao dịch đó lần thứ hai. Nếu bạn đã xóa chúng từ đó đến nay, bạn có thể nhập lại tệp.",
     "mnyExistingAccountClosed": "Tài khoản hiện có \"{{ name }}\" đã đóng nên không thể gộp tệp Money vào đó. Hãy mở lại hoặc đổi tên tài khoản rồi nhập lại.",
     "mnyExistingAccountCurrency": "Tài khoản hiện có \"{{ name }}\" dùng {{ existing }}, nhưng tài khoản trong tệp Money dùng {{ file }}. Hãy đổi tên một trong hai rồi nhập lại.",
     "kmyNoFile": "Chưa có tệp KMyMoney nào được tải lên.",

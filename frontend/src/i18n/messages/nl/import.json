@@ -27,6 +27,7 @@
     "importedMultiAccount": "Succesvol {imported} transacties geïmporteerd in {accounts} rekeningen",
     "importedWithErrors": "{imported} transacties geïmporteerd met {errors} fouten",
     "multiAccountImportFailed": "Import voor meerdere rekeningen mislukt",
+    "multiAccountStartNoAnswer": "De server antwoordde niet, dus de import is mogelijk gestart. Controleer uw transacties voordat u dit bestand opnieuw importeert.",
     "selectAccountForAllFiles": "Selecteer een rekening voor alle bestanden",
     "importFailed": "Import mislukt",
     "importedFromFiles": "Succesvol {imported} transacties geïmporteerd uit {files} bestanden",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Rekeningtype voor {name}",
     "accountTypesNeeded": "Het bestand vermeldt niet welk type {count, plural, one {# rekening is} other {# rekeningen zijn}}. Kies voor elke rekening een type voordat u importeert.",
     "dateRange": "{start} tot {end}"
+  },
+  "qifImporting": {
+    "heading": "Uw QIF-bestand wordt geïmporteerd",
+    "failed": "Er is iets misgegaan tijdens de import. Er is niets opgeslagen. U kunt het opnieuw proberen; als het op dezelfde manier mislukt, staat de reden in het serverlogboek.",
+    "refused": "{reason} Er is niets opgeslagen.",
+    "failedAfterCommit": "De import heeft uw gegevens opgeslagen, maar een stap daarna is mislukt. De transacties staan in uw rekeningen, dus hetzelfde bestand opnieuw importeren zou ze een tweede keer toevoegen. Controleer uw rekeningen voordat u iets anders importeert.",
+    "backToReview": "Terug naar controle",
+    "repeatTitle": "Dit bestand is al geïmporteerd",
+    "repeatConfirm": "Toch importeren"
   },
   "navigation": {
     "back": "Terug",

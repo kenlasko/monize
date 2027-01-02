@@ -710,6 +710,7 @@
     "mnyStagedFileInUse": "[XX-This Money file is being imported. Wait for the import to finish before discarding it.-XX]",
     "mnyImportAlreadyRunning": "[XX-An import is already running. Wait for it to finish before starting another.-XX]",
     "mnyAlreadyImported": "[XX-This file was already imported on {{ date }} (import {{ jobId }}), and its records are still in your account. Importing it again would duplicate them. To replace them, start over and choose to replace your existing data.-XX]",
+    "qifAlreadyImported": "[XX-This file was already imported on {{ date }}. Importing it again adds the same transactions a second time. If you have deleted them since, you can import the file again.-XX]",
     "mnyExistingAccountClosed": "[XX-The existing account \"{{ name }}\" is closed, so the Money file cannot be merged into it. Reopen it or rename it, then import again.-XX]",
     "mnyExistingAccountCurrency": "[XX-The existing account \"{{ name }}\" uses {{ existing }}, but the Money file account uses {{ file }}. Rename one of them, then import again.-XX]",
     "kmyNoFile": "[XX-No KMyMoney file was uploaded.-XX]",

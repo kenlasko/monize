@@ -287,10 +287,14 @@ When you upload a full-file QIF export, Monize detects it automatically (by the 
    - **Tags** -- the tags that will be created
 3. **Choose missing account types** -- if the file does not say what type an account is, a **Choose a type** dropdown appears beside it, and the import cannot start until each one has a type
 4. **Map Securities** -- if the file holds investment accounts, the notice says how many securities need mapping; click **Next: Map Securities** and map them as in [Step 4](#step-4-map-securities), then click **Import All** there
-5. **Import** -- otherwise click **Import All** on the review step
+5. **Import** -- otherwise click **Import All** on the review step. The page shows how many transactions have been imported
 6. **Complete** -- View results
 
 ![Multi-Account QIF Import: the review of a full-file export](images/import-multi-account-review.png)
+
+The import runs on the Monize server, so it does not depend on the page staying open. If you reload the page or lose the connection, open **Import Transactions** again in the same browser tab and it picks up the running import. Only one full-file import (QIF, Microsoft Money or KMyMoney) can run at a time. If something goes wrong before the import is saved, nothing from the file is kept and you can import it again.
+
+Monize remembers a full-file QIF it has imported. If you import a file with exactly the same contents again, **This file was already imported** shows the date of the earlier import and asks before going on. **Import anyway** adds the same transactions a second time, so choose it only if you have deleted the earlier ones. A new export from Quicken is a different file, even when it holds the same transactions, and is not recognized.
 
 An account in the file that has the same name as one of your accounts is imported into it rather than created again (for an investment account, the "*name* - Cash" account counts too, whichever language its suffix is in). Every other account is created, an investment account as its linked cash and brokerage pair.
 
@@ -479,9 +483,9 @@ Understanding the QIF format can help when troubleshooting or manually editing f
 
 ### Import Times Out
 
-**Cause:** Very large QIF file (near the 10 MB limit or thousands of transactions).
+**Cause:** A very large QIF file for one account.
 
-**Solution:** The import has a 5-minute timeout. If the file is too large, re-export from Quicken with a smaller date range.
+**Solution:** Importing a single-account file has a 5-minute limit. Check whether the transactions are in the account before you try again, then re-export from Quicken with a smaller date range. A [full-file export](#part-4-importing-a-full-file-qif-export) has no such limit: it runs on the server and the page shows its progress.
 
 ---
 

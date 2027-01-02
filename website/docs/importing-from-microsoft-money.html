@@ -555,8 +555,8 @@
 <p><strong>Cause:</strong> Very large QIF files (near the 10 MB limit or files with thousands of transactions).</p>
 <p><strong>Solution:</strong></p>
 <ul>
-<li>The import has a 5-minute timeout</li>
-<li>If a single file is too large, try splitting it into smaller date ranges in Microsoft Money</li>
+<li>Importing a QIF file for one account has a 5-minute limit. Check whether the transactions are in the account before you try again, then split the file into smaller date ranges in Microsoft Money</li>
+<li>A QIF file that holds several accounts has no such limit, and neither does the direct <code>.mny</code> import: both run on the server and the page shows their progress</li>
 </ul>
 <h2 id="part-10-what-cannot-be-imported-via-qif">Part 10: What Cannot Be Imported via QIF<a class="hlink" href="#part-10-what-cannot-be-imported-via-qif" aria-label="Link to this section">#</a></h2>
 <p>The QIF format and Microsoft Money export have limitations. The following data must be recreated manually in Monize. Several of these limits do not apply to the direct <code>.mny</code> import -- the right-hand column says which.</p>

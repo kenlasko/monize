@@ -27,6 +27,7 @@
     "importedMultiAccount": "Đã nhập khẩu thành công {imported} giao dịch trên {accounts} tài khoản",
     "importedWithErrors": "Đã nhập khẩu {imported} giao dịch với {errors} lỗi",
     "multiAccountImportFailed": "Nhập khẩu nhiều tài khoản thất bại",
+    "multiAccountStartNoAnswer": "Máy chủ không phản hồi, nên quá trình nhập có thể đã bắt đầu. Hãy kiểm tra các giao dịch trước khi nhập lại tệp này.",
     "selectAccountForAllFiles": "Vui lòng chọn tài khoản cho tất cả các tệp",
     "importFailed": "Nhập khẩu thất bại",
     "importedFromFiles": "Đã nhập khẩu thành công {imported} giao dịch từ {files} tệp",
@@ -408,6 +409,15 @@
     "accountTypeFor": "Loại tài khoản cho {name}",
     "accountTypesNeeded": "Tệp không cho biết loại của {count, plural, other {# tài khoản}}. Hãy chọn loại cho từng tài khoản trước khi nhập.",
     "dateRange": "{start} đến {end}"
+  },
+  "qifImporting": {
+    "heading": "Đang nhập tệp QIF của bạn",
+    "failed": "Đã xảy ra lỗi khi nhập. Không có gì được lưu. Bạn có thể thử lại; nếu vẫn thất bại như vậy, lý do nằm trong nhật ký máy chủ.",
+    "refused": "{reason} Không có gì được lưu.",
+    "failedAfterCommit": "Quá trình nhập đã lưu dữ liệu của bạn, nhưng một bước sau đó đã thất bại. Các giao dịch đã nằm trong tài khoản của bạn, nên nhập lại cùng tệp sẽ thêm chúng lần thứ hai. Hãy kiểm tra các tài khoản trước khi nhập thứ khác.",
+    "backToReview": "Quay lại phần xem lại",
+    "repeatTitle": "Tệp này đã được nhập",
+    "repeatConfirm": "Vẫn nhập"
   },
   "navigation": {
     "back": "Quay lại",

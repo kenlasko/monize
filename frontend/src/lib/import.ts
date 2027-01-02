@@ -1,5 +1,6 @@
 import apiClient from './api';
 import { clearAllCache } from './apiCache';
+import type { MnyImportPhase, MnyJobStatus } from './import-mny';
 import type { ImportDuplicateAction, ImportDuplicateExisting } from '@/types/import-preview';
 
 export type DateFormat = 'MM/DD/YYYY' | 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'YYYY-DD-MM';
@@ -713,6 +714,25 @@ export interface ImportQifMultiAccountRequest {
   securityMappings?: SecurityMapping[];
   /** The user's type for each account the file leaves untyped. */
   accountTypes?: Array<{ accountName: string; accountType: string }>;
+  /** Import the file although these exact contents were imported before. */
+  importAgain?: boolean;
+}
+
+/** `errorCode` of a start refused because these exact contents were imported before. */
+export const QIF_ALREADY_IMPORTED = 'qifAlreadyImported';
+
+/** A full-file QIF import running on the server, as the wizard polls it. */
+export interface QifImportJob {
+  id: string;
+  status: MnyJobStatus;
+  /** The transactions done and their total in the `transactions` phase; 0 and 0 in the others. */
+  progress: { phase: MnyImportPhase; processed: number; total: number } | null;
+  result: ImportResult | null;
+  errorKey: string | null;
+  /** Why the import was refused, as a sentence; null for a failure with no reason to show. */
+  errorMessage: string | null;
+  /** True once the rows are saved, so a failure after it is not "nothing saved". */
+  dataCommitted: boolean;
 }
 
 export const importApi = {
@@ -763,17 +783,26 @@ export const importApi = {
     return response.data;
   },
 
-  importQifMultiAccount: async (data: ImportQifMultiAccountRequest): Promise<ImportResult> => {
-    // The import creates categories, payees, accounts and securities as well as
-    // transactions, so no prefix is narrow enough.
-    // In `finally`, because a request that fails on the way back may still have
-    // committed.
-    try {
-      const response = await apiClient.post('/import/qif/multi-account', data, { timeout: 300000 });
-      return response.data;
-    } finally {
+  /**
+   * Starts a full-file import and answers with the job to poll: the import
+   * itself outlasts any request (issue #3520). The time allowed is for the
+   * upload and the read of the file.
+   */
+  startQifMultiAccountImport: async (data: ImportQifMultiAccountRequest): Promise<QifImportJob> => {
+    const response = await apiClient.post('/import/qif/multi-account', data, { timeout: 300000 });
+    return response.data;
+  },
+
+  getQifImportJob: async (id: string): Promise<QifImportJob> => {
+    const response = await apiClient.get<QifImportJob>(`/import/qif/jobs/${id}`, { timeout: 10000 });
+    // The rows land on the server after the start returned, so this is where
+    // the client learns of them. The import creates categories, payees,
+    // accounts and securities as well as transactions, so no prefix is narrow
+    // enough, and a failed job can have saved its rows.
+    if (response.data.status === 'completed' || response.data.status === 'failed') {
       clearAllCache();
     }
+    return response.data;
   },
 
   // OFX

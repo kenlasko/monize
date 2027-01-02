@@ -1,10 +1,13 @@
+import { HTTP_CODE_METADATA } from "@nestjs/common/constants";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ImportController } from "./import.controller";
 import { ImportService } from "./import.service";
+import { QifImportJobService } from "./qif-import-job.service";
 
 describe("ImportController", () => {
   let controller: ImportController;
   let mockImportService: Partial<Record<keyof ImportService, jest.Mock>>;
+  const mockQifJobs = { start: jest.fn(), findJob: jest.fn() };
   const mockReq = { user: { id: "user-1" } };
 
   beforeEach(async () => {
@@ -12,7 +15,6 @@ describe("ImportController", () => {
       parseQifFile: jest.fn(),
       importQifFile: jest.fn(),
       parseQifMultiAccountFile: jest.fn(),
-      importQifMultiAccountFile: jest.fn(),
       parseOfxFile: jest.fn(),
       forgetSourceAccount: jest.fn(),
       importOfxFile: jest.fn(),
@@ -35,6 +37,7 @@ describe("ImportController", () => {
           provide: ImportService,
           useValue: mockImportService,
         },
+        { provide: QifImportJobService, useValue: mockQifJobs },
       ],
     }).compile();
 
@@ -292,22 +295,32 @@ describe("ImportController", () => {
   });
 
   describe("importQifMultiAccount()", () => {
-    it("delegates to importService.importQifMultiAccountFile with userId and dto", async () => {
+    it("starts the import as a job of the caller's and answers 202", async () => {
       const dto = {
         content: "!Type:Cat\nNFood\nE\n^",
         currencyCode: "CAD",
       } as any;
-      mockImportService.importQifMultiAccountFile!.mockResolvedValue(
-        "imported",
-      );
+      mockQifJobs.start.mockResolvedValue("job");
 
       const result = await controller.importQifMultiAccount(mockReq, dto);
 
-      expect(result).toBe("imported");
-      expect(mockImportService.importQifMultiAccountFile).toHaveBeenCalledWith(
-        "user-1",
-        dto,
+      expect(result).toBe("job");
+      expect(mockQifJobs.start).toHaveBeenCalledWith("user-1", dto);
+      expect(
+        Reflect.getMetadata(
+          HTTP_CODE_METADATA,
+          ImportController.prototype.importQifMultiAccount,
+        ),
+      ).toBe(202);
+    });
+
+    it("polls a job as the caller", async () => {
+      mockQifJobs.findJob.mockResolvedValue("job");
+
+      await expect(controller.findQifJob(mockReq, "job-1")).resolves.toBe(
+        "job",
       );
+      expect(mockQifJobs.findJob).toHaveBeenCalledWith("user-1", "job-1");
     });
   });
 });

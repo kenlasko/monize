@@ -16,11 +16,13 @@ import { ReviewStep } from '@/components/import/ReviewStep';
 import { DuplicatesStep } from '@/components/import/DuplicatesStep';
 import { CompleteStep } from '@/components/import/CompleteStep';
 import { MultiAccountReviewStep } from '@/components/import/MultiAccountReviewStep';
+import { QifImportProgress } from '@/components/import/QifImportProgress';
 import { MnyReviewStep } from '@/components/import/MnyReviewStep';
 import { MnyImportProgress } from '@/components/import/MnyImportProgress';
 import { MnyVerificationReport } from '@/components/import/MnyVerificationReport';
 import { MnyPasswordDialog } from '@/components/import/MnyPasswordDialog';
 import { MnyWipeConfirmDialog } from '@/components/import/MnyWipeConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useImportWizard } from '@/hooks/useImportWizard';
 import { discardSharedBundle, readSharedBundle } from '@/lib/share-inbox';
 import { isShareBundleId } from '@/lib/share-target';
@@ -286,6 +288,19 @@ function ImportContent() {
           />
         ) : null;
 
+      case 'qifImporting':
+        return (
+          <QifImportProgress
+            job={wizard.qif.job}
+            onStartOver={wizard.handleImportMore}
+            onBackToReview={
+              wizard.multiAccountData
+                ? () => wizard.setStep('multiAccountReview')
+                : undefined
+            }
+          />
+        );
+
       case 'mnyReview':
         return wizard.binary.preview ? (
           <MnyReviewStep
@@ -338,13 +353,13 @@ function ImportContent() {
           <CompleteStep
             importFiles={wizard.importFiles}
             isBulkImport={wizard.isBulkImport}
-            fileName={wizard.fileName}
+            fileName={wizard.isMultiAccountImport ? wizard.qif.fileName : wizard.fileName}
             selectedAccountId={wizard.selectedAccountId}
             accounts={wizard.accounts}
             importResult={wizard.importResult}
             bulkImportResult={wizard.bulkImportResult}
             onImportMore={wizard.handleImportMore}
-            isMultiAccountImport={!!wizard.multiAccountData}
+            isMultiAccountImport={wizard.isMultiAccountImport}
           />
         );
     }
@@ -369,6 +384,18 @@ function ImportContent() {
         onConfirm={wizard.handleMnyWipeConfirm}
         onCancel={wizard.cancelMnyWipeConfirm}
       />
+      <ConfirmDialog
+        isOpen={wizard.qif.repeatWarning !== null}
+        title={t('qifImporting.repeatTitle')}
+        message={wizard.qif.repeatWarning ?? ''}
+        confirmLabel={t('qifImporting.repeatConfirm')}
+        variant="warning"
+        onConfirm={() => {
+          wizard.qif.cancelRepeat();
+          void wizard.handleMultiAccountImportAgain();
+        }}
+        onCancel={wizard.qif.cancelRepeat}
+      />
       <main className="px-(--page-gutter) pt-6 pb-8">
         <PageHeader
           title={t('page.title')}
@@ -386,7 +413,7 @@ function ImportContent() {
               const isBinaryFlow = wizard.step === 'mnyReview' || wizard.step === 'mnyImporting';
               const stepOrder = isBinaryFlow
                 ? ['upload', 'mnyReview', 'mnyImporting']
-                : ['upload', 'csvColumnMapping', 'selectAccount', 'mapCategories', 'mapSecurities', 'mapAccounts', 'review', 'duplicates', 'multiAccountReview', 'complete'];
+                : ['upload', 'csvColumnMapping', 'selectAccount', 'mapCategories', 'mapSecurities', 'mapAccounts', 'review', 'duplicates', 'multiAccountReview', 'qifImporting', 'complete'];
               // The report closes the last step once the job has finished.
               const importFinished = isBinaryFlow && wizard.binary.job?.status === 'completed';
               const currentIndex = importFinished ? stepOrder.length : stepOrder.indexOf(wizard.step);
@@ -397,10 +424,10 @@ function ImportContent() {
                 if (s === 'mapCategories' && wizard.categoryMappings.length === 0) return false;
                 if (s === 'mapSecurities' && wizard.securityMappings.length === 0) return false;
                 if (s === 'mapAccounts' && !wizard.shouldShowMapAccounts) return false;
-                if (s === 'multiAccountReview' && !wizard.multiAccountData) return false;
+                if ((s === 'multiAccountReview' || s === 'qifImporting') && !wizard.isMultiAccountImport) return false;
                 if (s === 'duplicates' && wizard.duplicateReview.length === 0) return false;
-                if (wizard.multiAccountData && ['selectAccount', 'mapCategories', 'mapAccounts', 'review'].includes(s)) return false;
-                if (wizard.multiAccountData && s === 'mapSecurities' && wizard.securityMappings.length === 0) return false;
+                if (wizard.isMultiAccountImport && ['selectAccount', 'mapCategories', 'mapAccounts', 'review'].includes(s)) return false;
+                if (wizard.isMultiAccountImport && s === 'mapSecurities' && wizard.securityMappings.length === 0) return false;
                 return true;
               });
 

@@ -194,7 +194,8 @@ Verified by exploration; file paths are current as of this writing.
   (`ImportService.importQifMultiAccountFile`) is the orchestration model (one transaction,
   per-row SAVEPOINT, `ImportEntityCreatorService` for categories/accounts/investment pairs/
   loans/securities, regular + investment processors, `postImportProcessing` doing bulk balance
-  recalc + price/FX backfill + net-worth recalc). The .mny writer reuses the entity creator and
+  recalc + price/FX backfill + net-worth recalc). Since issue #3520 it runs as a job of this
+  spec's own table (`QifImportJobService`), polled at `GET /import/qif/jobs/:id`. The .mny writer reuses the entity creator and
   post-processing; it does **not** reuse the QIF heuristic transfer matching (section 6, ADR-8).
 - **Transport precedents**: multipart via `FileInterceptor` + `memoryStorage`
   (`backend/src/attachments/attachments.controller.ts`); large raw bodies via a dedicated

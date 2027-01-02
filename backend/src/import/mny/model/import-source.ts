@@ -9,6 +9,13 @@ import type { MnyParsedFile } from "../mny-parser.service";
  */
 export type ImportSourceFormat = "mny" | "kmy";
 
+/**
+ * Every format that runs as an `import_jobs` row. A full-file QIF shares the
+ * job table and its staging, so it shares the one active-import slot, and
+ * nothing of the Money pipeline behind them.
+ */
+export type ImportJobFormat = ImportSourceFormat | "qif";
+
 export interface KmyFileSummary {
   readonly container: "gzip" | "xml";
   /** Decoded FIXVERSION (R2.3); 12 is current. */

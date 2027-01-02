@@ -702,6 +702,7 @@
     "mnyStagedFileInUse": "Ce fichier Money est en cours d'importation. Attendez la fin de l'importation avant de le supprimer.",
     "mnyImportAlreadyRunning": "Un import est déjà en cours. Attendez qu'il se termine avant d'en lancer un autre.",
     "mnyAlreadyImported": "Ce fichier a déjà été importé le {{ date }} (importation {{ jobId }}) et ses enregistrements sont toujours dans votre compte. L'importer à nouveau les dupliquerait. Pour les remplacer, recommencez et choisissez de remplacer vos données existantes.",
+    "qifAlreadyImported": "Ce fichier a déjà été importé le {{ date }}. L'importer à nouveau ajoute les mêmes transactions une deuxième fois. Si vous les avez supprimées depuis, vous pouvez importer à nouveau le fichier.",
     "mnyExistingAccountClosed": "Le compte existant « {{ name }} » est clôturé, le fichier Money ne peut donc pas y être fusionné. Rouvrez-le ou renommez-le, puis importez à nouveau.",
     "mnyExistingAccountCurrency": "Le compte existant « {{ name }} » utilise {{ existing }}, mais le compte du fichier Money utilise {{ file }}. Renommez l'un des deux, puis importez à nouveau.",
     "kmyNoFile": "Aucun fichier KMyMoney n'a été envoyé.",

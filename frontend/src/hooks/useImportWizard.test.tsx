@@ -27,6 +27,17 @@ const mockImportOfx = vi.fn();
 const mockForgetSourceAccount = vi.fn();
 const mockParseQifMulti = vi.fn();
 const mockImportQifMulti = vi.fn();
+const mockGetQifJob = vi.fn();
+/** A full-file import's job that had already completed when it was first read. */
+const completedQifJob = (result: unknown) => ({
+  id: '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b',
+  status: 'completed',
+  progress: null,
+  result,
+  errorKey: null,
+  errorMessage: null,
+  dataCommitted: true,
+});
 const mockParseCsvHeaders = vi.fn();
 const mockParseCsv = vi.fn();
 const mockImportCsv = vi.fn();
@@ -39,6 +50,7 @@ const mockLooksLikeInvestmentCsv = vi.fn();
 
 vi.mock('@/lib/import', async (importOriginal) => ({
   remapCsvMappingByHeaders: (await importOriginal<typeof import('@/lib/import')>()).remapCsvMappingByHeaders,
+  QIF_ALREADY_IMPORTED: 'qifAlreadyImported',
   importApi: {
     parseQif: (...args: any[]) => mockParseQif(...args),
     importQif: (...args: any[]) => mockImportQif(...args),
@@ -46,7 +58,8 @@ vi.mock('@/lib/import', async (importOriginal) => ({
     importOfx: (...args: any[]) => mockImportOfx(...args),
     forgetSourceAccount: (...args: any[]) => mockForgetSourceAccount(...args),
     parseQifMultiAccount: (...args: any[]) => mockParseQifMulti(...args),
-    importQifMultiAccount: (...args: any[]) => mockImportQifMulti(...args),
+    startQifMultiAccountImport: (...args: any[]) => mockImportQifMulti(...args),
+    getQifImportJob: (...args: any[]) => mockGetQifJob(...args),
     parseCsvHeaders: (...args: any[]) => mockParseCsvHeaders(...args),
     parseCsv: (...args: any[]) => mockParseCsv(...args),
     importCsv: (...args: any[]) => mockImportCsv(...args),
@@ -2016,7 +2029,7 @@ describe('useImportWizard - multi-account import', () => {
       totalTransactionCount: 1,
       securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
     });
-    mockImportQifMulti.mockResolvedValue(importResult({ imported: 5 }));
+    mockImportQifMulti.mockResolvedValue(completedQifJob(importResult({ imported: 5 })));
 
     const { result } = renderHook(() => useImportWizard());
     await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
@@ -2032,6 +2045,100 @@ describe('useImportWizard - multi-account import', () => {
     });
     expect(mockImportQifMulti).toHaveBeenCalled();
     expect(result.current.step).toBe('complete');
+  });
+
+  it('shows a running multi-account import on its own step, and again after a reload', async () => {
+    sessionStorage.clear();
+    mockParseQifMulti.mockResolvedValue({
+      isMultiAccount: true, categoryDefs: [], tagDefs: [],
+      accounts: [{ accountName: 'A', accountType: 'CHEQUING', transactionCount: 1, dateRange: { start: '', end: '' } }],
+      totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
+    });
+    const running = { ...completedQifJob(null), status: 'running', dataCommitted: false };
+    mockImportQifMulti.mockResolvedValue(running);
+    mockGetQifJob.mockResolvedValue(running);
+
+    const first = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
+    await act(async () => {
+      await first.result.current.handleFileSelect(fileEvent([makeFile('all.qif', '!Account\n^\n!Account\n^')]));
+    });
+    await act(async () => {
+      await first.result.current.handleMultiAccountImport();
+    });
+    expect(first.result.current.step).toBe('qifImporting');
+    expect(mockImportQifMulti.mock.calls.at(-1)?.[0]).not.toHaveProperty('importAgain');
+    first.unmount();
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(result.current.step).toBe('qifImporting'));
+    expect(result.current.isMultiAccountImport).toBe(true);
+    expect(result.current.multiAccountData).toBeNull();
+    expect(result.current.qif.fileName).toBe('all.qif');
+
+    act(() => result.current.handleImportMore());
+    expect(result.current.step).toBe('upload');
+    expect(sessionStorage.getItem(BINARY_IMPORT_RESUME_KEY)).toBeNull();
+  });
+
+  it('sends the confirmation when a repeated file is imported anyway', async () => {
+    mockParseQifMulti.mockResolvedValue({
+      isMultiAccount: true, categoryDefs: [], tagDefs: [],
+      accounts: [{ accountName: 'A', accountType: 'CHEQUING', transactionCount: 1, dateRange: { start: '', end: '' } }],
+      totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
+    });
+    mockImportQifMulti.mockResolvedValue(completedQifJob(importResult({ imported: 1 })));
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('all.qif', '!Account\n^\n!Account\n^')]));
+    });
+    await act(async () => {
+      await result.current.handleMultiAccountImportAgain();
+    });
+    expect(mockImportQifMulti).toHaveBeenLastCalledWith(expect.objectContaining({ importAgain: true }));
+  });
+
+  it('stays on the upload step when a file is picked before a remembered QIF job answers', async () => {
+    const id = '7f8e2a4c-1b3d-4e5f-9a6b-0c1d2e3f4a5b';
+    sessionStorage.setItem(
+      BINARY_IMPORT_RESUME_KEY,
+      JSON.stringify({ format: 'qif', jobId: id, fileName: 'all.qif', baseCurrency: 'CAD', savedAt: Date.now() }),
+    );
+    let answer: (job: unknown) => void = () => undefined;
+    mockGetQifJob.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    mockParseCsvHeaders.mockRejectedValue(new Error('not a CSV'));
+
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetQifJob).toHaveBeenCalledWith(id));
+    await act(async () => {
+      const picked = result.current.handleFileSelect(fileEvent([makeFile('bad.csv', 'x')]));
+      answer({ ...completedQifJob(null), status: 'running', dataCommitted: false });
+      await picked;
+    });
+
+    expect(result.current.step).toBe('upload');
+    expect(result.current.qif.job).toBeNull();
+  });
+
+  it('forgets a full-file QIF whose review was left once another file is picked', async () => {
+    mockParseQifMulti.mockResolvedValue({
+      isMultiAccount: true, categoryDefs: [], tagDefs: [],
+      accounts: [{ accountName: 'A', accountType: 'CHEQUING', transactionCount: 1, dateRange: { start: '', end: '' } }],
+      totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
+    });
+    mockParseCsvHeaders.mockResolvedValue({ headers: ['A'], sampleRows: [], rowCount: 0, columnDateFormats: [null] });
+    const { result } = renderHook(() => useImportWizard());
+    await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('all.qif', '!Account\n^\n!Account\n^')]));
+    });
+    expect(result.current.isMultiAccountImport).toBe(true);
+
+    await act(async () => {
+      await result.current.handleFileSelect(fileEvent([makeFile('bank.csv', 'A')]));
+    });
+    expect(result.current.isMultiAccountImport).toBe(false);
   });
 
   it('multi-account import is no-op without content', async () => {
@@ -2070,7 +2177,7 @@ describe('useImportWizard - multi-account import', () => {
       accounts: [{ accountName: 'A', accountType: 'CHEQUING', transactionCount: 1, dateRange: { start: '', end: '' } }],
       totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
     });
-    mockImportQifMulti.mockResolvedValue(importResult({ imported: 5, errors: 2 }));
+    mockImportQifMulti.mockResolvedValue(completedQifJob(importResult({ imported: 5, errors: 2 })));
 
     const { result } = renderHook(() => useImportWizard());
     await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());
@@ -2093,7 +2200,7 @@ describe('useImportWizard - multi-account import', () => {
       ],
       totalTransactionCount: 1, securities: [], detectedDateFormat: 'MM/DD/YYYY', sampleDates: [],
     });
-    mockImportQifMulti.mockResolvedValue(importResult({ imported: 1 }));
+    mockImportQifMulti.mockResolvedValue(completedQifJob(importResult({ imported: 1 })));
 
     const { result } = renderHook(() => useImportWizard());
     await waitFor(() => expect(mockGetCurrencies).toHaveBeenCalled());

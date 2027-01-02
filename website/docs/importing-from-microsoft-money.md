@@ -790,8 +790,8 @@ For `.mny` import problems, see [Troubleshooting the .mny Import](#troubleshooti
 **Cause:** Very large QIF files (near the 10 MB limit or files with thousands of transactions).
 
 **Solution:**
-- The import has a 5-minute timeout
-- If a single file is too large, try splitting it into smaller date ranges in Microsoft Money
+- Importing a QIF file for one account has a 5-minute limit. Check whether the transactions are in the account before you try again, then split the file into smaller date ranges in Microsoft Money
+- A QIF file that holds several accounts has no such limit, and neither does the direct `.mny` import: both run on the server and the page shows their progress
 
 ---
 

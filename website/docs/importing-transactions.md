@@ -607,4 +607,4 @@ After a transaction is imported, your rules set to run on import (**Tools > Rule
 
 **Cause:** Very large files (near the 10 MB limit) or files with thousands of transactions.
 
-**Solution:** The import has a 5-minute timeout. If the file is too large, try splitting it into smaller date ranges.
+**Solution:** Importing a CSV, OFX or single-account QIF file has a 5-minute limit. Check whether the transactions are in the account before you try again, then split the file into smaller date ranges. A full-file QIF, Microsoft Money or KMyMoney import has no such limit: it runs on the server and the page shows its progress.

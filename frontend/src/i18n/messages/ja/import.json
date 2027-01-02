@@ -27,6 +27,7 @@
     "importedMultiAccount": "{accounts} 件の勘定科目にわたって {imported} 件の取引を正常にインポートしました",
     "importedWithErrors": "{imported} 件の取引をインポートしましたが、{errors} 件のエラーがありました",
     "multiAccountImportFailed": "複数勘定科目のインポートに失敗しました",
+    "multiAccountStartNoAnswer": "サーバーが応答しなかったため、インポートが始まっている可能性があります。このファイルをもう一度インポートする前に、取引をご確認ください。",
     "selectAccountForAllFiles": "すべてのファイルに対して勘定科目を選択してください",
     "importFailed": "インポートに失敗しました",
     "importedFromFiles": "{files} 件のファイルから {imported} 件の取引を正常にインポートしました",
@@ -408,6 +409,15 @@
     "accountTypeFor": "{name} の口座の種類",
     "accountTypesNeeded": "ファイルに {count, plural, other {# 件の口座}}の種類が記載されていません。インポートする前にそれぞれの種類を選択してください。",
     "dateRange": "{start}～{end}"
+  },
+  "qifImporting": {
+    "heading": "QIF ファイルをインポート中",
+    "failed": "インポート中に問題が発生しました。何も保存されていません。もう一度お試しください。同じように失敗する場合、理由はサーバーログに記録されています。",
+    "refused": "{reason} 何も保存されていません。",
+    "failedAfterCommit": "インポートはデータを保存しましたが、その後の手順が失敗しました。取引は口座に保存されているため、同じファイルをもう一度インポートすると二重に追加されます。ほかのファイルをインポートする前に口座をご確認ください。",
+    "backToReview": "確認に戻る",
+    "repeatTitle": "このファイルはすでにインポートされています",
+    "repeatConfirm": "それでもインポート"
   },
   "navigation": {
     "back": "戻る",

@@ -39,7 +39,6 @@ describe('importApi', () => {
 
   it.each([
     ['importQif', () => importApi.importQif({} as any)],
-    ['importQifMultiAccount', () => importApi.importQifMultiAccount({} as any)],
     ['importOfx', () => importApi.importOfx({} as any)],
     ['importCsv', () => importApi.importCsv({} as any)],
   ])('%s empties the cache when the answer is lost, since it may have committed', async (_name, run) => {
@@ -59,14 +58,26 @@ describe('importApi', () => {
     );
   });
 
-  it('importQifMultiAccount posts to /import/qif/multi-account', async () => {
-    vi.mocked(api.post).mockResolvedValue({ data: { imported: 5 } });
-    await importApi.importQifMultiAccount({ content: 'qif', currencyCode: 'USD' });
+  it('startQifMultiAccountImport posts to /import/qif/multi-account', async () => {
+    vi.mocked(api.post).mockResolvedValue({ data: { id: 'job-1', status: 'pending' } });
+    await importApi.startQifMultiAccountImport({ content: 'qif', currencyCode: 'USD' });
     expect(api.post).toHaveBeenCalledWith(
       '/import/qif/multi-account',
       { content: 'qif', currencyCode: 'USD' },
       { timeout: 300000 },
     );
+  });
+
+  it.each([
+    ['running', true],
+    ['completed', false],
+    ['failed', false],
+  ])('getQifImportJob on a %s job keeps the cache: %s', async (status, kept) => {
+    setCache('accounts:all:false', [{ id: 'a-1' }]);
+    vi.mocked(api.get).mockResolvedValue({ data: { id: 'job-1', status } });
+    await importApi.getQifImportJob('job-1');
+    expect(api.get).toHaveBeenCalledWith('/import/qif/jobs/job-1', { timeout: 10000 });
+    expect(getCached('accounts:all:false') !== undefined).toBe(kept);
   });
 
   it('parseOfx posts to /import/ofx/parse', async () => {
@@ -381,7 +392,7 @@ describe('importApi creates reference data (INV-CACHE-001)', () => {
     setCache('payees:all', [{ id: 'p' }]);
   });
 
-  it.each(['importQif', 'importQifMultiAccount', 'importOfx', 'importCsv'] as const)('%s drops the category and payee caches', async (method) => {
+  it.each(['importQif', 'importOfx', 'importCsv'] as const)('%s drops the category and payee caches', async (method) => {
     vi.mocked(api.post).mockResolvedValue({ data: { imported: 1 } });
     await (importApi[method] as (d: any) => Promise<unknown>)({} as any);
     expect(getCached('categories:all')).toBeUndefined();

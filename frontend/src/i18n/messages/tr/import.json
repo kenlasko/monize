@@ -27,6 +27,7 @@
     "importedMultiAccount": "{accounts} hesapta {imported} işlem başarıyla içe aktarıldı",
     "importedWithErrors": "{imported} işlem içe aktarıldı, {errors} hata oluştu",
     "multiAccountImportFailed": "Çok hesaplı içe aktarma başarısız",
+    "multiAccountStartNoAnswer": "Sunucu yanıt vermedi, bu yüzden içe aktarma başlamış olabilir. Bu dosyayı yeniden içe aktarmadan önce işlemlerinizi kontrol edin.",
     "selectAccountForAllFiles": "Lütfen tüm dosyalar için bir hesap seçin",
     "importFailed": "İçe aktarma başarısız",
     "importedFromFiles": "{files} dosyadan {imported} işlem başarıyla içe aktarıldı",
@@ -408,6 +409,15 @@
     "accountTypeFor": "{name} için hesap türü",
     "accountTypesNeeded": "Dosya {count, plural, other {# hesabın}} türünü belirtmiyor. İçe aktarmadan önce her biri için bir tür seçin.",
     "dateRange": "{start} - {end}"
+  },
+  "qifImporting": {
+    "heading": "QIF dosyanız içe aktarılıyor",
+    "failed": "İçe aktarma sırasında bir şeyler ters gitti. Hiçbir şey kaydedilmedi. Yeniden deneyebilirsiniz; aynı şekilde başarısız olursa nedeni sunucu günlüğündedir.",
+    "refused": "{reason} Hiçbir şey kaydedilmedi.",
+    "failedAfterCommit": "İçe aktarma verilerinizi kaydetti, ancak sonraki bir adım başarısız oldu. İşlemler hesaplarınızda olduğundan aynı dosyayı yeniden içe aktarmak onları ikinci kez ekler. Başka bir şey içe aktarmadan önce hesaplarınızı kontrol edin.",
+    "backToReview": "İncelemeye dön",
+    "repeatTitle": "Bu dosya zaten içe aktarıldı",
+    "repeatConfirm": "Yine de içe aktar"
   },
   "navigation": {
     "back": "Geri",

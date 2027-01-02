@@ -147,6 +147,7 @@ import {
   scheduledMatchCandidates,
   type ScheduledMatchFile,
 } from "./scheduled-match-rows";
+import type { MnyImportProgress } from "./mny/model/mny-import-job";
 import type { PostAfterCommit } from "../scheduled-transactions/scheduled-transactions.service";
 
 /** The account an import writes to, with its currency's money precision. */
@@ -167,6 +168,16 @@ interface ImportTransactionHooks {
     manager: EntityManager,
     importResult: ImportResultDto,
   ) => Promise<void>;
+}
+
+/** What a caller adds to a full-file QIF import it runs as a job. */
+export interface QifMultiAccountRun {
+  /** The file as `readQifMultiAccountFile` read it, so it is not read twice. */
+  parsed?: QifFullParseResult;
+  /** Called for every row; the caller rate-limits it. */
+  onProgress?: (progress: MnyImportProgress) => Promise<void>;
+  /** The last statement of the import's transaction; throwing rolls it back. */
+  beforeCommit?: (manager: EntityManager) => Promise<void>;
 }
 
 @Injectable()
@@ -391,10 +402,12 @@ export class ImportService {
     };
   }
 
-  async importQifMultiAccountFile(
-    userId: string,
-    dto: ImportQifMultiAccountDto,
-  ): Promise<ImportResultDto> {
+  /**
+   * Reads a full-file QIF for import and refuses what the person has to fix
+   * first: a file that is not QIF, one with no accounts, an account whose type
+   * neither the file nor the request gives. Writes nothing.
+   */
+  readQifMultiAccountFile(dto: ImportQifMultiAccountDto): QifFullParseResult {
     const validation = validateQifContent(dto.content);
     if (!validation.valid) {
       throw new BadRequestException(validation.error);
@@ -430,6 +443,21 @@ export class ImportService {
         ),
       );
     }
+
+    return result;
+  }
+
+  async importQifMultiAccountFile(
+    userId: string,
+    dto: ImportQifMultiAccountDto,
+    run: QifMultiAccountRun = {},
+  ): Promise<ImportResultDto> {
+    const result = run.parsed ?? this.readQifMultiAccountFile(dto);
+    const totalRows = result.accountBlocks.reduce(
+      (sum, block) => sum + block.transactions.length,
+      0,
+    );
+    let processedRows = 0;
 
     const affectedAccountIds = new Set<string>();
     const settledScheduleIds = new Set<string>();
@@ -475,6 +503,8 @@ export class ImportService {
           userId,
           "import",
         );
+
+        await run.onProgress?.({ phase: "reference", processed: 0, total: 0 });
 
         // Step 1: Create categories from !Type:Cat definitions. `categoryMap`
         // is keyed by the full path a transaction names; `processedCategories`
@@ -539,6 +569,15 @@ export class ImportService {
         // Step 5: Build security map from user-provided security mappings
         const { securityMap, securitiesToCreate } = this.buildSecurityMappings(
           dto.securityMappings,
+        );
+        // The mapped ids come from the request; everything else this import
+        // resolves was looked up for this user.
+        await this.validateMappedEntities(
+          userId,
+          new Map(),
+          new Map(),
+          new Map(),
+          securityMap,
         );
 
         // Create any new securities that the user requested
@@ -777,6 +816,12 @@ export class ImportService {
                 `Savepoint error in "${block.accountName}": ${savepointError.message}`,
               );
             }
+            processedRows++;
+            await run.onProgress?.({
+              phase: "transactions",
+              processed: processedRows,
+              total: totalRows,
+            });
           }
 
           // An investment file after which a removal of a bond-program security
@@ -785,6 +830,7 @@ export class ImportService {
           await ctx.bond?.guard.verify();
         }
 
+        await run.onProgress?.({ phase: "finalizing", processed: 0, total: 0 });
         await this.rebuildImportedHoldings(manager, userId, affectedAccountIds);
         for (const securityId of mappedSecurityIds(securityMap)) {
           importedSecurityIds.add(securityId);
@@ -800,6 +846,8 @@ export class ImportService {
           importResult,
           settledSplitLegs,
         );
+
+        await run.beforeCommit?.(manager);
       });
     } catch (error) {
       this.logger.error(
@@ -812,6 +860,7 @@ export class ImportService {
           `Import failed after ${importResult.imported} transactions: ${error.message}`,
           { imported: importResult.imported, message: error.message },
         ),
+        { cause: error },
       );
     }
 

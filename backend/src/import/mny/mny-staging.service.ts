@@ -7,7 +7,7 @@ import { returnedRows } from "../../common/db/query-result";
 import { withScopedDb } from "../../common/db/scoped-db";
 import { withSystemContext } from "../../common/db/with-context";
 import { ImportStagedFile } from "./entities/import-staged-file.entity";
-import type { ImportSourceFormat } from "./model/import-source";
+import type { ImportJobFormat } from "./model/import-source";
 
 /**
  * Server-side staging for a binary import file (design ADR-2).
@@ -182,7 +182,7 @@ export class MnyStagingService {
   async remove(
     userId: string,
     id: string,
-    sourceFormat: ImportSourceFormat,
+    sourceFormat: ImportJobFormat,
   ): Promise<boolean> {
     return withScopedDb(this.dataSource, async (manager) => {
       const locked = returnedRows<{ id: string; source_format?: string }>(

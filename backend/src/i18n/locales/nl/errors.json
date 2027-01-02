@@ -702,6 +702,7 @@
     "mnyStagedFileInUse": "Dit Money-bestand wordt geïmporteerd. Wacht tot de import klaar is voordat u het verwijdert.",
     "mnyImportAlreadyRunning": "Er loopt al een import. Wacht tot deze klaar is voordat u een nieuwe start.",
     "mnyAlreadyImported": "Dit bestand is al geïmporteerd op {{ date }} (import {{ jobId }}) en de records staan nog in uw account. Opnieuw importeren zou ze dupliceren. Begin opnieuw en kies ervoor uw bestaande gegevens te vervangen om ze te vervangen.",
+    "qifAlreadyImported": "Dit bestand is al geïmporteerd op {{ date }}. Opnieuw importeren voegt dezelfde transacties een tweede keer toe. Als u ze sindsdien hebt verwijderd, kunt u het bestand opnieuw importeren.",
     "mnyExistingAccountClosed": "De bestaande rekening \"{{ name }}\" is gesloten, dus het Money-bestand kan er niet mee worden samengevoegd. Heropen of hernoem de rekening en importeer opnieuw.",
     "mnyExistingAccountCurrency": "De bestaande rekening \"{{ name }}\" gebruikt {{ existing }}, maar de rekening in het Money-bestand gebruikt {{ file }}. Hernoem een van beide en importeer opnieuw.",
     "kmyNoFile": "Er is geen KMyMoney-bestand geüpload.",

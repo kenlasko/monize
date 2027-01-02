@@ -702,6 +702,7 @@
     "mnyStagedFileInUse": "此 Money 文件正在导入。请等待导入完成后再丢弃它。",
     "mnyImportAlreadyRunning": "已有导入正在进行。请等待其完成后再开始新的导入。",
     "mnyAlreadyImported": "此文件已于 {{ date }} 导入(导入 {{ jobId }}),其记录仍在您的账户中。再次导入会造成重复。如需替换,请重新开始并选择替换现有数据。",
+    "qifAlreadyImported": "此文件已于 {{ date }} 导入。再次导入会重复添加相同的交易。如果您之后已删除这些交易，则可以重新导入该文件。",
     "mnyExistingAccountClosed": "现有账户“{{ name }}”已关闭，因此无法将 Money 文件合并到其中。请重新打开或重命名该账户，然后再次导入。",
     "mnyExistingAccountCurrency": "现有账户“{{ name }}”使用 {{ existing }}，但 Money 文件中的账户使用 {{ file }}。请重命名其中一个，然后再次导入。",
     "kmyNoFile": "未上传 KMyMoney 文件。",
