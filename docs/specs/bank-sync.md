@@ -419,9 +419,9 @@ answers one row per provider row:
 | `payeeName`, `categoryName`, `tagNames` | what the payee lookup and the `import` rules would give (`previewForRow`), with the default category of a payee the rules chose, as the write gives it |
 
 and a summary: the counts per outcome, the Monize account's current balance,
-the balance after the import (current balance plus the sum of the `new` rows,
-in scaled integers), and the bank's reported balance with the difference when
-both are known and in the same currency. The answer also carries
+the balance after an import with nothing changed (current balance plus what each
+`new` row adds, in scaled integers), and the bank's reported balance with the
+difference when both are known and in the same currency. The answer also carries
 `planFingerprint`: the SHA-256 of the `new` rows' keys and amounts, in key
 order.
 
@@ -429,6 +429,30 @@ order.
 With it, the write transaction recomputes the plan under the row lock and
 refuses with 409 when the fingerprint differs ("the bank's data changed since
 the preview; preview again"), so what is written is exactly what was shown.
+
+**The balance follows the choices.** Each `new` and `possible_duplicate` row
+carries `balanceEffects`, what each decision about it moves the account's
+balance by (`bankRowBalanceEffects`, on the delete path's rule,
+`deletionBalanceEffect`). The dialog adds the effects of the keys it would send
+(`previewBalances`) and works nothing else out, and the difference moves with
+the sum; it stays hidden when the bank's balance is unknown or in another
+currency.
+
+| Choice | Effect on the balance |
+|---|---|
+| Import, or import anyway | the row's amount |
+| Skip, leave for later, exception, keep mine | none |
+| Merge | none |
+| Delete mine and import | the row's amount less the deleted transaction's |
+
+A row or a transaction dated after today counts for nothing, as in
+`recalculateCurrentBalance`, which sums the ledger up to today. So an imported
+row dated tomorrow (a bank ahead of the person's day) moves nothing yet, and a
+merge that moves a transaction entered ahead onto the bank's date adds its
+amount. A rule changes no amount of the row it matches (INV-RULE-001), and a
+transfer it makes posts its other leg in another account, whose balance the
+preview does not show. Both layers are held to the same cases,
+`backend/src/bank-sync/bank-sync-balance-cases.json`.
 
 **When the preview is shown.** Two questions, each with one definition in
 `backend/src/bank-sync/bank-sync-views.ts`:

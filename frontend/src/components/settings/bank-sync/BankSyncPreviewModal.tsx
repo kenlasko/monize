@@ -17,6 +17,7 @@ import { isUnknownSyncOutcome } from '@/lib/bank-sync-outcome';
 import {
   duplicateRowsOf,
   initialPreviewFilter,
+  previewBalances,
   selectableKeys,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
@@ -150,18 +151,23 @@ export function BankSyncPreviewModal({
     (decided?.importKeys.length ?? 0) +
     (decided?.replaceKeys.length ?? 0);
   const linkCount = (decided?.mergeKeys.length ?? 0) + (decided?.keepKeys.length ?? 0);
+  // What confirming now would send; the balance shown is worked out from the same lists.
+  const body =
+    chosen && decided
+      ? {
+          importKeys: [...chosen.importKeys, ...decided.importKeys],
+          excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
+          mergeKeys: decided.mergeKeys,
+          keepKeys: decided.keepKeys,
+          replaceKeys: decided.replaceKeys,
+        }
+      : null;
 
   const handleImport = async () => {
-    if (!ready || !chosen || !decided) return;
+    if (!ready || !body) return;
     setImporting(true);
     try {
-      const result = await bankSyncApi.syncAccount(bankAccountId, ready.planFingerprint, {
-        importKeys: [...chosen.importKeys, ...decided.importKeys],
-        excludeKeys: [...chosen.excludeKeys, ...decided.excludeKeys],
-        mergeKeys: decided.mergeKeys,
-        keepKeys: decided.keepKeys,
-        replaceKeys: decided.replaceKeys,
-      });
+      const result = await bankSyncApi.syncAccount(bankAccountId, ready.planFingerprint, body);
       onImported(result);
     } catch (error) {
       if (isAxiosError(error) && error.response?.status === 409) {
@@ -325,6 +331,7 @@ export function BankSyncPreviewModal({
             )}
             <BankSyncPreviewList
               preview={ready}
+            balances={previewBalances(ready, body ?? { importKeys: [], mergeKeys: [], replaceKeys: [] })}
               filter={filter}
               onFilterChange={setFilter}
               selection={selection}

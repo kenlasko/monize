@@ -144,7 +144,9 @@ with `outcome: "possible_duplicate"`, `existingTransaction` (section 3's
 fields) and `duplicateActions` (the actions section 3 allows for it). It is
 resolved like a `new` row (payee, category, rules), since "Import anyway"
 writes it so. The summary counts it in `possibleDuplicate`, not in `new`, and
-`balanceAfter` leaves it out: by default nothing is written for it.
+`balanceAfter` leaves it out: by default nothing is written for it. Its
+`balanceEffects` say what each decision would move the balance by
+([`bank-sync.md`](./bank-sync.md) 7a).
 
 **Fingerprint.** `planFingerprint` covers, in addition, the pairs as
 `[key, existing transaction id]` sorted by key, so a pair that changed between

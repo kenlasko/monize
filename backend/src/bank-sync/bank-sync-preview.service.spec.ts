@@ -328,6 +328,31 @@ describe("BankSyncPreviewService", () => {
       expect(view.balanceAfter).toBe("0.3001");
     });
 
+    it("leaves a row dated after today out of the balance after, as the account balance does", async () => {
+      jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
+      jest.setSystemTime(new Date("2026-09-30T12:00:00"));
+      try {
+        const view = await service.build(
+          input({}, [
+            bankTransaction({ entryReference: "a", amount: "50.00" }),
+            bankTransaction({
+              entryReference: "b",
+              amount: "75.00",
+              bookingDate: "2026-10-01",
+            }),
+          ]),
+        );
+        expect(view.rows.map((row) => row.balanceEffects)).toEqual([
+          { import: "-50.0000" },
+          { import: "0.0000" },
+        ]);
+        expect(view.summary.new).toBe(2);
+        expect(view.balanceAfter).toBe("950.0000");
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it("does not count a duplicate, a refused, a pending or a before-cutoff row in the balance after", async () => {
       ledgerHolding([KEY_R1]);
       const view = await service.build(input());
@@ -443,6 +468,11 @@ describe("BankSyncPreviewService", () => {
           isTransfer: false,
         },
         duplicateActions: ["import", "merge", "keep", "replace"],
+      });
+      expect(row?.balanceEffects).toEqual({
+        import: "-50.0000",
+        merge: "0.0000",
+        replace: "0.0000",
       });
       // Resolved as "import anyway" would write it.
       expect(row?.ruleInput).not.toBeNull();

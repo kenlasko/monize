@@ -42,6 +42,7 @@ import {
   planFingerprint,
 } from "./bank-sync-plan-fingerprint";
 import { findBankRowDuplicates } from "./bank-sync-duplicates";
+import { bankRowBalanceEffects } from "./bank-sync-balance-effects";
 import {
   allowedDuplicateActions,
   toDuplicateExistingView,
@@ -122,8 +123,10 @@ interface RowContext {
  * planning path `applyToNew` shares. Nothing is inserted, updated or locked: a
  * preview that wrote would not be a preview.
  *
- * The balance after the import is the current balance plus the sum of the `new`
- * rows, added as scaled integers.
+ * The balance after the import is the current balance plus what each `new` row
+ * adds to it, added as scaled integers. Each row also carries what every other
+ * decision about it would add (`bankRowBalanceEffects`), which the dialog sums
+ * as the person chooses.
  *
  * **The details of spec section 7b.** The `import` rules are loaded once and
  * planned per row through `planForRow`, the planning path `applyToNew` shares;
@@ -259,9 +262,11 @@ export class BankSyncPreviewService {
         0,
       );
       const newTotal = sumMoney(
-        newRows
-          .filter((row) => !duplicates.has(row.externalKey))
-          .map((row) => row.amount),
+        rows.flatMap((row) =>
+          row.outcome === "new" && row.balanceEffects !== null
+            ? [Number(row.balanceEffects.import)]
+            : [],
+        ),
         BANK_SYNC_MONEY_DECIMALS,
       );
       const monizeBalance = roundMoney(
@@ -347,6 +352,7 @@ export class BankSyncPreviewService {
       ruleInput: null,
       existingTransaction: null,
       duplicateActions: [],
+      balanceEffects: null,
     };
   }
 
@@ -367,6 +373,7 @@ export class BankSyncPreviewService {
         BANK_SYNC_MONEY_DECIMALS,
       ),
       duplicateActions: allowedDuplicateActions(existing),
+      balanceEffects: bankRowBalanceEffects(row, existing),
     };
   }
 
@@ -541,8 +548,10 @@ export class BankSyncPreviewService {
       }
     }
 
+    const plain = this.plainRow(entry, "new");
     return {
-      ...this.plainRow(entry, "new"),
+      ...plain,
+      balanceEffects: bankRowBalanceEffects(plain),
       payeeName,
       categoryName: categoryId === null ? null : categoryName,
       tagNames,

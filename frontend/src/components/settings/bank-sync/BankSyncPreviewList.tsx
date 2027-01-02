@@ -21,6 +21,7 @@ import {
   previewAmount,
   previewFilterCounts,
   selectableKeys,
+  type PreviewBalances,
   type PreviewFilter,
 } from '@/lib/bank-sync-preview';
 import { duplicateChoiceOf } from '@/lib/import-duplicates';
@@ -44,6 +45,8 @@ const STICKY_TH_CLASS =
 
 interface PreviewListProps {
   preview: BankSyncPreview;
+  /** The balance after the import and the difference, as the choices stand. */
+  balances: PreviewBalances;
   filter: PreviewFilter;
   onFilterChange: (filter: PreviewFilter) => void;
   /** The person's choices about the new rows: which are unchecked, and what each of them does. */
@@ -91,6 +94,7 @@ function SummaryItem({
  */
 export function BankSyncPreviewList({
   preview,
+  balances,
   filter,
   onFilterChange,
   selection,
@@ -121,7 +125,6 @@ export function BankSyncPreviewList({
   };
   const bank = preview.bankBalance;
   const bankAmount = bank ? previewAmount(bank.amount) : null;
-  const differenceAmount = previewAmount(preview.difference);
   const currenciesDiffer =
     bank !== null && bankAmount !== null && bank.currencyCode !== preview.currencyCode;
 
@@ -206,7 +209,7 @@ export function BankSyncPreviewList({
         <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
           <SummaryItem label={t('monizeBalance')}>{money(preview.monizeBalance)}</SummaryItem>
           <SummaryItem label={t('balanceAfter')} strong>
-            {money(preview.balanceAfter)}
+            {balances.after === null ? t('amountUnknown') : formatCurrency(balances.after, preview.currencyCode)}
           </SummaryItem>
           <SummaryItem label={t('bankBalance')}>
             {bank !== null && bankAmount !== null
@@ -218,7 +221,7 @@ export function BankSyncPreviewList({
                 : formatCurrency(bankAmount, bank.currencyCode)
               : t('bankBalanceNotReported')}
           </SummaryItem>
-          {differenceAmount !== null && (
+          {balances.difference !== null && (
             <SummaryItem
               label={
                 <>
@@ -227,7 +230,7 @@ export function BankSyncPreviewList({
                 </>
               }
             >
-              {formatCurrency(differenceAmount, preview.currencyCode)}
+              {formatCurrency(balances.difference, preview.currencyCode)}
             </SummaryItem>
           )}
         </dl>

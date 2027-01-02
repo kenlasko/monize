@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import {
   duplicateRowsOf,
@@ -5,6 +7,7 @@ import {
   filterPreviewRows,
   initialPreviewFilter,
   previewAmount,
+  previewBalances,
   previewFilterCounts,
   selectableKeys,
 } from './bank-sync-preview';
@@ -27,6 +30,7 @@ const row = (outcome: BankSyncPreviewRow['outcome'], over: Partial<BankSyncPrevi
   rules: [],
   operationTag: null,
   ruleInput: null,
+  balanceEffects: null,
   ...over,
 });
 
@@ -162,5 +166,60 @@ describe('possible duplicates', () => {
 
   it('is not a key a plain selection can name', () => {
     expect(selectableKeys([row('possible_duplicate', { externalKey: 'ref:p' })])).toEqual([]);
+  });
+});
+
+// The server works out each row's effects from these cases
+// (backend/src/bank-sync/bank-sync-balance-effects.spec.ts); the dialog adds them.
+const CASES = JSON.parse(
+  readFileSync(
+    join(__dirname, '..', '..', '..', 'backend', 'src', 'bank-sync', 'bank-sync-balance-cases.json'),
+    'utf8',
+  ),
+) as {
+  currencyCode: string;
+  monizeBalance: string;
+  rows: { key: string; existing: object | null; effects: { import: string; merge?: string; replace?: string } }[];
+  selections: {
+    name: string;
+    importKeys: string[];
+    mergeKeys: string[];
+    replaceKeys: string[];
+    balanceAfter: string;
+  }[];
+};
+
+describe('previewBalances', () => {
+  const BANK = '2200.1234';
+  const preview = (over: Partial<Parameters<typeof previewBalances>[0]> = {}) => ({
+    rows: CASES.rows.map((each) =>
+      row(each.existing ? 'possible_duplicate' : 'new', { externalKey: each.key, balanceEffects: each.effects }),
+    ),
+    currencyCode: CASES.currencyCode,
+    monizeBalance: CASES.monizeBalance,
+    bankBalance: { amount: BANK, currencyCode: CASES.currencyCode, referenceDate: null },
+    difference: '50.0000',
+    ...over,
+  });
+  const nothing = { importKeys: [], mergeKeys: [], replaceKeys: [] };
+
+  it.each(CASES.selections)('$name', (selection) => {
+    const after = Number(selection.balanceAfter);
+    expect(previewBalances(preview(), selection)).toEqual({
+      after,
+      difference: Math.round((Number(BANK) - after) * 10_000) / 10_000,
+    });
+  });
+
+  it('shows no difference when the server compared none, whatever is chosen', () => {
+    expect(previewBalances(preview({ difference: null }), nothing)).toEqual({ after: 1000, difference: null });
+  });
+
+  it('answers unknown rather than a partial sum when a chosen row says nothing', () => {
+    expect(previewBalances(preview(), { ...nothing, importKeys: ['new-payment', 'gone'] })).toEqual({
+      after: null,
+      difference: null,
+    });
+    expect(previewBalances(preview({ monizeBalance: '' }), nothing)).toEqual({ after: null, difference: null });
   });
 });

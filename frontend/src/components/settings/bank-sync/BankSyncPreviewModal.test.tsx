@@ -71,6 +71,11 @@ const row = (over: Partial<BankSyncPreviewRow> = {}): BankSyncPreviewRow => ({
   rules: [],
   operationTag: null,
   ruleInput: null,
+  // A row dated today or earlier adds its own amount, as the server answers it.
+  balanceEffects:
+    (over.outcome ?? 'new') === 'new' || over.outcome === 'possible_duplicate'
+      ? { import: over.amount ?? '-50.0000' }
+      : null,
   ...over,
 });
 
@@ -334,7 +339,12 @@ describe('BankSyncPreviewModal', () => {
     });
 
     it('shows a known zero difference as a number', async () => {
-      mockPreviewAccount.mockResolvedValue(preview({ difference: '0.0000' }));
+      mockPreviewAccount.mockResolvedValue(
+        preview({
+          bankBalance: { amount: '2150.1234', currencyCode: 'PLN', referenceDate: '2026-09-29' },
+          difference: '0.0000',
+        }),
+      );
       await loaded();
       await screen.findByText('Difference after the import');
       expect(screen.getByText('PLN 0.00')).toBeInTheDocument();
@@ -1097,6 +1107,94 @@ describe('BankSyncPreviewModal', () => {
         fireEvent.click(headerBox());
         for (const payee of ['Alpha', 'Beta', 'Gamma']) expect(rowBox(payee)).toBeChecked();
       });
+    });
+  });
+
+  describe('the balance follows the choices (issue #3495)', () => {
+    const existing = {
+      id: 't-1',
+      transactionDate: '2026-09-08',
+      amount: '-200.0000',
+      payeeName: 'Landlord',
+      categoryName: null,
+      description: null,
+      referenceNumber: null,
+      status: 'UNRECONCILED' as const,
+      isTransfer: false,
+      isSplit: false,
+      transferAccountName: null,
+    };
+    const CHOICES = (over: Partial<BankSyncPreview> = {}) =>
+      preview({
+        rows: [
+          row({ externalKey: 'ref:a', payeeText: 'Alpha', payeeName: 'Alpha' }),
+          row({ externalKey: 'ref:c', payeeText: 'Gamma', payeeName: 'Gamma', amount: '1200.0000' }),
+          row({
+            outcome: 'possible_duplicate',
+            externalKey: 'ref:b',
+            payeeText: 'Landlord',
+            payeeName: 'Landlord',
+            amount: '-200.0000',
+            duplicateActions: ['import', 'merge', 'keep', 'replace'],
+            existingTransaction: existing,
+            balanceEffects: { import: '-200.0000', merge: '0.0000', replace: '0.0000' },
+          }),
+        ],
+        summary: { new: 2, possibleDuplicate: 1, duplicate: 0, excluded: 0, refused: 0, refusedByReason: {}, pending: 0, beforeCutoff: 0 },
+        monizeBalance: '1000.0000',
+        balanceAfter: '2150.0000',
+        bankBalance: { amount: '2200.0000', currencyCode: 'PLN', referenceDate: null },
+        difference: '50.0000',
+        ...over,
+      });
+    const figure = (label: string) => screen.getByText(label).closest('div')?.querySelector('dd')?.textContent;
+    const after = () => figure('Monize balance after the import');
+    const difference = () => figure('Difference after the import');
+
+    beforeEach(() => {
+      mockPreviewAccount.mockResolvedValue(CHOICES());
+    });
+
+    it('moves the balance and the difference by exactly the row unchecked, skipped or excepted', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(tab('New (2)'));
+      expect(after()).toBe('PLN 2150.00');
+      expect(difference()).toBe('PLN 50.00');
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+      expect(after()).toBe('PLN 2200.00');
+      expect(difference()).toBe('PLN 0.00');
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Add to exceptions' }));
+      expect(after()).toBe('PLN 2200.00');
+
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Import Alpha' }));
+      expect(after()).toBe('PLN 2150.00');
+    });
+
+    it('follows the decision about a possible duplicate', async () => {
+      await loaded();
+      await screen.findByText('Monize balance now');
+
+      fireEvent.click(screen.getByRole('radio', { name: /^Import anyway/ }));
+      expect(after()).toBe('PLN 1950.00');
+      expect(difference()).toBe('PLN 250.00');
+
+      for (const name of [/^Merge/, /^Keep mine/, /^Delete mine/, /^Add to exceptions/, /^Decide later/]) {
+        fireEvent.click(screen.getByRole('radio', { name }));
+        expect(after()).toBe('PLN 2150.00');
+      }
+    });
+
+    it('keeps the difference hidden whatever is chosen when the server compared none', async () => {
+      mockPreviewAccount.mockResolvedValue(CHOICES({ bankBalance: null, difference: null }));
+      await loaded();
+      await screen.findByText('Monize balance now');
+      fireEvent.click(screen.getByRole('radio', { name: /^Import anyway/ }));
+
+      expect(after()).toBe('PLN 1950.00');
+      expect(screen.queryByText('Difference after the import')).not.toBeInTheDocument();
     });
   });
 

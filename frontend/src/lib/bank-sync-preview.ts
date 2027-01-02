@@ -1,3 +1,4 @@
+import { moneyDecimalsForCurrency, sumMoney } from '@/lib/format';
 import { duplicateOptions, type DuplicateChoice } from '@/lib/import-duplicates';
 import type { BankSyncPreview, BankSyncPreviewOutcome, BankSyncPreviewRow } from '@/types/bank-sync';
 
@@ -57,6 +58,48 @@ export function previewAmount(value: string | null | undefined): number | null {
   if (value === null || value === undefined || value.trim() === '') return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** The keys a sync would write, by the decision that writes them. */
+export interface PreviewWrites {
+  importKeys: readonly string[];
+  mergeKeys: readonly string[];
+  replaceKeys: readonly string[];
+}
+
+export interface PreviewBalances {
+  /** The account's balance after the import; null when a figure it needs is missing. */
+  after: number | null;
+  /** The bank's balance minus `after`; null when the two cannot be compared. */
+  difference: number | null;
+}
+
+/**
+ * The balance and the difference as the choices stand: the account's balance
+ * plus what the server says each chosen row adds (`balanceEffects`). Nothing is
+ * worked out here but the sum, so a later date, a merge or a deleted
+ * transaction count as the server counts them. The server's `difference` is
+ * null when the bank's balance is unknown or in another currency, and then
+ * there is none to show whatever is chosen.
+ */
+export function previewBalances(
+  preview: Pick<BankSyncPreview, 'rows' | 'currencyCode' | 'monizeBalance' | 'bankBalance' | 'difference'>,
+  writes: PreviewWrites,
+): PreviewBalances {
+  const rows = new Map(preview.rows.map((row) => [row.externalKey, row]));
+  const effects = [
+    ...writes.importKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.import)),
+    ...writes.mergeKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.merge)),
+    ...writes.replaceKeys.map((key) => previewAmount(rows.get(key)?.balanceEffects?.replace)),
+  ];
+  const terms = [previewAmount(preview.monizeBalance), ...effects];
+  const known = terms.filter((term): term is number => term !== null);
+  if (known.length !== terms.length) return { after: null, difference: null };
+
+  const decimals = moneyDecimalsForCurrency(preview.currencyCode);
+  const after = sumMoney(known, decimals);
+  const bank = preview.difference === null ? null : previewAmount(preview.bankBalance?.amount);
+  return { after, difference: bank === null ? null : sumMoney([bank, -after], decimals) };
 }
 
 /**

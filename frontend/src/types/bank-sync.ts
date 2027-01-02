@@ -249,6 +249,18 @@ export type BankSyncPreviewRule = ImportPreviewRule;
 /** Names for the ids the rows' rule traces mention, so no raw id reaches the screen. */
 export type BankSyncPreviewLabels = ImportPreviewLabels;
 
+/**
+ * What the account's balance moves by for each decision that writes, as decimal
+ * strings the server worked out. A decision not listed (skip, leave for later,
+ * keep mine, exception) moves nothing; `merge` and `replace` are present on a
+ * possible duplicate that allows them.
+ */
+export interface BankSyncBalanceEffects {
+  import: string;
+  merge?: string;
+  replace?: string;
+}
+
 export interface BankSyncPreviewRow {
   outcome: BankSyncPreviewOutcome;
   /**
@@ -285,6 +297,8 @@ export interface BankSyncPreviewRow {
   existingTransaction?: ImportDuplicateExisting | null;
   /** What the person may decide about a `possible_duplicate` row; empty otherwise. */
   duplicateActions?: ImportDuplicateAction[];
+  /** Set for a `new` or `possible_duplicate` row; null otherwise. */
+  balanceEffects: BankSyncBalanceEffects | null;
 }
 
 export interface BankSyncPreviewSummary {
@@ -311,6 +325,7 @@ export interface BankSyncPreview {
   summary: BankSyncPreviewSummary;
   /** Decimal strings. */
   monizeBalance: string;
+  /** The balance after an import with nothing changed; the dialog follows the choices (`previewBalances`). */
   balanceAfter: string;
   /** What the bank reported, or null when it reported none. */
   bankBalance: {
