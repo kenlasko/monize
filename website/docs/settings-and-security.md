@@ -545,6 +545,8 @@ A row waits when you left it with **Skip now**, or when a sync held it as a [pos
 
 **Downloaded transactions** on a linked account lists what the last download from the bank held and what happened to each row: **Imported**, **Merged**, **Kept existing**, **Replaced existing**, **Already in Monize**, **Exception**, **Waiting for your decision**, **Not imported yet**, **Refused** or **Before the start date**. It is read-only and asks the bank nothing, so it uses no SimpleFIN request. Its one action is **Remove from exceptions**, after which the row waits for your decision again, or is offered in the first import's preview.
 
+To show this list, Monize keeps what the last download of each linked account held, for both Enable Banking and SimpleFIN, encrypted on your server and never in a backup. There is no time limit: it stays until the next download replaces it, or until you unlink the account, link it elsewhere, disconnect the bank (for SimpleFIN, **Stop syncing** or **Remove SimpleFIN from Monize**) or delete your data.
+
 ![The downloaded transactions of a bank account and what happened to each](images/bank-sync-downloaded.png)
 
 #### Every Bank at Once
@@ -581,7 +583,7 @@ A new row or a possible duplicate that belongs to a transaction Monize did not p
 
 #### From a Notification
 
-A **Possible duplicates to review** notification opens **Bank Sync** on the account and starts its review. When several accounts of a bank are affected, it opens the list of them to work through. A notification about a failed sync brings you to the account that failed in the same way.
+A **Possible duplicates to review** notification opens **Bank Sync** on the account and starts its review. When several accounts of a bank are affected, it opens the list of them to work through. A notification about a failed sync opens **Bank Sync** on the account that failed, or lists the failed accounts when there are several; it starts no review and no sync.
 
 #### Let an Assistant Propose Matches
 
@@ -616,7 +618,7 @@ Choose **SimpleFIN** in the **Data provider** picker, connect your banks in Simp
 
 **Sync all banks** turns on once at least one linked account has been previewed and imported. Refreshing accounts does not count as a preview. While every account is still waiting, the page lists them by bank.
 
-SimpleFIN allows about 24 requests a day and disables access for apps that ask more often, so Monize does not download the same data twice for one decision. A **Preview** or a **Review**, and the confirmation of it, use what Monize downloaded from SimpleFIN in the last 24 hours when it covers the account's dates; the dialog says when that was. While rows wait, their review opens from the stored download for up to 30 days, so closing and reopening it spends no further requests. When the dialog shows an earlier download, **Download again** asks SimpleFIN for fresh data (one request). A **Sync now** that imports directly, **Sync all** and the daily sync always download fresh data. The downloads are kept encrypted on your server, never in a backup, and are deleted after 24 hours, or after at most 30 days while rows wait, or when you remove SimpleFIN. Enable Banking stores no download: its review reads the bank each time.
+SimpleFIN allows about 24 requests a day and disables access for apps that ask more often, so Monize does not download the same data twice for one decision. A **Preview** or a **Review**, and the confirmation of it, use what Monize downloaded from SimpleFIN in the last 24 hours when it covers the account's dates; the dialog says when that was. While rows wait, their review opens from the stored download for up to 30 days, so closing and reopening it spends no further requests. When the dialog shows an earlier download, **Download again** asks SimpleFIN for fresh data (one request). A **Sync now** that imports directly, **Sync all** and the daily sync always download fresh data. The downloads a preview or a review reads are kept encrypted on your server, never in a backup, and are deleted after 24 hours, or after at most 30 days while rows wait, or when you remove SimpleFIN. For Enable Banking no download is stored for a review to reuse: its review reads the bank each time. The [Downloaded Transactions](#downloaded-transactions) list is stored separately, without that time limit.
 
 When a request limit stops a preview or a sync, the message says which one: Monize's own limit of 24 SimpleFIN requests in any 24 hours, or SimpleFIN refusing because too many were made. It says when the next request can be made, and quotes SimpleFIN's own error text when SimpleFIN sent one.
 
