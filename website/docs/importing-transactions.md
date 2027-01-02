@@ -216,7 +216,7 @@ Click **Import Transactions** to execute the import. Each file is imported insid
 
 ### Possible Duplicates
 
-Before anything is written, Monize compares the file with the transactions already in the destination account. A row with exactly the same amount as an existing transaction, dated up to 3 days before or after it, is a **possible duplicate** -- typically a bill you entered by hand, or posted from its schedule, before the statement arrived. Each existing transaction is matched with at most one row, the closest date first. Payees are not compared, because the bank's text rarely matches the payee you typed. Transfers and loan payments in the file, and rows already imported from an earlier download of the same OFX file, are not compared: they have their own checks.
+Before anything is written, Monize compares the file with the transactions already in the destination account. A row with exactly the same amount as an existing transaction, dated up to 10 days before or after it -- 14 days for money coming in on a credit card, such as a refund, is a **possible duplicate** -- typically a bill you entered by hand, or posted from its schedule, before the statement arrived. Each existing transaction is matched with at most one row, the closest date first, so a payment that repeats every week can be paired with the neighbouring week's entry: check the dates, because a row left on **Keep mine** is not imported. Payees are not compared, because the bank's text rarely matches the payee you typed. Transfers and loan payments in the file, and rows already imported from an earlier download of the same OFX file, are not compared: they have their own checks.
 
 When there are possible duplicates, a **Possible duplicates** step lists them immediately before the import. Each row of the file is shown beside the transaction it looks like (date, amount, payee, category, status and memo), and you choose what to do with it:
 
@@ -579,7 +579,7 @@ After a transaction is imported, your rules set to run on import (**Tools > Rule
 
 **Cause:** Importing the same file twice, or overlapping date ranges between imports.
 
-**Solution:** OFX/QFX imports skip rows they already imported, and every CSV, QIF and OFX import lists the rows that look like transactions already in the account before it writes anything (see [Possible Duplicates](#possible-duplicates)). A duplicate that differs by more than 3 days or by any amount is not caught: use the **Duplicate Transaction Finder** report to identify and remove those.
+**Solution:** OFX/QFX imports skip rows they already imported, and every CSV, QIF and OFX import lists the rows that look like transactions already in the account before it writes anything (see [Possible Duplicates](#possible-duplicates)). A duplicate dated more than 10 days apart (14 for money coming in on a credit card), or differing by any amount, is not caught: use the **Duplicate Transaction Finder** report to identify and remove those.
 
 ### Transfer Not Created
 
