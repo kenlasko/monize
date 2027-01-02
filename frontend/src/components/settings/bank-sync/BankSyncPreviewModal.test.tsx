@@ -1512,6 +1512,25 @@ describe('BankSyncPreviewModal', () => {
       expect(screen.getByText(/could not be read again, so nothing can be saved/)).toBeInTheDocument();
     });
 
+    it('asks while the bank is read again after a refused import, which is no import running', async () => {
+      mockSyncAccount.mockRejectedValue(axiosFailure(409));
+      const { onClose } = await loaded();
+      await screen.findByText('Monize balance now');
+      uncheckAlpha();
+      mockPreviewAccount.mockReturnValue(new Promise(() => undefined));
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Confirm without importing' }));
+      });
+
+      await act(async () => {
+        fireEvent.keyDown(document, { key: 'Escape' });
+      });
+
+      expect(question()).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
     it('asks about an exception ticked for removal, and does not offer to save it', async () => {
       await loaded();
       await screen.findByText('Monize balance now');

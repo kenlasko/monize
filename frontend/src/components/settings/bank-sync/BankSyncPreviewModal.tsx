@@ -181,6 +181,8 @@ export function BankSyncPreviewModal({
       if (isAxiosError(error) && error.response?.status === 409) {
         // Nothing was written. Read the bank again and show what it says now.
         toast.error(t('planChanged'));
+        // The import is over: closing during the read below asks like any other time.
+        setImporting(false);
         await reload();
       } else if (isUnknownSyncOutcome(error)) {
         onOutcomeUnknown();
