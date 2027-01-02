@@ -82,7 +82,8 @@ assistant: it can neither import it nor match it.
 A row stored before its content was kept, and an account whose held rows were
 counted before they were stored, have nothing to show. The list names such
 accounts (`openPreviewFor`) so the assistant can say what to do: open the
-preview once.
+review of the account once, or its preview while the first import is not
+confirmed.
 
 ## 3. The tool
 

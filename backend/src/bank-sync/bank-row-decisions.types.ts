@@ -121,7 +121,7 @@ export interface LlmWaitingBankRows {
   rows: LlmWaitingBankRow[];
   totalCount: number;
   truncated: boolean;
-  /** Accounts that hold rows Monize has not stored: the user must open their preview once. */
+  /** Accounts that hold rows Monize has not stored: the user must open their review once, or their preview while the first import is not confirmed. */
   openPreviewFor: string[];
 }
 
