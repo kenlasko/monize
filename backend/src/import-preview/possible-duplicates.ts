@@ -387,7 +387,7 @@ export interface PairableTransaction {
   updatedAtEpoch: string;
   /**
    * Booked by Shared expenses, which owns its date and reference: the database
-   * refuses a merge into it (`shared_protect_ledger_transaction`).
+   * refuses a merge into it (trigger `shared_transactions_protect`).
    */
   sharedManaged: boolean;
 }
