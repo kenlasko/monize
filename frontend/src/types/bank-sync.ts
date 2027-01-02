@@ -399,6 +399,53 @@ export interface BankSyncSelection {
   mergeKeys?: string[];
   keepKeys?: string[];
   replaceKeys?: string[];
+  /** Bank rows matched to a transaction by hand; a key here is in no other list. */
+  handPicks?: BankSyncHandPick[];
+}
+
+/** What a match found by hand can do: nothing is imported or deleted. */
+export type BankSyncHandPickAction = Extract<ImportDuplicateAction, "merge" | "keep">;
+
+/** A bank row the person matched to a transaction in the register. */
+export interface BankSyncHandPick {
+  /** The bank row's external key. */
+  key: string;
+  transactionId: string;
+  /** The `version` the list gave, so a transaction changed since is refused. */
+  version: string;
+  action: BankSyncHandPickAction;
+}
+
+/** A transaction of the account a bank row can be matched to by hand. */
+export interface BankSyncRegisterEntry extends ImportDuplicateExisting {
+  version: string;
+  /** What can be done with it; a reconciled one can only be kept. */
+  actions: BankSyncHandPickAction[];
+  /** Whether a merge gives it the bank's date (not a transfer leg or a split). */
+  mergeMovesDate: boolean;
+  /** What a merge moves the account's balance by; null where it is not allowed. */
+  mergeBalanceEffect: string | null;
+}
+
+/** The body of `POST /bank-sync/accounts/:id/register-entries`. */
+export interface BankSyncRegisterEntriesQuery {
+  /** The bank row's date and signed amount: the list is ordered by how close each one is. */
+  date: string;
+  amount: number;
+  /** Reads every date; without it the list holds the days around `date`. */
+  search?: string;
+  offset?: number;
+  /** Transactions already chosen for another row of the review. */
+  excludeTransactionIds?: string[];
+}
+
+/** One page of it, closest amount first, then closest date. */
+export interface BankSyncRegisterEntries {
+  currencyCode: string;
+  items: BankSyncRegisterEntry[];
+  nextOffset: number | null;
+  /** The days listed; null for a search. */
+  window: { dateFrom: string; dateTo: string } | null;
 }
 
 /** `POST /bank-sync/accounts/:id/exceptions/remove`. */

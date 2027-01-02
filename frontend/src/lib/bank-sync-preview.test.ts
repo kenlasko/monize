@@ -163,7 +163,21 @@ describe('possible duplicates', () => {
         row('possible_duplicate', { externalKey: 'ref:p', duplicateActions: ['import', 'keep'] }),
         row('new', { externalKey: 'ref:n' }),
       ]),
-    ).toEqual([{ key: 'ref:p', options: ['later', 'keep', 'import', 'except'] }]);
+    ).toEqual([
+      { key: 'ref:p', options: ['later', 'keep', 'import', 'except'], transactionId: null, taken: false },
+    ]);
+  });
+
+  it('offers nothing that touches a transaction matched to another row by hand', () => {
+    const pair = row('possible_duplicate', {
+      externalKey: 'ref:p',
+      duplicateActions: ['import', 'merge', 'keep', 'replace'],
+      existingTransaction: { id: 'tx-1' } as BankSyncPreviewRow['existingTransaction'],
+    });
+    expect(duplicateRowsOf([pair], new Set(['tx-1']))).toEqual([
+      { key: 'ref:p', options: ['later', 'import', 'except'], transactionId: 'tx-1', taken: true },
+    ]);
+    expect(duplicateRowsOf([pair], new Set(['tx-2']))[0].taken).toBe(false);
   });
 
   it('is not a key a plain selection can name', () => {
@@ -233,6 +247,11 @@ describe('previewBalances', () => {
 
   it('shows no difference when the server compared none, whatever is chosen', () => {
     expect(previewBalances(preview({ difference: null }), nothing)).toEqual({ after: 1000, difference: null });
+  });
+
+  it('adds what the merges into a transaction found by hand move it by', () => {
+    expect(previewBalances(preview(), nothing, ['-25.0000', '0.0000'])).toEqual({ after: 975, difference: 1225.1234 });
+    expect(previewBalances(preview(), nothing, [null])).toEqual({ after: null, difference: null });
   });
 
   it('answers unknown rather than a partial sum when a chosen row says nothing', () => {

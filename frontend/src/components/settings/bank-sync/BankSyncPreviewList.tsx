@@ -13,7 +13,9 @@ import { useDateFormat } from '@/hooks/useDateFormat';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useNumberFormat } from '@/hooks/useNumberFormat';
 import type { DuplicateChoicesApi } from '@/hooks/useDuplicateChoices';
+import type { BankSyncHandPicksApi } from '@/hooks/useBankSyncHandPicks';
 import type { ImportPreviewSelectionApi } from '@/hooks/useImportPreviewSelection';
+import { matchableRow, pickedTransactionIds, rowsWithoutPick } from '@/lib/bank-sync-hand-picks';
 import {
   PREVIEW_FILTERS,
   REVIEW_FILTERS,
@@ -59,6 +61,9 @@ interface PreviewListProps {
   selection: ImportPreviewSelectionApi;
   /** The person's decisions about the possible duplicates; each is left for later until decided. */
   duplicates: DuplicateChoicesApi;
+  /** The rows matched to a transaction by hand. */
+  handPicks: BankSyncHandPicksApi;
+  onFindMatch: (row: BankSyncPreviewRow) => void;
   /** The exceptions picked for removal. */
   removeKeys: ReadonlySet<string>;
   onRemoveKeysChange: (keys: ReadonlySet<string>) => void;
@@ -106,6 +111,8 @@ export function BankSyncPreviewList({
   onFilterChange,
   selection,
   duplicates,
+  handPicks,
+  onFindMatch,
   removeKeys,
   onRemoveKeysChange,
   onRemove,
@@ -138,7 +145,8 @@ export function BankSyncPreviewList({
 
   // The header box means "import" over the new rows of the list, and "remove"
   // over the exceptions of the Exceptions tab; the other tabs have none.
-  const importKeys = filter === 'all' || filter === 'new' ? selectableKeys(shown) : [];
+  const importKeys =
+    filter === 'all' || filter === 'new' ? selectableKeys(rowsWithoutPick(shown, handPicks.picks)) : [];
   const exceptionKeysShown = filter === 'excluded' ? exceptionKeys(shown) : [];
   const headerBox =
     importKeys.length > 0
@@ -162,18 +170,44 @@ export function BankSyncPreviewList({
           }
         : null;
 
-  const duplicateRows = duplicateRowsOf(rows);
-  const duplicateOptions = new Map(duplicateRows.map(({ key, options }) => [key, options]));
+  const duplicateRows = duplicateRowsOf(
+    rowsWithoutPick(rows, handPicks.picks),
+    pickedTransactionIds(handPicks.picks),
+  );
+  const duplicateRowByKey = new Map(duplicateRows.map((each) => [each.key, each]));
   // Only the choices are set: nothing is written until the person confirms.
-  const mergeable = mergeableUndecided(duplicateRows, duplicates.choices);
+  const mergeable = mergeableUndecided(
+    duplicateRows.filter(({ taken }) => !taken),
+    duplicates.choices,
+  );
   const mergeAll = () => {
     for (const key of mergeable.keys) duplicates.setChoice(key, 'merge');
     toast.success(t('duplicates.mergeAllDone', { set: mergeable.keys.length, blocked: mergeable.blocked }));
   };
   const controlsFor = (row: BankSyncPreviewRow): PreviewRowControls => {
     const key = row.externalKey;
-    const options = key === null ? undefined : duplicateOptions.get(key);
-    if (key !== null && options !== undefined) {
+    const match: PreviewRowControls['match'] =
+      key === null || matchableRow(row) === null
+        ? undefined
+        : {
+            pick: handPicks.picks.get(key) ?? null,
+            onFind: () => onFindMatch(row),
+            onActionChange: (action) => handPicks.setAction(key, action),
+            onRemove: () => handPicks.remove(key),
+          };
+    if (match?.pick) {
+      return {
+        boxed: false,
+        checked: false,
+        choice: 'skip',
+        onCheckedChange: () => undefined,
+        onChoiceChange: () => undefined,
+        disabled: busy,
+        match,
+      };
+    }
+    const duplicate = key === null ? undefined : duplicateRowByKey.get(key);
+    if (key !== null && duplicate !== undefined) {
       return {
         boxed: false,
         checked: false,
@@ -182,10 +216,12 @@ export function BankSyncPreviewList({
         onChoiceChange: () => undefined,
         disabled: busy,
         duplicate: {
-          options,
-          choice: duplicateChoiceOf(duplicates.choices, key, 'later', options),
+          options: duplicate.options,
+          choice: duplicateChoiceOf(duplicates.choices, key, 'later', duplicate.options),
           onChange: (choice) => duplicates.setChoice(key, choice),
+          taken: duplicate.taken,
         },
+        match,
       };
     }
     if (key !== null && row.outcome === 'new') {
@@ -196,6 +232,7 @@ export function BankSyncPreviewList({
         onCheckedChange: (checked) => selection.setChecked(key, checked),
         onChoiceChange: (choice) => selection.setChoice(key, choice),
         disabled: busy,
+        match,
       };
     }
     const isException = key !== null && row.outcome === 'excluded' && filter === 'excluded';
