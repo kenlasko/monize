@@ -45,15 +45,14 @@ describe("findTradeInLedger", () => {
     );
     const [sql, params] = m.query.mock.calls[0] as [string, unknown[]];
     expect(sql).toContain("it.status != 'VOID'");
-    expect(sql).toContain("r.id IS DISTINCT FROM $8::uuid");
+    expect(sql).toContain("r.id IS DISTINCT FROM $7::uuid");
     expect(params).toEqual([
       USER,
       "acc-1",
       "BUY",
       "2026-10-15",
       "75.9878",
-      ["x_ns"],
-      ["x\\_ns.%"],
+      "x-ns",
       "r-1",
       null,
       true,
@@ -61,7 +60,7 @@ describe("findTradeInLedger", () => {
     ]);
   });
 
-  it("reads a printed dot as a dash too, for the trade and for its payout twin", async () => {
+  it("asks for the ticker under any separator, for the trade and for its payout twin", async () => {
     const m = manager();
     await findTradeInLedger(
       m as never,
@@ -69,11 +68,9 @@ describe("findTradeInLedger", () => {
       { ...trade, action: "DIVIDEND", quantity: null, symbol: "ETHX.B" },
       "r-1",
     );
-    const symbols = ["ethx.b", "ethx-b"];
-    const suffixed = ["ethx.b.%", "ethx-b.%"];
     const [own, twin] = m.query.mock.calls as [string, unknown[]][];
-    expect(own[1].slice(5, 7)).toEqual([symbols, suffixed]);
-    expect(twin[1].slice(4, 6)).toEqual([symbols, suffixed]);
+    expect(own[1][5]).toBe("ethx-b");
+    expect(twin[1][4]).toBe("ethx-b");
   });
 
   it("matches the exact security when given one (the confirm, after resolution)", async () => {
@@ -93,7 +90,6 @@ describe("findTradeInLedger", () => {
       "75.9878",
       null,
       null,
-      null,
       "sec-1",
       true,
       "2000",
@@ -111,7 +107,7 @@ describe("findTradeInLedger", () => {
     const [, params] = m.query.mock.calls[0] as [string, unknown[]];
     expect(params[2]).toBe("REINVEST");
     expect(params[4]).toBe("75.9878");
-    expect(params[9]).toBe(true);
+    expect(params[8]).toBe(true);
   });
 
   it("tells a cash dividend apart by its amount: it moves no shares, and its row may store a quantity of 0", async () => {
@@ -129,13 +125,12 @@ describe("findTradeInLedger", () => {
       "r-1",
     );
     const [sql, params] = m.query.mock.calls[0] as [string, unknown[]];
-    expect(sql).toContain("ELSE it.total_amount = $11::numeric END");
+    expect(sql).toContain("ELSE it.total_amount = $10::numeric END");
     expect(params).toEqual([
       USER,
       "acc-1",
       "DIVIDEND",
       "2026-10-15",
-      null,
       null,
       null,
       "r-1",
@@ -166,7 +161,6 @@ describe("findTradeInLedger", () => {
       "REINVEST",
       "2026-10-15",
       null,
-      null,
       "sec-1",
     ]);
   });
@@ -192,7 +186,7 @@ describe("findTradeInLedger", () => {
     );
     const [, params] = m.query.mock.calls[0] as [string, unknown[]];
     expect(params[4]).toBeNull();
-    expect(params[9]).toBe(false);
+    expect(params[8]).toBe(false);
   });
 });
 

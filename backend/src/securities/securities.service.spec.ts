@@ -3109,14 +3109,11 @@ describe("SecuritiesService", () => {
       const builder = qb([suffixed]);
       await service.resolveByTradeSymbol("user-1", "X_NS");
       const [clause, params] = builder.andWhere.mock.calls.find(([text]) =>
-        String(text).includes(":symbols"),
+        String(text).includes(":ticker"),
       ) as [string, unknown];
-      expect(clause).toMatch(/symbol\) = ANY\(CAST\(:symbols AS text\[\]\)\)/);
+      expect(clause).toMatch(/LOWER\(security\.symbol\)/);
       expect(clause).not.toMatch(/name/);
-      expect(params).toEqual({
-        symbols: ["x_ns"],
-        suffixed: ["x\\_ns.%"],
-      });
+      expect(params).toEqual({ ticker: "x-ns" });
       // An inactive security is never the one a new trade is for.
       expect(builder.andWhere).toHaveBeenCalledWith("security.isActive = true");
     });
@@ -3213,7 +3210,7 @@ describe("SecuritiesService", () => {
       expect(result).toEqual({ match: null, candidates: [suffixed, other] });
     });
 
-    describe("a ticker printed with a dot", () => {
+    describe("a ticker spelled with another separator", () => {
       const listing = (id: string, symbol: string, currencyCode = "CAD") => ({
         ...mockSecurity,
         id,
@@ -3236,7 +3233,7 @@ describe("SecuritiesService", () => {
         ["the plain symbols", [dash, dot]],
         ["a suffixed listing", [dashTo, dot]],
       ])(
-        "stops when both spellings exist (%s), without asking the account's history",
+        "stops when two spellings exist (%s), without asking the account's history",
         async (_name, rows) => {
           qb(rows);
           scopedManager.query.mockClear();
@@ -3252,7 +3249,7 @@ describe("SecuritiesService", () => {
         },
       );
 
-      it("lets the email's currency settle both spellings", async () => {
+      it("lets the email's currency settle two spellings", async () => {
         const usd = listing("sec-usd", "ETHX-B", "USD");
         qb([usd, dot]);
         expect(

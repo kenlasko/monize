@@ -4,7 +4,7 @@ import { todayInTimezone } from "../common/date-utils";
 import { getEffectiveTimezoneOfUser } from "../common/users-by-timezone.util";
 import {
   tradeSymbolMatchSql,
-  tradeTickerPatterns,
+  tradeTickerKey,
 } from "../securities/trade-listings";
 import type { AiReviewTradeInput } from "./ai-review-work.types";
 import {
@@ -69,7 +69,7 @@ export async function findTradeInLedger(
   receiptId: string | null,
 ): Promise<TradeLedgerMatch> {
   const bySecurity = "securityId" in trade;
-  const ticker = bySecurity ? null : tradeTickerPatterns(trade.symbol);
+  const ticker = bySecurity ? null : tradeTickerKey(trade.symbol);
   const byQuantity = tradeMatchesOnQuantity(trade.action);
   const rows = returnedRows<{ id: string; claimed: boolean }>(
     await m.query(
@@ -79,7 +79,7 @@ export async function findTradeInLedger(
                   FROM email_receipts r
                  WHERE r.user_id = it.user_id
                    AND r.investment_transaction_id = it.id
-                   AND r.id IS DISTINCT FROM $8::uuid) AS claimed
+                   AND r.id IS DISTINCT FROM $7::uuid) AS claimed
          FROM investment_transactions it
          JOIN securities s ON s.id = it.security_id
         WHERE it.user_id = $1
@@ -87,12 +87,12 @@ export async function findTradeInLedger(
           AND it.action = $3
           AND it.transaction_date = $4::date
           AND it.status != 'VOID'
-          AND (CASE WHEN $10::boolean
+          AND (CASE WHEN $9::boolean
                     THEN it.quantity = $5::numeric
-                    ELSE it.total_amount = $11::numeric END)
-          AND (it.security_id = $9::uuid
-               OR ($9::uuid IS NULL
-                   AND ${tradeSymbolMatchSql("s.symbol", "$6", "$7")}))
+                    ELSE it.total_amount = $10::numeric END)
+          AND (it.security_id = $8::uuid
+               OR ($8::uuid IS NULL
+                   AND ${tradeSymbolMatchSql("s.symbol", "$6")}))
         ORDER BY it.created_at, it.id
         LIMIT 20`,
       [
@@ -101,8 +101,7 @@ export async function findTradeInLedger(
         tradeInvestmentAction(trade.action),
         trade.date,
         byQuantity && trade.quantity !== null ? String(trade.quantity) : null,
-        ticker?.symbols ?? null,
-        ticker?.suffixed ?? null,
+        ticker,
         receiptId,
         bySecurity ? trade.securityId : null,
         byQuantity,
@@ -123,17 +122,16 @@ export async function findTradeInLedger(
                 AND it.action = $3
                 AND it.transaction_date = $4::date
                 AND it.status != 'VOID'
-                AND (it.security_id = $7::uuid
-                     OR ($7::uuid IS NULL
-                         AND ${tradeSymbolMatchSql("s.symbol", "$5", "$6")}))
+                AND (it.security_id = $6::uuid
+                     OR ($6::uuid IS NULL
+                         AND ${tradeSymbolMatchSql("s.symbol", "$5")}))
               LIMIT 1`,
             [
               userId,
               trade.accountId,
               tradeInvestmentAction(counterpart),
               trade.date,
-              ticker?.symbols ?? null,
-              ticker?.suffixed ?? null,
+              ticker,
               bySecurity ? trade.securityId : null,
             ],
           ),

@@ -21,13 +21,14 @@ import { createTestAccount } from "../helpers/test-factories";
 
 /**
  * A broker prints `ETHX.B` where Yahoo, and so the user's security, writes
- * `ETHX-B` (docs/specs/email-receipt-trades.md). One SQL rule
+ * `ETHX-B`, and any of `-`, `_`, `:` and `.` may stand for another
+ * (docs/specs/email-receipt-trades.md). One SQL rule
  * (`tradeSymbolMatchSql`) answers the lookup, the "already booked" check and the
  * link's candidates, so it is run here against a real PostgreSQL.
  *
  * Invented figures only.
  */
-describe("a ticker printed with a dot (integration)", () => {
+describe("a ticker spelled with another separator (integration)", () => {
   jest.setTimeout(120000);
 
   const DAY = "2026-10-15";
@@ -125,13 +126,21 @@ describe("a ticker printed with a dot (integration)", () => {
     ).id;
   });
 
+  const SEPARATORS = ["-", "_", ":", "."];
+  const everySpelling = SEPARATORS.flatMap((printed) =>
+    SEPARATORS.flatMap((stored) => [
+      [`ETHX${printed}B`, `ETHX${stored}B`],
+      [`ETHX${printed}B`, `ETHX${stored}B.TO`],
+    ]),
+  );
+
   it.each([
-    ["ETHX.B", "ETHX-B"],
+    ...everySpelling,
     ["ethx.b", "ETHX-B"],
-    ["ETHX.B", "ETHX-B.TO"],
-    ["ETHX.B", "ETHX.B"],
-    ["ETHX.B", "ETHX.B.TO"],
+    ["ABC.PR.A", "ABC-PR_A"],
+    ["XCNS", "xcns"],
     ["XCNS", "XCNS.TO"],
+    ["XCNS:TO", "XCNS.TO"],
   ])("%s finds %s", async (ticker, symbol) => {
     const id = await security(symbol);
     expect((await resolve(ticker)).match?.id).toBe(id);
@@ -148,27 +157,55 @@ describe("a ticker printed with a dot (integration)", () => {
     ["ETHX.B", "ETHX"],
     ["ETHX.B", "ETHX-BX"],
     ["ETHX.B", "ETHX-B-C"],
+    // A separator is swapped, never dropped or added.
     ["ETHX.B", "ETHXB"],
-    ["ETHX-B", "ETHX.B"],
-    ["XCNS", "XCNS-B"],
+    ["ETHXB", "ETHX-B"],
+    // An exchange ending needs a real dot.
+    ["ETHX", "ETHX-B"],
+    ["ETHX", "ETHX_B"],
+    ["ETHX", "ETHX:B"],
+    ["BTC", "BTC-CAD"],
+    ["ETHX.B", "ETHX-B-TO"],
+    ["XCNS.TO", "XCNS"],
+    // `_` and `%` are characters here, not wildcards.
     ["X_NS", "XCNS"],
+    ["X%", "XCNS"],
   ])("%s does not find %s", async (ticker, symbol) => {
     await security(symbol);
     expect(await resolve(ticker)).toEqual({ match: null, candidates: [] });
   });
 
-  it("stops and names both spellings, even when the account trades only one of them", async () => {
-    const dash = await security("ETHX-B");
-    await security("ETHX.B");
-    await booked(dash, "DIVIDEND");
-    for (const currency of [undefined, "CAD", "USD"]) {
-      const { match, candidates } = await resolve("ETHX.B", currency);
-      expect(match).toBeNull();
-      expect(candidates.map((c) => c.symbol).sort()).toEqual([
-        "ETHX-B",
-        "ETHX.B",
-      ]);
-    }
+  it.each(SEPARATORS.map((separator) => [`ETHX${separator}B`]))(
+    "stops and names both spellings for %s, even when the account trades only one of them",
+    async (ticker) => {
+      const dash = await security("ETHX-B");
+      await security("ETHX.B");
+      await booked(dash, "DIVIDEND");
+      for (const currency of [undefined, "CAD", "USD"]) {
+        const { match, candidates } = await resolve(ticker, currency);
+        expect(match).toBeNull();
+        expect(candidates.map((c) => c.symbol).sort()).toEqual([
+          "ETHX-B",
+          "ETHX.B",
+        ]);
+      }
+    },
+  );
+
+  it("stops between an exact symbol and another spelling with an exchange ending", async () => {
+    await security("ETHX-B");
+    await booked(await security("ETHX_B.TO"), "DIVIDEND");
+    const { match, candidates } = await resolve("ETHX-B", "CAD");
+    expect(match).toBeNull();
+    expect(candidates).toHaveLength(2);
+  });
+
+  it("still lets the account's trades choose between two exchanges of one spelling", async () => {
+    await security("ETHX-B.NE");
+    const held = await security("ETHX-B.TO");
+    expect((await resolve("ETHX.B")).match).toBeNull();
+    await booked(held, "DIVIDEND");
+    expect((await resolve("ETHX.B")).match?.id).toBe(held);
   });
 
   it("lets the email's currency choose between the spellings", async () => {
@@ -184,26 +221,34 @@ describe("a ticker printed with a dot (integration)", () => {
     expect((await resolve("ETHX.B")).match?.id).toBe(dash);
   });
 
-  it("finds an already entered ETHX-B trade for an ETHX.B email, and offers it to link", async () => {
-    const row = await booked(await security("ETHX-B"), "DIVIDEND");
-    expect(await ledger("ETHX.B")).toEqual({
-      unclaimedId: row,
-      anyMatch: true,
-    });
-    const links = new EmailReceiptTradeLinkService(harness.app, {} as never);
-    const candidates = await asUser(() =>
-      withScopedDb(harness.app, (m) =>
-        links.candidates(
-          m,
-          userId,
-          { accountId, symbol: "ETHX.B", action: "DIVIDEND", date: DAY },
-          `${DAY}T12:00:00.000Z`,
-          RECEIPT,
+  it.each([
+    ["ETHX.B", "ETHX-B"],
+    ["ETHX-B", "ETHX.B"],
+    ["ETHX_B", "ETHX:B"],
+    ["ETHX:B", "ETHX_B.TO"],
+  ])(
+    "for a %s email, finds an already entered %s trade and offers it to link",
+    async (ticker, symbol) => {
+      const row = await booked(await security(symbol), "DIVIDEND");
+      expect(await ledger(ticker)).toEqual({
+        unclaimedId: row,
+        anyMatch: true,
+      });
+      const links = new EmailReceiptTradeLinkService(harness.app, {} as never);
+      const candidates = await asUser(() =>
+        withScopedDb(harness.app, (m) =>
+          links.candidates(
+            m,
+            userId,
+            { accountId, symbol: ticker, action: "DIVIDEND", date: DAY },
+            `${DAY}T12:00:00.000Z`,
+            RECEIPT,
+          ),
         ),
-      ),
-    );
-    expect(candidates.map((c) => c.id)).toEqual([row]);
-  });
+      );
+      expect(candidates.map((c) => c.id)).toEqual([row]);
+    },
+  );
 
   it("finds the already entered trade when both spellings exist", async () => {
     await security("ETHX.B");

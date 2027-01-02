@@ -26,7 +26,7 @@ import { returnedRows } from "../common/db/query-result";
 import {
   findTradeListings,
   isExactTradeSymbol,
-  spellsTickerBothWays,
+  spellsTickerDifferently,
 } from "./trade-listings";
 import { escapeLikePattern } from "../transactions/transaction-search.util";
 import {
@@ -2037,9 +2037,10 @@ export class SecuritiesService {
 
   /**
    * Resolve the ticker a broker's trade confirmation prints to the user's
-   * active security, strictly: the symbol itself (any case, a dot also read as
-   * a dash: `ETHX.B` finds `ETHX-B`) or the symbol with an exchange suffix
-   * (`XCNS` finds `XCNS.TO`), never a name or a fragment.
+   * active security, strictly: the symbol itself (any case, and any of the
+   * separators `-`, `_`, `:` and `.` for another: `ETHX.B` finds `ETHX-B`) or
+   * the symbol with an exchange suffix (`XCNS` finds `XCNS.TO`), never a name
+   * or a fragment.
    *
    * One candidate is the match. An exact symbol wins over suffixed ones only
    * while they all trade in its currency (the same instrument on several
@@ -2047,12 +2048,12 @@ export class SecuritiesService {
    * cannot tell apart, so the one this account already trades decides, and
    * otherwise they are `candidates`, never a guess. A `currency` the email
    * names narrows the listings first (`SHOP` in USD beside `SHOP.TO` in CAD
-   * is the USD one for an email in US$). Securities spelled both ways
-   * (`ETHX.B` beside `ETHX-B`) that the currency leaves standing are always
-   * `candidates`: neither the printed spelling nor the account's own trades
-   * choose between them. A trade written to the
-   * wrong security is a wrong ledger, so the loose matching
-   * `resolveBySymbolOrName` does for a person typing in chat is not used here.
+   * is the USD one for an email in US$). Securities told apart only by a
+   * separator (`ETHX.B` beside `ETHX-B`) that the currency leaves standing are
+   * always `candidates`: neither the printed spelling nor the account's own
+   * trades choose between them. A trade written to the wrong security is a
+   * wrong ledger, so the loose matching `resolveBySymbolOrName` does for a
+   * person typing in chat is not used here.
    */
   async resolveByTradeSymbol(
     userId: string,
@@ -2073,7 +2074,7 @@ export class SecuritiesService {
       // refuses the mismatch by name rather than reporting no security.
       const rows = inCurrency.length > 0 ? inCurrency : listed;
       if (rows.length === 1) return { match: rows[0], candidates: [] };
-      if (spellsTickerBothWays(symbol, rows)) {
+      if (spellsTickerDifferently(symbol, rows)) {
         return { match: null, candidates: rows };
       }
       const exact = rows.filter((row) =>

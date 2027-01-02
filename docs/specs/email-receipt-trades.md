@@ -50,11 +50,18 @@ currency markers), in its JSON mode, by the wizard or by the assistant.
    [`email-receipt-trade-forwarder.md`](./email-receipt-trade-forwarder.md)). Every account id is checked when the
    profile is tested and saved. The security is found by ticker among the user's
    own active securities, strictly (the ticker, or the ticker plus an exchange
-   suffix: `XCNS` finds `XCNS.TO`; a printed dot is also read as a dash, so
-   `ETHX.B` finds `ETHX-B` and `ETHX-B.TO`), never by name or fragment, and never
-   by a guess between several. When the user has securities spelled both ways
-   (`ETHX.B` beside `ETHX-B`), only the email's currency may choose; otherwise
-   the trade is refused and both are named. Within one spelling, an exact symbol wins only over listings in its own
+   suffix: `XCNS` finds `XCNS.TO`), never by name or fragment, and never by a
+   guess between several. The separators `-`, `_`, `:` and `.` stand for one
+   another in both directions, so `ETHX.B`, `ETHX-B`, `ETHX_B` and `ETHX:B` all
+   find `ETHX-B` and `ETHX-B.TO`; a separator is never dropped (`ETHXB` is not
+   `ETHX-B`), and an exchange suffix needs a real dot in the security's symbol
+   (`ETHX` does not find `ETHX-B`, nor `BTC` `BTC-CAD`). When the user has
+   securities that differ only by a separator (`ETHX.B` beside `ETHX-B`), only
+   the email's currency may choose; otherwise the trade is refused and both are
+   named. With only one of them on file, the other cannot be told from it:
+   `ABC.PA` (an exchange suffix) finds a lone `ABC-PA` (a preferred share), a
+   known limit that only a differing currency or the person's review catches.
+   Within one spelling, an exact symbol wins only over listings in its own
    currency, else the one the account already trades decides. An email whose
    amounts name a currency other than the security's is refused. Two accounts
    the email prints alike (an RRSP in CAD and one in USD) are told apart by the
