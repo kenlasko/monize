@@ -74,6 +74,13 @@ export function BankSyncDownloadsModal({
     void load();
   }, [load]);
 
+  // The account shows its Review button only while it syncs.
+  const waitingMessage = !connectionActive
+    ? 'removedWaitingInactive'
+    : needsPreview
+      ? 'removedWaitingFirst'
+      : 'removedWaiting';
+
   const handleRemove = async (key: string) => {
     setRemovingKey(key);
     try {
@@ -81,7 +88,7 @@ export function BankSyncDownloadsModal({
       toast.success(
         removed === 0
           ? tPreview('exceptions.removedNone')
-          : t(waiting > 0 ? 'removedWaiting' : 'removed'),
+          : t(waiting === 0 ? 'removed' : waitingMessage),
       );
       // The list stays on screen while it is read again.
       await Promise.all([load(), onExceptionRemoved()]);

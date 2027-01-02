@@ -237,6 +237,10 @@ describe("BankSyncPreviewService", () => {
         manager.query.mockImplementation(async (sql: string) =>
           String(sql).includes("SELECT w.external_key") ? rows : [],
         );
+      const SYNCS = { lastSuccessAt: new Date("2026-09-20T12:00:00.000Z") };
+      beforeEach(() =>
+        linkRepo.findOne.mockResolvedValue(bankAccountRow(SYNCS)),
+      );
       const undecided = (view: { rows: { needsDecision: boolean }[] }) =>
         view.rows.map((r) => r.needsDecision);
 
@@ -252,6 +256,7 @@ describe("BankSyncPreviewService", () => {
       it("is every new row an earlier release may have held without storing it", async () => {
         linkRepo.findOne.mockResolvedValue(
           bankAccountRow({
+            ...SYNCS,
             heldDuplicateCount: 1,
             lastSyncedAt: new Date("2026-09-20T12:00:00.000Z"),
           }),
@@ -262,6 +267,16 @@ describe("BankSyncPreviewService", () => {
           false,
           false,
           false,
+        ]);
+      });
+
+      it("is every new row of an account whose first import is not confirmed, so none is imported unseen", async () => {
+        linkRepo.findOne.mockResolvedValue(
+          bankAccountRow({ lastSuccessAt: null }),
+        );
+        expect(undecided(await service.build(input())).slice(0, 2)).toEqual([
+          true,
+          true,
         ]);
       });
 

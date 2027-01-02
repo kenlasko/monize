@@ -271,7 +271,8 @@ export interface BankSyncPreviewRowView {
   outcome: BankSyncPreviewOutcome;
   /**
    * True for the rows a review lists (spec section 7a): a possible duplicate, and
-   * a new row that waits for a decision already. Any other `new` row needs none:
+   * a new row that waits for a decision already, or whose account has its first
+   * import still to confirm. Any other `new` row needs none:
    * every sync imports it, and so does the confirmation of a review.
    */
   needsDecision: boolean;

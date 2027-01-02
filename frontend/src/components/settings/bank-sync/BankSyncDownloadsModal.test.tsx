@@ -140,7 +140,7 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
     }
     expect(within(rowOf('Nine')).getByText('Other currency')).toBeInTheDocument();
     expect(within(rowOf('Nine')).getByText('EUR -50.00')).toBeInTheDocument();
-    expect(within(rowOf('Eight')).getByText('It is imported with the next sync.')).toBeInTheDocument();
+    expect(within(rowOf('Eight')).getByText(/^The next sync imports it, or asks you first/)).toBeInTheDocument();
     expect(
       within(rowOf('Eleven')).getByText(
         'Its transaction was deleted in Monize since. It is not imported again.',
@@ -201,6 +201,17 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
     expect(toast.success).toHaveBeenCalledWith(message);
   });
 
+  it.each([
+    [{ connectionActive: false }, /renew the connection, then open Review/],
+    [{ needsPreview: true }, /confirm the first import, then open Review/],
+  ])('says what comes before the review where the account shows none: %o', async (state, message) => {
+    mockGet.mockResolvedValue(list([exception]));
+    mockRemove.mockResolvedValue({ removed: 1, waiting: 1 });
+    await open(state);
+    await click('Remove Mistake from the exceptions');
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(message));
+  });
+
   it('keeps the list and says so when the removal fails', async () => {
     mockGet.mockResolvedValue(list([exception]));
     mockRemove.mockRejectedValue(new Error('x'));
@@ -246,7 +257,7 @@ describe('BankSyncDownloadsModal (spec section 7c)', () => {
   it('says a new row waits for the first import while that is not confirmed', async () => {
     mockGet.mockResolvedValue(list([row('Eight', 'not_imported')]));
     await open({ needsPreview: true });
-    expect(screen.getByText('It is imported once you confirm the first import.')).toBeInTheDocument();
+    expect(screen.getByText('You decide about it in the preview of the first import.')).toBeInTheDocument();
   });
 
   it('shows a failed read as a failure, never as an empty list, and reads again on request', async () => {

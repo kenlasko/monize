@@ -81,7 +81,8 @@ Monize, so that they do not have to import bank files by hand.
 - The data stays until the user removes it.
 - **The last download** of a bank account is replaced by its next one. It has
   no time limit of its own. It is deleted when the bank account is unlinked,
-  linked to another Monize account or disconnected.
+  linked to another Monize account or disconnected, and when the user deletes
+  their data.
 - **Disconnect** removes the connection and its bank account records, and
   asks Enable Banking to end the session.
 - **Remove credentials** removes the application ID and the private key.

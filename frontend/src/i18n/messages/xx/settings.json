@@ -2084,12 +2084,14 @@
         "before_cutoff": "[XX-Before the start date-XX]"
       },
       "transactionDeleted": "[XX-Its transaction was deleted in Monize since. It is not imported again.-XX]",
-      "notImportedHint": "[XX-It is imported with the next sync.-XX]",
-      "notImportedFirstHint": "[XX-It is imported once you confirm the first import.-XX]",
+      "notImportedHint": "[XX-The next sync imports it, or asks you first if it looks like a transaction already in the account.-XX]",
+      "notImportedFirstHint": "[XX-You decide about it in the preview of the first import.-XX]",
       "removeException": "[XX-Remove from exceptions-XX]",
       "removeExceptionOf": "[XX-Remove {payee} from the exceptions-XX]",
       "removed": "[XX-Removed from the exceptions-XX]",
       "removedWaiting": "[XX-Removed from the exceptions. It now waits for your decision: open Review on the account.-XX]",
+      "removedWaitingInactive": "[XX-Removed from the exceptions. It now waits for your decision: renew the connection, then open Review on the account.-XX]",
+      "removedWaitingFirst": "[XX-Removed from the exceptions. It now waits for your decision: confirm the first import, then open Review on the account.-XX]",
       "empty": {
         "none": "[XX-No download is kept for this account yet-XX]",
         "unreadable": "[XX-The last download cannot be read-XX]",

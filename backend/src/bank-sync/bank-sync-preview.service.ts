@@ -52,6 +52,7 @@ import {
   payeeGivingDefaultCategory,
   type PayeeDefaultCategory,
 } from "./bank-sync-rule-payee-category";
+import { bankAccountNeedsPreview } from "./bank-sync-views";
 import {
   loadWaitingRows,
   unrecordedRowsThrough,
@@ -202,10 +203,14 @@ export class BankSyncPreviewService {
       );
 
       // Which new rows wait for the person already, by the two questions the
-      // write asks (INV-BANKSYNC-005); the others are imported by any sync.
+      // write asks (INV-BANKSYNC-005); the others are imported by any sync. No
+      // sync imports one of a blocked account, so each needs the person: a page
+      // opened before the account was linked anew can still ask for a review.
+      const blocked = bankAccountNeedsPreview(link);
       const waiting = await loadWaitingRows(m, userId, bankAccountId);
       const unrecordedThrough = unrecordedRowsThrough(link);
-      const waitsAlready = (entry: PlanEntry) =>
+      const needsDecision = (entry: PlanEntry) =>
+        blocked ||
         waiting.has(entry.externalKey as string) ||
         (unrecordedThrough !== null &&
           entry.transactionDate !== null &&
@@ -259,7 +264,7 @@ export class BankSyncPreviewService {
             pair === undefined
               ? {
                   ...(await this.newRow(context, entry)),
-                  needsDecision: waitsAlready(entry),
+                  needsDecision: needsDecision(entry),
                 }
               : this.asPossibleDuplicate(
                   await this.newRow(context, entry),

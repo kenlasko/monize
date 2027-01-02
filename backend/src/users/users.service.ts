@@ -958,6 +958,13 @@ export class UsersService {
     );
     deleted.pushDevices = result[1] ?? 0;
 
+    // The stored copy of each bank account's last download: transaction data,
+    // and deleting the accounts only unlinks the bank accounts that hold it.
+    await manager.query(
+      "DELETE FROM bank_sync_last_downloads WHERE user_id = $1",
+      [userId],
+    );
+
     await lockOwnedBudgets(manager, userId);
     result = await manager.query(
       `DELETE FROM budget_period_buckets WHERE budget_period_id IN
