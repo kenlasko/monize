@@ -714,6 +714,7 @@ describe("Bank sync notifications (integration)", () => {
         expect(rows[0]).toMatchObject({
           severity: "warning",
           dedupe_key: `bsc:fail:${connectionId}:${syncDay()}`,
+          target: `/settings/bank-sync?account=${bankAccountId}`,
         });
         expect(rows[0].data).toMatchObject({
           failures: [

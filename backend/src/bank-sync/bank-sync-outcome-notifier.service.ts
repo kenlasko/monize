@@ -21,6 +21,7 @@ export interface BankSyncConnectionOutcome {
   validUntil: Date | null;
   /** The bank accounts that synced, with the Monize account each is linked to. */
   synced: {
+    bankAccountId: string;
     accountId: string;
     imported: number;
     skipped: number;
@@ -112,7 +113,7 @@ export class BankSyncOutcomeNotifier {
               (sum, result) => sum + result.newlyHeldDuplicates,
               0,
             ),
-            accounts: holding.length,
+            bankAccountIds: holding.map((result) => result.bankAccountId),
           },
           day,
           runKey,

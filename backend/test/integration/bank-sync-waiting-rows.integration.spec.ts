@@ -526,6 +526,20 @@ describe("Bank sync rows waiting for a decision (integration)", () => {
     it("is notified about on the day it is held, and again only when another one is", async () => {
       await cron.handleDailySync();
       expect(await notices()).toEqual([1]);
+      // The notice names the account it is about, and opens its review.
+      expect(
+        await query<{ target: string; ids: string[] }>(
+          `SELECT n.target, n.data->'bankAccountIds' AS ids FROM notifications n
+            WHERE n.alert_type = 'BANK_SYNC_DUPLICATES_HELD'`,
+        ),
+      ).toEqual(
+        (await query<{ id: string }>(`SELECT id FROM bank_sync_accounts`)).map(
+          ({ id }) => ({
+            target: `/settings/bank-sync?review=${id}`,
+            ids: [id],
+          }),
+        ),
+      );
       await theNextDaily();
       expect(await notices()).toEqual([1]);
 

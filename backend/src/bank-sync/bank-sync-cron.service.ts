@@ -367,6 +367,7 @@ export class BankSyncCronService
             });
           } else {
             outcome.synced.push({
+              bankAccountId: account.id,
               accountId: account.accountId,
               imported: entry.imported,
               skipped: entry.skipped,
