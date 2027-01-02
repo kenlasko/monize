@@ -111,14 +111,12 @@ export function BankSyncAccountRow({
   const linkedAccount = bankAccount.accountId
     ? accounts.find((account) => account.id === bankAccount.accountId)
     : undefined;
-  // What waits for the person here. A blocked account says so first: nothing
-  // syncs until its preview is confirmed. Rows to review stop nothing else.
-  const heldDuplicates = bankAccount.heldDuplicateCount ?? 0;
-  const waitingNote = bankAccount.needsPreview
-    ? t("firstSyncPreview")
-    : heldDuplicates > 0
-      ? t("heldDuplicates", { count: heldDuplicates })
-      : null;
+  // Rows that wait for a decision (possible duplicates and "Skip now"). A
+  // blocked account says its first import instead: nothing syncs until that
+  // preview is confirmed, and it shows the rows too.
+  const rowsToReview = bankAccount.needsPreview
+    ? 0
+    : (bankAccount.waitingRowCount ?? bankAccount.heldDuplicateCount ?? 0);
 
   const isEligible = (account: Account): boolean => {
     if (account.id === bankAccount.accountId) return true;
@@ -437,34 +435,52 @@ export function BankSyncAccountRow({
           {t("syncFrom", { date: formatDate(bankAccount.syncFromDate) })}
         </p>
       )}
-      {bankAccount.accountId && connectionActive && waitingNote !== null && (
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          {waitingNote}
-        </p>
-      )}
+      {bankAccount.accountId &&
+        connectionActive &&
+        bankAccount.needsPreview && (
+          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            {t("firstSyncPreview")}
+          </p>
+        )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
         {bankAccount.lastSyncedAt ? (
-          <>
-            <span>
-              {t("lastSynced", {
-                time: relativeTime(bankAccount.lastSyncedAt),
-              })}
-            </span>
-            {bankAccount.lastSyncStatus && (
-              <Badge
-                variant={
-                  bankAccount.lastSyncStatus === "succeeded" ? "green" : "red"
-                }
-              >
-                {bankAccount.lastSyncStatus === "succeeded"
-                  ? t("lastSyncOk")
-                  : t("lastSyncFailed")}
-              </Badge>
-            )}
-          </>
+          <span>
+            {t("lastSynced", {
+              time: relativeTime(bankAccount.lastSyncedAt),
+            })}
+          </span>
         ) : (
           <span>{t("neverSynced")}</span>
+        )}
+        {/* "Succeeded" reads as nothing to do, so waiting rows replace it. A
+            failure stays: it is a second fact. */}
+        {bankAccount.lastSyncedAt &&
+          bankAccount.lastSyncStatus === "failed" && (
+            <Badge variant="red">{t("lastSyncFailed")}</Badge>
+          )}
+        {bankAccount.lastSyncedAt &&
+          bankAccount.lastSyncStatus === "succeeded" &&
+          rowsToReview === 0 && (
+            <Badge variant="green">{t("lastSyncOk")}</Badge>
+          )}
+        {rowsToReview > 0 && (
+          <>
+            <Badge variant="amber">
+              {t("needsReview", { count: rowsToReview })}
+            </Badge>
+            {connectionActive && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPreviewOpen(true)}
+                disabled={controlsDisabled}
+              >
+                {t("review")}
+              </Button>
+            )}
+          </>
         )}
       </div>
       {lastCounts && (

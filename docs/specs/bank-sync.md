@@ -450,6 +450,13 @@ report it as `needs_preview`. Otherwise "Sync now" imports directly and offers
 the preview as a second button, also while rows wait; the daily sync never
 previews.
 
+**On the account (issue #3492).** While rows of an account that is not blocked
+wait, it shows "Needs review: N" (N is `waitingRowCount`: possible duplicates
+and rows left with "Skip now") in place of "Succeeded", and a "Review" button
+that opens the preview from the stored download where one can still be reused,
+without asking for a fresh one. A failed last sync still shows "Failed" beside
+the count. A blocked account shows its first-import text and no count.
+
 A direct `POST /bank-sync/accounts/:id/sync` without a `planFingerprint` (an API
 client) is refused with 409 for a SimpleFIN account that is blocked. For Enable
 Banking it imports the clear rows, which before the first confirmed import is
