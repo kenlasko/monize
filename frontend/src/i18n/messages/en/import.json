@@ -601,6 +601,7 @@
     "unknownCurrency": "{count, plural, one {# account} other {# accounts}} referenced a currency the file does not define, and use the base currency.",
     "categoryFlattened": "{count, plural, one {# category} other {# categories}} were deeper than two levels and were flattened into their parent.",
     "categoryTypeInferred": "Money's income flag was missing for {count, plural, one {# category} other {# categories}}; income or expense came from the category tree.",
+    "investmentOpeningValueNotImported": "{count, plural, one {# investment account has} other {# investment accounts have}} an opening value in Money but no cash account. Money 99 records the estimated value of the shares there, so it was not imported as cash. If it was cash, set the opening balance of the account's cash side.",
     "categoryTypeOverridden": "Money's income flag disagreed with the category tree for {count, plural, one {# category} other {# categories}}; Monize followed the tree.",
     "degeneratePayeeSkipped": "{count, plural, one {# placeholder payee} other {# placeholder payees}} Money keeps internally were skipped.",
     "unknownClassificationItem": "{count, plural, one {# transaction named a classification item} other {# transactions named classification items}} the file does not define, and were imported without that tag.",

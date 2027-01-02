@@ -199,6 +199,7 @@ export function mappingSummary(tables: MnyTables): string[] {
     tables.reference,
     DEFAULT_MNY_IMPORT_OPTIONS,
     "USD",
+    tables.transactions.format,
   );
   const securities = mapSecurities({
     securities: tables.investments.securities,

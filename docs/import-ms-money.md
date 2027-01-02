@@ -245,6 +245,12 @@ security you already have is reused only when it is in the same currency. If you
 is in another currency, the file's security is imported beside it with a suffix and
 price updates off, yours is left as it was, and the report names both.
 
+**A Money 97-99 investment account with no cash account.** Such an account
+records an opening value rather than opening cash: it is the shares' estimated
+value, and the same shares arrive as their own rows, so importing it as cash
+would count them twice. The cash side opens at zero and the report names the
+amount left out (`investmentOpeningValueNotImported`).
+
 ## If something goes wrong
 
 Nothing is written unless the whole import succeeds, so a failure leaves your

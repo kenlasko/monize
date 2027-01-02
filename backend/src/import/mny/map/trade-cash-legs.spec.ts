@@ -81,6 +81,7 @@ function accounts() {
     }),
     DEFAULT_MNY_IMPORT_OPTIONS,
     "USD",
+    "msisam",
   );
 }
 
@@ -608,6 +609,7 @@ describe("a trade funded from an outside account (issue #1212)", () => {
       }),
       DEFAULT_MNY_IMPORT_OPTIONS,
       "USD",
+      "msisam",
     );
     const rows = transactionData({
       transactions: [

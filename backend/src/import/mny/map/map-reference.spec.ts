@@ -11,6 +11,7 @@ import {
   referenceData,
 } from "../__fixtures__/mny-row-builders";
 import { MNY_ACCOUNT_TYPE } from "../model/mny-model";
+import { summarizeWarnings } from "../model/mny-warnings";
 import {
   DEFAULT_MNY_IMPORT_OPTIONS,
   resolveImportOptions,
@@ -174,6 +175,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, type: at, name: "Account" }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts).toHaveLength(1);
@@ -188,6 +190,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.accountSubType)).toEqual([
@@ -208,6 +211,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, type: 99, name: "Mystery" }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts).toEqual([]);
@@ -222,6 +226,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: null, name: "Handleless" }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts).toEqual([]);
@@ -249,7 +254,12 @@ describe("mapAccounts", () => {
     ];
 
     it("does not also create the companion as a chequing account", () => {
-      const result = mapAccounts(withAccounts(paired), options, "USD");
+      const result = mapAccounts(
+        withAccounts(paired),
+        options,
+        "USD",
+        "msisam",
+      );
 
       expect(result.accounts).toHaveLength(2);
       expect(
@@ -258,7 +268,12 @@ describe("mapAccounts", () => {
     });
 
     it("routes each Money account's transactions to the right side", () => {
-      const result = mapAccounts(withAccounts(paired), options, "USD");
+      const result = mapAccounts(
+        withAccounts(paired),
+        options,
+        "USD",
+        "msisam",
+      );
       const [cash, brokerage] = result.accounts;
 
       expect(result.keyByHandle.get(3)).toBe(cash.key);
@@ -266,7 +281,12 @@ describe("mapAccounts", () => {
     });
 
     it("keeps the cash opening balance on the cash side", () => {
-      const result = mapAccounts(withAccounts(paired), options, "USD");
+      const result = mapAccounts(
+        withAccounts(paired),
+        options,
+        "USD",
+        "msisam",
+      );
 
       expect(result.accounts[0].openingBalance).toBe(250);
       expect(result.accounts[1].openingBalance).toBe(0);
@@ -284,11 +304,59 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].handle).toBeNull();
       expect(result.accounts[0].openingBalance).toBe(40);
       expect(result.keyByHandle.get(7)).toBe(result.accounts[1].key);
+    });
+
+    describe("a Money 97-99 account's opening value", () => {
+      const money99 = (accounts: Parameters<typeof withAccounts>[0]) =>
+        mapAccounts(withAccounts(accounts), options, "USD", "jet3");
+
+      it("is not cash when the account has no companion, and is named", () => {
+        const result = money99([
+          {
+            handle: 7,
+            type: MNY_ACCOUNT_TYPE.INVESTMENT,
+            name: "Shares",
+            openingBalance: 1500,
+          },
+        ]);
+
+        expect(result.accounts.map((a) => a.openingBalance)).toEqual([0, 0]);
+        expect(result.warnings).toEqual([
+          {
+            code: "investmentOpeningValueNotImported",
+            subject: "Shares: 1500 USD",
+            detail: "amtOpen=1500",
+          },
+        ]);
+        expect(summarizeWarnings(result.warnings)).toEqual([
+          {
+            code: "investmentOpeningValueNotImported",
+            count: 1,
+            samples: ["Shares: 1500 USD"],
+          },
+        ]);
+      });
+
+      it("says nothing when there is none", () => {
+        const result = money99([
+          { handle: 7, type: MNY_ACCOUNT_TYPE.INVESTMENT, name: "Shares" },
+        ]);
+
+        expect(result.warnings).toEqual([]);
+      });
+
+      it("keeps the companion's own opening cash", () => {
+        const result = money99(paired);
+
+        expect(result.accounts[0].openingBalance).toBe(250);
+        expect(result.warnings).toEqual([]);
+      });
     });
 
     it("closes both sides when either Money row is closed", () => {
@@ -299,6 +367,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.closed)).toEqual([true, true]);
@@ -323,6 +392,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       // Two investment accounts, so two pairs -- four Monize accounts.
@@ -336,6 +406,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, name: "UK", currency: 20 }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].currencyCode).toBe("GBP");
@@ -349,6 +420,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, name: "Odd", currency: 555 }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].currencyCode).toBe("USD");
@@ -364,6 +436,7 @@ describe("mapAccounts", () => {
           accounts: [{ handle: 1, include: true, currencyOverride: "cad" }],
         }),
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].currencyCode).toBe("CAD");
@@ -381,6 +454,7 @@ describe("mapAccounts", () => {
           accounts: [{ handle: 2, include: false, currencyOverride: null }],
         }),
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.name)).toEqual(["Keep"]);
@@ -396,6 +470,7 @@ describe("mapAccounts", () => {
         ]),
         resolveImportOptions({ importClosedAccounts: false }),
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.name)).toEqual(["Open"]);
@@ -417,6 +492,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0]).toMatchObject({
@@ -442,6 +518,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(
@@ -472,6 +549,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.excludeFromNetWorth)).toEqual([
@@ -487,6 +565,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, name: "z Old Account", closed: false }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].closed).toBe(false);
@@ -511,6 +590,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].creditLimit).toBe(5000);
@@ -526,6 +606,7 @@ describe("mapAccounts", () => {
         ]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts.map((a) => a.name)).toEqual([
@@ -544,6 +625,7 @@ describe("mapAccounts", () => {
         withAccounts([{ handle: 1, name: "   " }]),
         options,
         "USD",
+        "msisam",
       );
 
       expect(result.accounts[0].name).toBe("Account");
