@@ -282,7 +282,7 @@ export function BankSyncPreviewModal({
         (keys) => keys.length > 0,
       )
     : [...duplicates.choices.values()].some((choice) => choice !== 'later');
-  const hasUnsavedChoices = 
+  const hasUnsavedChoices =
     selection.choices.size > 0 || removeKeys.size > 0 || hasDuplicateDecision || picks.size > 0;
   // The dialog stays while the import runs: a refused one leaves the choices here.
   const onBeforeClose = () => {
