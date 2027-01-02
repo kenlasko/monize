@@ -72,9 +72,10 @@ vi.mock('@/hooks/useExchangeRates', () => ({
 vi.mock('@/lib/format', async (importOriginal) => {
   // The opening balance loads and is entered at its currency's entry places,
   // through the registry, exactly as the app rounds it.
-  const { entryDecimalPlaces, roundToEntryPlaces, roundMoney, loadedEntryAmount } =
+  const { entryDecimalPlaces, roundToEntryPlaces, roundMoney, loadedEntryAmount, INTEREST_RATE_DECIMALS } =
     await importOriginal<typeof import('@/lib/format')>();
   return {
+    INTEREST_RATE_DECIMALS,
     entryDecimalPlaces,
     roundToEntryPlaces,
     roundMoney,
@@ -904,6 +905,43 @@ describe('AccountForm', () => {
     await waitFor(() => {
       expect(mockOnSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ interestRate: 0 }),
+      );
+    });
+  });
+
+  it('keeps a three-decimal interest rate through an edit', async () => {
+    const loanAccount = createExistingAccount({
+      accountType: 'LOAN',
+      name: 'Euribor Loan',
+      interestRate: 3.127,
+      institutionId: 'inst-1',
+      paymentAmount: 100,
+      paymentFrequency: 'MONTHLY',
+      paymentStartDate: '2024-01-01',
+      sourceAccountId: 'chq-1',
+      interestCategoryId: 'cat-1',
+      openingBalance: -5000,
+    });
+    render(
+      <AccountForm account={loanAccount} onSubmit={mockOnSubmit} onCancel={mockOnCancel} />
+    );
+
+    const rate = (await screen.findByLabelText(/^Interest Rate/)) as HTMLInputElement;
+    expect(rate.value).toBe('3.127');
+
+    await act(async () => {
+      fireEvent.focus(rate);
+      fireEvent.change(rate, { target: { value: '3.2185' } });
+      fireEvent.blur(rate);
+    });
+    expect(rate.value).toBe('3.2185');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Update Account/i }));
+    });
+
+    await waitFor(() => {
+      expect(mockOnSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ interestRate: 3.2185 }),
       );
     });
   });

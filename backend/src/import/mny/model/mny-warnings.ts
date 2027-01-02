@@ -21,6 +21,12 @@ export const MNY_WARNING_CODES = [
   /** An account or security referenced a currency handle the file lacks. */
   "unknownCurrency",
   /**
+   * A Money 97-99 investment account with no cash companion records an opening
+   * value (`ACCT.amtOpen`). It is the shares' estimated value, not cash, so the
+   * cash side opens at zero; the detail is the amount left out.
+   */
+  "investmentOpeningValueNotImported",
+  /**
    * An imported security with no exchange matched another listing on the quote
    * provider; its provider prices were not stored and price updates are off.
    */

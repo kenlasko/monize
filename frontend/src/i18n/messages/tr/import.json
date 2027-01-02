@@ -602,6 +602,7 @@
     "securityListingMismatch": "{count, plural, one {# menkul kıymetin} other {# menkul kıymetin}} sağlayıcı fiyatları içe aktarılan dosyayla eşleşmedi (aynı sembolün başka bir kotasyonu). Sağlayıcı fiyatları kaydedilmedi ve otomatik fiyat güncellemeleri kapatıldı; menkul kıymet formunda borsayı ayarlayıp fiyat güncellemelerini yeniden etkinleştirin.",
     "categoryFlattened": "{count, plural, other {# kategori}} iki düzeyden daha derindi ve üst kategorisine düzleştirildi.",
     "categoryTypeInferred": "{count, plural, other {# kategoride}} Money'nin gelir işareti eksikti; gelir mi gider mi olduğu kategori ağacından çıkarıldı.",
+    "investmentOpeningValueNotImported": "{count, plural, other {# yatırım hesabının}} Money'de bir açılış değeri var ama nakit hesabı yok. Money 99 burada hisselerin tahmini değerini tutar, bu yüzden nakit olarak içe aktarılmadı. Nakit idiyse hesabın nakit tarafında açılış bakiyesini ayarlayın.",
     "categoryTypeOverridden": "{count, plural, other {# kategoride}} Money'nin gelir işareti kategori ağacıyla çelişiyordu; Monize kategori ağacını esas aldı.",
     "degeneratePayeeSkipped": "Money'nin içeride tuttuğu {count, plural, other {# yer tutucu alıcı}} atlandı.",
     "unknownClassificationItem": "{count, plural, one {# işlem, dosyada tanımlı olmayan bir sınıflandırma öğesine} other {# işlem, dosyada tanımlı olmayan sınıflandırma öğelerine}} atıfta bulundu ve bu etiket olmadan içe aktarıldı.",

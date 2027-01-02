@@ -103,6 +103,7 @@ describe("computeExpectedBalances", () => {
       }),
       DEFAULT_MNY_IMPORT_OPTIONS,
       "USD",
+      "msisam",
     );
   }
 

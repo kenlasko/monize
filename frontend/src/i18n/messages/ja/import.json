@@ -602,6 +602,7 @@
     "securityListingMismatch": "{count, plural, other {#件の銘柄で}}プロバイダーの価格がインポートファイルと一致しませんでした（同じシンボルの別の上場銘柄）。プロバイダーの価格は保存されず、自動価格更新は無効になりました。銘柄フォームで取引所を設定し、価格更新を再度有効にしてください。",
     "categoryFlattened": "{count, plural, other {# 件のカテゴリ}} が 2 階層より深かったため、親カテゴリにまとめました。",
     "categoryTypeInferred": "{count, plural, other {# 件のカテゴリ}} に Money の収入フラグがなかったため、収入か支出かをカテゴリツリーから判断しました。",
+    "investmentOpeningValueNotImported": "{count, plural, other {# 件の投資口座}}には、Money に開始時の評価額がありますが、現金口座がありません。Money 99 はそこに株式の見積額を記録するため、現金としてはインポートしませんでした。現金だった場合は、口座の現金側に開始残高を設定してください。",
     "categoryTypeOverridden": "{count, plural, other {# 件のカテゴリ}} で Money の収入フラグがカテゴリツリーと食い違っていたため、Monize はカテゴリツリーに従いました。",
     "degeneratePayeeSkipped": "Money が内部的に保持している {count, plural, other {# 件のプレースホルダー支払先}} をスキップしました。",
     "unknownClassificationItem": "{count, plural, one {# 件の取引} other {# 件の取引}}がファイルに定義されていない分類項目を参照していたため、そのタグなしでインポートしました。",

@@ -602,6 +602,7 @@
     "securityListingMismatch": "{count, plural, other {# chứng khoán có}} giá từ nhà cung cấp không khớp với tệp đã nhập (niêm yết khác cùng mã). Giá nhà cung cấp không được lưu và cập nhật giá tự động đã tắt; hãy đặt sàn giao dịch và bật lại cập nhật giá trong biểu mẫu chứng khoán.",
     "categoryFlattened": "{count, plural, other {# danh mục}} sâu hơn hai cấp và đã được gộp vào danh mục cha.",
     "categoryTypeInferred": "{count, plural, other {# danh mục}} thiếu cờ thu nhập của Money; thu hay chi được suy ra từ cây danh mục.",
+    "investmentOpeningValueNotImported": "{count, plural, other {# tài khoản đầu tư}} có giá trị ban đầu trong Money nhưng không có tài khoản tiền mặt. Money 99 lưu giá trị ước tính của cổ phiếu ở đó, nên giá trị này không được nhập dưới dạng tiền mặt. Nếu đó là tiền mặt, hãy đặt số dư ban đầu ở phần tiền mặt của tài khoản.",
     "categoryTypeOverridden": "Cờ thu nhập của Money mâu thuẫn với cây danh mục ở {count, plural, other {# danh mục}}; Monize làm theo cây danh mục.",
     "degeneratePayeeSkipped": "{count, plural, other {# người nhận giữ chỗ}} mà Money lưu nội bộ đã bị bỏ qua.",
     "unknownClassificationItem": "{count, plural, one {# giao dịch tham chiếu đến mục phân loại} other {# giao dịch tham chiếu đến các mục phân loại}} mà tệp không định nghĩa, và đã được nhập mà không có thẻ đó.",

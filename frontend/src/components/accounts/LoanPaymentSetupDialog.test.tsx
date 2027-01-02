@@ -184,6 +184,27 @@ describe('LoanPaymentSetupDialog', () => {
     expect(defaultProps.onClose).toHaveBeenCalled();
   });
 
+  it('submits an interest rate with more than two decimals as typed', async () => {
+    mockDetectLoanPayments.mockResolvedValue(defaultDetected);
+    mockSetupLoanPayments.mockResolvedValue({} as any);
+    await renderDialog();
+
+    const rate = screen.getByPlaceholderText('e.g. 5.5') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(rate, { target: { value: '3.127' } });
+      fireEvent.blur(rate);
+    });
+    expect(rate.value).toBe('3.127');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Set Up Payments/i }));
+    });
+
+    expect(mockSetupLoanPayments).toHaveBeenCalledWith(
+      'loan-1',
+      expect.objectContaining({ interestRate: 3.127 }),
+    );
+  });
+
   it('shows "Mortgage Details" section when accountType is MORTGAGE', async () => {
     mockDetectLoanPayments.mockResolvedValue(defaultDetected);
     const mortgageProps = {

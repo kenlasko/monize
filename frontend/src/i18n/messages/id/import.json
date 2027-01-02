@@ -602,6 +602,7 @@
     "securityListingMismatch": "{count, plural, one {# sekuritas memiliki} other {# sekuritas memiliki}} harga penyedia yang tidak cocok dengan file yang diimpor (pencatatan lain dengan simbol yang sama). Harga penyedia tidak disimpan dan pembaruan harga otomatis dimatikan; atur bursa dan aktifkan kembali pembaruan harga di formulir sekuritas.",
     "categoryFlattened": "{count, plural, other {# kategori}} lebih dalam dari dua tingkat dan diratakan ke kategori induknya.",
     "categoryTypeInferred": "Penanda pemasukan dari Money tidak ada pada {count, plural, other {# kategori}}; pemasukan atau pengeluaran disimpulkan dari pohon kategori.",
+    "investmentOpeningValueNotImported": "{count, plural, other {# akun investasi}} memiliki nilai awal di Money tetapi tidak memiliki akun kas. Money 99 menyimpan perkiraan nilai saham di sana, sehingga nilai itu tidak diimpor sebagai kas. Jika nilai itu memang kas, atur saldo awal di sisi kas akun tersebut.",
     "categoryTypeOverridden": "Penanda pemasukan dari Money bertentangan dengan pohon kategori pada {count, plural, other {# kategori}}; Monize mengikuti pohon kategori.",
     "degeneratePayeeSkipped": "{count, plural, other {# penerima pengganti}} yang disimpan Money secara internal dilewati.",
     "unknownClassificationItem": "{count, plural, one {# transaksi menyebut item klasifikasi} other {# transaksi menyebut item klasifikasi}} yang tidak didefinisikan dalam berkas, dan diimpor tanpa tag tersebut.",

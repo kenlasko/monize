@@ -114,27 +114,35 @@ describe("moneyRegisterBalances", () => {
     ).toBe(100);
   });
 
-  it("opens the cash side of an investment account with no companion at its own balance", () => {
-    expect(
-      moneyRegisterBalances({
-        moneyAccounts: [mnyAccount({ handle: 5, type: 5, openingBalance: 7 })],
-        transactions: transactionData(),
-        identity: {
-          accounts: [
-            { key: "acct-5-cash", handle: null, linkedKey: "acct-5" },
-            { key: "acct-5", handle: 5, linkedKey: "acct-5-cash" },
+  it.each([
+    ["at its own balance", "msisam", 7],
+    ["at zero in a Money 97-99 file", "jet3", 0],
+  ] as const)(
+    "opens the cash side of an investment account with no companion %s",
+    (_case, format, opening) => {
+      expect(
+        moneyRegisterBalances({
+          moneyAccounts: [
+            mnyAccount({ handle: 5, type: 5, openingBalance: 7 }),
           ],
-          keyByHandle: new Map([[5, "acct-5"]]),
-        },
-        asOf: ASOF,
-      }),
-    ).toEqual(
-      new Map([
-        ["acct-5-cash", 7],
-        ["acct-5", 0],
-      ]),
-    );
-  });
+          transactions: transactionData({ format }),
+          identity: {
+            accounts: [
+              { key: "acct-5-cash", handle: null, linkedKey: "acct-5" },
+              { key: "acct-5", handle: 5, linkedKey: "acct-5-cash" },
+            ],
+            keyByHandle: new Map([[5, "acct-5"]]),
+          },
+          asOf: ASOF,
+        }),
+      ).toEqual(
+        new Map([
+          ["acct-5-cash", opening],
+          ["acct-5", 0],
+        ]),
+      );
+    },
+  );
 });
 
 // A short sale opens a lot by its sell, so the empty side is `htrnBuy` until a

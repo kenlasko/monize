@@ -80,7 +80,12 @@ describe("mapInvestments: same-day rows in Money's journal order (S1)", () => {
         mnyAccount({ handle: 6, type: 0, name: "Cash", relatedAccount: 5 }),
       ],
     });
-    const accounts = mapAccounts(reference, DEFAULT_MNY_IMPORT_OPTIONS, "USD");
+    const accounts = mapAccounts(
+      reference,
+      DEFAULT_MNY_IMPORT_OPTIONS,
+      "USD",
+      "msisam",
+    );
     const securities = mapSecurities({
       securities: [mnySecurity({ handle: 9, symbol: "VOO" })],
       currencyByHandle: new Map(),

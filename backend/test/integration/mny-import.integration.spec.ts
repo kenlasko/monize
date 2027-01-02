@@ -301,7 +301,7 @@ describe("mny writers (integration)", () => {
           accounts: rows.map((row) => mnyAccount(row)),
         }),
         DEFAULT_MNY_IMPORT_OPTIONS,
-        "USD",
+        "USD", "msisam"
       );
 
     it("creates accounts with their type, currency and opening balance", async () => {
@@ -549,7 +549,7 @@ describe("mny writers (integration)", () => {
       const accounts = mapAccounts(
         reference,
         DEFAULT_MNY_IMPORT_OPTIONS,
-        "USD",
+        "USD", "msisam"
       );
       const transactions = mapTransactions({
         transactions: data,
@@ -1021,7 +1021,7 @@ describe("mny writers (integration)", () => {
       const accounts = mapAccounts(
         referenceRows,
         DEFAULT_MNY_IMPORT_OPTIONS,
-        "USD",
+        "USD", "msisam"
       );
       const mappedSecurities = mapSecurities({
         securities: investmentTables.securities,
@@ -1449,7 +1449,7 @@ describe("mny writers (integration)", () => {
           ],
         }),
         DEFAULT_MNY_IMPORT_OPTIONS,
-        "USD",
+        "USD", "msisam"
       );
 
       const written = await inTransaction(async (manager) => {
@@ -1581,7 +1581,7 @@ describe("mny writers (integration)", () => {
       const accounts = mapAccounts(
         reference,
         DEFAULT_MNY_IMPORT_OPTIONS,
-        "USD",
+        "USD", "msisam"
       );
       const transactions = mapTransactions({
         transactions: data,
