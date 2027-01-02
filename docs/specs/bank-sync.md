@@ -654,6 +654,20 @@ leaves undecided, skipped or held as a possible duplicate, is stored in
 (`backend/src/bank-sync/bank-sync-waiting-rows.ts`). It is not a ledger row: it
 claims no key, so the preview still lists it as `new` or `possible_duplicate`.
 
+| Choice (issues #3485 and #3488) | Why |
+|---|---|
+| Its own table, not `bank_sync_imported_transactions` | A ledger row claims its key: the row would read as already imported, and the import could not claim it later. |
+| Every undecided row, skipped or a possible duplicate | Both wait for the same thing, and a possible duplicate whose register entry is deleted must not turn into a clear row by itself. |
+| No reason column | Whether a row is a possible duplicate depends on the register now; `matchPossibleDuplicates` answers it at each read. |
+| Keyed on the bank account, not the Monize account | The wait belongs to the link: a new link, a new cut-off date or a disconnect ends it. |
+| `bank_sync_accounts.waiting_row_count` beside it | The account list, the daily sync and "Sync all" read the account row alone. |
+
+Rows skipped before issue #3488 are not recovered: nothing recorded which they
+were. `held_duplicate_count` stays for accounts that held duplicates before
+then; dropping the column is a contract step for a later release. Out of scope
+for the review of waiting rows: business-day calendars, automatic merging,
+pending rows, and matching a transfer between two synced accounts (task BS14).
+
 - **Nothing imports it unasked.** A sync without a selection imports every
   other new row and leaves the waiting ones, a sync that carries only the
   fingerprint included. So the daily sync, "Sync all" and "Sync now" run while
